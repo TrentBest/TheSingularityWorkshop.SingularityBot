@@ -96,7 +96,8 @@ public sealed class ScoutingAdvisor
 
             var target = objectives
                 .Where(point => !reserved.Contains(PointKey(point)))
-                .OrderBy(point => DistanceSquared(unit.PositionX, unit.PositionY, point.X, point.Y))
+                .OrderBy(point => _remoteEnemyStructureObjectives.Contains(PointKey(point)) ? 0 : 1)
+                .ThenBy(point => DistanceSquared(unit.PositionX, unit.PositionY, point.X, point.Y))
                 .ThenBy(point => point.X)
                 .ThenBy(point => point.Y)
                 .Select(point => (MapPoint?)point)

@@ -121,7 +121,8 @@ public sealed class Sc2MarineRallyController
         bool executeDedicatedScout = true,
         IReadOnlyDictionary<uint, CombatWeaponProfile> weaponsByUnitType = null,
         ulong? plannerReservedScoutTag = null,
-        bool usePlannerReservation = false)
+        bool usePlannerReservation = false,
+        IReadOnlySet<ulong> plannerReservedScoutTags = null)
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(decisions);
@@ -250,7 +251,8 @@ public sealed class Sc2MarineRallyController
             return scoutActions;
 
         var squadTags = liveMarineTags
-            .Where(tag => tag != scoutTag)
+            .Where(tag => tag != scoutTag &&
+                (plannerReservedScoutTags is null || !plannerReservedScoutTags.Contains(tag)))
             .OrderBy(tag => tag)
             .ToArray();
         if (!_squadDispatched && squadTags.Length < 4)

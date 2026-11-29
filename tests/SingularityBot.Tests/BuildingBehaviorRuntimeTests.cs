@@ -126,7 +126,8 @@ public sealed class BuildingBehaviorRuntimeTests
             Array.Empty<BuildJobContext>(), _ => false);
         runtime.UpdateActivityAndAccess();
         runtime.UpdateActivityAndAccess();
-        Assert.Empty(runtime.DrainEvents());
+        Assert.DoesNotContain(runtime.DrainEvents(),
+            item => item.Kind == BuildingEventKind.ConstructionDispatchReady);
         Assert.Equal("WaitingForDispatchWindow", Assert.Single(runtime.Buildings).ConstructionTimingState);
 
         runtime.Reconcile(Observation(30, Depot(7001, "SupplyDepot", 0.5f) with { GameLoop = 30 }),

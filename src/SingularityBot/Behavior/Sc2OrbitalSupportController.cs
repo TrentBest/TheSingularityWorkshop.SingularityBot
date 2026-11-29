@@ -32,8 +32,6 @@ public sealed class Sc2OrbitalSupportController
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(gameData);
-        LastOrbitalUpgradeDecision = "not-evaluated";
-        LastMuleDecision = "not-evaluated";
 
         var townHalls = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
@@ -78,6 +76,8 @@ public sealed class Sc2OrbitalSupportController
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(gameData);
+        LastOrbitalUpgradeDecision = "not-evaluated";
+        LastMuleDecision = "not-evaluated";
 
         var townHalls = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&

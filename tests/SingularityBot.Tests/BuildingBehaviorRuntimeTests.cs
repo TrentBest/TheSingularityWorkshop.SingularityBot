@@ -103,6 +103,70 @@ public sealed class BuildingBehaviorRuntimeTests
     }
 
     [Fact]
+    public void SupplyDepotConstructionTimingFsmDispatchesWorkerAtEstimatedWindow()
+    {
+        UnitBehaviorCatalog.Register();
+        BuildingBehaviorRuntime.RegisterDefinitions();
+        var runtime = new BuildingBehaviorRuntime();
+        runtime.Reconcile(Observation(10, Depot(7001, "SupplyDepot", 0.5f)),
+            Array.Empty<BuildJobContext>(), _ => false);
+        runtime.UpdateActivityAndAccess();
+
+        var estimate = new WorkerArrivalEstimate(77, 10, 1, 22, 32, false);
+        Assert.True(runtime.ScheduleNextConstructionFromDepot(
+            7001, estimate, targetX: 20, targetY: 30,
+            targetCompletionGameLoop: 40));
+
+        runtime.Reconcile(Observation(29, Depot(7001, "SupplyDepot", 0.5f) with { GameLoop = 29 }),
+            Array.Empty<BuildJobContext>(), _ => false);
+        runtime.UpdateActivityAndAccess();
+        Assert.Empty(runtime.DrainEvents());
+        Assert.Equal("WaitingForDispatchWindow", Assert.Single(runtime.Buildings).ConstructionTimingState);
+
+        runtime.Reconcile(Observation(30, Depot(7001, "SupplyDepot", 0.5f) with { GameLoop = 30 }),
+            Array.Empty<BuildJobContext>(), _ => false);
+        runtime.UpdateActivityAndAccess();
+        var dispatch = Assert.Single(runtime.DrainEvents());
+        Assert.Equal(BuildingEventKind.ConstructionDispatchReady, dispatch.Kind);
+        Assert.Equal(77UL, dispatch.BuilderWorkerTag);
+        Assert.Equal(20f, dispatch.TargetX);
+        Assert.Equal(30f, dispatch.TargetY);
+        Assert.True(runtime.MarkConstructionWorkerDispatched(7001));
+
+        runtime.UpdateActivityAndAccess();
+        Assert.Equal("WorkerEnRoute", Assert.Single(runtime.Buildings).ConstructionTimingState);
+        Assert.True(runtime.MarkConstructionTargetCompleted(7001));
+        runtime.UpdateActivityAndAccess();
+        Assert.Equal("Complete", Assert.Single(runtime.Buildings).ConstructionTimingState);
+        runtime.Clear();
+    }
+
+    [Fact]
+    public void BuildingLifecycleEmitsDamageAndDestroyedEvents()
+    {
+        UnitBehaviorCatalog.Register();
+        BuildingBehaviorRuntime.RegisterDefinitions();
+        var runtime = new BuildingBehaviorRuntime();
+        runtime.Reconcile(Observation(10, Depot(7101, "SupplyDepot", 1f)),
+            Array.Empty<BuildJobContext>(), _ => false);
+        runtime.UpdateLifecycle();
+        runtime.DrainEvents();
+
+        var damaged = Depot(7101, "SupplyDepot", 1f) with { GameLoop = 11, Health = 350 };
+        runtime.Reconcile(Observation(11, damaged), Array.Empty<BuildJobContext>(), _ => false);
+        var damageEvent = Assert.Single(runtime.DrainEvents());
+        Assert.Equal(BuildingEventKind.Damaged, damageEvent.Kind);
+        Assert.Equal(400f, damageEvent.PreviousHealth);
+        Assert.Equal(350f, damageEvent.CurrentHealth);
+
+        Assert.True(runtime.Remove(7101));
+        var destroyed = Assert.Single(runtime.DrainEvents());
+        Assert.Equal(BuildingEventKind.Destroyed, destroyed.Kind);
+        Assert.Equal(0f, destroyed.CurrentHealth);
+        runtime.Clear();
+    }
+
+    [Fact]
     public void TownHallOrbitalUpgradeIsAnFsmDecisionAndHonorsTheConstructionArea()
     {
         UnitBehaviorCatalog.Register();

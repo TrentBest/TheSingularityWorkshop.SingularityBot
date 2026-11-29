@@ -295,6 +295,41 @@ public sealed class Sc2OrbitalSupportControllerTests
     }
 
     [Fact]
+    public void CallsMuleOnVisibleMineralWhenAuthoritativeUnitTargetAbilityHasNoNumericRange()
+    {
+        var controller = new Sc2OrbitalSupportController();
+        var data = GameData(
+            muleCastRange: 0,
+            muleTarget: AbilityData.Types.Target.Unit);
+        var orbital = Fact(1, "OrbitalCommand", 10, 10) with { Energy = 50 };
+        var visibleMineral = Fact(10, "MineralField750", 90, 90) with
+        {
+            Alliance = UnitAlliance.Neutral
+        };
+
+        var action = controller.TryCreateAction(
+            Snapshot(0, orbital, visibleMineral), data);
+
+        Assert.NotNull(action);
+        Assert.Equal(168, action.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(10UL, action.ActionRaw.UnitCommand.TargetUnitTag);
+    }
+
+    [Fact]
+    public void DoesNotTreatZeroRangeNonUnitMuleAbilityAsGlobal()
+    {
+        var controller = new Sc2OrbitalSupportController();
+        var data = GameData(muleCastRange: 0, muleTarget: AbilityData.Types.Target.Point);
+        var orbital = Fact(1, "OrbitalCommand") with { Energy = 100 };
+        var mineral = Fact(10, "MineralField750", 12, 10) with
+        {
+            Alliance = UnitAlliance.Neutral
+        };
+
+        Assert.Null(controller.TryCreateAction(Snapshot(0, orbital, mineral), data));
+    }
+
+    [Fact]
     public void DoesNotCallMuleOnMineralsOutsideAuthoritativeAbilityRange()
     {
         var controller = new Sc2OrbitalSupportController();
@@ -376,7 +411,10 @@ public sealed class Sc2OrbitalSupportControllerTests
             Fact(10, "MineralField750", 12, 10) with { Alliance = UnitAlliance.Neutral }), data));
     }
 
-    private static Sc2GameDataCatalog GameData(bool includeOrbitalAbility = true)
+    private static Sc2GameDataCatalog GameData(
+        bool includeOrbitalAbility = true,
+        float muleCastRange = 10,
+        AbilityData.Types.Target muleTarget = AbilityData.Types.Target.None)
     {
         var data = new ResponseData();
         data.Units.Add(new UnitTypeData { UnitId = 18, Name = "CommandCenter", MineralCost = 400 });
@@ -389,7 +427,13 @@ public sealed class Sc2OrbitalSupportControllerTests
             // The canonical link name must remain authoritative.
             data.Abilities.Add(new AbilityData { AbilityId = 1517, LinkName = "UpgradeToOrbital" });
         }
-        data.Abilities.Add(new AbilityData { AbilityId = 168, LinkName = "CalldownMULE", CastRange = 10 });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 168,
+            LinkName = "CalldownMULE",
+            CastRange = muleCastRange,
+            Target = muleTarget
+        });
         return Sc2GameDataCatalog.Create(data);
     }
 

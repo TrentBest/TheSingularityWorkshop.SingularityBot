@@ -38,7 +38,7 @@ public enum ObservationFields
     Combat = Health | Shields | Position | Mobility | WeaponCooldown,
     Spatial = Position,
     Scouting = Position,
-    Opening = WorkerAssignment | Production,
+    Opening = WorkerAssignment | Production | MuleSupport,
     MuleSupport = Position | Cargo | OrderDetails | TimedLife,
     PassiveBaseline = All,
 

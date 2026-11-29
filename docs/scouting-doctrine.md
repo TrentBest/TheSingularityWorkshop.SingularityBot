@@ -41,7 +41,7 @@ Proxy detection is an evidence problem, not merely a movement destination. A Mar
 - Invalid, disconnected or unpathable destinations fail closed; the executor does not replace them with an unvalidated direct attack order.
 - Scout jobs are owned by the Intelligence advisor. Other advisors cannot overwrite or withdraw them.
 - Job submission is not proof of movement completion. Arrival is reconciled from a later observation.
-- Combat response, retreat and scouting movement need an explicit arbitration rule before scouts are allowed to ignore visible threats. The initial job-driven pass favors information gathering; it is not yet a complete threat-reactive reconnaissance doctrine.
+- Local combat gets first refusal: a scout pauses its sector movement when the combat planner identifies a local threat or a concrete combat response. Distant visible contacts do not automatically pull scouts off their route. The scout remains reserved from legacy rally movement while combat owns that frame.
 
 ## Acceptance tests still required
 

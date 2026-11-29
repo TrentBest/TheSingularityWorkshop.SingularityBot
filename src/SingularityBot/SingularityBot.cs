@@ -899,6 +899,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         var actions = new List<SC2APIProtocol.Action>();
         IReadOnlyList<StrategicJobDecision> scoutDecisions = Array.Empty<StrategicJobDecision>();
         var plannerReservedScoutTags = new HashSet<ulong>();
+        var combatExcludedScoutTags = new HashSet<ulong>();
+        var combatOverrideScoutTags = new HashSet<ulong>();
         ulong? plannerReservedScoutTag = null;
         var usePlannerScoutReservation = SpatialMap is not null;
         executive.Advance(ExecutiveStage.ExecutiveReview);
@@ -912,13 +914,30 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 .Where(tag => tag.HasValue)
                 .Select(tag => tag.Value)
                 .ToHashSet();
+            // Preview combat decisions before committing scout movement. A scout
+            // yields its movement slot when an enemy can threaten it locally or
+            // the combat planner has a concrete response; distant contacts do
+            // not pull the entire scouting line away from its sector sweep.
+            var combatPreview = MarineCombatPlanner.Plan(
+                normalized, _combatWeapons, constructionAbilityIds: _constructionAbilityIds);
+            combatOverrideScoutTags = StrategicScoutCombatArbitrator.FindCombatOverrides(
+                scoutDecisions, combatPreview);
+            combatExcludedScoutTags.UnionWith(plannerReservedScoutTags);
+            combatExcludedScoutTags.ExceptWith(combatOverrideScoutTags);
+
+            if (combatOverrideScoutTags.Count > 0)
+                scoutDecisions = scoutDecisions.Where(decision =>
+                    decision.Reservation?.UnitTag is not ulong tag ||
+                    !combatOverrideScoutTags.Contains(tag)).ToArray();
+
             plannerReservedScoutTag = plannerReservedScoutTags
                 .OrderBy(tag => tag)
                 .Select(tag => (ulong?)tag)
                 .FirstOrDefault();
 
             // The strategic Scout-job executor owns movement for every reserved
-            // Marine. No unit is delegated to the legacy single-ramp-scout path.
+            // Marine not temporarily yielded to local combat. No unit is
+            // delegated to the legacy single-ramp-scout path.
             var scoutExecution = StrategicScoutActionExecutor.Execute(
                 scoutDecisions, normalized, SpatialMap, _gameData, SpatialTerrain, PathingTopology);
             actions.AddRange(scoutExecution.Actions);
@@ -1669,7 +1688,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             var scoutTag = _marineRally.GetScoutTag(
                 normalized, _combatWeapons, plannerReservedScoutTag, usePlannerScoutReservation);
             var excludedScoutTags = plannerReservedScoutTags.Count > 0
-                ? plannerReservedScoutTags
+                ? combatExcludedScoutTags
                 : scoutTag is ulong dedicatedScoutTag
                     ? new HashSet<ulong> { dedicatedScoutTag }
                     : null;

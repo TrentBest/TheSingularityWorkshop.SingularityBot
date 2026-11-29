@@ -178,11 +178,18 @@ public sealed class Sc2OpeningMarineController
                 }
 
                 var stagingPoint = candidatePoints[0];
+                var hasScvMovementFacts = gameData.TryGetUniqueUnit("SCV", out var scvMovementFacts) &&
+                    scvMovementFacts.MovementSpeed > 0;
                 builder ??= observation.Units
                     .Where(IsLiveScv)
                     .Where(unit => unit.Tag != excludedBuilderTag)
                     .Where(unit => !unit.HasCargo && !assignments.IsReserved(unit.Tag))
-                    .OrderBy(unit => DistanceSquared(
+                    .OrderBy(unit => hasScvMovementFacts
+                        ? WorkerTravelTimeEstimator.Estimate(
+                            unit, scvMovementFacts, observation, stagingPoint.X, stagingPoint.Y)?.TravelGameLoops
+                            ?? uint.MaxValue
+                        : uint.MaxValue)
+                    .ThenBy(unit => DistanceSquared(
                         unit.PositionX, unit.PositionY, stagingPoint.X, stagingPoint.Y))
                     .ThenBy(unit => unit.Tag)
                     .FirstOrDefault();
@@ -226,11 +233,13 @@ public sealed class Sc2OpeningMarineController
                 {
                     if (desiredBuilderArrivalGameLoop is not uint depotReadyLoop)
                         return null;
-                    var movementSpeed = gameData.TryGetUniqueUnit("SCV", out var scvFacts)
-                        ? scvFacts.MovementSpeed
-                        : 0f;
-                    var travelLoops = OpeningConstructionSchedule.EstimateTravelGameLoops(
-                        Math.Sqrt(distanceSquared), movementSpeed);
+                    if (!gameData.TryGetUniqueUnit("SCV", out var scvFacts))
+                        return null;
+                    var arrivalEstimate = WorkerTravelTimeEstimator.Estimate(
+                        worker, scvFacts, observation, _placement.Value.X, _placement.Value.Y);
+                    if (arrivalEstimate is null)
+                        return null;
+                    var travelLoops = arrivalEstimate.TravelGameLoops;
                     var requiredMinerals = (uint)Math.Min(
                         uint.MaxValue, (ulong)gameData.BarracksMineralCost + reservedMinerals);
                     var affordableLoop = OpeningConstructionSchedule.EstimateAffordableGameLoop(
@@ -239,8 +248,9 @@ public sealed class Sc2OpeningMarineController
                     if (affordableLoop is not uint resourceReadyLoop)
                         return null;
                     var desiredArrivalLoop = Math.Max(depotReadyLoop, resourceReadyLoop);
-                    if (!OpeningConstructionSchedule.ShouldDispatchForArrival(
-                        observation.GameLoop, travelLoops, desiredArrivalLoop))
+                    var dispatchGameLoop = WorkerTravelTimeEstimator.CalculateDispatchGameLoop(
+                        observation.GameLoop, desiredArrivalLoop, arrivalEstimate);
+                    if (observation.GameLoop < dispatchGameLoop)
                         return null;
                     if (!_builderMoveSubmitted)
                         Console.WriteLine($"[Opening] Dispatching Barracks builder SCV {_builderTag}: travelLoops={travelLoops}, targetArrivalLoop={desiredArrivalLoop}, predictedArrivalLoop={observation.GameLoop + travelLoops}, minerals={observation.Minerals}, incomePerLoop={mineralIncomePerGameLoop:F4}.");

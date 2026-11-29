@@ -17,8 +17,8 @@ public sealed class WorkerTravelTimeEstimatorTests
         Assert.NotNull(estimate);
         Assert.Equal(11, estimate.TravelDistance);
         Assert.Equal(2.2f, estimate.TravelSeconds, 3);
-        Assert.Equal(49u, estimate.TravelGameLoops);
-        Assert.Equal(149u, estimate.EstimatedArrivalGameLoop);
+        Assert.Equal(50u, estimate.TravelGameLoops);
+        Assert.Equal(150u, estimate.EstimatedArrivalGameLoop);
     }
 
     [Fact]

@@ -556,7 +556,7 @@ public sealed class Sc2OrbitalSupportControllerTests
         new(loop, 1, units, new HashSet<ulong>()) { Minerals = minerals };
 
     private static UnitObservationFacts Fact(ulong tag, string kind, float x = 10, float y = 10) =>
-        new(tag, 1, kind, 1, UnitAlliance.Self, UnitVisibility.Visible,
+        new UnitObservationFacts(tag, 1, kind, 1, UnitAlliance.Self, UnitVisibility.Visible,
             1500, 1500, 0, 0, 1, x, y, true, false, false,
             false, false, false, 100) with
         {

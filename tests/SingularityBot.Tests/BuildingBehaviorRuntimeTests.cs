@@ -115,6 +115,7 @@ public sealed class BuildingBehaviorRuntimeTests
         runtime.Reconcile(Observation(10, Depot(7001, "SupplyDepot", 0.5f)),
             Array.Empty<BuildJobContext>(), _ => false);
         runtime.UpdateActivityAndAccess();
+        runtime.UpdateActivityAndAccess();
 
         var estimate = new WorkerArrivalEstimate(77, 10, 1, 22, 32, false);
         Assert.True(runtime.ScheduleNextConstructionFromDepot(
@@ -124,11 +125,13 @@ public sealed class BuildingBehaviorRuntimeTests
         runtime.Reconcile(Observation(29, Depot(7001, "SupplyDepot", 0.5f) with { GameLoop = 29 }),
             Array.Empty<BuildJobContext>(), _ => false);
         runtime.UpdateActivityAndAccess();
+        runtime.UpdateActivityAndAccess();
         Assert.Empty(runtime.DrainEvents());
         Assert.Equal("WaitingForDispatchWindow", Assert.Single(runtime.Buildings).ConstructionTimingState);
 
         runtime.Reconcile(Observation(30, Depot(7001, "SupplyDepot", 0.5f) with { GameLoop = 30 }),
             Array.Empty<BuildJobContext>(), _ => false);
+        runtime.UpdateActivityAndAccess();
         runtime.UpdateActivityAndAccess();
         var dispatch = Assert.Single(runtime.DrainEvents()
             .Where(item => item.Kind == BuildingEventKind.ConstructionDispatchReady));
@@ -138,8 +141,10 @@ public sealed class BuildingBehaviorRuntimeTests
         Assert.True(runtime.MarkConstructionWorkerDispatched(7001));
 
         runtime.UpdateActivityAndAccess();
+        runtime.UpdateActivityAndAccess();
         Assert.Equal("WorkerEnRoute", Assert.Single(runtime.Buildings).ConstructionTimingState);
         Assert.True(runtime.MarkConstructionTargetCompleted(7001));
+        runtime.UpdateActivityAndAccess();
         runtime.UpdateActivityAndAccess();
         Assert.Equal("Complete", Assert.Single(runtime.Buildings).ConstructionTimingState);
         runtime.Clear();

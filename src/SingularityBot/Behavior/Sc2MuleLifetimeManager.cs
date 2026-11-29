@@ -65,9 +65,6 @@ public sealed class Sc2MuleLifetimeManager
                 !observation.DeadUnitTags.Contains(unit.Tag))
             .Select(unit => unit.Tag)
             .ToHashSet();
-        if (mineralTags.Count == 0)
-            return null;
-
         foreach (var mule in observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
                 unit.HasPosition && unit.UnitKind.Equals("MULE", StringComparison.OrdinalIgnoreCase) &&

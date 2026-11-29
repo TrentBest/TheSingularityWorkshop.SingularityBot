@@ -292,7 +292,7 @@ public sealed class WorkerResourceAssignmentPlannerTests
     }
 
     [Fact]
-    public void ReservedBuilderIsExcludedUntilExplicitlyUnreserved()
+    public void ReservedBuilderIsExcludedUntilExplicitlyUnreservedAndThenRestoresItsExactRoute()
     {
         var planner = new WorkerResourceAssignmentPlanner();
         var observation = Snapshot(
@@ -300,14 +300,67 @@ public sealed class WorkerResourceAssignmentPlannerTests
             Fact(10, "SCV", UnitAlliance.Self, 1, 0),
             Fact(20, "MineralField750", UnitAlliance.Neutral, 5, 0));
 
-        Assert.Contains(10UL, planner.Reconcile(observation).Keys);
+        var original = planner.Reconcile(observation)[10];
+        planner.Reserve(10);
         planner.Reserve(10);
 
         Assert.Empty(planner.Reconcile(observation));
         Assert.True(planner.IsReserved(10));
 
+        Assert.True(planner.Unreserve(10));
+        Assert.False(planner.Unreserve(10));
+        var restored = planner.Reconcile(observation);
+
+        Assert.Equal(original, restored[10]);
+        Assert.Equal(original.Generation, restored[10].Generation);
+    }
+
+    [Fact]
+    public void DoesNotRestoreSuspendedRouteWhenItsMineralDiesDuringReservation()
+    {
+        var planner = new WorkerResourceAssignmentPlanner();
+        var initial = Snapshot(
+            Fact(1, "CommandCenter", UnitAlliance.Self, 0, 0),
+            Fact(10, "SCV", UnitAlliance.Self, 1, 0),
+            Fact(20, "MineralField750", UnitAlliance.Neutral, 5, 0),
+            Fact(21, "MineralField750", UnitAlliance.Neutral, 8, 0));
+        var original = planner.Reconcile(initial)[10];
+        planner.Reserve(10);
+
+        var afterDeath = new NormalizedObservation(
+            120, 1,
+            new[]
+            {
+                Fact(1, "CommandCenter", UnitAlliance.Self, 0, 0, loop: 120),
+                Fact(10, "SCV", UnitAlliance.Self, 1, 0, loop: 120),
+                Fact(21, "MineralField750", UnitAlliance.Neutral, 8, 0, loop: 120)
+            },
+            new HashSet<ulong> { 20 });
+
+        planner.Reconcile(afterDeath);
         planner.Unreserve(10);
-        Assert.Contains(10UL, planner.Reconcile(observation).Keys);
+        var reassigned = planner.Reconcile(afterDeath)[10];
+
+        Assert.Equal(21UL, reassigned.MineralTag);
+        Assert.NotEqual(original.Generation, reassigned.Generation);
+    }
+
+    [Fact]
+    public void ReleaseRemovesASuspendedAssignmentInsteadOfRestoringItLater()
+    {
+        var planner = new WorkerResourceAssignmentPlanner();
+        var observation = Snapshot(
+            Fact(1, "CommandCenter", UnitAlliance.Self, 0, 0),
+            Fact(10, "SCV", UnitAlliance.Self, 1, 0),
+            Fact(20, "MineralField750", UnitAlliance.Neutral, 5, 0));
+        var original = planner.Reconcile(observation)[10];
+
+        planner.Reserve(10);
+        Assert.True(planner.Release(10));
+        Assert.True(planner.Unreserve(10));
+
+        var reassigned = planner.Reconcile(observation)[10];
+        Assert.NotEqual(original.Generation, reassigned.Generation);
     }
 
     [Fact]

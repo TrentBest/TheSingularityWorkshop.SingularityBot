@@ -32,7 +32,8 @@ public sealed class ScoutingAdvisor
     public IReadOnlyDictionary<ulong, MapPoint> Plan(
         NormalizedObservation observation,
         SpatialMap map,
-        IReadOnlyDictionary<uint, CombatWeaponProfile> weaponsByUnitType)
+        IReadOnlyDictionary<uint, CombatWeaponProfile> weaponsByUnitType,
+        SpatialGridSnapshot? visibilityGrid = null)
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(map);
@@ -59,16 +60,27 @@ public sealed class ScoutingAdvisor
         {
             if (!_assignments.TryGetValue(unit.Tag, out var target))
                 continue;
-            if (DistanceSquared(unit.PositionX, unit.PositionY, target.X, target.Y) <= ArrivalRadius * ArrivalRadius)
+            if (DistanceSquared(unit.PositionX, unit.PositionY, target.X, target.Y) <= ArrivalRadius * ArrivalRadius &&
+                IsObjectiveVisible(target, visibilityGrid))
             {
                 _visitedObjectives.Add(PointKey(target));
                 _assignments.Remove(unit.Tag);
             }
         }
 
-        var objectives = BuildObjectives(observation, map)
+        // Work one sector at a time, beginning near our starting location and
+        // progressing along the friendly-to-enemy axis. A sector is not left
+        // until every observation sample in it has been visibly confirmed.
+        var allObjectives = BuildObjectives(observation, map);
+        var activeSector = allObjectives
             .Where(point => !_visitedObjectives.Contains(PointKey(point)))
-            .ToArray();
+            .Select(point => map.GetSector(point).Id)
+            .Select(id => (SectorId?)id)
+            .FirstOrDefault();
+        var objectives = activeSector is SectorId sectorId
+            ? allObjectives.Where(point => map.GetSector(point).Id == sectorId &&
+                !_visitedObjectives.Contains(PointKey(point))).ToArray()
+            : Array.Empty<MapPoint>();
         var reserved = _assignments.Values
             .Select(PointKey)
             .ToHashSet(StringComparer.Ordinal);
@@ -105,10 +117,11 @@ public sealed class ScoutingAdvisor
         SpatialMap map,
         IReadOnlyDictionary<uint, CombatWeaponProfile> weaponsByUnitType,
         AdvisorJobBoard board,
-        int priority = 60)
+        int priority = 60,
+        SpatialGridSnapshot? visibilityGrid = null)
     {
         ArgumentNullException.ThrowIfNull(board);
-        var assignments = Plan(observation, map, weaponsByUnitType);
+        var assignments = Plan(observation, map, weaponsByUnitType, visibilityGrid);
         var currentIds = new HashSet<string>(StringComparer.Ordinal);
         var postings = new List<StrategicJobPosting>(assignments.Count);
         foreach (var (unitTag, point) in assignments.OrderBy(item => item.Key))
@@ -136,36 +149,63 @@ public sealed class ScoutingAdvisor
         NormalizedObservation observation,
         SpatialMap map)
     {
-        var objectives = new List<MapPoint>();
-        foreach (var unit in observation.Units.Where(unit =>
-            unit.Alliance == UnitAlliance.Neutral && unit.IsLiveVisible &&
-            unit.HasPosition && !observation.DeadUnitTags.Contains(unit.Tag)))
-        {
-            var kind = unit.UnitKind;
-            if (kind.Contains("Watchtower", StringComparison.OrdinalIgnoreCase) ||
-                kind.Contains("XelNaga", StringComparison.OrdinalIgnoreCase) ||
-                kind.Contains("Destructible", StringComparison.OrdinalIgnoreCase) ||
-                kind.Contains("Debris", StringComparison.OrdinalIgnoreCase) ||
-                kind.Contains("Rock", StringComparison.OrdinalIgnoreCase) ||
-                kind.Contains("Blocker", StringComparison.OrdinalIgnoreCase))
-                objectives.Add(new MapPoint(unit.PositionX, unit.PositionY));
-        }
-
-        // Sector centers provide map-wide exploration targets even when no
-        // special neutral object is visible. Exclude the home sector and
-        // prioritize the enemy half through distance ordering at assignment.
-        foreach (var sector in map.Sectors)
-        {
-            var center = sector.Center;
-            if (map.Side.Assess(center) != MapSide.Friendly &&
-                objectives.All(point => point.DistanceSquaredTo(center) > 16f))
-                objectives.Add(center);
-        }
-
-        return objectives
+        var neutralObjectives = observation.Units
+            .Where(unit => unit.Alliance == UnitAlliance.Neutral && unit.IsLiveVisible &&
+                unit.HasPosition && !observation.DeadUnitTags.Contains(unit.Tag))
+            .Where(unit =>
+                unit.UnitKind.Contains("Watchtower", StringComparison.OrdinalIgnoreCase) ||
+                unit.UnitKind.Contains("XelNaga", StringComparison.OrdinalIgnoreCase) ||
+                unit.UnitKind.Contains("Destructible", StringComparison.OrdinalIgnoreCase) ||
+                unit.UnitKind.Contains("Debris", StringComparison.OrdinalIgnoreCase) ||
+                unit.UnitKind.Contains("Rock", StringComparison.OrdinalIgnoreCase) ||
+                unit.UnitKind.Contains("Blocker", StringComparison.OrdinalIgnoreCase))
+            .Select(unit => new MapPoint(unit.PositionX, unit.PositionY))
             .Where(map.Bounds.Contains)
-            .Distinct()
             .ToArray();
+
+        var objectives = new List<MapPoint>();
+        foreach (var sector in OrderSectorsForSweep(map))
+        {
+            objectives.AddRange(neutralObjectives
+                .Where(sector.Contains)
+                .OrderBy(point => point.X)
+                .ThenBy(point => point.Y));
+
+            // Nine interior samples form a 3x3 observation pattern. They are
+            // waypoints, not proof that every tile or hidden pocket is clear.
+            for (var row = 0; row < 3; row++)
+            for (var column = 0; column < 3; column++)
+            {
+                var point = new MapPoint(
+                    sector.Bounds.MinX + sector.Bounds.Width * ((column + 0.5f) / 3f),
+                    sector.Bounds.MinY + sector.Bounds.Height * ((row + 0.5f) / 3f));
+                if (map.Bounds.Contains(point))
+                    objectives.Add(point);
+            }
+        }
+
+        return objectives.Distinct().ToArray();
+    }
+
+    private static IEnumerable<Sector> OrderSectorsForSweep(SpatialMap map)
+    {
+        var direction = (map.Side.EnemyStart - map.Side.FriendlyStart).Normalize();
+        var lateral = new MapPoint(-direction.Y, direction.X);
+        return map.Sectors
+            .OrderBy(sector => MapPoint.Dot(sector.Center - map.Side.FriendlyStart, direction))
+            .ThenBy(sector => MathF.Abs(MapPoint.Dot(
+                sector.Center - map.Side.FriendlyStart, lateral)))
+            .ThenBy(sector => sector.Id.Row)
+            .ThenBy(sector => sector.Id.Column);
+    }
+
+    private static bool IsObjectiveVisible(MapPoint point, SpatialGridSnapshot? visibilityGrid)
+    {
+        // SC2 visibility image values: 0 = hidden, 1 = fogged, 2 = visible.
+        // If the optional layer is unavailable, retain the legacy arrival
+        // contract; when supplied, only current Visible evidence completes a sample.
+        return visibilityGrid is null ||
+            visibilityGrid.TryGetValue(point, out var value) && value == 2;
     }
 
     private static string PointKey(MapPoint point) =>

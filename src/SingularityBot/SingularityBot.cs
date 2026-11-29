@@ -850,8 +850,14 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         _gameState.Apply(normalized);
         UpdateSpatialIntelligence(observation);
         executive.Advance(ExecutiveStage.SubControllers);
+        SpatialGridSnapshot scoutingVisibilityGrid = null;
         if (SpatialMap is not null)
-            Terran.Scouting.PublishJobs(normalized, SpatialMap, _combatWeapons, _advisorJobBoard);
+        {
+            Sc2SpatialVisionFactory.TryCreate(observation, SpatialMap, out scoutingVisibilityGrid);
+            Terran.Scouting.PublishJobs(
+                normalized, SpatialMap, _combatWeapons, _advisorJobBoard,
+                visibilityGrid: scoutingVisibilityGrid);
+        }
         Sc2SpatialTerrainFactory.TryCreateVisibilityGrid(
             observation, SpatialTerrain, out var constructionVisibilityGrid);
         _constructionSiteSafety.Update(normalized, constructionVisibilityGrid, SpatialIntelligence);

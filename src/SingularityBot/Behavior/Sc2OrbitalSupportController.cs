@@ -15,6 +15,9 @@ public sealed class Sc2OrbitalSupportController
     private uint _pendingAbilityId;
     private uint _pendingGameLoop;
 
+    public string LastOrbitalUpgradeDecision { get; private set; } = "not-evaluated";
+    public string LastMuleDecision { get; private set; } = "not-evaluated";
+
     /// <summary>
     /// Legacy first-base reservation query retained for isolated controller callers.
     /// The match loop now reserves the exact Town Hall selected by TownHallUpgradeFsm.
@@ -29,6 +32,8 @@ public sealed class Sc2OrbitalSupportController
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(gameData);
+        LastOrbitalUpgradeDecision = "not-evaluated";
+        LastMuleDecision = "not-evaluated";
 
         var townHalls = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
@@ -95,6 +100,8 @@ public sealed class Sc2OrbitalSupportController
             }
             else if (observation.GameLoop <= _pendingGameLoop + 8)
             {
+                LastOrbitalUpgradeDecision = "awaiting-pending-order-observation";
+                LastMuleDecision = "deferred-by-pending-command";
                 return null;
             }
             else
@@ -131,26 +138,67 @@ public sealed class Sc2OrbitalSupportController
             firstBaseTownHall.Orders.Any(order =>
                 order.AbilityId == gameData.OrbitalUpgradeAbilityId.Value);
         if (orbitalUpgradeAlreadyQueued)
+        {
+            LastOrbitalUpgradeDecision = "morph-order-observed";
+            LastMuleDecision = "orbital-morph-in-progress";
             return null;
+        }
 
         var hasScvTrainingOrder = gameData.ScvTrainAbilityId is > 0
             ? firstBaseTownHall?.Orders.Any(order => order.AbilityId == gameData.ScvTrainAbilityId.Value) == true
             : firstBaseTownHall?.HasOrders == true;
 
-        if (allowOrbitalUpgrade && firstBaseTownHall is not null && IsKind(firstBaseTownHall, "CommandCenter") &&
-            orbitalTechReady && gameData.OrbitalUpgradeAbilityId is > 0 &&
-            gameData.OrbitalUpgradeMineralCost > 0 && !hasScvTrainingOrder &&
-            observation.Minerals >= gameData.OrbitalUpgradeMineralCost + reservedMinerals)
+        var orbitalBlockReason = !allowOrbitalUpgrade ? "upgrade-disabled-by-policy" :
+            firstBaseTownHall is null ? permittedCommandCenterTag.HasValue
+                ? "permitted-command-center-not-visible"
+                : "command-center-not-found" :
+            !IsKind(firstBaseTownHall, "CommandCenter") ? "starting-town-hall-not-command-center" :
+            !observation.Units.Any(unit => unit.Alliance == UnitAlliance.Self &&
+                unit.IsLiveVisible && IsSupplyDepot(unit) && unit.BuildProgress >= 1f)
+                ? "completed-supply-depot-not-observed" :
+            !observation.Units.Any(unit => unit.Alliance == UnitAlliance.Self &&
+                unit.IsLiveVisible && IsKind(unit, "Barracks") && unit.BuildProgress >= 1f)
+                ? "completed-barracks-not-observed" :
+            gameData.OrbitalUpgradeAbilityId is not > 0 ? "orbital-ability-unavailable-or-ambiguous" :
+            gameData.OrbitalUpgradeMineralCost == 0 ? "orbital-cost-unavailable" :
+            hasScvTrainingOrder ? "scv-training-order-active" :
+            observation.Minerals < gameData.OrbitalUpgradeMineralCost + reservedMinerals
+                ? "insufficient-unreserved-minerals"
+                : null;
+
+        if (orbitalBlockReason is null)
         {
-            return Submit(firstBaseTownHall.Tag, gameData.OrbitalUpgradeAbilityId.Value,
+            LastOrbitalUpgradeDecision = "submitted";
+            return Submit(firstBaseTownHall!.Tag, gameData.OrbitalUpgradeAbilityId!.Value,
                 observation.GameLoop);
         }
 
-        if (!allowMules || gameData.MuleCallDownAbilityId is not > 0 ||
-            !gameData.TryGetAbility(gameData.MuleCallDownAbilityId.Value, out var muleAbility) ||
-            !float.IsFinite(muleAbility.CastRange) || muleAbility.CastRange < 0 ||
-            (muleAbility.CastRange == 0 && muleAbility.Target != AbilityData.Types.Target.Unit))
+        LastOrbitalUpgradeDecision = orbitalBlockReason;
+
+        if (!allowMules)
+        {
+            LastMuleDecision = "mules-disabled-by-economy-policy";
             return null;
+        }
+
+        if (gameData.MuleCallDownAbilityId is not > 0)
+        {
+            LastMuleDecision = "mule-ability-unavailable-or-ambiguous";
+            return null;
+        }
+
+        if (!gameData.TryGetAbility(gameData.MuleCallDownAbilityId.Value, out var muleAbility))
+        {
+            LastMuleDecision = "mule-ability-data-unavailable";
+            return null;
+        }
+
+        if (!float.IsFinite(muleAbility.CastRange) || muleAbility.CastRange < 0 ||
+            (muleAbility.CastRange == 0 && muleAbility.Target != AbilityData.Types.Target.Unit))
+        {
+            LastMuleDecision = "mule-target-metadata-invalid";
+            return null;
+        }
 
         var mineralFields = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Neutral && unit.IsLiveVisible &&
@@ -158,7 +206,10 @@ public sealed class Sc2OrbitalSupportController
                 !observation.DeadUnitTags.Contains(unit.Tag))
             .ToArray();
         if (mineralFields.Length == 0)
+        {
+            LastMuleDecision = "no-visible-mineral-fields";
             return null;
+        }
 
         var orbital = townHalls
             .Where(unit => IsKind(unit, "OrbitalCommand") && unit.Energy >= 50u + reservedEnergyForScan &&
@@ -168,7 +219,10 @@ public sealed class Sc2OrbitalSupportController
             .ThenBy(unit => unit.Tag)
             .FirstOrDefault();
         if (orbital is null)
+        {
+            LastMuleDecision = "no-orbital-with-available-energy";
             return null;
+        }
 
         // Calldown: MULE is a vision-targeted unit ability in standard SC2 data.
         // Its authoritative cast range may therefore be zero, which means no
@@ -181,10 +235,15 @@ public sealed class Sc2OrbitalSupportController
             .OrderBy(unit => DistanceSquared(orbital, unit))
             .ThenBy(unit => unit.Tag)
             .FirstOrDefault();
-        return mineral is null
-            ? null
-            : Submit(orbital.Tag, gameData.MuleCallDownAbilityId.Value,
-                observation.GameLoop, mineral.Tag);
+        if (mineral is null)
+        {
+            LastMuleDecision = "no-mineral-field-in-ability-range";
+            return null;
+        }
+
+        LastMuleDecision = "submitted";
+        return Submit(orbital.Tag, gameData.MuleCallDownAbilityId.Value,
+            observation.GameLoop, mineral.Tag);
     }
 
     public void OnActionResult(ActionResult? result)

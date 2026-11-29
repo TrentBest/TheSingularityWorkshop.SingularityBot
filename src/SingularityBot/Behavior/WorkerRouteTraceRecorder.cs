@@ -32,7 +32,7 @@ public sealed class WorkerRouteTraceRecorder : IDisposable
             _modeId = modeId ?? string.Empty;
             _writer = new StreamWriter(_path, false);
             _latestWriter = new StreamWriter(_latestPath, false);
-            const string header = "mapName,definitionId,modeId,gameLoop,mineralsBank,vespeneBank,workerTag,assignmentGeneration,routePhase,phaseAgeGameLoops,mineralTag,mineralContents,townHallTag,workerX,workerY,workerCargo,orderAbilityId,orderTargetUnitTag,orderTargetX,orderTargetY,workerToMineralPathingDistance,townHallToMineralPathingDistance";
+            const string header = "mapName,definitionId,modeId,gameLoop,mineralsBank,vespeneBank,workerTag,assignmentGeneration,routePhase,phaseAgeGameLoops,phaseReason,hasResourceAssignment,isReserved,observedOrderCount,mineralTag,mineralContents,townHallTag,workerX,workerY,workerCargo,orderAbilityId,orderTargetUnitTag,orderTargetX,orderTargetY,workerToMineralPathingDistance,townHallToMineralPathingDistance";
             _writer.WriteLine(header);
             _latestWriter.WriteLine(header);
             _writer.Flush();
@@ -93,6 +93,9 @@ public sealed class WorkerRouteTraceRecorder : IDisposable
                 ? string.Empty
                 : (observation.GameLoop - context.WorkerRoutePhaseChangedAtGameLoop)
                     .ToString(CultureInfo.InvariantCulture);
+            var isReserved = assignments.IsReserved(worker.Tag);
+            var hasResourceAssignment = mineralTag.HasValue && townHallTag.HasValue;
+            var phaseReason = GetPhaseReason(context, worker, hasResourceAssignment, isReserved, order);
 
             var row = string.Join(",", new[]
             {
@@ -106,6 +109,10 @@ public sealed class WorkerRouteTraceRecorder : IDisposable
                 N(context?.WorkerAssignmentGeneration ?? 0),
                 Csv(context?.WorkerRoutePhase.ToString() ?? "Unknown"),
                 phaseAge,
+                Csv(phaseReason),
+                B(hasResourceAssignment),
+                B(isReserved),
+                N((uint)worker.Orders.Count),
                 mineralTag?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                 N(mineral?.MineralContents ?? 0),
                 townHallTag?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
@@ -141,6 +148,32 @@ public sealed class WorkerRouteTraceRecorder : IDisposable
             Console.WriteLine($"[Diagnostics] Latest worker route trace saved: {_latestPath}");
         _path = null;
         _latestPath = null;
+    }
+
+    private static string GetPhaseReason(
+        UnitBehaviorContext? context,
+        UnitObservationFacts worker,
+        bool hasResourceAssignment,
+        bool isReserved,
+        UnitOrderObservationFacts? order)
+    {
+        if (context is null)
+            return "behavior-context-missing";
+        if (isReserved)
+            return "reserved-for-non-mining-work";
+        if (!hasResourceAssignment)
+            return "no-resource-assignment";
+        if (worker.HasCargo && order?.TargetUnitTag == context.AssignedTownHallTag)
+            return "cargo-returning-to-town-hall";
+        if (worker.HasCargo)
+            return "cargo-without-observed-town-hall-target";
+        if (order?.TargetUnitTag == context.AssignedMineralTag)
+            return "order-targets-assigned-mineral";
+        if (order is not null)
+            return "other-observed-order";
+        if (worker.HasOrders)
+            return "orders-present-without-order-details";
+        return "assigned-without-observed-order";
     }
 
     private static string N(uint value) => value.ToString(CultureInfo.InvariantCulture);

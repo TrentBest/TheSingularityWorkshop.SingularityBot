@@ -67,7 +67,8 @@ public sealed class Sc2MuleLifetimeManager
                 !observation.DeadUnitTags.Contains(unit.Tag))
             .OrderBy(unit => unit.Tag))
         {
-            if (mule.TimedLifeRemainingGameLoops <= 0)
+            if (mule.TimedLifeMaximumGameLoops <= 0 ||
+                mule.TimedLifeRemainingGameLoops <= 0)
                 continue;
 
             var currentTargetTag = mule.Orders

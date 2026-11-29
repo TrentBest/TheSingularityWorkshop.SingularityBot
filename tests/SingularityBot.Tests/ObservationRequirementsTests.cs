@@ -83,6 +83,7 @@ public sealed class ObservationRequirementsTests
             ObservationFields.Health | ObservationFields.Shields |
             ObservationFields.Mobility | ObservationFields.WeaponCooldown |
             ObservationFields.Energy | ObservationFields.VespeneContents));
+        Assert.True(requirements.Includes(ObservationFields.TimedLife));
         Assert.True(requirements.Includes(ObservationFields.Power));
     }
 

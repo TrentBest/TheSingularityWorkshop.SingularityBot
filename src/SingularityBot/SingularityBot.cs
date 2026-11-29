@@ -900,7 +900,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         IReadOnlyList<StrategicJobDecision> scoutDecisions = Array.Empty<StrategicJobDecision>();
         var plannerReservedScoutTags = new HashSet<ulong>();
         var combatExcludedScoutTags = new HashSet<ulong>();
-        var combatOverrideScoutTags = new HashSet<ulong>();
+        IReadOnlySet<ulong> combatOverrideScoutTags = new HashSet<ulong>();
         ulong? plannerReservedScoutTag = null;
         var usePlannerScoutReservation = SpatialMap is not null;
         executive.Advance(ExecutiveStage.ExecutiveReview);

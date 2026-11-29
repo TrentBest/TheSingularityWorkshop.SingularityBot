@@ -23,10 +23,11 @@ public enum ObservationFields
     Economy = 1 << 12,
     Power = 1 << 13,
     MineralContents = 1 << 14,
+    TimedLife = 1 << 15,
 
     All = Health | Shields | BuildProgress | Position | Cargo |
           HasOrders | OrderDetails | Mobility | WeaponCooldown |
-          CollisionRadius | Energy | VespeneContents | Economy | Power | MineralContents,
+          CollisionRadius | Energy | VespeneContents | Economy | Power | MineralContents | TimedLife,
 
     UnitFsm = Health | Shields | BuildProgress | Position | Cargo |
              HasOrders | OrderDetails | Mobility | WeaponCooldown,
@@ -38,9 +39,10 @@ public enum ObservationFields
     Spatial = Position,
     Scouting = Position,
     Opening = WorkerAssignment | Production,
+    MuleSupport = Position | Cargo | OrderDetails | TimedLife,
     PassiveBaseline = All,
 
-    Gameplay = UnitFsm | WorkerAssignment | Production | Building | Refinery | Combat | Scouting
+    Gameplay = UnitFsm | WorkerAssignment | Production | Building | Refinery | Combat | Scouting | MuleSupport
 }
 
 /// <summary>
@@ -59,6 +61,7 @@ public readonly record struct ObservationRequirements(ObservationFields Fields)
     public static ObservationRequirements Combat => new(ObservationFields.Combat);
     public static ObservationRequirements Spatial => new(ObservationFields.Spatial);
     public static ObservationRequirements Scouting => new(ObservationFields.Scouting);
+    public static ObservationRequirements MuleSupport => new(ObservationFields.MuleSupport);
     public static ObservationRequirements Opening => new(ObservationFields.Opening);
     public static ObservationRequirements PassiveBaseline => new(ObservationFields.PassiveBaseline);
     public static ObservationRequirements Gameplay => new(ObservationFields.Gameplay);

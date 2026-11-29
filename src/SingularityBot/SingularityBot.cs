@@ -1457,7 +1457,20 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             if (orbitalSupportAction is not null)
             {
                 var command = orbitalSupportAction.ActionRaw.UnitCommand;
-                Console.WriteLine($"[Orbital] SUBMIT: unit={string.Join(",", command.UnitTags)}, ability={command.AbilityId}, minerals={normalized.Minerals}, reserved={reservedInfrastructureMinerals}, loop={normalized.GameLoop}.");
+                if (_gameData.OrbitalUpgradeAbilityId is uint orbitalId &&
+                    command.AbilityId == checked((int)orbitalId))
+                {
+                    Console.WriteLine($"[Orbital] MORPH SUBMIT: unit={string.Join(",", command.UnitTags)}, minerals={normalized.Minerals}, reserved={reservedInfrastructureMinerals}, loop={normalized.GameLoop}.");
+                }
+                else if (_gameData.MuleCallDownAbilityId is uint muleId &&
+                    command.AbilityId == checked((int)muleId))
+                {
+                    Console.WriteLine($"[MULE] CALLDOWN SUBMIT: orbital={string.Join(",", command.UnitTags)}, mineralTarget={command.TargetUnitTag}, energyAvailable={normalized.Units.FirstOrDefault(unit => unit.Tag == command.UnitTags[0])?.Energy}, loop={normalized.GameLoop}.");
+                }
+                else
+                {
+                    Console.WriteLine($"[Orbital] UNKNOWN ACTION SUBMIT: unit={string.Join(",", command.UnitTags)}, ability={command.AbilityId}, loop={normalized.GameLoop}.");
+                }
             }
 
             // Temporary MULEs are redirected before their observed lifetime

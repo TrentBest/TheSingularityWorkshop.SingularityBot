@@ -25,7 +25,7 @@ public static class WorkerTravelTimeEstimator
         NormalizedObservation observation,
         float targetX,
         float targetY,
-        uint gameLoopsPerSecond = 22,
+        double gameLoopsPerSecond = 22.4d,
         float cargoDepositOverheadSeconds = 1.0f)
     {
         ArgumentNullException.ThrowIfNull(worker);
@@ -37,7 +37,7 @@ public static class WorkerTravelTimeEstimator
             !worker.UnitKind.Equals(workerType.Name, StringComparison.OrdinalIgnoreCase) ||
             !float.IsFinite(targetX) || !float.IsFinite(targetY) ||
             !float.IsFinite(workerType.MovementSpeed) || workerType.MovementSpeed <= 0 ||
-            gameLoopsPerSecond == 0 || !float.IsFinite(cargoDepositOverheadSeconds) ||
+            !double.IsFinite(gameLoopsPerSecond) || gameLoopsPerSecond <= 0 || !float.IsFinite(cargoDepositOverheadSeconds) ||
             cargoDepositOverheadSeconds < 0 || worker.HasOrders &&
             worker.Orders.Any(order => order.TargetPositionX is null && order.TargetUnitTag is null))
             return null;
@@ -80,7 +80,7 @@ public static class WorkerTravelTimeEstimator
         NormalizedObservation observation,
         float targetX,
         float targetY,
-        uint gameLoopsPerSecond = 22)
+        double gameLoopsPerSecond = 22.4d)
     {
         ArgumentNullException.ThrowIfNull(workers);
         return workers

@@ -90,6 +90,12 @@ public static class Sc2ObservationNormalizer
                     MineralContents = Has(ObservationFields.MineralContents)
                         ? checked((uint)Math.Max(0, unit.MineralContents))
                         : 0,
+                    TimedLifeRemainingGameLoops = Has(ObservationFields.TimedLife)
+                        ? Math.Max(0, unit.BuffDurationRemain)
+                        : 0,
+                    TimedLifeMaximumGameLoops = Has(ObservationFields.TimedLife)
+                        ? Math.Max(0, unit.BuffDurationMax)
+                        : 0,
                     Orders = orders,
                     CapturedFields = fields
                 };

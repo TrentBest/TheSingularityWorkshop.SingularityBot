@@ -316,6 +316,25 @@ public sealed class Sc2OrbitalSupportControllerTests
     }
 
     [Fact]
+    public void CallsMuleWhenZeroRangeMetadataAllowsPointOrUnitTargets()
+    {
+        var controller = new Sc2OrbitalSupportController();
+        var data = GameData(
+            muleCastRange: 0,
+            muleTarget: AbilityData.Types.Target.PointOrUnit);
+        var orbital = Fact(1, "OrbitalCommand") with { Energy = 50 };
+        var mineral = Fact(10, "MineralField750", 12, 10) with
+        {
+            Alliance = UnitAlliance.Neutral
+        };
+
+        var action = controller.TryCreateAction(Snapshot(0, orbital, mineral), data);
+
+        Assert.NotNull(action);
+        Assert.Equal(168, action.ActionRaw.UnitCommand.AbilityId);
+    }
+
+    [Fact]
     public void DoesNotTreatZeroRangeNonUnitMuleAbilityAsGlobal()
     {
         var controller = new Sc2OrbitalSupportController();

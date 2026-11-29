@@ -357,7 +357,8 @@ public sealed class BuildingBehaviorRuntimeTests
         runtime.UpdateActivityAndAccess();
         runtime.UpdateActivityAndAccess();
         Assert.Equal("Raised", Assert.Single(runtime.Buildings).AccessState);
-        Assert.Empty(runtime.DrainEvents());
+        var threatEvent = Assert.Single(runtime.DrainEvents());
+        Assert.Equal(BuildingEventKind.Threatened, threatEvent.Kind);
 
         Assert.True(runtime.RequestDepotPassage(4001));
         runtime.UpdateActivityAndAccess();

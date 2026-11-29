@@ -58,7 +58,7 @@ public sealed class WorkerTravelTimeEstimatorTests
         Assert.Equal(278u, WorkerTravelTimeEstimator.CalculateDispatchGameLoop(
             currentGameLoop: 100, targetCompletionGameLoop: 300,
             arrival, arrivalLeadGameLoops: 0));
-        Assert.Equal(286u, WorkerTravelTimeEstimator.CalculateDispatchGameLoop(
+        Assert.Equal(270u, WorkerTravelTimeEstimator.CalculateDispatchGameLoop(
             currentGameLoop: 100, targetCompletionGameLoop: 300,
             arrival, arrivalLeadGameLoops: 8));
         Assert.Equal(100u, WorkerTravelTimeEstimator.CalculateDispatchGameLoop(

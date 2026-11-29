@@ -62,7 +62,8 @@ public static class Sc2AtomicActionTranslator
         {
             if (intent is null || intent.UnitTag == 0 || !commanded.Add(intent.UnitTag) ||
                 !units.ContainsKey(intent.UnitTag) ||
-                !TryResolve(intent, abilities, out var abilityId, out var targetTag, out var targetPoint))
+                !TryResolve(intent, abilities, out var abilityId, out var targetTag, out var targetPoint) ||
+                abilityId == 0 || abilityId > int.MaxValue)
                 continue;
 
             if (intent.Kind is Sc2AtomicActionKind.AttackUnit &&

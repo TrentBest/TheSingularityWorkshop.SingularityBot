@@ -1430,13 +1430,38 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             // allowed the construction worker's repeated commands to starve the
             // one-time 150-mineral upgrade indefinitely. The controller still
             // verifies the observed Depot/Barracks prerequisites and SCV queue.
-            var orbitalDemandOutstanding = _gameData.TryGetUniqueUnit("OrbitalCommand", out var orbitalDemandFacts) &&
+            var orbitalUnitFactsAvailable = _gameData.TryGetUniqueUnit("OrbitalCommand", out var orbitalDemandFacts);
+            var observedOrbitalCount = normalized.Units.Count(unit =>
+                unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                !normalized.DeadUnitTags.Contains(unit.Tag) &&
+                (unit.UnitKind.Equals("OrbitalCommand", StringComparison.OrdinalIgnoreCase) ||
+                 unit.UnitKind.Equals("OrbitalCommandFlying", StringComparison.OrdinalIgnoreCase)));
+            var orbitalMorphAlreadyStarted = _gameData.OrbitalUpgradeAbilityId is uint orbitalMorphAbility &&
+                normalized.Units.Any(unit => unit.Alliance == UnitAlliance.Self &&
+                    unit.IsLiveVisible && unit.Orders.Any(order => order.AbilityId == orbitalMorphAbility));
+            var completedBarracksForOrbital = normalized.Units.Any(unit =>
+                unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                !normalized.DeadUnitTags.Contains(unit.Tag) &&
+                unit.UnitKind.Equals("Barracks", StringComparison.OrdinalIgnoreCase) &&
+                unit.BuildProgress >= 1f);
+            var hasOrbitalDemand = orbitalUnitFactsAvailable &&
+                _productionDemands.TryGet(orbitalDemandFacts.UnitId, out var existingOrbitalDemand) &&
+                existingOrbitalDemand.DesiredCount > 0;
+            if (_actualRace == Race.Terran && completedBarracksForOrbital &&
+                observedOrbitalCount == 0 && !orbitalMorphAlreadyStarted &&
+                orbitalUnitFactsAvailable && !hasOrbitalDemand &&
+                _productionDemands.AddOnce(
+                    "terran:orbital-command:recovery",
+                    orbitalDemandFacts, 1, priority: 95))
+            {
+                Console.WriteLine(
+                    $"[ProductionDemand] Completed Barracks has no Orbital Command; recovery demand added " +
+                    $"(unitType={orbitalDemandFacts.UnitId}, priority=95, loop={normalized.GameLoop}).");
+            }
+
+            var orbitalDemandOutstanding = orbitalUnitFactsAvailable &&
                 _productionDemands.TryGet(orbitalDemandFacts.UnitId, out var orbitalDemand) &&
-                orbitalDemand.DesiredCount > normalized.Units.Count(unit =>
-                    unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
-                    !normalized.DeadUnitTags.Contains(unit.Tag) &&
-                    (unit.UnitKind.Equals("OrbitalCommand", StringComparison.OrdinalIgnoreCase) ||
-                     unit.UnitKind.Equals("OrbitalCommandFlying", StringComparison.OrdinalIgnoreCase)));
+                orbitalDemand.DesiredCount > observedOrbitalCount;
             orbitalSupportAction = _orbitalSupport.TryCreateAction(
                 normalized, _gameData,
                 allowOrbitalUpgrade: Terran.Economy.ShouldEnableOrbitalMorph() && orbitalDemandOutstanding,

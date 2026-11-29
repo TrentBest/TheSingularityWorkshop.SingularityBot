@@ -298,6 +298,35 @@ public sealed class Sc2OrbitalSupportControllerTests
     }
 
     [Fact]
+    public void ContinuesMuleSupportWhileStartingCommandCenterMorphIsObserved()
+    {
+        var controller = new Sc2OrbitalSupportController();
+        var data = GameData();
+        var morphingCommandCenter = Fact(1, "CommandCenter") with
+        {
+            HasOrders = true,
+            Orders = new[]
+            {
+                new UnitOrderObservationFacts(1516, null, null, null)
+            }
+        };
+        var orbital = Fact(2, "OrbitalCommand") with { Energy = 50 };
+        var mineral = Fact(10, "MineralField750", 12, 10) with
+        {
+            Alliance = UnitAlliance.Neutral
+        };
+
+        var action = controller.TryCreateAction(
+            Snapshot(0, morphingCommandCenter, orbital, mineral), data,
+            permittedCommandCenterTag: 1);
+
+        Assert.NotNull(action);
+        Assert.Equal(168, action.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal("morph-order-observed", controller.LastOrbitalUpgradeDecision);
+        Assert.Equal("submitted", controller.LastMuleDecision);
+    }
+
+    [Fact]
     public void CallsMuleOnVisibleMineralWhenAuthoritativeUnitTargetAbilityHasNoNumericRange()
     {
         var controller = new Sc2OrbitalSupportController();

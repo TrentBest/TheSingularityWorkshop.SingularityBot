@@ -201,16 +201,51 @@ public sealed class Sc2OrbitalSupportController
             return null;
         }
 
-        var orbital = townHalls
-            .Where(unit => IsKind(unit, "OrbitalCommand") && unit.Energy >= 50u + reservedEnergyForScan &&
-                !(reservedOrbitalTags?.Contains(unit.Tag) ?? false) &&
-                !unit.Orders.Any(order => order.AbilityId == gameData.MuleCallDownAbilityId.Value))
+        var orbitals = townHalls
+            .Where(unit => IsKind(unit, "OrbitalCommand"))
+            .ToArray();
+        if (orbitals.Length == 0)
+        {
+            LastMuleDecision = "no-orbital-command-observed";
+            return null;
+        }
+
+        var energyReadyOrbitals = orbitals
+            .Where(unit => unit.Energy >= 50u)
+            .ToArray();
+        if (energyReadyOrbitals.Length == 0)
+        {
+            LastMuleDecision = "orbital-energy-below-mule-cost";
+            return null;
+        }
+
+        var scanAvailableOrbitals = energyReadyOrbitals
+            .Where(unit => !(reservedOrbitalTags?.Contains(unit.Tag) ?? false))
+            .ToArray();
+        if (scanAvailableOrbitals.Length == 0)
+        {
+            LastMuleDecision = "orbital-reserved-for-scan";
+            return null;
+        }
+
+        var energyAvailableOrbitals = scanAvailableOrbitals
+            .Where(unit => unit.Energy >= 50u + reservedEnergyForScan)
+            .ToArray();
+        if (energyAvailableOrbitals.Length == 0)
+        {
+            LastMuleDecision = "orbital-energy-reserved-for-scan";
+            return null;
+        }
+
+        var orbital = energyAvailableOrbitals
+            .Where(unit => !unit.Orders.Any(order =>
+                order.AbilityId == gameData.MuleCallDownAbilityId.Value))
             .OrderByDescending(unit => unit.Energy)
             .ThenBy(unit => unit.Tag)
             .FirstOrDefault();
         if (orbital is null)
         {
-            LastMuleDecision = "no-orbital-with-available-energy";
+            LastMuleDecision = "mule-call-down-order-already-observed";
             return null;
         }
 

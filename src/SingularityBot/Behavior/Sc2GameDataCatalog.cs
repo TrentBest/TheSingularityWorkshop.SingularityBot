@@ -70,6 +70,11 @@ public sealed class Sc2GameDataCatalog
 
     /// <summary>All unit-type facts supplied by the match's authoritative ResponseData.</summary>
     public IReadOnlyDictionary<uint, Sc2UnitFacts> UnitsById { get; }
+    /// <summary>Unit type IDs whose authoritative game data includes the Structure attribute.</summary>
+    public IReadOnlySet<uint> StructureUnitTypeIds => UnitsById.Values
+        .Where(unit => unit.IsStructure)
+        .Select(unit => unit.UnitId)
+        .ToHashSet();
     public IReadOnlyDictionary<uint, string> UnitNames { get; }
 
     public IReadOnlyList<Sc2UnitFacts> FindUnits(string name) =>
@@ -413,6 +418,9 @@ public sealed record Sc2UnitFacts(
     /// <summary>Authoritative SC2 movement speed in world units per game second.</summary>
     public float MovementSpeed { get; init; }
 
+    /// <summary>Whether authoritative ResponseData marks this unit type as a structure.</summary>
+    public bool IsStructure { get; init; }
+
     internal static Sc2UnitFacts From(UnitTypeData unit) => new(
         unit.UnitId,
         unit.Name ?? string.Empty,
@@ -423,6 +431,7 @@ public sealed record Sc2UnitFacts(
         unit.FoodProvided)
     {
         BuildTimeSeconds = unit.BuildTime,
-        MovementSpeed = unit.MovementSpeed
+        MovementSpeed = unit.MovementSpeed,
+        IsStructure = unit.Attributes.Contains(SC2APIProtocol.Attribute.Structure)
     };
 }

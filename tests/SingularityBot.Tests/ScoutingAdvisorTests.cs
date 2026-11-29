@@ -127,6 +127,59 @@ public sealed class ScoutingAdvisorTests
         Assert.NotEqual(firstSector, map.GetSector(nextSectorTarget).Id);
     }
 
+    [Fact]
+    public void PrioritizesRemoteVisibleEnemyStructuresAsInvestigationJobs()
+    {
+        var map = new SpatialMap(new MapBounds(0, 0, 90, 90),
+            new MapPoint(10, 10), new MapPoint(80, 80));
+        var advisor = new ScoutingAdvisor();
+        var board = new AdvisorJobBoard();
+        var weapons = new Dictionary<uint, CombatWeaponProfile>
+        {
+            [1] = new CombatWeaponProfile(5, 6)
+        };
+        var observation = new NormalizedObservation(100, 1, new[]
+        {
+            Fact(2, "Marine", 12, 10, 1),
+            new UnitObservationFacts(90, 900, "Bunker", 2, UnitAlliance.Enemy,
+                UnitVisibility.Visible, 400, 400, 0, 0, 1, 45, 45, true,
+                false, false, false, false, false, 100)
+        }, new HashSet<ulong>());
+
+        var postings = advisor.PublishJobs(observation, map, weapons, board,
+            structureUnitTypeIds: new HashSet<uint> { 900 });
+
+        var posting = Assert.Single(postings);
+        Assert.Equal(100, posting.Priority);
+        Assert.Equal("remote-enemy-structure-investigation", posting.Constraints!["objectiveType"]);
+        Assert.Equal("2", posting.Constraints["unitTag"]);
+        Assert.Equal("45,45", posting.Target);
+    }
+
+    [Fact]
+    public void DoesNotTreatEnemyMainBaseStructuresAsRemoteInvestigationLeads()
+    {
+        var map = new SpatialMap(new MapBounds(0, 0, 90, 90),
+            new MapPoint(10, 10), new MapPoint(80, 80));
+        var advisor = new ScoutingAdvisor();
+        var weapons = new Dictionary<uint, CombatWeaponProfile>
+        {
+            [1] = new CombatWeaponProfile(5, 6)
+        };
+        var observation = new NormalizedObservation(100, 1, new[]
+        {
+            Fact(2, "Marine", 12, 10, 1),
+            new UnitObservationFacts(90, 900, "Barracks", 2, UnitAlliance.Enemy,
+                UnitVisibility.Visible, 1000, 1000, 0, 0, 1, 82, 80, true,
+                false, false, false, false, false, 100)
+        }, new HashSet<ulong>());
+
+        var assignments = advisor.Plan(observation, map, weapons,
+            structureUnitTypeIds: new HashSet<uint> { 900 });
+
+        Assert.DoesNotContain(new MapPoint(82, 80), assignments.Values);
+    }
+
     private static SpatialGridSnapshot VisibilityGrid(int width, int height, byte value) =>
         new(width, height, width, height,
             Enumerable.Repeat(value, width * height).ToArray());

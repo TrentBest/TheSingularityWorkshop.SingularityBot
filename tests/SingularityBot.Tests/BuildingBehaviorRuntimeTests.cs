@@ -115,7 +115,7 @@ public sealed class BuildingBehaviorRuntimeTests
         var estimate = new WorkerArrivalEstimate(77, 10, 1, 22, 32, false);
         Assert.True(runtime.ScheduleNextConstructionFromDepot(
             7001, estimate, targetX: 20, targetY: 30,
-            targetCompletionGameLoop: 40));
+            targetCompletionGameLoop: 52));
 
         runtime.Reconcile(Observation(29, Depot(7001, "SupplyDepot", 0.5f) with { GameLoop = 29 }),
             Array.Empty<BuildJobContext>(), _ => false);

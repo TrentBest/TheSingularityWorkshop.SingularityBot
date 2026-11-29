@@ -121,6 +121,7 @@ public sealed class BuildingBehaviorContext : IStateContext
     public bool IsConstructionDispatchWindowOpen =>
         _constructionTimingConfigured && LastObservedGameLoop >= _constructionDispatchGameLoop;
     public bool IsConstructionWorkerDispatched => _constructionWorkerDispatched;
+    public bool IsConstructionTargetCompleted => _constructionTargetCompleted;
     public string LifecycleState => CurrentState(BuildingBehaviorCatalog.LifecycleFsm);
     public string ProductionState => _handles.ContainsKey(BuildingBehaviorCatalog.ProductionFsm)
         ? CurrentState(BuildingBehaviorCatalog.ProductionFsm) : "NotProductionCapable";
@@ -560,7 +561,7 @@ public sealed class BuildingBehaviorRuntime
         context is BuildingBehaviorContext building && building.IsConstructionWorkerDispatched;
 
     private static bool IsConstructionTargetCompleted(IStateContext context) =>
-        context is BuildingBehaviorContext building && building._constructionTargetCompleted;
+        context is BuildingBehaviorContext building && building.IsConstructionTargetCompleted;
 
     private static bool IsObservedRaised(IStateContext context) =>
         context is BuildingBehaviorContext building && building.IsRaised;

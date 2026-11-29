@@ -9,6 +9,7 @@ namespace SingularityBot.Behavior;
 public enum Sc2AtomicActionKind
 {
     Move,
+    MoveToUnit,
     AttackMove,
     AttackUnit,
     Patrol,
@@ -17,7 +18,8 @@ public enum Sc2AtomicActionKind
     SmartTarget,
     RepairTarget,
     CastAtPosition,
-    CastOnUnit
+    CastOnUnit,
+    CastOnSelf
 }
 
 /// <summary>A single unit's requested primitive operation; ability IDs always come from match game data.</summary>
@@ -77,7 +79,8 @@ public static class Sc2AtomicActionTranslator
                  repairTarget.BuildProgress >= 1f && repairTarget.Health >= repairTarget.HealthMax))
                 continue;
 
-            if (intent.Kind is Sc2AtomicActionKind.SmartTarget or Sc2AtomicActionKind.CastOnUnit &&
+            if ((intent.Kind is Sc2AtomicActionKind.SmartTarget or Sc2AtomicActionKind.CastOnUnit or
+                    Sc2AtomicActionKind.MoveToUnit) &&
                 !targets.ContainsKey(intent.TargetUnitTag ?? 0))
                 continue;
 
@@ -119,6 +122,10 @@ public static class Sc2AtomicActionTranslator
             case Sc2AtomicActionKind.Move:
                 abilityId = abilities.Move ?? 0;
                 return HasPoint(intent, out targetPoint);
+            case Sc2AtomicActionKind.MoveToUnit:
+                abilityId = abilities.Move ?? 0;
+                targetTag = intent.TargetUnitTag;
+                return targetTag is > 0;
             case Sc2AtomicActionKind.AttackMove:
                 abilityId = abilities.Attack ?? 0;
                 return HasPoint(intent, out targetPoint);
@@ -145,15 +152,21 @@ public static class Sc2AtomicActionTranslator
                 return targetTag is > 0;
             case Sc2AtomicActionKind.CastAtPosition:
                 abilityId = intent.AbilityId ?? 0;
-                return abilityId > 0 && HasPoint(intent, out targetPoint);
+                return IsKnownAbility(abilityId, abilities) && HasPoint(intent, out targetPoint);
             case Sc2AtomicActionKind.CastOnUnit:
                 abilityId = intent.AbilityId ?? 0;
                 targetTag = intent.TargetUnitTag;
-                return abilityId > 0 && targetTag is > 0;
+                return IsKnownAbility(abilityId, abilities) && targetTag is > 0;
+            case Sc2AtomicActionKind.CastOnSelf:
+                abilityId = intent.AbilityId ?? 0;
+                return IsKnownAbility(abilityId, abilities);
             default:
                 return false;
         }
     }
+
+    private static bool IsKnownAbility(uint abilityId, Sc2AtomicAbilitySet abilities) =>
+        abilityId > 0 && abilities.KnownAbilityIds?.Contains(abilityId) == true;
 
     private static bool HasPoint(Sc2AtomicActionIntent intent, out Point2D? point)
     {
@@ -177,7 +190,8 @@ public sealed record Sc2AtomicAbilitySet(
     uint? Stop,
     uint? HoldPosition,
     uint? Smart,
-    uint? Repair)
+    uint? Repair,
+    IReadOnlySet<uint>? KnownAbilityIds = null)
 {
     public static Sc2AtomicAbilitySet From(Sc2GameDataCatalog gameData)
     {
@@ -189,6 +203,7 @@ public sealed record Sc2AtomicAbilitySet(
             gameData.StopAbilityId,
             gameData.ResolveUniqueAbilityId("HoldPosition"),
             gameData.SmartAbilityId,
-            gameData.ResolveUniqueAbilityId("Repair"));
+            gameData.ResolveUniqueAbilityId("Repair"),
+            gameData.AbilitiesById.Keys.ToHashSet());
     }
 }

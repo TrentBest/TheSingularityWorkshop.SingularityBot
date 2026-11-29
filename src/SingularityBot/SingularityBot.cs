@@ -1637,7 +1637,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         // Associate observed structures with their construction jobs after all
         // construction controllers have reconciled this frame's result evidence.
         _buildings.Reconcile(normalized, _buildJobs.Jobs, IsResearchAbility,
-            _gameData.ScvTrainAbilityId, _gameData.OrbitalUpgradeAbilityId);
+            _gameData.ScvTrainAbilityId, _gameData.OrbitalUpgradeAbilityId,
+            _gameData.StructureUnitTypeIds);
 
         // The scheduler advances every registered group in declared order even
         // when an opening gate suppresses outgoing actions for this frame.

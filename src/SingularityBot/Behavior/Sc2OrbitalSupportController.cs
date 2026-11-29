@@ -190,14 +190,37 @@ public sealed class Sc2OrbitalSupportController
             return null;
         }
 
-        var mineralFields = observation.Units
+        if (!observation.CapturedFields.HasFlag(ObservationFields.MineralContents))
+        {
+            LastMuleDecision = "mineral-contents-not-captured";
+            return null;
+        }
+
+        var visibleMineralFields = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Neutral && unit.IsLiveVisible &&
                 unit.HasPosition && unit.UnitKind.StartsWith("MineralField", StringComparison.OrdinalIgnoreCase) &&
                 !observation.DeadUnitTags.Contains(unit.Tag))
             .ToArray();
-        if (mineralFields.Length == 0)
+        if (visibleMineralFields.Length == 0)
         {
             LastMuleDecision = "no-visible-mineral-fields";
+            return null;
+        }
+
+        var mineralTagsAssignedToMules = observation.Units
+            .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                IsKind(unit, "MULE") && !observation.DeadUnitTags.Contains(unit.Tag))
+            .SelectMany(unit => unit.Orders)
+            .Where(order => order.TargetUnitTag.HasValue)
+            .Select(order => order.TargetUnitTag!.Value)
+            .ToHashSet();
+        var mineralFields = visibleMineralFields
+            .Where(unit => unit.MineralContents > 0 &&
+                !mineralTagsAssignedToMules.Contains(unit.Tag))
+            .ToArray();
+        if (mineralFields.Length == 0)
+        {
+            LastMuleDecision = "no-eligible-mineral-fields-depleted-or-mule-assigned";
             return null;
         }
 
@@ -257,7 +280,8 @@ public sealed class Sc2OrbitalSupportController
         var mineral = mineralFields
             .Where(unit => muleAbility.CastRange == 0 ||
                 DistanceSquared(orbital, unit) <= maximumRangeSquared)
-            .OrderBy(unit => DistanceSquared(orbital, unit))
+            .OrderByDescending(unit => unit.MineralContents)
+            .ThenBy(unit => DistanceSquared(orbital, unit))
             .ThenBy(unit => unit.Tag)
             .FirstOrDefault();
         if (mineral is null)

@@ -63,6 +63,12 @@ public sealed record UnitObservationFacts(
     /// <summary>Remaining minerals in a mineral field, as reported by SC2 raw unit data.</summary>
     public uint MineralContents { get; init; }
 
+    /// <summary>Remaining timed-life or buff duration in SC2 game loops, when captured.</summary>
+    public int TimedLifeRemainingGameLoops { get; init; }
+
+    /// <summary>Maximum timed-life or buff duration in SC2 game loops, when captured.</summary>
+    public int TimedLifeMaximumGameLoops { get; init; }
+
     /// <summary>Optional fields actually populated by the normalizer; manually authored facts default to full capture.</summary>
     public ObservationFields CapturedFields { get; init; } = ObservationFields.All;
 

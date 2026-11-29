@@ -183,10 +183,10 @@ public sealed record Sc2AtomicAbilitySet(
     {
         ArgumentNullException.ThrowIfNull(gameData);
         return new Sc2AtomicAbilitySet(
-            gameData.ResolveUniqueAbilityId("Move"),
-            gameData.ResolveUniqueAbilityId("Attack"),
+            gameData.MoveAbilityId,
+            gameData.AttackAbilityId,
             gameData.ResolveUniqueAbilityId("Patrol"),
-            gameData.ResolveUniqueAbilityId("Stop"),
+            gameData.StopAbilityId,
             gameData.ResolveUniqueAbilityId("HoldPosition"),
             gameData.SmartAbilityId,
             gameData.ResolveUniqueAbilityId("Repair"));

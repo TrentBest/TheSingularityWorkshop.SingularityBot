@@ -157,6 +157,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
     private bool _openingMarineActionSubmitted;
     private readonly Sc2OpeningSprayController _openingSpray = new();
     private readonly Sc2OrbitalSupportController _orbitalSupport = new();
+    private readonly Sc2MuleLifetimeManager _muleLifetime = new();
     private readonly Sc2RefineryRuntime _refineries = new();
     private bool _orbitalSupportActionSubmitted;
     private string _lastOrbitalDiagnostic;
@@ -452,6 +453,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         // for the previous match into the next match's callback stream.
         _pendingQuery = null;
         _barracksProduction.Reset();
+        _muleLifetime.Reset();
         _workerAssignments.Clear();
         _currentWorkerAssignmentGenerations.Clear();
         if (_writeDiagnostics)
@@ -958,6 +960,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         SC2APIProtocol.Action builderAction = null;
         SC2APIProtocol.Action marineAction = null;
         SC2APIProtocol.Action orbitalSupportAction = null;
+        SC2APIProtocol.Action muleReturnAction = null;
         SC2APIProtocol.Action secondBarracksAction = null;
         SC2APIProtocol.Action supplyDepotExpansionAction = null;
         SC2APIProtocol.Action thirdSupplyDepotPendingAction = null;
@@ -1449,6 +1452,15 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 Console.WriteLine($"[Orbital] SUBMIT: unit={string.Join(",", command.UnitTags)}, ability={command.AbilityId}, minerals={normalized.Minerals}, reserved={reservedInfrastructureMinerals}, loop={normalized.GameLoop}.");
             }
 
+            // Temporary MULEs are redirected before their observed lifetime
+            // becomes shorter than the estimated return trip plus safety margin.
+            muleReturnAction = _muleLifetime.TryCreateAction(normalized, _gameData);
+            if (muleReturnAction is not null)
+            {
+                var command = muleReturnAction.ActionRaw.UnitCommand;
+                Console.WriteLine($"[MULE] RETURN: unit={string.Join(",", command.UnitTags)}, townHall={command.TargetUnitTag}, loop={normalized.GameLoop}.");
+            }
+
             // Gas infrastructure starts only after the starting Orbital morph
             // order is observed. Each geyser owns an independent FSM; construction
             // targets the geyser unit tag and completed Refineries receive up to three SCVs.
@@ -1671,6 +1683,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             actions.Add(barracksProductionAction);
         if (orbitalSupportAction is not null)
             actions.Add(orbitalSupportAction);
+        if (muleReturnAction is not null)
+            actions.Add(muleReturnAction);
         actions.AddRange(refineryActions);
 
         if (allowWorkerBehaviorActions)

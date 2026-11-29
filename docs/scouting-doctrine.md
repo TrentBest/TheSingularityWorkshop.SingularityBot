@@ -34,6 +34,41 @@ The intended sweep is:
 
 Proxy detection is an evidence problem, not merely a movement destination. A Marine reaching a waypoint does not prove every tile in that sector was inspected. The 3x3 waypoint pattern is a coarse coverage scaffold, not a tile-complete guarantee. The next reconnaissance increment must add persistent per-cell coverage evidence, enemy structure classification relative to known base locations, and a durable proxy alert/job lifecycle. Until those pieces are implemented and tested, the bot must not claim that a sector is fully cleared of proxies.
 
+## Terrain-first structure-placement coverage
+
+The next reconnaissance model replaces the fixed 3x3 sector samples with a terrain-derived coverage problem. This is a design target, not yet an implemented or match-verified capability.
+
+A map is decomposed into connected terrain surfaces using the height image and pathing topology. The placement image is then intersected with each surface to identify cells where an enemy structure could plausibly fit. A surface is ranked by elevation and accessibility: inspect the highest reachable ground first, but do not discard lower surfaces. Proxy structures can be hidden on any buildable plateau, shelf or pocket.
+
+For each surface:
+
+1. Build a set of candidate structure-placement footprints using the footprint metadata supplied by SC2 game data; do not assume every structure has the same dimensions.
+2. Find the largest axis-aligned rectangle contained by the surface's buildable candidate area. For an irregular surface, remove that rectangle and decompose the remaining candidate area into additional rectangles rather than treating the bounding box as covered.
+3. Let (c_s) be the surface centroid and (c_r) the largest rectangle's center. The first waypoint is the midpoint
+   [
+   w = \frac{c_s+c_r}{2}.
+   ]
+   This gives the Marine an interior approach point between the overall surface and its largest contiguous buildable region.
+4. Generate additional overlapping sweep lanes from the remaining candidate footprints. Lane spacing must be derived from the Marine's observed sight range and the map-cell scale, not from a fixed 3x3 pattern.
+5. Maintain a per-cell/per-footprint visibility ledger. A region is cleared only when every candidate placement footprint has been observed in the visible state. Reaching the midpoint or the rectangle center is not proof that the whole region was inspected.
+
+The geometry is a search-space compression, not a claim that one rectangle contains every hiding place. High ground determines priority; the coverage ledger determines completion. A hidden pocket, a narrow shelf or a lower buildable surface remains an outstanding job until it has been observed.
+
+```mermaid
+flowchart TD
+    A[SC2 height + pathing + placement images] --> B[Connected terrain surfaces]
+    B --> C[Structure-footprint candidate regions]
+    C --> D[Largest rectangle + residual decomposition]
+    D --> E[Surface-centroid / rectangle-centre midpoint]
+    E --> F[Marine sweep lanes]
+    F --> G[Per-cell visibility evidence]
+    G --> H{All candidate footprints visible?}
+    H -->|No| F
+    H -->|Yes| I[Region cleared; continue toward enemy side]
+```
+
+The implementation must retain the existing distinction between an observed enemy structure and a suspected proxy. A structure outside known main-base/expansion footprints is an investigation lead; it becomes a confirmed proxy only after classification evidence supports that conclusion.
+
 ## Safety and arbitration
 
 - Only live, visible, friendly units may receive movement jobs.

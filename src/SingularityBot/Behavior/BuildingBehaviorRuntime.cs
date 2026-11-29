@@ -13,6 +13,9 @@ namespace SingularityBot.Behavior;
 public enum BuildingEventKind
 {
     Operational,
+    Threatened,
+    Damaged,
+    Destroyed,
     RaiseSupplyDepot,
     LowerSupplyDepot,
     ScanRequested
@@ -24,7 +27,9 @@ public sealed record BuildingEvent(
     string BuildingId,
     ulong? BuilderWorkerTag = null,
     float? TargetX = null,
-    float? TargetY = null);
+    float? TargetY = null,
+    float? PreviousHealth = null,
+    float? CurrentHealth = null);
 
 /// <summary>
 /// Persistent match-local identity and observed facts for one structure.
@@ -36,6 +41,8 @@ public sealed class BuildingBehaviorContext : IStateContext
     private readonly Dictionary<string, FSMHandle> _handles = new(StringComparer.Ordinal);
     private readonly Action<BuildingEvent> _emit;
     private bool _operationalEventEmitted;
+    private bool _healthBaselineEstablished;
+    private float _lastHealth;
     private bool _scanPending;
     private uint _scanSubmittedAtGameLoop;
     private float _scanEnergyAtSubmission;
@@ -130,6 +137,14 @@ public sealed class BuildingBehaviorContext : IStateContext
     {
         LastObservedGameLoop = facts.GameLoop;
         IsVisible = facts.IsLiveVisible;
+        if (facts.IsLiveVisible)
+        {
+            if (_healthBaselineEstablished && facts.Health > 0 && facts.Health < _lastHealth)
+                _emit(new BuildingEvent(BuildingEventKind.Damaged, UnitTag, BuildingId,
+                    PreviousHealth: _lastHealth, CurrentHealth: facts.Health));
+            _lastHealth = facts.Health;
+            _healthBaselineEstablished = true;
+        }
         BuildProgress = facts.BuildProgress;
         Energy = facts.Energy;
         IsLanded = !facts.IsFlying;
@@ -166,6 +181,13 @@ public sealed class BuildingBehaviorContext : IStateContext
         IsResearching = facts.Orders.Any(order => isResearchAbility(order.AbilityId));
         IsProducing = facts.Orders.Count > 0 && !IsResearching;
     }
+
+    internal void EmitThreatened() =>
+        _emit(new BuildingEvent(BuildingEventKind.Threatened, UnitTag, BuildingId));
+
+    internal void EmitDestroyed() =>
+        _emit(new BuildingEvent(BuildingEventKind.Destroyed, UnitTag, BuildingId,
+            CurrentHealth: 0));
 
     internal void EmitOperational()
     {
@@ -324,8 +346,8 @@ public sealed class BuildingBehaviorRuntime
             FsmApi.Create.CreateFiniteStateMachine(BuildingBehaviorCatalog.ThreatFsm, processRate: -1,
                     processingGroup: UnitBehaviorCatalog.ProductionProcessingGroup)
                 .State("Clear", null, null, null)
-                .State("EnemyWithin10", null, null, null)
-                .State("EnemyWithin5", null, null, null)
+                .State("EnemyWithin10", context => (context as BuildingBehaviorContext)?.EmitThreatened(), null, null)
+                .State("EnemyWithin5", context => (context as BuildingBehaviorContext)?.EmitThreatened(), null, null)
                 .State("Unobserved", null, null, null)
                 .Transition("Clear", "EnemyWithin5", HasEnemyWithin5)
                 .Transition("Clear", "EnemyWithin10", HasEnemyWithin10)
@@ -589,6 +611,7 @@ public sealed class BuildingBehaviorRuntime
     public bool Remove(ulong tag)
     {
         if (!_buildings.Remove(tag, out var building)) return false;
+        building.EmitDestroyed();
         building.DestroyHandles();
         return true;
     }

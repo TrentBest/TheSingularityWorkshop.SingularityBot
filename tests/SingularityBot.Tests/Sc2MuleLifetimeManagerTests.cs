@@ -107,7 +107,14 @@ public sealed class Sc2MuleLifetimeManagerTests
             Alliance = UnitAlliance.Neutral
         };
 
-        Assert.Null(manager.TryCreateAction(Snapshot(100, mule, townHall, mineral), data));
+        var observation = new NormalizedObservation(
+            100, 1, new[] { mule, townHall, mineral }, new HashSet<ulong>())
+        {
+            CapturedFields = ObservationFields.Position |
+                ObservationFields.Cargo | ObservationFields.OrderDetails
+        };
+
+        Assert.Null(manager.TryCreateAction(observation, data));
     }
 
     [Fact]
@@ -129,8 +136,7 @@ public sealed class Sc2MuleLifetimeManagerTests
         var observation = new NormalizedObservation(
             100, 1, new[] { mule, townHall, mineral }, new HashSet<ulong>())
         {
-            CapturedFields = ObservationFields.Position |
-                ObservationFields.Cargo | ObservationFields.OrderDetails
+            CapturedFields = ObservationFields.MuleSupport
         };
 
         Assert.Null(manager.TryCreateAction(observation, data));

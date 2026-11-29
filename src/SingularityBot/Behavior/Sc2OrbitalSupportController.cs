@@ -131,18 +131,12 @@ public sealed class Sc2OrbitalSupportController
             gameData.OrbitalUpgradeAbilityId is > 0 &&
             firstBaseTownHall.Orders.Any(order =>
                 order.AbilityId == gameData.OrbitalUpgradeAbilityId.Value);
-        if (orbitalUpgradeAlreadyQueued)
-        {
-            LastOrbitalUpgradeDecision = "morph-order-observed";
-            LastMuleDecision = "orbital-morph-in-progress";
-            return null;
-        }
-
         var hasScvTrainingOrder = gameData.ScvTrainAbilityId is > 0
             ? firstBaseTownHall?.Orders.Any(order => order.AbilityId == gameData.ScvTrainAbilityId.Value) == true
             : firstBaseTownHall?.HasOrders == true;
 
-        var orbitalBlockReason = !allowOrbitalUpgrade ? "upgrade-disabled-by-policy" :
+        var orbitalBlockReason = orbitalUpgradeAlreadyQueued ? "morph-order-observed" :
+            !allowOrbitalUpgrade ? "upgrade-disabled-by-policy" :
             firstBaseTownHall is null ? permittedCommandCenterTag.HasValue
                 ? "permitted-command-center-not-visible"
                 : "command-center-not-found" :

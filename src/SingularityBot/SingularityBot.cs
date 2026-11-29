@@ -1668,7 +1668,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     var orbitalMorphAlreadyStarted = _gameData.OrbitalUpgradeAbilityId is uint orbitalAbilityId &&
                         normalized.Units.Any(unit => unit.Alliance == UnitAlliance.Self &&
                             unit.IsLiveVisible && unit.Orders.Any(order => order.AbilityId == orbitalAbilityId));
+                    var orbitalDemandAlreadyExists =
+                        _productionDemands.TryGet(orbitalDemandUnit.UnitId, out var existingOrbitalDemand) &&
+                        existingOrbitalDemand.DesiredCount > 0;
                     if (!orbitalAlreadyExists && !orbitalMorphAlreadyStarted &&
+                        !orbitalDemandAlreadyExists &&
                         _productionDemands.AddOnce(
                             $"building:{buildingEvent.BuildingTag}:orbital-command",
                             orbitalDemandUnit, 1, priority: 95))

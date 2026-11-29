@@ -1432,10 +1432,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             // verifies the observed Depot/Barracks prerequisites and SCV queue.
             orbitalSupportAction = _orbitalSupport.TryCreateAction(
                 normalized, _gameData,
-                allowOrbitalUpgrade: Terran.Economy.ShouldEnableOrbitalMorph() &&
-                    startingTownHall is not null &&
-                    startingTownHallKind.Equals("CommandCenter", StringComparison.OrdinalIgnoreCase) &&
-                    orbitalDepotReady && orbitalBarracksReady,
+                allowOrbitalUpgrade: Terran.Economy.ShouldEnableOrbitalMorph(),
                 permittedCommandCenterTag: startingTownHall?.Tag,
                 reservedOrbitalTags: Terran.Economy.Settings.MuleCallDownPolicy.Equals(
                     "PreserveScan", StringComparison.OrdinalIgnoreCase)

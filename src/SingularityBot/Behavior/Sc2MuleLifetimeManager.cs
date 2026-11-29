@@ -19,7 +19,13 @@ public sealed class Sc2MuleLifetimeManager
 
     private readonly Dictionary<ulong, uint> _lastReturnCommandLoops = new();
 
-    public void Reset() => _lastReturnCommandLoops.Clear();
+    public string LastReturnDiagnostic { get; private set; } = "none";
+
+    public void Reset()
+    {
+        _lastReturnCommandLoops.Clear();
+        LastReturnDiagnostic = "none";
+    }
 
     /// <summary>
     /// Creates at most one return-to-town-hall command per frame. MULEs already
@@ -33,6 +39,7 @@ public sealed class Sc2MuleLifetimeManager
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(gameData);
+        LastReturnDiagnostic = "none";
 
         if (!observation.CapturedFields.HasFlag(ObservationFields.TimedLife) ||
             !observation.CapturedFields.HasFlag(ObservationFields.Position) ||
@@ -111,6 +118,7 @@ public sealed class Sc2MuleLifetimeManager
                 continue;
 
             _lastReturnCommandLoops[mule.Tag] = observation.GameLoop;
+            LastReturnDiagnostic = $"unit={mule.Tag};townHall={townHall.Tag};remaining={mule.TimedLifeRemainingGameLoops} loops;travel={travelSeconds:F2}s;required={requiredReturnWindow:F2}s;cargo={mule.HasCargo}";
             var command = new ActionRawUnitCommand
             {
                 AbilityId = checked((int)gameData.SmartAbilityId.Value),

@@ -203,13 +203,13 @@ public sealed class Sc2GameDataCatalogTests
         {
             UnitId = 21,
             Name = "Barracks",
-            Attributes = { Attribute.Structure }
+            Attributes = { SC2APIProtocol.Attribute.Structure }
         });
         data.Units.Add(new UnitTypeData
         {
             UnitId = 48,
             Name = "Marine",
-            Attributes = { Attribute.Biological }
+            Attributes = { SC2APIProtocol.Attribute.Biological }
         });
 
         var catalog = Sc2GameDataCatalog.Create(data);

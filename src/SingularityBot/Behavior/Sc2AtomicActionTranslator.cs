@@ -77,7 +77,7 @@ public static class Sc2AtomicActionTranslator
                  repairTarget.BuildProgress >= 1f && repairTarget.Health >= repairTarget.HealthMax))
                 continue;
 
-            if (intent.Kind is Sc2AtomicActionKind.SmartTarget &&
+            if (intent.Kind is Sc2AtomicActionKind.SmartTarget or Sc2AtomicActionKind.CastOnUnit &&
                 !targets.ContainsKey(intent.TargetUnitTag ?? 0))
                 continue;
 

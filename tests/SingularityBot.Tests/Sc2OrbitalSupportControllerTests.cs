@@ -381,6 +381,55 @@ public sealed class Sc2OrbitalSupportControllerTests
     }
 
     [Fact]
+    public void SelectsRemainingMineralsAndAvoidsMineralFieldsAlreadyAssignedToMules()
+    {
+        var controller = new Sc2OrbitalSupportController();
+        var data = GameData();
+        var orbital = Fact(1, "OrbitalCommand") with { Energy = 50 };
+        var existingMule = Fact(2, "MULE") with
+        {
+            Orders = new[]
+            {
+                new UnitOrderObservationFacts(3666, 10, null, null)
+            }
+        };
+        var assignedMineral = Fact(10, "MineralField750", 12, 10) with
+        {
+            Alliance = UnitAlliance.Neutral,
+            MineralContents = 1800
+        };
+        var availableMineral = Fact(11, "MineralField750", 13, 10) with
+        {
+            Alliance = UnitAlliance.Neutral,
+            MineralContents = 900
+        };
+
+        var action = controller.TryCreateAction(
+            Snapshot(0, orbital, existingMule, assignedMineral, availableMineral), data);
+
+        Assert.NotNull(action);
+        Assert.Equal(11UL, action.ActionRaw.UnitCommand.TargetUnitTag);
+    }
+
+    [Fact]
+    public void DoesNotSpendMuleEnergyOnDepletedMineralFields()
+    {
+        var controller = new Sc2OrbitalSupportController();
+        var data = GameData();
+        var orbital = Fact(1, "OrbitalCommand") with { Energy = 100 };
+        var depletedMineral = Fact(10, "MineralField750", 12, 10) with
+        {
+            Alliance = UnitAlliance.Neutral,
+            MineralContents = 0
+        };
+
+        Assert.Null(controller.TryCreateAction(
+            Snapshot(0, orbital, depletedMineral), data));
+        Assert.Equal("no-eligible-mineral-fields-depleted-or-mule-assigned",
+            controller.LastMuleDecision);
+    }
+
+    [Fact]
     public void DoesNotCallMuleOnMineralsOutsideAuthoritativeAbilityRange()
     {
         var controller = new Sc2OrbitalSupportController();
@@ -509,5 +558,10 @@ public sealed class Sc2OrbitalSupportControllerTests
     private static UnitObservationFacts Fact(ulong tag, string kind, float x = 10, float y = 10) =>
         new(tag, 1, kind, 1, UnitAlliance.Self, UnitVisibility.Visible,
             1500, 1500, 0, 0, 1, x, y, true, false, false,
-            false, false, false, 100);
+            false, false, false, 100) with
+        {
+            MineralContents = kind.StartsWith("MineralField", StringComparison.OrdinalIgnoreCase)
+                ? 1500u
+                : 0u
+        };
 }

@@ -7,7 +7,8 @@ namespace SingularityBot.Tests;
 public sealed class Sc2AtomicActionTranslatorTests
 {
     private static readonly Sc2AtomicAbilitySet Abilities = new(
-        Move: 16, Attack: 23, Patrol: 17, Stop: 4, HoldPosition: 18, Smart: 1, Repair: 316);
+        Move: 16, Attack: 23, Patrol: 17, Stop: 4, HoldPosition: 18, Smart: 1, Repair: 316,
+        KnownAbilityIds: new HashSet<uint> { 999, 1000, 1001 });
 
     [Theory]
     [InlineData(Sc2AtomicActionKind.Move, 16)]
@@ -95,6 +96,40 @@ public sealed class Sc2AtomicActionTranslatorTests
         Assert.Empty(Sc2AtomicActionTranslator.Translate(
             new[] { new Sc2AtomicActionIntent(10, Sc2AtomicActionKind.CastAtPosition,
                 AbilityId: 0, TargetX: float.NaN, TargetY: 0) }, snapshot, Abilities));
+    }
+
+    [Fact]
+    public void MoveToUnitAndSelfCastSupportFollowAndCloakStyleAtoms()
+    {
+        var ghost = Fact(10, "Ghost", UnitAlliance.Self);
+        var medivac = Fact(20, "Medivac", UnitAlliance.Self);
+        var observation = Snapshot(ghost, medivac);
+
+        var follow = Assert.Single(Sc2AtomicActionTranslator.Translate(
+            new[] { new Sc2AtomicActionIntent(10, Sc2AtomicActionKind.MoveToUnit,
+                TargetUnitTag: 20) }, observation, Abilities));
+        Assert.Equal(16, follow.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(20UL, follow.ActionRaw.UnitCommand.TargetUnitTag);
+
+        var cloak = Assert.Single(Sc2AtomicActionTranslator.Translate(
+            new[] { new Sc2AtomicActionIntent(10, Sc2AtomicActionKind.CastOnSelf,
+                AbilityId: 1001) }, observation, Abilities));
+        Assert.Equal(1001, cloak.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(0UL, cloak.ActionRaw.UnitCommand.TargetUnitTag);
+    }
+
+    [Fact]
+    public void CastActionsRejectAbilityIdsNotPresentInMatchGameData()
+    {
+        var observation = Snapshot(Fact(10, "Ghost", UnitAlliance.Self),
+            Fact(20, "Marine", UnitAlliance.Enemy));
+
+        Assert.Empty(Sc2AtomicActionTranslator.Translate(
+            new[] { new Sc2AtomicActionIntent(10, Sc2AtomicActionKind.CastAtPosition,
+                AbilityId: 777, TargetX: 1, TargetY: 2) }, observation, Abilities));
+        Assert.Empty(Sc2AtomicActionTranslator.Translate(
+            new[] { new Sc2AtomicActionIntent(10, Sc2AtomicActionKind.CastOnUnit,
+                AbilityId: 777, TargetUnitTag: 20) }, observation, Abilities));
     }
 
     [Fact]

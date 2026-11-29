@@ -16,6 +16,7 @@ public enum BuildingEventKind
     Threatened,
     Damaged,
     Destroyed,
+    ConstructionDispatchReady,
     RaiseSupplyDepot,
     LowerSupplyDepot,
     ScanRequested
@@ -44,6 +45,14 @@ public sealed class BuildingBehaviorContext : IStateContext
     private bool _healthBaselineEstablished;
     private float _lastHealth;
     private bool _scanPending;
+    private bool _constructionTimingConfigured;
+    private bool _constructionDispatchEventEmitted;
+    private bool _constructionWorkerDispatched;
+    private bool _constructionTargetCompleted;
+    private uint _constructionDispatchGameLoop;
+    private ulong _constructionWorkerTag;
+    private float _constructionTargetX;
+    private float _constructionTargetY;
     private uint _scanSubmittedAtGameLoop;
     private float _scanEnergyAtSubmission;
 
@@ -104,6 +113,14 @@ public sealed class BuildingBehaviorContext : IStateContext
         : "NotTownHall";
     public ulong? BuilderWorkerTag { get; private set; }
     public bool IsOperational => CurrentState(BuildingBehaviorCatalog.LifecycleFsm) == "Operational";
+    public string ConstructionTimingState => _handles.ContainsKey(BuildingBehaviorCatalog.ConstructionTimingFsm)
+        ? CurrentState(BuildingBehaviorCatalog.ConstructionTimingFsm) : "NotTimingAnchor";
+    public uint ConstructionDispatchGameLoop => _constructionDispatchGameLoop;
+    public ulong? ConstructionWorkerTag => _constructionTimingConfigured ? _constructionWorkerTag : null;
+    public bool HasConstructionTimingRequest => _constructionTimingConfigured;
+    public bool IsConstructionDispatchWindowOpen =>
+        _constructionTimingConfigured && LastObservedGameLoop >= _constructionDispatchGameLoop;
+    public bool IsConstructionWorkerDispatched => _constructionWorkerDispatched;
     public string LifecycleState => CurrentState(BuildingBehaviorCatalog.LifecycleFsm);
     public string ProductionState => _handles.ContainsKey(BuildingBehaviorCatalog.ProductionFsm)
         ? CurrentState(BuildingBehaviorCatalog.ProductionFsm) : "NotProductionCapable";
@@ -121,6 +138,49 @@ public sealed class BuildingBehaviorContext : IStateContext
     internal void Attach(string name, FSMHandle handle) => _handles.Add(name, handle);
 
     internal void SetBuilder(ulong? workerTag) => BuilderWorkerTag = workerTag;
+
+    internal bool ConfigureNextConstruction(
+        WorkerArrivalEstimate arrival,
+        float targetX,
+        float targetY,
+        uint targetCompletionGameLoop,
+        int arrivalLeadGameLoops)
+    {
+        if (!UnitKind.Equals("SupplyDepot", StringComparison.OrdinalIgnoreCase) ||
+            arrival is null || arrival.WorkerTag == 0 ||
+            !float.IsFinite(targetX) || !float.IsFinite(targetY))
+            return false;
+
+        _constructionWorkerTag = arrival.WorkerTag;
+        _constructionTargetX = targetX;
+        _constructionTargetY = targetY;
+        _constructionDispatchGameLoop = WorkerTravelTimeEstimator.CalculateDispatchGameLoop(
+            LastObservedGameLoop, targetCompletionGameLoop, arrival, arrivalLeadGameLoops);
+        _constructionTimingConfigured = true;
+        _constructionDispatchEventEmitted = false;
+        _constructionWorkerDispatched = false;
+        _constructionTargetCompleted = false;
+        return true;
+    }
+
+    internal void EmitConstructionDispatchReady()
+    {
+        if (!_constructionTimingConfigured || _constructionDispatchEventEmitted ||
+            !IsConstructionDispatchWindowOpen || _constructionWorkerDispatched)
+            return;
+        _constructionDispatchEventEmitted = true;
+        _emit(new BuildingEvent(BuildingEventKind.ConstructionDispatchReady,
+            UnitTag, BuildingId, _constructionWorkerTag, _constructionTargetX, _constructionTargetY));
+    }
+
+    internal void MarkConstructionWorkerDispatched() =>
+        _constructionWorkerDispatched = true;
+
+    internal void MarkConstructionTargetCompleted() =>
+        _constructionTargetCompleted = true;
+
+    internal void RetryConstructionDispatch() =>
+        _constructionDispatchEventEmitted = false;
 
     public void RequestPassage(bool requested) => PassageRequested = requested;
 
@@ -362,6 +422,20 @@ public sealed class BuildingBehaviorRuntime
                 .Transition("Unobserved", "Clear", HasVisibleEnemyOutside10)
                 .WithInitialState("Clear").BuildDefinition();
 
+        if (!FsmApi.Interaction.Exists(BuildingBehaviorCatalog.ConstructionTimingFsm, UnitBehaviorCatalog.ProductionProcessingGroup))
+            FsmApi.Create.CreateFiniteStateMachine(BuildingBehaviorCatalog.ConstructionTimingFsm, processRate: -1,
+                    processingGroup: UnitBehaviorCatalog.ProductionProcessingGroup)
+                .State("AwaitingSchedule", null, null, null)
+                .State("WaitingForDispatchWindow", null, null, null)
+                .State("DispatchReady", context => (context as BuildingBehaviorContext)?.EmitConstructionDispatchReady(), null, null)
+                .State("WorkerEnRoute", null, null, null)
+                .State("Complete", null, null, null)
+                .Transition("AwaitingSchedule", "WaitingForDispatchWindow", HasConstructionTimingRequest)
+                .Transition("WaitingForDispatchWindow", "DispatchReady", IsConstructionDispatchWindowOpen)
+                .Transition("DispatchReady", "WorkerEnRoute", IsConstructionWorkerDispatched)
+                .Transition("WorkerEnRoute", "Complete", IsConstructionTargetCompleted)
+                .WithInitialState("AwaitingSchedule").BuildDefinition();
+
         if (!FsmApi.Interaction.Exists(BuildingBehaviorCatalog.DepotAccessFsm, UnitBehaviorCatalog.ProductionProcessingGroup))
             FsmApi.Create.CreateFiniteStateMachine(BuildingBehaviorCatalog.DepotAccessFsm, processRate: -1,
                     processingGroup: UnitBehaviorCatalog.ProductionProcessingGroup)
@@ -476,6 +550,18 @@ public sealed class BuildingBehaviorRuntime
     private static bool HasNoVisibleEnemy(IStateContext context) =>
         context is BuildingBehaviorContext building && !building.HasVisibleGroundEnemy;
 
+    private static bool HasConstructionTimingRequest(IStateContext context) =>
+        context is BuildingBehaviorContext building && building.HasConstructionTimingRequest;
+
+    private static bool IsConstructionDispatchWindowOpen(IStateContext context) =>
+        context is BuildingBehaviorContext building && building.IsConstructionDispatchWindowOpen;
+
+    private static bool IsConstructionWorkerDispatched(IStateContext context) =>
+        context is BuildingBehaviorContext building && building.IsConstructionWorkerDispatched;
+
+    private static bool IsConstructionTargetCompleted(IStateContext context) =>
+        context is BuildingBehaviorContext building && building._constructionTargetCompleted;
+
     private static bool IsObservedRaised(IStateContext context) =>
         context is BuildingBehaviorContext building && building.IsRaised;
 
@@ -536,7 +622,10 @@ public sealed class BuildingBehaviorRuntime
                 if (CanResearch(kind))
                     Attach(building, BuildingBehaviorCatalog.ResearchFsm, UnitBehaviorCatalog.ProductionProcessingGroup);
                 if (kind == "SupplyDepot")
+                {
                     Attach(building, BuildingBehaviorCatalog.DepotAccessFsm, UnitBehaviorCatalog.ProductionProcessingGroup);
+                    Attach(building, BuildingBehaviorCatalog.ConstructionTimingFsm, UnitBehaviorCatalog.ProductionProcessingGroup);
+                }
                 if (kind == "CommandCenter")
                 {
                     Attach(building, BuildingBehaviorCatalog.TownHallUpgradeFsm, UnitBehaviorCatalog.ProductionProcessingGroup);
@@ -572,6 +661,47 @@ public sealed class BuildingBehaviorRuntime
 
     private static void Attach(BuildingBehaviorContext context, string fsmName, string group) =>
         context.Attach(fsmName, FsmApi.Create.CreateInstance(fsmName, context, group));
+
+    public bool ScheduleNextConstructionFromDepot(
+        ulong depotTag,
+        WorkerArrivalEstimate arrival,
+        float targetX,
+        float targetY,
+        uint targetCompletionGameLoop,
+        int arrivalLeadGameLoops = 0)
+    {
+        if (!_buildings.TryGetValue(depotTag, out var building))
+            return false;
+        return building.ConfigureNextConstruction(
+            arrival, targetX, targetY, targetCompletionGameLoop, arrivalLeadGameLoops);
+    }
+
+    public bool MarkConstructionWorkerDispatched(ulong depotTag)
+    {
+        if (!_buildings.TryGetValue(depotTag, out var building) ||
+            !building.HasConstructionTimingRequest || !building.IsConstructionDispatchWindowOpen)
+            return false;
+        building.MarkConstructionWorkerDispatched();
+        return true;
+    }
+
+    public bool RetryConstructionDispatch(ulong depotTag)
+    {
+        if (!_buildings.TryGetValue(depotTag, out var building) ||
+            !building.HasConstructionTimingRequest || building.IsConstructionWorkerDispatched)
+            return false;
+        building.RetryConstructionDispatch();
+        return true;
+    }
+
+    public bool MarkConstructionTargetCompleted(ulong depotTag)
+    {
+        if (!_buildings.TryGetValue(depotTag, out var building) ||
+            !building.IsConstructionWorkerDispatched)
+            return false;
+        building.MarkConstructionTargetCompleted();
+        return true;
+    }
 
     public bool RequestOrbitalScan(ulong buildingTag, float targetX, float targetY)
     {
@@ -663,6 +793,7 @@ public static class BuildingBehaviorCatalog
     public const string ResearchFsm = "SingularityBot.BuildingResearch";
     public const string ThreatFsm = "SingularityBot.BuildingThreatProximity";
     public const string DepotAccessFsm = "SingularityBot.SupplyDepotAccess";
+    public const string ConstructionTimingFsm = "SingularityBot.SupplyDepotConstructionTiming";
     public const string TownHallUpgradeFsm = "SingularityBot.TownHallOrbitalUpgrade";
     public const string OrbitalScanFsm = "SingularityBot.OrbitalScan";
     public const string TownHallExpansionFsm = "SingularityBot.TownHallExpansion";

@@ -96,6 +96,25 @@ public sealed class Sc2MuleLifetimeManagerTests
     }
 
     [Fact]
+    public void RequiresAuthoritativeMaximumDurationBeforeManagingMuleLife()
+    {
+        var manager = new Sc2MuleLifetimeManager();
+        var data = GameData();
+        var mule = Mule(10, 20, 10, hasCargo: true, remainingLoops: 50,
+            targetTag: 90) with
+        {
+            TimedLifeMaximumGameLoops = 0
+        };
+        var townHall = Fact(1, "CommandCenter", 10, 10);
+        var mineral = Fact(90, "MineralField750", 21, 10) with
+        {
+            Alliance = UnitAlliance.Neutral
+        };
+
+        Assert.Null(manager.TryCreateAction(Snapshot(100, mule, townHall, mineral), data));
+    }
+
+    [Fact]
     public void SuppressesRepeatedReturnCommandsUntilTheObservationCanCatchUp()
     {
         var manager = new Sc2MuleLifetimeManager();

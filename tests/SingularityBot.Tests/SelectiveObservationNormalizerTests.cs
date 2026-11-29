@@ -1,3 +1,4 @@
+using Google.Protobuf;
 using SC2APIProtocol;
 using SingularityBot.Observation;
 using Xunit;
@@ -175,6 +176,22 @@ public sealed class SelectiveObservationNormalizerTests
         Assert.False(unit.HasPowerEvidence);
         Assert.False(unit.IsPowered);
     }
+    [Fact]
+    public void RawUnitRoundTripsTimedLifeFields()
+    {
+        var source = new Unit
+        {
+            Tag = 88,
+            BuffDurationRemain = 720,
+            BuffDurationMax = 1433
+        };
+
+        var parsed = Unit.Parser.ParseFrom(source.ToByteArray());
+
+        Assert.Equal(720, parsed.BuffDurationRemain);
+        Assert.Equal(1433, parsed.BuffDurationMax);
+    }
+
     [Fact]
     public void Normalizer_CapturesTimedLifeOnlyWhenRequested()
     {

@@ -148,7 +148,8 @@ public sealed class Sc2OrbitalSupportController
 
         if (!allowMules || gameData.MuleCallDownAbilityId is not > 0 ||
             !gameData.TryGetAbility(gameData.MuleCallDownAbilityId.Value, out var muleAbility) ||
-            !float.IsFinite(muleAbility.CastRange) || muleAbility.CastRange <= 0)
+            !float.IsFinite(muleAbility.CastRange) || muleAbility.CastRange < 0 ||
+            (muleAbility.CastRange == 0 && muleAbility.Target != AbilityData.Types.Target.Unit))
             return null;
 
         var mineralFields = observation.Units
@@ -169,9 +170,14 @@ public sealed class Sc2OrbitalSupportController
         if (orbital is null)
             return null;
 
+        // Calldown: MULE is a vision-targeted unit ability in standard SC2 data.
+        // Its authoritative cast range may therefore be zero, which means no
+        // numeric range limit rather than an unusable ability. Only apply a
+        // distance filter when ResponseData supplies a positive range.
         var maximumRangeSquared = muleAbility.CastRange * muleAbility.CastRange;
         var mineral = mineralFields
-            .Where(unit => DistanceSquared(orbital, unit) <= maximumRangeSquared)
+            .Where(unit => muleAbility.CastRange == 0 ||
+                DistanceSquared(orbital, unit) <= maximumRangeSquared)
             .OrderBy(unit => DistanceSquared(orbital, unit))
             .ThenBy(unit => unit.Tag)
             .FirstOrDefault();

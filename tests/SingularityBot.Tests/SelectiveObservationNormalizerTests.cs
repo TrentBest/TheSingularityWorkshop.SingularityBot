@@ -175,4 +175,39 @@ public sealed class SelectiveObservationNormalizerTests
         Assert.False(unit.HasPowerEvidence);
         Assert.False(unit.IsPowered);
     }
+    [Fact]
+    public void Normalizer_CapturesTimedLifeOnlyWhenRequested()
+    {
+        var raw = new ObservationRaw();
+        raw.Units.Add(new Unit
+        {
+            Tag = 88,
+            UnitType = 268,
+            Owner = 1,
+            Alliance = Alliance.Self,
+            DisplayType = DisplayType.Visible,
+            BuffDurationRemain = 720,
+            BuffDurationMax = 1433
+        });
+        var response = new ResponseObservation
+        {
+            Observation = new SC2APIProtocol.Observation { RawData = raw }
+        };
+
+        var captured = Sc2ObservationNormalizer.Normalize(
+            response, 1, new Dictionary<uint, string> { [268] = "MULE" },
+            new Dictionary<uint, string>(),
+            new ObservationRequirements(ObservationFields.TimedLife));
+        var unit = Assert.Single(captured.Units);
+        Assert.Equal(720, unit.TimedLifeRemainingGameLoops);
+        Assert.Equal(1433, unit.TimedLifeMaximumGameLoops);
+
+        var omitted = Sc2ObservationNormalizer.Normalize(
+            response, 1, new Dictionary<uint, string>(), new Dictionary<uint, string>(),
+            ObservationRequirements.None);
+        unit = Assert.Single(omitted.Units);
+        Assert.Equal(0, unit.TimedLifeRemainingGameLoops);
+        Assert.Equal(0, unit.TimedLifeMaximumGameLoops);
+        Assert.False(unit.CapturedFields.HasFlag(ObservationFields.TimedLife));
+    }
 }

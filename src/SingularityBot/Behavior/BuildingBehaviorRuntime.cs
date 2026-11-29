@@ -343,6 +343,9 @@ public sealed class BuildingBehaviorRuntime
     private readonly Queue<BuildingEvent> _events = new();
     private (float X, float Y, float Radius)? _designatedCommandCenterArea;
 
+    /// <summary>Raised synchronously when any tracked structure lifecycle emits an event.</summary>
+    public event Action<BuildingEvent>? EventRaised;
+
     public IReadOnlyCollection<BuildingBehaviorContext> Buildings => _buildings.Values.ToArray();
     public IReadOnlySet<ulong> ScanReservedOrbitalTags => _buildings.Values
         .Where(building => building.IsOrbitalCommand && building.HasPendingOrRequestedScan)
@@ -618,7 +621,7 @@ public sealed class BuildingBehaviorRuntime
                 var kind = CanonicalKind(facts.UnitKind);
                 var ordinal = _nextOrdinalByKind.TryGetValue(kind, out var current) ? current + 1 : 1;
                 _nextOrdinalByKind[kind] = ordinal;
-                building = new BuildingBehaviorContext(facts.Tag, kind, ordinal, _events.Enqueue);
+                building = new BuildingBehaviorContext(facts.Tag, kind, ordinal, EnqueueEvent);
                 _buildings.Add(facts.Tag, building);
                 Attach(building, BuildingBehaviorCatalog.LifecycleFsm, UnitBehaviorCatalog.DataSyncProcessingGroup);
                 Attach(building, BuildingBehaviorCatalog.ThreatFsm, UnitBehaviorCatalog.ProductionProcessingGroup);
@@ -655,6 +658,12 @@ public sealed class BuildingBehaviorRuntime
         foreach (var job in buildJobs.Where(job => job.ResultUnitTag.HasValue && job.WorkerTag.HasValue))
             if (_buildings.TryGetValue(job.ResultUnitTag!.Value, out var building))
                 building.SetBuilder(job.WorkerTag);
+    }
+
+    private void EnqueueEvent(BuildingEvent buildingEvent)
+    {
+        _events.Enqueue(buildingEvent);
+        EventRaised?.Invoke(buildingEvent);
     }
 
     private static bool CanProduceUnits(string kind) =>

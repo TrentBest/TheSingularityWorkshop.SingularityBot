@@ -1,3 +1,4 @@
+#nullable enable annotations
 using SingularityBot.Observation;
 using SingularityBot.Spatial;
 
@@ -167,7 +168,7 @@ public sealed class ScoutingAdvisor
         foreach (var sector in OrderSectorsForSweep(map))
         {
             objectives.AddRange(neutralObjectives
-                .Where(sector.Contains)
+                .Where(point => map.GetSector(point).Id == sector.Id)
                 .OrderBy(point => point.X)
                 .ThenBy(point => point.Y));
 

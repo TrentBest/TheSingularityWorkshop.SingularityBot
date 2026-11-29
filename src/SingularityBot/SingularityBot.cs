@@ -1430,9 +1430,16 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             // allowed the construction worker's repeated commands to starve the
             // one-time 150-mineral upgrade indefinitely. The controller still
             // verifies the observed Depot/Barracks prerequisites and SCV queue.
+            var orbitalDemandOutstanding = _gameData.TryGetUniqueUnit("OrbitalCommand", out var orbitalDemandFacts) &&
+                _productionDemands.TryGet(orbitalDemandFacts.UnitId, out var orbitalDemand) &&
+                orbitalDemand.DesiredCount > normalized.Units.Count(unit =>
+                    unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                    !normalized.DeadUnitTags.Contains(unit.Tag) &&
+                    (unit.UnitKind.Equals("OrbitalCommand", StringComparison.OrdinalIgnoreCase) ||
+                     unit.UnitKind.Equals("OrbitalCommandFlying", StringComparison.OrdinalIgnoreCase)));
             orbitalSupportAction = _orbitalSupport.TryCreateAction(
                 normalized, _gameData,
-                allowOrbitalUpgrade: Terran.Economy.ShouldEnableOrbitalMorph(),
+                allowOrbitalUpgrade: Terran.Economy.ShouldEnableOrbitalMorph() && orbitalDemandOutstanding,
                 permittedCommandCenterTag: startingTownHall?.Tag,
                 reservedOrbitalTags: Terran.Economy.Settings.MuleCallDownPolicy.Equals(
                     "PreserveScan", StringComparison.OrdinalIgnoreCase)
@@ -1648,6 +1655,30 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             }
             foreach (var buildingEvent in _buildings.DrainEvents())
             {
+                if (buildingEvent.Kind == BuildingEventKind.Operational &&
+                    _actualRace == Race.Terran &&
+                    buildingEvent.BuildingId.StartsWith("Barracks ", StringComparison.Ordinal) &&
+                    _gameData.TryGetUniqueUnit("OrbitalCommand", out var orbitalDemandUnit))
+                {
+                    var orbitalAlreadyExists = normalized.Units.Any(unit =>
+                        unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                        !normalized.DeadUnitTags.Contains(unit.Tag) &&
+                        (unit.UnitKind.Equals("OrbitalCommand", StringComparison.OrdinalIgnoreCase) ||
+                         unit.UnitKind.Equals("OrbitalCommandFlying", StringComparison.OrdinalIgnoreCase)));
+                    var orbitalMorphAlreadyStarted = _gameData.OrbitalUpgradeAbilityId is uint orbitalAbilityId &&
+                        normalized.Units.Any(unit => unit.Alliance == UnitAlliance.Self &&
+                            unit.IsLiveVisible && unit.Orders.Any(order => order.AbilityId == orbitalAbilityId));
+                    if (!orbitalAlreadyExists && !orbitalMorphAlreadyStarted &&
+                        _productionDemands.AddOnce(
+                            $"building:{buildingEvent.BuildingTag}:orbital-command",
+                            orbitalDemandUnit, 1, priority: 95))
+                    {
+                        Console.WriteLine(
+                            $"[ProductionDemand] Barracks operational; Orbital Command demand added " +
+                            $"(unitType={orbitalDemandUnit.UnitId}, priority=95, source={buildingEvent.BuildingId}).");
+                    }
+                }
+
                 if (buildingEvent.Kind == BuildingEventKind.Operational &&
                     buildingEvent.BuilderWorkerTag is ulong builderTag)
                 {

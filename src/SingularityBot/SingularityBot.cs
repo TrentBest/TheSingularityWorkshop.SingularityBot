@@ -898,6 +898,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             normalized, Terran.Economy.Settings.MineralSaturation);
         var actions = new List<SC2APIProtocol.Action>();
         IReadOnlyList<StrategicJobDecision> scoutDecisions = Array.Empty<StrategicJobDecision>();
+        var plannerReservedScoutTags = new HashSet<ulong>();
         ulong? plannerReservedScoutTag = null;
         var usePlannerScoutReservation = SpatialMap is not null;
         executive.Advance(ExecutiveStage.ExecutiveReview);
@@ -905,16 +906,21 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         {
             scoutDecisions = _strategicPlanner.Evaluate(
                 _advisorJobBoard, normalized.GameLoop, normalized, SpatialMap);
-            var acceptedScout = scoutDecisions.FirstOrDefault(decision =>
-                decision.IsAccepted && decision.Posting.Kind == StrategicJobKind.Scout);
-            plannerReservedScoutTag = acceptedScout?.Reservation?.UnitTag;
+            plannerReservedScoutTags = scoutDecisions
+                .Where(decision => decision.IsAccepted && decision.Posting.Kind == StrategicJobKind.Scout)
+                .Select(decision => decision.Reservation?.UnitTag)
+                .Where(tag => tag.HasValue)
+                .Select(tag => tag.Value)
+                .ToHashSet();
+            plannerReservedScoutTag = plannerReservedScoutTags
+                .OrderBy(tag => tag)
+                .Select(tag => (ulong?)tag)
+                .FirstOrDefault();
 
-            var delegatedScoutTags = plannerReservedScoutTag is ulong delegatedScoutTag
-                ? new HashSet<ulong> { delegatedScoutTag }
-                : null;
+            // The strategic Scout-job executor owns movement for every reserved
+            // Marine. No unit is delegated to the legacy single-ramp-scout path.
             var scoutExecution = StrategicScoutActionExecutor.Execute(
-                scoutDecisions, normalized, SpatialMap, _gameData, SpatialTerrain, PathingTopology,
-                delegatedUnitTags: delegatedScoutTags);
+                scoutDecisions, normalized, SpatialMap, _gameData, SpatialTerrain, PathingTopology);
             actions.AddRange(scoutExecution.Actions);
             if (_writeDiagnostics)
                 foreach (var rejected in scoutExecution.Decisions.Where(decision => !decision.IsAccepted))
@@ -1662,9 +1668,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         {
             var scoutTag = _marineRally.GetScoutTag(
                 normalized, _combatWeapons, plannerReservedScoutTag, usePlannerScoutReservation);
-            var excludedScoutTags = scoutTag is ulong dedicatedScoutTag
-                ? new HashSet<ulong> { dedicatedScoutTag }
-                : null;
+            var excludedScoutTags = plannerReservedScoutTags.Count > 0
+                ? plannerReservedScoutTags
+                : scoutTag is ulong dedicatedScoutTag
+                    ? new HashSet<ulong> { dedicatedScoutTag }
+                    : null;
             var combatDecisions = MarineCombatPlanner.Plan(
                 normalized, _combatWeapons,
                 excludedUnitTags: excludedScoutTags,
@@ -1688,10 +1696,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 normalized, SpatialMap, combatDecisions, _gameData, fourthMarineInProduction,
                 SpatialTerrain, PathingTopology, visibilityGrid,
                 advanceToEnemyStart: _compiledStrategy.ShouldAdvanceToEnemyStart(_goalActionPlan),
-                executeDedicatedScout: true,
+                executeDedicatedScout: false,
                 weaponsByUnitType: _combatWeapons,
                 plannerReservedScoutTag: plannerReservedScoutTag,
-                usePlannerReservation: usePlannerScoutReservation);
+                usePlannerReservation: usePlannerScoutReservation,
+                plannerReservedScoutTags: plannerReservedScoutTags);
             actions.AddRange(marineRallyActions);
             if (_writeDiagnostics &&
                 _marineRally.TryTakeScoutStatusChange(out var scoutStatus, out var scoutDetails))

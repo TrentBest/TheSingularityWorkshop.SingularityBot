@@ -1479,7 +1479,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             if (muleReturnAction is not null)
             {
                 var command = muleReturnAction.ActionRaw.UnitCommand;
-                Console.WriteLine($"[MULE] RETURN: unit={string.Join(",", command.UnitTags)}, townHall={command.TargetUnitTag}, loop={normalized.GameLoop}.");
+                Console.WriteLine($"[MULE] RETURN: {_muleLifetime.LastReturnDiagnostic};loop={normalized.GameLoop}.");
             }
 
             // Gas infrastructure starts only after the starting Orbital morph

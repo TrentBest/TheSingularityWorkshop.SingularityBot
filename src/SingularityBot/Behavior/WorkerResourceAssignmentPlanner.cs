@@ -15,6 +15,7 @@ public sealed class WorkerResourceAssignmentPlanner
     public const float DefaultMaximumLocalMineralDistance = 14f;
 
     private readonly Dictionary<ulong, WorkerResourceAssignment> _assignments = new();
+    private readonly Dictionary<ulong, WorkerResourceAssignment> _suspendedAssignments = new();
     private uint _nextGeneration;
     private readonly HashSet<ulong> _reservedWorkers = new();
     private readonly Dictionary<(ulong StartTag, ulong MineralTag), double> _pathingDistances = new();
@@ -181,12 +182,28 @@ public sealed class WorkerResourceAssignmentPlanner
         // orders remain owned by their issuing behavior and are never overridden.
         var workersWithStaleMineralOrders = new HashSet<ulong>();
         foreach (var deadTag in observation.DeadUnitTags)
+        {
             _reservedWorkers.Remove(deadTag);
+            _suspendedAssignments.Remove(deadTag);
+        }
         foreach (var reservedTag in _reservedWorkers.ToArray())
         {
             if (liveSelf.TryGetValue(reservedTag, out var reservedUnit) &&
                 !IsWorker(reservedUnit.UnitKind))
+            {
                 _reservedWorkers.Remove(reservedTag);
+                _suspendedAssignments.Remove(reservedTag);
+            }
+        }
+        foreach (var pair in _suspendedAssignments.ToArray())
+        {
+            var assignment = pair.Value;
+            if (observation.DeadUnitTags.Contains(assignment.WorkerTag) ||
+                observation.DeadUnitTags.Contains(assignment.MineralTag) ||
+                observation.DeadUnitTags.Contains(assignment.TownHallTag) ||
+                (liveSelf.TryGetValue(assignment.WorkerTag, out var worker) &&
+                 !IsWorker(worker.UnitKind)))
+                _suspendedAssignments.Remove(pair.Key);
         }
         foreach (var reservedWorker in _reservedWorkers)
             _assignments.Remove(reservedWorker);
@@ -208,6 +225,12 @@ public sealed class WorkerResourceAssignmentPlanner
                     worker.Orders[0].TargetUnitTag == assignment.MineralTag)
                     workersWithStaleMineralOrders.Add(assignment.WorkerTag);
 
+                _assignments.Remove(pair.Key);
+                continue;
+            }
+
+            if (observation.DeadUnitTags.Contains(assignment.TownHallTag))
+            {
                 _assignments.Remove(pair.Key);
                 continue;
             }
@@ -561,14 +584,21 @@ public sealed class WorkerResourceAssignmentPlanner
     public bool TryGet(ulong workerTag, out WorkerResourceAssignment assignment) =>
         _assignments.TryGetValue(workerTag, out assignment);
 
-    public bool Release(ulong workerTag) => _assignments.Remove(workerTag);
+    public bool Release(ulong workerTag)
+    {
+        var released = _assignments.Remove(workerTag);
+        return _suspendedAssignments.Remove(workerTag) || released;
+    }
 
-    /// <summary>Remove a worker's mineral route and exclude it from future allocations.</summary>
+    /// <summary>Suspend a worker's mineral route while excluding it from future allocations.</summary>
     public void Reserve(ulong workerTag)
     {
         if (workerTag == 0) throw new ArgumentOutOfRangeException(nameof(workerTag));
-        _assignments.Remove(workerTag);
-        _reservedWorkers.Add(workerTag);
+        if (!_reservedWorkers.Add(workerTag))
+            return;
+
+        if (_assignments.Remove(workerTag, out var assignment))
+            _suspendedAssignments[workerTag] = assignment;
     }
 
     public bool IsReserved(ulong workerTag) => _reservedWorkers.Contains(workerTag);
@@ -577,19 +607,31 @@ public sealed class WorkerResourceAssignmentPlanner
     public bool ShouldSuppressIntent(ulong workerTag, BehaviorCommand command) =>
         IsReserved(workerTag) && command != BehaviorCommand.ReturnCarriedResources;
 
-    public bool Unreserve(ulong workerTag) => _reservedWorkers.Remove(workerTag);
+    /// <summary>Release a temporary reservation and restore its exact prior route when still valid.</summary>
+    public bool Unreserve(ulong workerTag)
+    {
+        if (!_reservedWorkers.Remove(workerTag))
+            return false;
+
+        if (_suspendedAssignments.Remove(workerTag, out var assignment))
+            _assignments[workerTag] = assignment;
+
+        return true;
+    }
 
     /// <summary>Restore a previously reserved worker to its exact mineral route.</summary>
     public void Restore(WorkerResourceAssignment assignment)
     {
         ArgumentNullException.ThrowIfNull(assignment);
         _reservedWorkers.Remove(assignment.WorkerTag);
+        _suspendedAssignments.Remove(assignment.WorkerTag);
         _assignments[assignment.WorkerTag] = assignment;
     }
 
     public void Clear()
     {
         _assignments.Clear();
+        _suspendedAssignments.Clear();
         _reservedWorkers.Clear();
         _pathingDistances.Clear();
         _pendingPathingPairs.Clear();

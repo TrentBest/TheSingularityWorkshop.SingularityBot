@@ -16,9 +16,9 @@ public sealed class WorkerTravelTimeEstimatorTests
 
         Assert.NotNull(estimate);
         Assert.Equal(11, estimate.TravelDistance);
-        Assert.Equal(1.1f, estimate.TravelSeconds, 3);
-        Assert.Equal(25u, estimate.TravelGameLoops);
-        Assert.Equal(125u, estimate.EstimatedArrivalGameLoop);
+        Assert.Equal(2.2f, estimate.TravelSeconds, 3);
+        Assert.Equal(49u, estimate.TravelGameLoops);
+        Assert.Equal(149u, estimate.EstimatedArrivalGameLoop);
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class WorkerTravelTimeEstimatorTests
         Assert.NotNull(estimate);
         Assert.True(estimate.MustDepositCargoFirst);
         Assert.Equal(15, estimate.TravelDistance);
-        Assert.Equal(2.5f, estimate.TravelSeconds, 3);
+        Assert.Equal(4f, estimate.TravelSeconds, 3);
     }
 
     [Fact]

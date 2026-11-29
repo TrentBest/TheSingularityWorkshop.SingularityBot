@@ -44,6 +44,8 @@ public sealed class BuildingBehaviorRuntimeTests
         var job = jobs.Create("SupplyDepot", 10, workerTag: 77);
         job.ObserveResult(2001, 0.5f, 11);
         var runtime = new BuildingBehaviorRuntime();
+        var observedEvents = new List<BuildingEvent>();
+        runtime.EventRaised += observedEvents.Add;
 
         runtime.Reconcile(Observation(11, Depot(2001, "SupplyDepot", 0.5f)),
             jobs.Jobs, _ => false);
@@ -64,6 +66,8 @@ public sealed class BuildingBehaviorRuntimeTests
         Assert.Contains(events, item =>
             item.Kind == BuildingEventKind.LowerSupplyDepot && item.BuildingTag == 2001);
         Assert.Equal("Operational", Assert.Single(runtime.Buildings).LifecycleState);
+        Assert.Contains(observedEvents, item => item.Kind == BuildingEventKind.Operational &&
+            item.BuildingTag == 2001);
 
         runtime.Clear();
         jobs.Clear();

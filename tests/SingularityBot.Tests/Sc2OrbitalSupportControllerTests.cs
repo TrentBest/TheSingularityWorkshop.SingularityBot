@@ -94,6 +94,7 @@ public sealed class Sc2OrbitalSupportControllerTests
         Assert.Equal(1516, action.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(new[] { 1UL }, action.ActionRaw.UnitCommand.UnitTags);
         Assert.Equal(ActionRawUnitCommand.TargetOneofCase.None, action.ActionRaw.UnitCommand.TargetCase);
+        Assert.Equal("submitted", controller.LastOrbitalUpgradeDecision);
     }
 
     [Fact]
@@ -132,6 +133,7 @@ public sealed class Sc2OrbitalSupportControllerTests
             commandCenterTrainingScv,
             Fact(2, "SupplyDepot"),
             Fact(3, "Barracks")), data));
+        Assert.Equal("scv-training-order-active", controller.LastOrbitalUpgradeDecision);
     }
 
     [Fact]
@@ -292,6 +294,7 @@ public sealed class Sc2OrbitalSupportControllerTests
         Assert.Equal(new[] { 1UL }, command.UnitTags);
         Assert.Equal(ActionRawUnitCommand.TargetOneofCase.TargetUnitTag, command.TargetCase);
         Assert.Equal(10UL, command.TargetUnitTag);
+        Assert.Equal("submitted", controller.LastMuleDecision);
     }
 
     [Fact]

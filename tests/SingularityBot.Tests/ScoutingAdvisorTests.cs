@@ -8,7 +8,7 @@ namespace SingularityBot.Tests;
 public sealed class ScoutingAdvisorTests
 {
     [Fact]
-    public void AssignsOneDedicatedMarineScoutAndNeverScvsOrAdditionalCombatUnits()
+    public void AssignsDistinctStrategicScoutJobsToEveryEligibleMarineAndNeverScvs()
     {
         var map = new SpatialMap(new MapBounds(0, 0, 90, 90),
             new MapPoint(10, 10), new MapPoint(80, 80));
@@ -25,11 +25,9 @@ public sealed class ScoutingAdvisorTests
                 [1] = new CombatWeaponProfile(5, 6)
             });
 
-        var assignment = Assert.Single(assignments);
-        Assert.Equal(2UL, assignment.Key);
+        Assert.Equal(new ulong[] { 2, 3, 4 }, assignments.Keys.OrderBy(tag => tag));
+        Assert.Equal(3, assignments.Values.Distinct().Count());
         Assert.DoesNotContain(1UL, assignments.Keys);
-        Assert.DoesNotContain(3UL, assignments.Keys);
-        Assert.DoesNotContain(4UL, assignments.Keys);
     }
 
     [Fact]

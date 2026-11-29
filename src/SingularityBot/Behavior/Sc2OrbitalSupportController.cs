@@ -194,7 +194,9 @@ public sealed class Sc2OrbitalSupportController
         }
 
         if (!float.IsFinite(muleAbility.CastRange) || muleAbility.CastRange < 0 ||
-            (muleAbility.CastRange == 0 && muleAbility.Target != AbilityData.Types.Target.Unit))
+            (muleAbility.CastRange == 0 &&
+                muleAbility.Target != AbilityData.Types.Target.Unit &&
+                muleAbility.Target != AbilityData.Types.Target.PointOrUnit))
         {
             LastMuleDecision = "mule-target-metadata-invalid";
             return null;

@@ -55,7 +55,8 @@ public sealed class ObservationRequirementsTests
             ObservationRequirements.Building,
             ObservationRequirements.Refinery,
             ObservationRequirements.Combat,
-            ObservationRequirements.Scouting);
+            ObservationRequirements.Scouting,
+            ObservationRequirements.MuleSupport);
 
         Assert.Equal(ObservationFields.Gameplay, requirements.Fields);
         Assert.True(requirements.Includes(
@@ -64,7 +65,8 @@ public sealed class ObservationRequirementsTests
             ObservationFields.Cargo | ObservationFields.HasOrders |
             ObservationFields.OrderDetails | ObservationFields.Mobility |
             ObservationFields.WeaponCooldown | ObservationFields.Energy |
-            ObservationFields.VespeneContents | ObservationFields.Economy));
+            ObservationFields.VespeneContents | ObservationFields.Economy |
+            ObservationFields.TimedLife));
         Assert.False(requirements.Includes(ObservationFields.CollisionRadius));
     }
 

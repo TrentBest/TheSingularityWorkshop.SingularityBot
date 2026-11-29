@@ -113,12 +113,6 @@ public sealed class Sc2OrbitalSupportController
         // Orbital capability unlocks with the first completed Barracks. Upgrade
         // immediately when the Depot prerequisite and resource reservations permit;
         // waiting for a second Barracks delays the first energy/MULE utility.
-        var orbitalTechReady =
-            observation.Units.Any(unit => unit.Alliance == UnitAlliance.Self &&
-                unit.IsLiveVisible && IsSupplyDepot(unit) && unit.BuildProgress >= 1f) &&
-            observation.Units.Any(unit => unit.Alliance == UnitAlliance.Self &&
-                unit.IsLiveVisible && IsKind(unit, "Barracks") && unit.BuildProgress >= 1f);
-
         // The match loop supplies the exact Town Hall admitted by its Orbital
         // upgrade FSM. Without an explicit tag, retain first-base behavior for
         // direct controller callers and legacy tests.
@@ -226,10 +220,10 @@ public sealed class Sc2OrbitalSupportController
             return null;
         }
 
-        // Calldown: MULE is a vision-targeted unit ability in standard SC2 data.
-        // Its authoritative cast range may therefore be zero, which means no
-        // numeric range limit rather than an unusable ability. Only apply a
-        // distance filter when ResponseData supplies a positive range.
+        // Some SC2 data responses encode vision-wide unit targeting with a
+        // zero numeric cast range. Treat zero as unbounded only for abilities
+        // that accept a unit target; otherwise fail closed. Apply a distance
+        // filter whenever ResponseData supplies a positive range.
         var maximumRangeSquared = muleAbility.CastRange * muleAbility.CastRange;
         var mineral = mineralFields
             .Where(unit => muleAbility.CastRange == 0 ||

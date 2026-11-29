@@ -35,7 +35,9 @@ public sealed record BuildingEvent(
 /// <summary>
 /// Persistent match-local identity and observed facts for one structure.
 /// Every structure owns its lifecycle and activity FSMs; Supply Depots also
-/// own an access FSM. Observation facts never become a second lifecycle state.
+/// own access and construction-timing FSMs. SC2 game-data structure attributes
+/// admit every structure type; the curated names only provide legacy fallback coverage.
+/// Observation facts never become a second lifecycle state.
 /// </summary>
 public sealed class BuildingBehaviorContext : IStateContext
 {
@@ -583,7 +585,8 @@ public sealed class BuildingBehaviorRuntime
         IEnumerable<BuildJobContext> buildJobs,
         Func<uint, bool> isResearchAbility,
         uint? scvTrainAbilityId = null,
-        uint? orbitalUpgradeAbilityId = null)
+        uint? orbitalUpgradeAbilityId = null,
+        IReadOnlySet<uint>? structureUnitTypeIds = null)
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(buildJobs);
@@ -606,7 +609,8 @@ public sealed class BuildingBehaviorRuntime
         foreach (var facts in observation.Units.OrderBy(unit => unit.Tag))
         {
             if (facts.Tag == 0 || facts.Alliance != UnitAlliance.Self ||
-                observation.DeadUnitTags.Contains(facts.Tag) || !IsBuildingKind(facts.UnitKind))
+                observation.DeadUnitTags.Contains(facts.Tag) ||
+                !(structureUnitTypeIds?.Contains(facts.UnitTypeId) ?? false) && !IsBuildingKind(facts.UnitKind))
                 continue;
 
             if (!_buildings.TryGetValue(facts.Tag, out var building))

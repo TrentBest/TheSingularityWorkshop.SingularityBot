@@ -71,8 +71,9 @@ public sealed class Sc2MuleLifetimeManager
                 continue;
 
             var currentTargetTag = mule.Orders
+                .Where(order => order.TargetUnitTag.HasValue)
                 .Select(order => order.TargetUnitTag)
-                .FirstOrDefault(tag => tag.HasValue)?.Value;
+                .FirstOrDefault();
             var isMiningMineral = currentTargetTag is ulong targetTag &&
                 mineralTags.Contains(targetTag);
             if (!mule.HasCargo && !isMiningMineral)

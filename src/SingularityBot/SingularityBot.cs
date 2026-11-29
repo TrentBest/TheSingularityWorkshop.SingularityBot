@@ -161,6 +161,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
     private readonly Sc2RefineryRuntime _refineries = new();
     private bool _orbitalSupportActionSubmitted;
     private string _lastOrbitalDiagnostic;
+    private string _lastOrbitalControllerDiagnostic;
     private string _lastStartingTownHallKind;
     private readonly Dictionary<ulong, uint> _currentWorkerAssignmentGenerations = new();
     private MilitaryPlanDefinition _militaryPlan;
@@ -1446,6 +1447,13 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                         : 0u,
                 allowMules: Terran.Economy.Settings.EnableMules);
             _orbitalSupportActionSubmitted = orbitalSupportAction is not null;
+            var orbitalControllerDiagnostic =
+                $"morph={_orbitalSupport.LastOrbitalUpgradeDecision};mule={_orbitalSupport.LastMuleDecision};loop={normalized.GameLoop}";
+            if (!string.Equals(_lastOrbitalControllerDiagnostic, orbitalControllerDiagnostic, StringComparison.Ordinal))
+            {
+                Console.WriteLine("[Orbital] controller=" + orbitalControllerDiagnostic + ".");
+                _lastOrbitalControllerDiagnostic = orbitalControllerDiagnostic;
+            }
             if (orbitalSupportAction is not null)
             {
                 var command = orbitalSupportAction.ActionRaw.UnitCommand;

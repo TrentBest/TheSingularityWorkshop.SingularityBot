@@ -25,22 +25,22 @@ For each live MULE, the manager compares the observed remaining lifetime with an
 
 Let:
 
-- (L) be remaining timed life in SC2 game loops;
-- (G) be game loops per second;
-- (d) be straight-line distance to the nearest friendly town hall;
-- (v) be the MULE movement speed from match game data;
-- (s) be a 1.5-second return safety margin;
-- (h) be a 5-second harvest-commitment allowance when the MULE is empty.
+- \(L\) be remaining timed life in SC2 game loops;
+- \(G\) be game loops per second;
+- \(d\) be straight-line distance to the nearest friendly town hall;
+- \(v\) be the MULE movement speed from match game data;
+- \(s\) be a 1.5-second return safety margin;
+- \(h\) be a 5-second harvest-commitment allowance when the MULE is empty.
 
 The first-pass return threshold is:
 
-[
+\[
 \frac{L}{G} \leq \frac{d}{v} + s +
 \begin{cases}
 0, & \text{carrying cargo} \\
 h, & \text{empty and still assigned to a mineral field}
 \end{cases}
-]
+\]
 
 When the threshold is reached, the manager issues a Smart command to the nearest town hall. It does not overwrite a cargo-bearing MULE that is already returning. Empty MULEs are peeled away from a mineral order before committing to a harvest that is unlikely to make it back. Only one return command is issued per frame, and a short retry window prevents repeated commands while the next observation catches up.
 

@@ -173,4 +173,18 @@ public sealed record Sc2AtomicAbilitySet(
     uint? Stop,
     uint? HoldPosition,
     uint? Smart,
-    uint? Repair);
+    uint? Repair)
+{
+    public static Sc2AtomicAbilitySet From(Sc2GameDataCatalog gameData)
+    {
+        ArgumentNullException.ThrowIfNull(gameData);
+        return new Sc2AtomicAbilitySet(
+            gameData.ResolveUniqueAbilityId("Move"),
+            gameData.ResolveUniqueAbilityId("Attack"),
+            gameData.ResolveUniqueAbilityId("Patrol"),
+            gameData.ResolveUniqueAbilityId("Stop"),
+            gameData.ResolveUniqueAbilityId("HoldPosition"),
+            gameData.SmartAbilityId,
+            gameData.ResolveUniqueAbilityId("Repair"));
+    }
+}

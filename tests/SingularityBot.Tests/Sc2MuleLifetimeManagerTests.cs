@@ -48,6 +48,21 @@ public sealed class Sc2MuleLifetimeManagerTests
     }
 
     [Fact]
+    public void ReturnsCargoBearingMuleEvenWhenNoMineralFieldsAreCurrentlyVisible()
+    {
+        var manager = new Sc2MuleLifetimeManager();
+        var data = GameData();
+        var mule = Mule(10, 20, 10, hasCargo: true, remainingLoops: 50,
+            targetTag: 90);
+        var townHall = Fact(1, "CommandCenter", 10, 10);
+
+        var action = manager.TryCreateAction(Snapshot(100, mule, townHall), data);
+
+        Assert.NotNull(action);
+        Assert.Equal(1UL, action.ActionRaw.UnitCommand.TargetUnitTag);
+    }
+
+    [Fact]
     public void LeavesMuleMiningWhileThereIsEnoughTimeForAnotherTrip()
     {
         var manager = new Sc2MuleLifetimeManager();

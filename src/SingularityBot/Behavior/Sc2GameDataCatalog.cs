@@ -139,7 +139,7 @@ public sealed class Sc2GameDataCatalog
     /// <summary>Command Center landing ability, resolved only when match data identifies it uniquely.</summary>
     public uint? LandAbilityId => ResolveUniqueAbilityId("Land");
     
-    private uint? ResolveUniqueAbilityId(string linkName)
+    public uint? ResolveUniqueAbilityId(string linkName)
     {
         var matches = AbilitiesById.Values
             .Where(ability => string.Equals(ability.LinkName, linkName, StringComparison.OrdinalIgnoreCase))

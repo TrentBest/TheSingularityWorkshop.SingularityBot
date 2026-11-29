@@ -12,7 +12,7 @@ public sealed class WorkerTravelTimeEstimatorTests
         var worker = Fact(10, "SCV", 0, 0);
         var observation = Snapshot(worker);
         var estimate = WorkerTravelTimeEstimator.Estimate(
-            worker, WorkerType(), observation, 11, 0, gameLoopsPerSecond: 22);
+            worker, WorkerType(), observation, 11, 0, gameLoopsPerSecond: 22.4d);
 
         Assert.NotNull(estimate);
         Assert.Equal(11, estimate.TravelDistance);

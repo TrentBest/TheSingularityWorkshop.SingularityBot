@@ -1702,6 +1702,28 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     if (scanAction is not null && _buildings.MarkScanSubmitted(buildingEvent.BuildingTag, normalized.GameLoop))
                         buildingAccessActions.Add(scanAction);
                 }
+                else if (buildingEvent.Kind == BuildingEventKind.ConstructionDispatchReady &&
+                    buildingEvent.BuilderWorkerTag is ulong workerTag &&
+                    buildingEvent.TargetX is float targetX && buildingEvent.TargetY is float targetY)
+                {
+                    var moveAction = Sc2AtomicActionTranslator.Translate(
+                        new[] { new Sc2AtomicActionIntent(
+                            workerTag, Sc2AtomicActionKind.Move, TargetX: targetX, TargetY: targetY) },
+                        normalized,
+                        Sc2AtomicAbilitySet.From(_gameData));
+                    if (moveAction.Count > 0 &&
+                        _buildings.MarkConstructionWorkerDispatched(buildingEvent.BuildingTag))
+                    {
+                        buildingAccessActions.AddRange(moveAction);
+                        Console.WriteLine(
+                            $"[ConstructionTiming] depot={buildingEvent.BuildingTag};worker={workerTag};" +
+                            $"target=({targetX:F1},{targetY:F1});dispatchLoop={normalized.GameLoop}.");
+                    }
+                    else
+                    {
+                        _buildings.RetryConstructionDispatch(buildingEvent.BuildingTag);
+                    }
+                }
             }
             if (_writeDiagnostics)
                 foreach (var job in _buildJobs.Jobs)

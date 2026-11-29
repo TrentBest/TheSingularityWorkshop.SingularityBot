@@ -38,9 +38,9 @@ public sealed class ScoutingAdvisor
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(weaponsByUnitType);
 
-        // The initial live vertical slice has one dedicated Marine scout.
-        // Multi-unit scouting stays disabled until the planner has explicit squad
-        // allocation and the combat controller consumes those same reservations.
+        // Every eligible Marine receives an independent sector/objective assignment.
+        // The strategic planner reserves each unit once, and the runtime excludes
+        // these same reservations from combat and legacy rally movement.
         var combatUnits = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Self &&
                 unit.IsLiveVisible && unit.HasPosition &&
@@ -49,7 +49,6 @@ public sealed class ScoutingAdvisor
                 weaponsByUnitType.TryGetValue(unit.UnitTypeId, out var weapon) &&
                 weapon.IsUsable)
             .OrderBy(unit => unit.Tag)
-            .Take(1)
             .ToArray();
 
         var liveTags = combatUnits.Select(unit => unit.Tag).ToHashSet();

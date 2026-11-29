@@ -81,19 +81,22 @@ public static class Sc2AtomicActionTranslator
                 !targets.ContainsKey(intent.TargetUnitTag ?? 0))
                 continue;
 
+            var command = new ActionRawUnitCommand
+            {
+                AbilityId = checked((int)abilityId),
+                UnitTags = { intent.UnitTag },
+                QueueCommand = intent.Queue
+            };
+            // TargetUnitTag and TargetWorldSpacePos share a protobuf oneof.
+            // Assigning the absent alternative (even null) clears the selected target.
+            if (targetTag is ulong tag)
+                command.TargetUnitTag = tag;
+            else if (targetPoint is not null)
+                command.TargetWorldSpacePos = targetPoint;
+
             actions.Add(new SC2APIProtocol.Action
             {
-                ActionRaw = new ActionRaw
-                {
-                    UnitCommand = new ActionRawUnitCommand
-                    {
-                        AbilityId = checked((int)abilityId),
-                        UnitTags = { intent.UnitTag },
-                        QueueCommand = intent.Queue,
-                        TargetUnitTag = targetTag ?? 0,
-                        TargetWorldSpacePos = targetPoint
-                    }
-                }
+                ActionRaw = new ActionRaw { UnitCommand = command }
             });
         }
 

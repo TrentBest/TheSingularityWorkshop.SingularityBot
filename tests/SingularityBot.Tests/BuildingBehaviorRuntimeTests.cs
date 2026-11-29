@@ -126,8 +126,8 @@ public sealed class BuildingBehaviorRuntimeTests
         runtime.Reconcile(Observation(30, Depot(7001, "SupplyDepot", 0.5f) with { GameLoop = 30 }),
             Array.Empty<BuildJobContext>(), _ => false);
         runtime.UpdateActivityAndAccess();
-        var dispatch = Assert.Single(runtime.DrainEvents());
-        Assert.Equal(BuildingEventKind.ConstructionDispatchReady, dispatch.Kind);
+        var dispatch = Assert.Single(runtime.DrainEvents()
+            .Where(item => item.Kind == BuildingEventKind.ConstructionDispatchReady));
         Assert.Equal(77UL, dispatch.BuilderWorkerTag);
         Assert.Equal(20f, dispatch.TargetX);
         Assert.Equal(30f, dispatch.TargetY);

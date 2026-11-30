@@ -26,9 +26,9 @@ public static class Sc2OpeningProductionSchedulePlanner
 
         var requiredLoops = (ulong)scvBuildGameLoops + handoffBufferGameLoops;
         var finishLoop = (ulong)currentGameLoop + requiredLoops;
-        var latestSafeStart = completionLoop > requiredLoops
+        uint? latestSafeStart = completionLoop > requiredLoops
             ? completionLoop - (uint)requiredLoops - 1u
-            : 0u;
+            : null;
         var eligible = finishLoop < completionLoop;
 
         return eligible

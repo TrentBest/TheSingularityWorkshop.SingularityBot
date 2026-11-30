@@ -74,6 +74,37 @@ public sealed class BuildingBehaviorRuntimeTests
     }
 
     [Fact]
+    public void OperationalBuilderReleaseEventIsEmittedExactlyOnceAcrossRepeatedObservations()
+    {
+        UnitBehaviorCatalog.Register();
+        BuildingBehaviorRuntime.RegisterDefinitions();
+        var jobs = new BuildJobRuntime();
+        var job = jobs.Create("SupplyDepot", 10, workerTag: 77);
+        job.ObserveResult(2002, 1f, 11);
+        var runtime = new BuildingBehaviorRuntime();
+
+        runtime.Reconcile(Observation(12, Depot(2002, "SupplyDepot", 1f)), jobs.Jobs, _ => false);
+        runtime.UpdateLifecycle();
+        runtime.UpdateLifecycle();
+        runtime.UpdateLifecycle();
+
+        var firstDrain = runtime.DrainEvents();
+        var operational = Assert.Single(firstDrain.Where(item => item.Kind == BuildingEventKind.Operational));
+        Assert.Equal(77UL, operational.BuilderWorkerTag);
+
+        runtime.Reconcile(Observation(13, Depot(2002, "SupplyDepot", 1f)), jobs.Jobs, _ => false);
+        runtime.UpdateLifecycle();
+        runtime.UpdateLifecycle();
+        runtime.UpdateLifecycle();
+
+        Assert.DoesNotContain(runtime.DrainEvents(),
+            item => item.Kind == BuildingEventKind.Operational);
+
+        runtime.Clear();
+        jobs.Clear();
+    }
+
+    [Fact]
     public void BuildingActivityDistinguishesProductionFromResearch()
     {
         UnitBehaviorCatalog.Register();

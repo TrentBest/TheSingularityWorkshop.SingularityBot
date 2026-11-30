@@ -11,7 +11,7 @@
   ],
   "branch_count": 2,
   "status": "COMPLIANT",
-  "evaluated_at": "2026-11-29T13:21:18Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/46266978400",
-  "triggering_commit": "bd4606ecea1f3c40f6e3f0ede9483973ddeb99f1"
+  "evaluated_at": "2026-11-30T15:23:34Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/46449727861",
+  "triggering_commit": "ad993d118eae037221fea04c88bc24391f0f0e39"
 }

@@ -39,9 +39,10 @@ public sealed class Sc2OpeningProductionController : IDisposable
         Sc2GameDataCatalog gameData,
         uint reservedMinerals = 0,
         ulong? reservedCommandCenterTag = null,
-        float? barracksRemainingSeconds = null,
-        float scvBuildTimeSeconds = 0,
-        float productionHandoffBufferSeconds = 0.5f)
+        bool barracksCommitted = false,
+        uint? barracksCompletionGameLoop = null,
+        uint scvBuildTimeGameLoops = 0,
+        uint productionHandoffBufferGameLoops = 0)
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(gameData);
@@ -69,23 +70,26 @@ public sealed class Sc2OpeningProductionController : IDisposable
             commandCenters.Length == 0)
             return null;
 
-        // Do not start an SCV that will still occupy the Command Center when
-        // the first Barracks completes. That queue must be free for the Orbital
-        // morph on the first eligible observation frame.
-        if (barracksRemainingSeconds is float remainingBarracksSeconds)
+        var schedule = Sc2OpeningProductionSchedulePlanner.Evaluate(
+            observation.GameLoop,
+            barracksCommitted,
+            barracksCompletionGameLoop,
+            scvBuildTimeGameLoops,
+            productionHandoffBufferGameLoops);
+        if (!schedule.IsEligible)
         {
-            if (!float.IsFinite(scvBuildTimeSeconds) || scvBuildTimeSeconds <= 0 ||
-                !float.IsFinite(remainingBarracksSeconds) ||
-                remainingBarracksSeconds <= scvBuildTimeSeconds + productionHandoffBufferSeconds)
+            var reason = schedule.Reason switch
             {
-                var reason = !float.IsFinite(scvBuildTimeSeconds) || scvBuildTimeSeconds <= 0
-                    ? "SCV build time is unavailable; holding production until the Orbital handoff."
-                    : $"Barracks completes in {Math.Max(0, remainingBarracksSeconds):F2}s; SCV production needs {scvBuildTimeSeconds:F2}s plus {productionHandoffBufferSeconds:F2}s handoff margin.";
-                if (!string.Equals(LastScheduleBlockReason, reason, StringComparison.Ordinal))
-                    Console.WriteLine("[Production] HOLD SCV: " + reason);
-                LastScheduleBlockReason = reason;
-                return null;
-            }
+                "barracks-completion-loop-unavailable" =>
+                    "Barracks completion loop is unavailable; holding production until the Orbital handoff.",
+                "scv-build-duration-unavailable" =>
+                    "SCV build duration is unavailable; holding production until the Orbital handoff.",
+                _ => $"SCV deadline conflict ({schedule.Reason})."
+            };
+            if (!string.Equals(LastScheduleBlockReason, reason, StringComparison.Ordinal))
+                Console.WriteLine("[Production] HOLD SCV: " + reason);
+            LastScheduleBlockReason = reason;
+            return null;
         }
         LastScheduleBlockReason = string.Empty;
 

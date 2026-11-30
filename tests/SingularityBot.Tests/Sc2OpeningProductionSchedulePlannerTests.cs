@@ -62,6 +62,36 @@ public sealed class Sc2OpeningProductionSchedulePlannerTests
         Assert.Equal("barracks-not-committed", decision.Reason);
     }
 
+
+    [Fact]
+    public void ReturnsNoLatestStartWhenTheDeadlineCannotFitTheRequiredDuration()
+    {
+        var decision = Sc2OpeningProductionSchedulePlanner.Evaluate(
+            currentGameLoop: 100,
+            barracksCommitted: true,
+            barracksCompletionGameLoop: 200,
+            scvBuildGameLoops: 269,
+            handoffBufferGameLoops: 12);
+
+        Assert.False(decision.IsEligible);
+        Assert.Null(decision.LatestSafeStartGameLoop);
+    }
+
+    [Fact]
+    public void UsesWideArithmeticForExtremeGameLoopDurations()
+    {
+        var decision = Sc2OpeningProductionSchedulePlanner.Evaluate(
+            currentGameLoop: uint.MaxValue,
+            barracksCommitted: true,
+            barracksCompletionGameLoop: uint.MaxValue,
+            scvBuildGameLoops: uint.MaxValue,
+            handoffBufferGameLoops: uint.MaxValue);
+
+        Assert.False(decision.IsEligible);
+        Assert.Null(decision.LatestSafeStartGameLoop);
+        Assert.Contains("deadline-conflict", decision.Reason);
+    }
+
     [Fact]
     public void RepeatedInputsProduceIdenticalDecision()
     {

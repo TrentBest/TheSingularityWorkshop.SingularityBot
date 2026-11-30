@@ -1089,31 +1089,38 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             var scvBuildTimeSeconds = _gameData.TryGetUniqueUnit("SCV", out var scvFacts)
                 ? scvFacts.BuildTimeSeconds
                 : 0f;
-            float? barracksRemainingSeconds = null;
-            if (firstBarracks is not null)
+            uint? barracksCompletionGameLoop = null;
+            if (firstBarracks is not null && barracksBuildTimeSeconds > 0)
             {
-                barracksRemainingSeconds = firstBarracks.BuildProgress >= 1f
-                    ? 0f
-                    : barracksBuildTimeSeconds > 0
-                        ? barracksBuildTimeSeconds * Math.Clamp(1f - firstBarracks.BuildProgress, 0f, 1f)
-                        : null;
+                var remainingBuildLoops = OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(
+                    barracksBuildTimeSeconds, firstBarracks.BuildProgress);
+                var completionLoop = (ulong)normalized.GameLoop + remainingBuildLoops;
+                if (completionLoop <= uint.MaxValue)
+                    barracksCompletionGameLoop = (uint)completionLoop;
             }
             else if (_openingMarine.BarracksBuildRequestGameLoop is uint barracksRequestLoop &&
                      barracksBuildTimeSeconds > 0)
             {
-                // Until the structure first appears in an observation, estimate
-                // its remaining duration from the accepted build-request loop.
-                var elapsedSeconds = (normalized.GameLoop - barracksRequestLoop) /
-                    (float)OpeningConstructionSchedule.GameLoopsPerSecond;
-                barracksRemainingSeconds = Math.Max(0f, barracksBuildTimeSeconds - elapsedSeconds);
+                // Until the structure first appears, estimate its completion
+                // from the accepted request loop in the same integer game-loop domain.
+                var totalBuildLoops = OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(
+                    barracksBuildTimeSeconds, 0f);
+                var completionLoop = (ulong)barracksRequestLoop + totalBuildLoops;
+                if (completionLoop <= uint.MaxValue)
+                    barracksCompletionGameLoop = (uint)completionLoop;
             }
 
+            var scvBuildTimeGameLoops = OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(
+                scvBuildTimeSeconds, 0f);
             var firstBarracksCommitted = _openingMarine.IsBuildSubmitted || orbitalBarracksReady;
+            var scvSchedule = Sc2OpeningProductionSchedulePlanner.Evaluate(
+                normalized.GameLoop,
+                firstBarracksCommitted,
+                barracksCompletionGameLoop,
+                scvBuildTimeGameLoops,
+                (uint)Math.Ceiling(0.5d * OpeningConstructionSchedule.GameLoopsPerSecond));
             var scvQueueMustDrainForOrbital = firstBarracksCommitted &&
-                (townHallUpgradeReady ||
-                 barracksRemainingSeconds is null ||
-                 scvBuildTimeSeconds <= 0 ||
-                 barracksRemainingSeconds <= scvBuildTimeSeconds + 0.5f);
+                (townHallUpgradeReady || !scvSchedule.IsEligible);
             ulong? orbitalReservedCommandCenter = scvQueueMustDrainForOrbital &&
                 startingTownHall is not null &&
                 startingTownHallKind.Equals("CommandCenter", StringComparison.OrdinalIgnoreCase)
@@ -1174,10 +1181,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             }
             var productionAction = _openingProduction.TryCreateScvTrainingAction(
                 normalized, _gameData, reservedScvMinerals, orbitalReservedCommandCenter,
-                barracksRemainingSeconds: firstBarracksCommitted
-                    ? barracksRemainingSeconds ?? 0f
-                    : null,
-                scvBuildTimeSeconds: scvBuildTimeSeconds);
+                barracksCommitted: firstBarracksCommitted,
+                barracksCompletionGameLoop: barracksCompletionGameLoop,
+                scvBuildTimeGameLoops: scvBuildTimeGameLoops,
+                productionHandoffBufferGameLoops: (uint)Math.Ceiling(
+                    0.5d * OpeningConstructionSchedule.GameLoopsPerSecond));
             _openingProductionActionSubmitted = productionAction is not null;
             if (productionAction is not null)
             {

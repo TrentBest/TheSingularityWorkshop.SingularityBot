@@ -33,6 +33,7 @@ public sealed class Sc2OpeningProductionController : IDisposable
     public bool IsAwaitingObservedOrder => _handle.CurrentState == AwaitingEvidence;
     public bool HasObservedTrainingOrder => _context.HasObservedTrainingOrder;
     public string LastScheduleBlockReason { get; private set; } = string.Empty;
+    public OpeningProductionScheduleDecision? LastScheduleDecision { get; private set; }
 
     public SC2APIProtocol.Action TryCreateScvTrainingAction(
         NormalizedObservation observation,
@@ -76,6 +77,7 @@ public sealed class Sc2OpeningProductionController : IDisposable
             barracksCompletionGameLoop,
             scvBuildTimeGameLoops,
             productionHandoffBufferGameLoops);
+        LastScheduleDecision = schedule;
         if (!schedule.IsEligible)
         {
             var reason = schedule.Reason switch

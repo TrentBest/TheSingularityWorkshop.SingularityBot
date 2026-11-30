@@ -3,8 +3,8 @@ namespace SingularityBot.Behavior;
 /// <summary>
 /// Pure, deterministic deadline gate for Command Center production during the
 /// first Barracks-to-Orbital handoff. All scheduling values use SC2 game loops.
-/// A training order is admitted only when it can finish strictly before the
-/// Barracks completion deadline plus the configured handoff margin.
+/// A training order is admitted only when its build duration plus the
+/// configured handoff buffer ends strictly before the Barracks deadline.
 /// </summary>
 public static class Sc2OpeningProductionSchedulePlanner
 {

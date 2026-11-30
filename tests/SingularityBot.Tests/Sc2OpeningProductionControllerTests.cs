@@ -83,37 +83,58 @@ public sealed class Sc2OpeningProductionControllerTests
     }
 
     [Theory]
-    [InlineData(20f, true)]
-    [InlineData(12f, false)]
-    [InlineData(0f, false)]
-    public void TrainsScvOnlyWhenItCanFinishBeforeFirstBarracks(float barracksRemainingSeconds, bool expected)
+    [InlineData(20u, true)]
+    [InlineData(12u, false)]
+    [InlineData(0u, false)]
+    public void TrainsScvOnlyWhenItCanFinishBeforeFirstBarracks(uint barracksRemainingSeconds, bool expected)
     {
         var controller = new Sc2OpeningProductionController();
+        var currentLoop = 100u;
+        var completionLoop = currentLoop + (uint)Math.Ceiling(
+            barracksRemainingSeconds * OpeningConstructionSchedule.GameLoopsPerSecond);
         var action = controller.TryCreateScvTrainingAction(
-            Snapshot(200, 12, 15, Fact(100, "CommandCenter")),
+            Snapshot(200, 12, 15, Fact(100, "CommandCenter"), currentLoop),
             GameData(),
             reservedMinerals: 150,
-            barracksRemainingSeconds: barracksRemainingSeconds,
-            scvBuildTimeSeconds: 12f,
-            productionHandoffBufferSeconds: 0.5f);
+            barracksCommitted: true,
+            barracksCompletionGameLoop: completionLoop,
+            scvBuildTimeGameLoops: OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(12f, 0f),
+            productionHandoffBufferGameLoops: (uint)Math.Ceiling(
+                0.5d * OpeningConstructionSchedule.GameLoopsPerSecond));
 
         Assert.Equal(expected, action is not null);
         if (!expected)
-            Assert.Contains("Barracks completes", controller.LastScheduleBlockReason);
+            Assert.Contains("deadline conflict", controller.LastScheduleBlockReason);
     }
 
     [Fact]
-    public void HoldsScvProductionWhenBarracksTimeIsKnownButScvBuildTimeIsUnavailable()
+    public void HoldsScvProductionWhenBarracksDeadlineIsKnownButScvBuildTimeIsUnavailable()
     {
         var controller = new Sc2OpeningProductionController();
         var action = controller.TryCreateScvTrainingAction(
             Snapshot(500, 12, 15, Fact(100, "CommandCenter")),
             GameData(),
-            barracksRemainingSeconds: 30f,
-            scvBuildTimeSeconds: 0);
+            barracksCommitted: true,
+            barracksCompletionGameLoop: 1000,
+            scvBuildTimeGameLoops: 0);
 
         Assert.Null(action);
-        Assert.Contains("SCV build time is unavailable", controller.LastScheduleBlockReason);
+        Assert.Contains("SCV build duration is unavailable", controller.LastScheduleBlockReason);
+    }
+
+    [Fact]
+    public void HoldsScvProductionWhenBarracksIsCommittedButCompletionLoopIsUnknown()
+    {
+        var controller = new Sc2OpeningProductionController();
+        var action = controller.TryCreateScvTrainingAction(
+            Snapshot(500, 12, 15, Fact(100, "CommandCenter")),
+            GameData(),
+            barracksCommitted: true,
+            barracksCompletionGameLoop: null,
+            scvBuildTimeGameLoops: 269);
+
+        Assert.Null(action);
+        Assert.Contains("completion loop is unavailable", controller.LastScheduleBlockReason);
     }
 
     [Fact]

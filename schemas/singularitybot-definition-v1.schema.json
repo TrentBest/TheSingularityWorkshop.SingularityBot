@@ -14,6 +14,7 @@
     "strategyProfile": { "type": "string", "minLength": 1 },
     "runtime": { "$ref": "singularitybot-manifest-v1.schema.json" },
     "opening": { "$ref": "#/$defs/productionPlan" },
+    "workers": { "$ref": "#/$defs/workerAllocation" },
     "defaultGoals": { "$ref": "#/$defs/defaultGoals" },
     "strategyTransitions": {
       "type": "array",
@@ -23,6 +24,28 @@
     "ai": { "$ref": "#/$defs/aiPolicy" }
   },
   "$defs": {
+    "workerAllocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reservations": {
+          "type": "array",
+          "maxItems": 32,
+          "items": { "$ref": "#/$defs/workerRoleReservation" }
+        }
+      }
+    },
+    "workerRoleReservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "roleId", "count"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z][a-z0-9._-]*$" },
+        "roleId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z][a-z0-9._-]*$" },
+        "count": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "priority": { "type": "integer", "minimum": 0, "maximum": 1000 }
+      }
+    },
     "productionPlan": {
       "type": "object",
       "additionalProperties": false,

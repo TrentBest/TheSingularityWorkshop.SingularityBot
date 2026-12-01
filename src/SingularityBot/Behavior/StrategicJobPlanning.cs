@@ -335,6 +335,16 @@ public sealed class StrategicPlanner
                 continue;
             }
 
+            if (posting.Constraints.TryGetValue("requiresEmptyCargo", out var emptyCargoText) &&
+                bool.TryParse(emptyCargoText, out var requiresEmptyCargo) &&
+                requiresEmptyCargo &&
+                observation.Units.Any(unit => unit.Tag == unitTag && unit.HasCargo))
+            {
+                decisions.Add(new StrategicJobDecision(posting, false,
+                    $"Assigned unit {unitTag} is still carrying resources; scout dispatch is deferred until cargo is returned."));
+                continue;
+            }
+
             if (!TryParseTarget(posting.Target, out var target) || !map.Bounds.Contains(target))
             {
                 decisions.Add(new StrategicJobDecision(posting, false,

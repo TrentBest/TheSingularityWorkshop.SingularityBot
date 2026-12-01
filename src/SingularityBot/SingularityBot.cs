@@ -116,6 +116,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         _writeDiagnostics = writeDiagnostics;
     }
     private readonly WorkerResourceAssignmentPlanner _workerAssignments = new();
+    private readonly WorkerScoutCoordinator _workerScoutCoordinator = new();
     private readonly Sc2WorkerProgressWatchdog _workerProgressWatchdog = new();
     private Sc2GameDataCatalog _gameData;
     private IReadOnlyDictionary<uint, CombatWeaponProfile> _combatWeapons = new Dictionary<uint, CombatWeaponProfile>();
@@ -909,6 +910,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
 
         var initialWorkerPathingQuery = _workerAssignments.PrepareInitialPathingQuery(normalized);
         var assignments = _workerAssignments.Reconcile(
+            normalized, Terran.Economy.Settings.MineralSaturation);
+        _workerScoutCoordinator.Reconcile(
+            normalized, SpatialMap, assignments, _workerAssignments, _advisorJobBoard);
+        // Refresh immediately after a scout reservation so the suspended worker's
+        // previous mineral assignment cannot be reapplied later in this frame.
+        assignments = _workerAssignments.Reconcile(
             normalized, Terran.Economy.Settings.MineralSaturation);
         var actions = new List<SC2APIProtocol.Action>();
         IReadOnlyList<StrategicJobDecision> scoutDecisions = Array.Empty<StrategicJobDecision>();

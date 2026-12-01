@@ -30,7 +30,7 @@ public sealed class BotDefinitionTests
     [Fact]
     public void WorkerAllocationPlan_RoundTripsRoleReservations()
     {
-        var definition = CreateValidDefinition() withWorkers(new WorkerAllocationPlanDefinition
+        var definition = withWorkers(CreateValidDefinition(), new WorkerAllocationPlanDefinition
         {
             MineralWorkersPerNode = 2,
             GasWorkersPerRefinery = 3,

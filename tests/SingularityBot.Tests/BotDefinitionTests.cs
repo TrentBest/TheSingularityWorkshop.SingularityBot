@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using SingularityBot.Behavior;
 using SingularityBot.Spatial;
 using Xunit;
@@ -23,6 +24,18 @@ public sealed class BotDefinitionTests
         Assert.Equal(definition.Opening.Id, parsed.Opening.Id);
         Assert.Equal(1, parsed.Ai.MaxOnStartCalls);
         Assert.Equal(3, parsed.Ai.MaxInMatchCalls);
+    }
+
+    [Fact]
+    public void Parse_LegacyDefinitionWithoutWorkerReservationsUsesEmptyPlan()
+    {
+        var json = JsonNode.Parse(CreateValidDefinition().Serialize())!.AsObject();
+        json.Remove("workers");
+
+        var parsed = BotDefinition.Parse(json.ToJsonString());
+
+        Assert.NotNull(parsed.Workers);
+        Assert.Empty(parsed.Workers.Reservations);
     }
 
     [Fact]

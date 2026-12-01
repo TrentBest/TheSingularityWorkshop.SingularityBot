@@ -268,7 +268,7 @@ public static class WorkerAllocationPlanValidator
                 errors.Add($"$.reservations[{index}].id: duplicate reservation id '{reservation.Id}'.");
 
             if (!IsStableId(reservation.RoleId))
-                errors.Add($"$.reservations[{index}].roleId: must identify a registered lowercase runtime role.");
+                errors.Add($"$.reservations[{index}].roleId: must be a stable lowercase identifier for a runtime role.");
 
             if (reservation.Count is < 1 or > MaximumReservedWorkers)
                 errors.Add($"$.reservations[{index}].count: must be between 1 and {MaximumReservedWorkers}.");

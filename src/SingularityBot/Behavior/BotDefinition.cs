@@ -224,9 +224,6 @@ public static class BotDefinitionValidator
 /// </summary>
 public sealed class WorkerAllocationPlanDefinition
 {
-    public int MineralWorkersPerNode { get; init; } = 2;
-    public int GasWorkersPerRefinery { get; init; } = 3;
-    public bool AllowLongDistanceMining { get; init; }
     public IReadOnlyList<WorkerRoleReservationDefinition> Reservations { get; init; } =
         Array.Empty<WorkerRoleReservationDefinition>();
 }
@@ -249,11 +246,6 @@ public static class WorkerAllocationPlanValidator
         var errors = new List<string>();
         if (plan is null)
             return new[] { "$: a worker allocation plan is required." };
-
-        if (plan.MineralWorkersPerNode is < 0 or > 3)
-            errors.Add("$.mineralWorkersPerNode: must be between 0 and 3.");
-        if (plan.GasWorkersPerRefinery is < 0 or > 3)
-            errors.Add("$.gasWorkersPerRefinery: must be between 0 and 3.");
 
         var reservations = plan.Reservations ?? Array.Empty<WorkerRoleReservationDefinition>();
         if (reservations.Count > MaximumReservations)

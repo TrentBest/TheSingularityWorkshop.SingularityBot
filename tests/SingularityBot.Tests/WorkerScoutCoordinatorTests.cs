@@ -36,6 +36,10 @@ public sealed class WorkerScoutCoordinatorTests
         coordinator.Reconcile(firstObservation, map, assignments, workerAssignments, board);
 
         Assert.Equal(supplementalTag, coordinator.WorkerTag);
+        Assert.Equal("Searching", coordinator.Status);
+        Assert.Equal(1, coordinator.TargetIndex);
+        Assert.Equal(2, coordinator.TargetCount);
+        Assert.Equal(new MapPoint(80, 10), coordinator.CurrentTarget);
         Assert.True(workerAssignments.IsReserved(supplementalTag));
         var firstPosting = Assert.Single(board.GetActive(100));
         Assert.Equal(WorkerScoutCoordinator.JobId, firstPosting.Id);
@@ -52,6 +56,8 @@ public sealed class WorkerScoutCoordinatorTests
         coordinator.Reconcile(atFirstCandidate, map, assignments, workerAssignments, board);
 
         Assert.Equal("80,80", Assert.Single(board.GetActive(110)).Target);
+        Assert.Equal(2, coordinator.TargetIndex);
+        Assert.Equal(new MapPoint(80, 80), coordinator.CurrentTarget);
         Assert.True(workerAssignments.IsReserved(supplementalTag));
 
         var atSecondCandidate = Snapshot(120,
@@ -63,6 +69,9 @@ public sealed class WorkerScoutCoordinatorTests
         coordinator.Reconcile(atSecondCandidate, map, assignments, workerAssignments, board);
 
         Assert.False(coordinator.IsAssigned);
+        Assert.Equal("Idle", coordinator.Status);
+        Assert.Equal(0, coordinator.TargetIndex);
+        Assert.Null(coordinator.CurrentTarget);
         Assert.False(workerAssignments.IsReserved(supplementalTag));
         Assert.True(workerAssignments.TryGet(supplementalTag, out _));
         Assert.Empty(board.GetActive(120));

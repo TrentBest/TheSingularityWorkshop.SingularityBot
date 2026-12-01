@@ -125,12 +125,6 @@ public static class BotDefinitionCatalog
                     }
                 }
             },
-            Workers = new WorkerAllocationPlanDefinition
-            {
-                MineralWorkersPerNode = 2,
-                GasWorkersPerRefinery = 3,
-                AllowLongDistanceMining = false
-            },
             Opening = new ProductionPlanDefinition
             {
                 SchemaVersion = "0.1",

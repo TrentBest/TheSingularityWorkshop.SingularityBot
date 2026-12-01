@@ -15,9 +15,15 @@ public sealed class WorkerScoutCoordinator
     private const float ArrivalRadiusSquared = 2.25f;
     private ulong? _workerTag;
     private int _targetIndex;
+    private int _targetCount;
+    private MapPoint? _currentTarget;
 
     public ulong? WorkerTag => _workerTag;
     public bool IsAssigned => _workerTag.HasValue;
+    public string Status => IsAssigned ? "Searching" : "Idle";
+    public int TargetIndex => IsAssigned ? _targetIndex + 1 : 0;
+    public int TargetCount => IsAssigned ? _targetCount : 0;
+    public MapPoint? CurrentTarget => _currentTarget;
 
     public void Reconcile(
         NormalizedObservation observation,
@@ -40,6 +46,7 @@ public sealed class WorkerScoutCoordinator
         }
 
         var candidates = map.SpawnState.OpponentCandidates;
+        _targetCount = candidates.Count;
         if (_workerTag is ulong activeTag)
         {
             if (observation.DeadUnitTags.Contains(activeTag))
@@ -119,12 +126,14 @@ public sealed class WorkerScoutCoordinator
 
         _workerTag = eligible[0]!.Tag;
         _targetIndex = 0;
+        _currentTarget = candidates[0].Position;
         workerAssignments.Reserve(_workerTag.Value);
         Publish(board, observation.GameLoop, candidates[0].Position);
     }
 
     private void Publish(AdvisorJobBoard board, uint gameLoop, MapPoint target)
     {
+        _currentTarget = target;
         board.Upsert(
             AdvisorDomain.Intelligence,
             JobId,
@@ -148,6 +157,8 @@ public sealed class WorkerScoutCoordinator
             workerAssignments.Unreserve(tag);
         _workerTag = null;
         _targetIndex = 0;
+        _targetCount = 0;
+        _currentTarget = null;
         board.Withdraw(AdvisorDomain.Intelligence, JobId);
     }
 

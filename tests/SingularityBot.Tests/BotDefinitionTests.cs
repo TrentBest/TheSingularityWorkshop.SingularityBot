@@ -21,8 +21,82 @@ public sealed class BotDefinitionTests
         Assert.Equal(definition.RaceSelection.Policy, parsed.RaceSelection.Policy);
         Assert.Equal(definition.RaceSelection.EligibleRaces, parsed.RaceSelection.EligibleRaces);
         Assert.Equal(definition.Opening.Id, parsed.Opening.Id);
+        Assert.Equal(definition.Workers.MineralWorkersPerNode, parsed.Workers.MineralWorkersPerNode);
+        Assert.Equal(definition.Workers.GasWorkersPerRefinery, parsed.Workers.GasWorkersPerRefinery);
         Assert.Equal(1, parsed.Ai.MaxOnStartCalls);
         Assert.Equal(3, parsed.Ai.MaxInMatchCalls);
+    }
+
+    [Fact]
+    public void WorkerAllocationPlan_RoundTripsRoleReservations()
+    {
+        var definition = CreateValidDefinition() withWorkers(new WorkerAllocationPlanDefinition
+        {
+            MineralWorkersPerNode = 2,
+            GasWorkersPerRefinery = 3,
+            Reservations = new[]
+            {
+                new WorkerRoleReservationDefinition("forward-team", "role.forward-operations", 8, 500),
+                new WorkerRoleReservationDefinition("local-mining", "role.local-mining", 4, 700)
+            }
+        });
+
+        var parsed = BotDefinition.Parse(definition.Serialize());
+
+        Assert.Equal(2, parsed.Workers.Reservations.Count);
+        Assert.Equal("role.forward-operations", parsed.Workers.Reservations[0].RoleId);
+        Assert.Equal(8, parsed.Workers.Reservations[0].Count);
+        Assert.Equal(4, parsed.Workers.Reservations[1].Count);
+
+        static BotDefinition withWorkers(BotDefinition source, WorkerAllocationPlanDefinition workers) => new()
+        {
+            SchemaVersion = source.SchemaVersion,
+            Id = source.Id,
+            Name = source.Name,
+            Race = source.Race,
+            ModeId = source.ModeId,
+            StrategyProfile = source.StrategyProfile,
+            Runtime = source.Runtime,
+            Opening = source.Opening,
+            Workers = workers,
+            DefaultGoals = source.DefaultGoals,
+            StrategyTransitions = source.StrategyTransitions,
+            Ai = source.Ai
+        };
+    }
+
+    [Fact]
+    public void WorkerAllocationPlan_RejectsInvalidAndExcessiveReservations()
+    {
+        var definition = CreateValidDefinition();
+        var invalid = new BotDefinition
+        {
+            Id = definition.Id,
+            Name = definition.Name,
+            Race = definition.Race,
+            ModeId = definition.ModeId,
+            StrategyProfile = definition.StrategyProfile,
+            Runtime = definition.Runtime,
+            Opening = definition.Opening,
+            DefaultGoals = definition.DefaultGoals,
+            Ai = definition.Ai,
+            Workers = new WorkerAllocationPlanDefinition
+            {
+                MineralWorkersPerNode = 4,
+                Reservations = new[]
+                {
+                    new WorkerRoleReservationDefinition("same", "Role.Invalid", 150),
+                    new WorkerRoleReservationDefinition("same", "role.proxy-builder", 100)
+                }
+            }
+        };
+
+        var errors = invalid.Validate();
+
+        Assert.Contains(errors, error => error.Contains("mineralWorkersPerNode"));
+        Assert.Contains(errors, error => error.Contains("duplicate reservation id"));
+        Assert.Contains(errors, error => error.Contains("roleId"));
+        Assert.Contains(errors, error => error.Contains("combined worker reservations"));
     }
 
     [Fact]
@@ -261,6 +335,7 @@ public sealed class BotDefinitionTests
         StrategyProfile = source.StrategyProfile,
         Runtime = source.Runtime,
         Opening = source.Opening,
+        Workers = source.Workers,
         DefaultGoals = source.DefaultGoals,
         StrategyTransitions = source.StrategyTransitions,
         Ai = ai

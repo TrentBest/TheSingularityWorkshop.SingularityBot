@@ -22,6 +22,8 @@ public sealed class BotDefinition
     public string StrategyProfile { get; init; } = string.Empty;
     public BotManifest Runtime { get; init; } = new();
     public ProductionPlanDefinition Opening { get; init; } = new();
+    /// <summary>Authored worker economy and role-reservation policy.</summary>
+    public WorkerAllocationPlanDefinition Workers { get; init; } = new();
     public GoalActionPlanDefinition DefaultGoals { get; init; } = new();
     public IReadOnlyList<StrategyTransitionDefinition> StrategyTransitions { get; init; } =
         Array.Empty<StrategyTransitionDefinition>();
@@ -150,6 +152,70 @@ public static class BotDefinitionValidator
                 errors.Add("$.opening.race: must match $.race.");
         }
 
+        errors.AddRange(WorkerAllocationPlanValidator.Validate(definition.Workers).Select(error =>
+            "$.workers" + error.TrimStart('            errors.Add("$.defaultGoals: a default goal/action plan is required.");
+        else
+            errors.AddRange(definition.DefaultGoals.Validate().Select(error =>
+                "$.defaultGoals" + error.TrimStart('$')));
+
+        var transitions = definition.StrategyTransitions ?? Array.Empty<StrategyTransitionDefinition>();
+        if (transitions.Count > 64)
+            errors.Add("$.strategyTransitions: at most 64 transitions are allowed.");
+        var transitionIds = new HashSet<string>(StringComparer.Ordinal);
+        for (var index = 0; index < transitions.Count; index++)
+        {
+            var transition = transitions[index];
+            if (transition is null)
+            {
+                errors.Add($"$.strategyTransitions[{index}]: cannot be null.");
+                continue;
+            }
+            if (!string.IsNullOrWhiteSpace(transition.Id) && !transitionIds.Add(transition.Id))
+                errors.Add($"$.strategyTransitions[{index}].id: duplicate transition id '{transition.Id}'.");
+            errors.AddRange(transition.Validate().Select(error =>
+                $"$.strategyTransitions[{index}]: {error}"));
+        }
+
+        ValidateAiPolicy(definition.Ai, errors);
+        return errors.AsReadOnly();
+    }
+
+    private static void ValidateAiPolicy(BotAiPolicy policy, List<string> errors)
+    {
+        if (policy is null)
+        {
+            errors.Add("$.ai: policy is required.");
+            return;
+        }
+
+        if (policy.MaxOnStartCalls is < 0 or > 1)
+            errors.Add("$.ai.maxOnStartCalls: must be between 0 and 1.");
+        if (policy.MaxInMatchCalls is < 0 or > 3)
+            errors.Add("$.ai.maxInMatchCalls: must be between 0 and 3.");
+        if (policy.TimeoutMilliseconds is < 1000 or > 120000)
+            errors.Add("$.ai.timeoutMilliseconds: must be between 1000 and 120000.");
+        if (policy.MinimumGameLoopSpacing < 0)
+            errors.Add("$.ai.minimumGameLoopSpacing: cannot be negative.");
+
+        if (policy.Enabled && (string.IsNullOrWhiteSpace(policy.Provider) ||
+                               string.IsNullOrWhiteSpace(policy.Model)))
+            errors.Add("$.ai: enabled consultations require a provider and model identifier.");
+
+        var triggers = policy.AllowedTriggers ?? Array.Empty<string>();
+        if (triggers.Any(string.IsNullOrWhiteSpace))
+            errors.Add("$.ai.allowedTriggers: trigger ids cannot be empty.");
+        if (triggers.Distinct(StringComparer.Ordinal).Count() != triggers.Count)
+            errors.Add("$.ai.allowedTriggers: trigger ids must be unique.");
+        if (triggers.Count > 8)
+            errors.Add("$.ai.allowedTriggers: at most 8 trigger ids are allowed.");
+        if (policy.Enabled && policy.MaxInMatchCalls > 0 && triggers.Count == 0)
+            errors.Add("$.ai.allowedTriggers: at least one explicit trigger is required when in-match consultations are enabled.");
+        if (!policy.Enabled && (policy.MaxOnStartCalls != 0 || policy.MaxInMatchCalls != 0))
+            errors.Add("$.ai: disabled policy must set both call budgets to zero.");
+    }
+}
+)));
+
         if (definition.DefaultGoals is null)
             errors.Add("$.defaultGoals: a default goal/action plan is required.");
         else
@@ -211,4 +277,88 @@ public static class BotDefinitionValidator
         if (!policy.Enabled && (policy.MaxOnStartCalls != 0 || policy.MaxInMatchCalls != 0))
             errors.Add("$.ai: disabled policy must set both call budgets to zero.");
     }
+}
+
+
+/// <summary>
+/// Declarative worker-allocation policy. Role reservations name trusted runtime
+/// roles; they do not contain scripts or executable strategy code.
+/// </summary>
+public sealed class WorkerAllocationPlanDefinition
+{
+    public int MineralWorkersPerNode { get; init; } = 2;
+    public int GasWorkersPerRefinery { get; init; } = 3;
+    public bool AllowLongDistanceMining { get; init; }
+    public IReadOnlyList<WorkerRoleReservationDefinition> Reservations { get; init; } =
+        Array.Empty<WorkerRoleReservationDefinition>();
+}
+
+/// <summary>A deterministic count of workers reserved for a registered role.</summary>
+public sealed record WorkerRoleReservationDefinition(
+    string Id,
+    string RoleId,
+    int Count,
+    int Priority = 0);
+
+/// <summary>Structural validation for worker allocation before runtime composition.</summary>
+public static class WorkerAllocationPlanValidator
+{
+    private const int MaximumReservations = 32;
+    private const int MaximumReservedWorkers = 200;
+
+    public static IReadOnlyList<string> Validate(WorkerAllocationPlanDefinition plan)
+    {
+        var errors = new List<string>();
+        if (plan is null)
+            return new[] { "$: a worker allocation plan is required." };
+
+        if (plan.MineralWorkersPerNode is < 0 or > 3)
+            errors.Add("$.mineralWorkersPerNode: must be between 0 and 3.");
+        if (plan.GasWorkersPerRefinery is < 0 or > 3)
+            errors.Add("$.gasWorkersPerRefinery: must be between 0 and 3.");
+
+        var reservations = plan.Reservations ?? Array.Empty<WorkerRoleReservationDefinition>();
+        if (reservations.Count > MaximumReservations)
+            errors.Add("$.reservations: at most 32 role reservations are allowed.");
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var total = 0;
+        for (var index = 0; index < reservations.Count; index++)
+        {
+            var reservation = reservations[index];
+            if (reservation is null)
+            {
+                errors.Add($"$.reservations[{index}]: cannot be null.");
+                continue;
+            }
+
+            if (!IsStableId(reservation.Id))
+                errors.Add($"$.reservations[{index}].id: must be a stable lowercase identifier of 1 to 128 characters.");
+            else if (!ids.Add(reservation.Id))
+                errors.Add($"$.reservations[{index}].id: duplicate reservation id '{reservation.Id}'.");
+
+            if (!IsStableId(reservation.RoleId))
+                errors.Add($"$.reservations[{index}].roleId: must identify a registered lowercase runtime role.");
+
+            if (reservation.Count is < 1 or > MaximumReservedWorkers)
+                errors.Add($"$.reservations[{index}].count: must be between 1 and {MaximumReservedWorkers}.");
+            else
+                total += reservation.Count;
+
+            if (reservation.Priority is < 0 or > 1000)
+                errors.Add($"$.reservations[{index}].priority: must be between 0 and 1000.");
+        }
+
+        if (total > MaximumReservedWorkers)
+            errors.Add($"$.reservations: combined worker reservations cannot exceed {MaximumReservedWorkers}.");
+        return errors.AsReadOnly();
+    }
+
+    private static bool IsStableId(string value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        value.Length <= 128 &&
+        char.IsAsciiLetterLower(value[0]) &&
+        value.All(character => char.IsAsciiLetterLower(character) ||
+                               char.IsAsciiDigit(character) ||
+                               character is '.' or '-' or '_');
 }

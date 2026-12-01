@@ -21,8 +21,6 @@ public sealed class BotDefinitionTests
         Assert.Equal(definition.RaceSelection.Policy, parsed.RaceSelection.Policy);
         Assert.Equal(definition.RaceSelection.EligibleRaces, parsed.RaceSelection.EligibleRaces);
         Assert.Equal(definition.Opening.Id, parsed.Opening.Id);
-        Assert.Equal(definition.Workers.MineralWorkersPerNode, parsed.Workers.MineralWorkersPerNode);
-        Assert.Equal(definition.Workers.GasWorkersPerRefinery, parsed.Workers.GasWorkersPerRefinery);
         Assert.Equal(1, parsed.Ai.MaxOnStartCalls);
         Assert.Equal(3, parsed.Ai.MaxInMatchCalls);
     }
@@ -32,8 +30,6 @@ public sealed class BotDefinitionTests
     {
         var definition = withWorkers(CreateValidDefinition(), new WorkerAllocationPlanDefinition
         {
-            MineralWorkersPerNode = 2,
-            GasWorkersPerRefinery = 3,
             Reservations = new[]
             {
                 new WorkerRoleReservationDefinition("forward-team", "role.forward-operations", 8, 500),
@@ -82,7 +78,6 @@ public sealed class BotDefinitionTests
             Ai = definition.Ai,
             Workers = new WorkerAllocationPlanDefinition
             {
-                MineralWorkersPerNode = 4,
                 Reservations = new[]
                 {
                     new WorkerRoleReservationDefinition("same", "Role.Invalid", 150),
@@ -93,7 +88,6 @@ public sealed class BotDefinitionTests
 
         var errors = invalid.Validate();
 
-        Assert.Contains(errors, error => error.Contains("mineralWorkersPerNode"));
         Assert.Contains(errors, error => error.Contains("duplicate reservation id"));
         Assert.Contains(errors, error => error.Contains("roleId"));
         Assert.Contains(errors, error => error.Contains("combined worker reservations"));

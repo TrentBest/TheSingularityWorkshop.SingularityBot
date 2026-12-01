@@ -905,7 +905,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
 
         var initialWorkerPathingQuery = _workerAssignments.PrepareInitialPathingQuery(normalized);
         var assignments = _workerAssignments.Reconcile(
-            normalized, Terran.Economy.Settings.MineralSaturation);
+            normalized, _definition.Workers.MineralWorkersPerNode);
         var actions = new List<SC2APIProtocol.Action>();
         IReadOnlyList<StrategicJobDecision> scoutDecisions = Array.Empty<StrategicJobDecision>();
         var plannerReservedScoutTags = new HashSet<ulong>();
@@ -1255,7 +1255,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
 
             // Refresh after a builder reservation so this frame cannot emit a
             // stale gather intent for the worker now committed to construction.
-            assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+            assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: _definition.Workers.AllowLongDistanceMining);
             if (_openingBuilder.IsBuildSubmitted || _openingBuilder.IsCompleted)
             {
                 // Stage a second SCV as soon as the Depot build is submitted.
@@ -1353,7 +1353,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     normalized, SpatialMap, _gameData, _workerAssignments, constructionCrewTags, _buildJobs,
                     reservedMinerals: reservedInfrastructureMinerals);
                 _secondBarracksActionSubmitted = secondBarracksAction is not null;
-                assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+                assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: _definition.Workers.AllowLongDistanceMining);
 
                 // Start Depot two as soon as Barracks two is observed under
                 // construction, then start Depot three only after Depot two is
@@ -1367,7 +1367,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     _supplyDepotExpansionActionSubmitted = supplyDepotExpansionAction is not null;
                     // Keep Barracks three gated until both sequential follow-up Depots are observed complete.
                     _thirdSupplyDepotActionSubmitted = false;
-                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: _definition.Workers.AllowLongDistanceMining);
                 }
                 else if (_secondBarracks.RequiresSupplyDepot && _supplyDepotExpansion.IsCompleted && !_thirdSupplyDepot.IsCompleted)
                 {
@@ -1384,7 +1384,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     thirdSupplyDepotPendingAction = thirdDepotAction;
                     if (_thirdSupplyDepot.IsCompleted)
                         _secondBarracks.NotifySupplyDepotCompleted(_thirdSupplyDepot.BuilderTag);
-                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: _definition.Workers.AllowLongDistanceMining);
                 }
                 else
                 {
@@ -1412,7 +1412,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     _expansionCommandCenterActionSubmitted = expansionCommandCenterAction is not null;
                     if (_expansionCommandCenter.IsStarted)
                         _secondBarracks.NotifyCommandCenterStarted();
-                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: _definition.Workers.AllowLongDistanceMining);
                 }
                 else
                 {
@@ -1550,7 +1550,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 normalized, _gameData, _workerAssignments, constructionCrewTags,
                 allowConstruction: refineryConstructionAllowed,
                 reservedMinerals: orbitalMineralReservation);
-            assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+            assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: _definition.Workers.AllowLongDistanceMining);
 
             // Secondary Barracks remain idle until the starting Orbital morph is
             // observed; the opening objective is early Orbital energy, not Marines.

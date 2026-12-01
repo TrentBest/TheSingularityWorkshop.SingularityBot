@@ -197,7 +197,7 @@ public sealed class SpatialIntelligence
                 contact,
                 _map.GetSector(contact.Position).Id,
                 _map.GetQuadrant(contact.Position).Kind,
-                _map.Side.Assess(contact.Position));
+                _map.Side?.Assess(contact.Position) ?? MapSide.Unknown);
 
             bySector[located.Sector].Add(located);
             byQuadrant[located.Quadrant].Add(located);

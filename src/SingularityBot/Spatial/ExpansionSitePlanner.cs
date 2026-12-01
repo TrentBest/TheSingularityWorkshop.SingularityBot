@@ -57,7 +57,7 @@ public static class ExpansionSitePlanner
             clusters.Add(cluster.ToArray());
         }
 
-        var friendlyStart = map.Side.FriendlyStart;
+        var friendlyStart = map.SpawnState.FriendlyStart;
         var occupiedAnchors = townHalls.Select(unit => new MapPoint(unit.PositionX, unit.PositionY)).ToArray();
         var sites = clusters
             .Select(cluster => cluster.Where(unit => IsMineral(unit.UnitKind)).ToArray())
@@ -70,7 +70,7 @@ public static class ExpansionSitePlanner
                 var distance = center.DistanceTo(friendlyStart);
                 return new { Center = center, Distance = distance };
             })
-            .Where(site => site.Distance >= 14f && map.Side.Assess(site.Center) == MapSide.Friendly)
+            .Where(site => site.Distance >= 14f && (map.Side is null || map.Side.Assess(site.Center) == MapSide.Friendly))
             .Where(site => occupiedAnchors.All(anchor => anchor.DistanceSquaredTo(site.Center) >= 144f))
             .OrderBy(site => site.Distance)
             .Take(4)

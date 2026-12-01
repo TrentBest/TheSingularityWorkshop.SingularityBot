@@ -184,7 +184,8 @@ public sealed class ScoutingAdvisor
                 // Exclude the known enemy starting-base footprint. Remote structures
                 // are investigation leads (possibly proxies), never proof of a proxy.
                 if (map.Bounds.Contains(point) &&
-                    point.DistanceSquaredTo(map.Side.EnemyStart) > 12f * 12f)
+                    (map.SpawnState.ResolvedEnemyStart is not MapPoint enemyStart ||
+                     point.DistanceSquaredTo(enemyStart) > 12f * 12f))
                     _remoteEnemyStructureObjectives.Add(PointKey(point));
             }
         }
@@ -195,6 +196,9 @@ public sealed class ScoutingAdvisor
             .Select(point => point!.Value)
             .ToArray();
         var objectives = new List<MapPoint>();
+        if (map.SpawnState.ResolvedEnemyStart is null)
+            objectives.AddRange(map.SpawnState.OpponentCandidates.Select(candidate => candidate.Position));
+
         foreach (var sector in OrderSectorsForSweep(map, remoteStructurePoints))
         {
             objectives.AddRange(remoteStructurePoints
@@ -226,13 +230,19 @@ public sealed class ScoutingAdvisor
         IReadOnlyList<MapPoint> remoteStructurePoints)
     {
         var remoteSectors = remoteStructurePoints.Select(point => map.GetSector(point).Id).ToHashSet();
-        var direction = (map.Side.EnemyStart - map.Side.FriendlyStart).Normalize();
+        var friendlyStart = map.SpawnState.FriendlyStart;
+        var directionVector = map.SpawnState.ResolvedEnemyStart is MapPoint enemyStart
+            ? enemyStart - friendlyStart
+            : map.Center - friendlyStart;
+        if (directionVector.LengthSquared <= float.Epsilon)
+            directionVector = new MapPoint(1, 0);
+        var direction = directionVector.Normalize();
         var lateral = new MapPoint(-direction.Y, direction.X);
         return map.Sectors
             .OrderByDescending(sector => remoteSectors.Contains(sector.Id))
-            .ThenBy(sector => MapPoint.Dot(sector.Center - map.Side.FriendlyStart, direction))
+            .ThenBy(sector => MapPoint.Dot(sector.Center - friendlyStart, direction))
             .ThenBy(sector => MathF.Abs(MapPoint.Dot(
-                sector.Center - map.Side.FriendlyStart, lateral)))
+                sector.Center - friendlyStart, lateral)))
             .ThenBy(sector => sector.Id.Row)
             .ThenBy(sector => sector.Id.Column);
     }

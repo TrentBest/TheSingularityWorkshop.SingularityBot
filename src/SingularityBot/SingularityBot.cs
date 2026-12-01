@@ -599,7 +599,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             SpatialMap = spatialMap;
             SpatialIntelligence = new SpatialIntelligence(spatialMap);
             Console.WriteLine($"[Spatial] {gameInfo.MapName}: bounds=({spatialMap.Bounds.MinX},{spatialMap.Bounds.MinY})-({spatialMap.Bounds.MaxX},{spatialMap.Bounds.MaxY}), center=({spatialMap.Center.X:F1},{spatialMap.Center.Y:F1}), sectors={spatialMap.Sectors.Count}.");
-            Console.WriteLine($"[Spatial] Friendly start=({spatialMap.Side.FriendlyStart.X:F1},{spatialMap.Side.FriendlyStart.Y:F1}); enemy start=({spatialMap.Side.EnemyStart.X:F1},{spatialMap.Side.EnemyStart.Y:F1}).");
+            var spawn = spatialMap.SpawnState;
+            var enemyStartText = spawn.ResolvedEnemyStart is MapPoint enemyStart
+                ? $"({enemyStart.X:F1},{enemyStart.Y:F1})"
+                : $"unresolved ({spawn.OpponentCandidates.Count} candidate(s))";
+            Console.WriteLine($"[Spatial] Friendly start=({spawn.FriendlyStart.X:F1},{spawn.FriendlyStart.Y:F1}); enemy start={enemyStartText}; SC2 start candidates={spawn.Candidates.Count}.");
         }
         else
         {

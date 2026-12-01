@@ -3,26 +3,17 @@ using SC2APIProtocol;
 
 namespace SingularityBot.Spatial;
 
-/// <summary>Bridges the initial SC2 protocol payload into protocol-independent map geometry.</summary>
 public static class SpatialMapFactory
 {
-    /// <summary>
-    /// Builds geometry when SC2 supplies either one opponent start location or
-    /// the conventional two-start set. The Command Center is the authoritative
-    /// friendly anchor; averaging workers would shift the spawn estimate.
-    /// </summary>
-    public static bool TryCreate(
-        ResponseGameInfo gameInfo,
-        ResponseObservation response,
-        out SpatialMap spatialMap)
+    private const float FriendlySpawnMatchTolerance = 3f;
+
+    public static bool TryCreate(ResponseGameInfo gameInfo, ResponseObservation response, out SpatialMap spatialMap)
     {
         spatialMap = null;
-
         var startRaw = gameInfo?.StartRaw;
         var playableArea = startRaw?.PlayableArea;
         var mapSize = startRaw?.MapSize;
-        if (startRaw == null || mapSize == null ||
-            startRaw.StartLocations.Count is < 1 or > 2)
+        if (startRaw == null || mapSize == null || startRaw.StartLocations.Count == 0)
             return false;
 
         var minX = playableArea?.P0?.X ?? 0;
@@ -31,6 +22,7 @@ public static class SpatialMapFactory
         var maxY = playableArea?.P1?.Y ?? mapSize.Y;
         if (maxX <= minX || maxY <= minY)
             return false;
+        var bounds = new MapBounds(minX, minY, maxX, maxY);
 
         var ownUnits = response?.Observation?.RawData?.Units
             .Where(unit => unit.Alliance == Alliance.Self && unit.Pos != null)
@@ -38,8 +30,6 @@ public static class SpatialMapFactory
         if (ownUnits == null || ownUnits.Length == 0)
             return false;
 
-        // Unit type IDs are deliberately not guessed here. The starting town
-        // hall is the largest grounded structure in the initial own-unit set.
         var townHall = ownUnits
             .Where(unit => unit.BuildProgress >= 1f && !unit.IsFlying)
             .OrderByDescending(unit => unit.Radius)
@@ -49,40 +39,43 @@ public static class SpatialMapFactory
             .OrderBy(unit => unit.Pos.X)
             .ThenBy(unit => unit.Pos.Y)
             .First();
-
         var friendlyStart = new MapPoint(friendlyAnchorUnit.Pos.X, friendlyAnchorUnit.Pos.Y);
-        var starts = startRaw.StartLocations
-            .Select(point => new MapPoint(point.X, point.Y))
-            .ToArray();
-
-        MapPoint enemyStart;
-        if (starts.Length == 1)
-        {
-            // On maps where SC2 reports only the opponent's start location,
-            // our own spawn is derived from the observed starting town hall.
-            enemyStart = starts[0];
-        }
-        else
-        {
-            var nearestStart = starts
-                .OrderBy(point => point.DistanceSquaredTo(friendlyStart))
-                .First();
-            friendlyStart = nearestStart;
-            var otherStarts = starts
-                .Where(point => point.DistanceSquaredTo(friendlyStart) > 0.0001f)
-                .ToArray();
-            if (otherStarts.Length != 1)
-                return false;
-            enemyStart = otherStarts[0];
-        }
-
-        if (enemyStart.DistanceSquaredTo(friendlyStart) <= 0.0001f)
+        if (!bounds.Contains(friendlyStart))
             return false;
 
-        spatialMap = new SpatialMap(
-            new MapBounds(minX, minY, maxX, maxY),
-            friendlyStart,
-            enemyStart);
+        var positions = startRaw.StartLocations
+            .Select(point => new MapPoint(point.X, point.Y))
+            .Where(bounds.Contains)
+            .Distinct()
+            .OrderBy(point => point.X)
+            .ThenBy(point => point.Y)
+            .ToArray();
+        if (positions.Length == 0)
+            return false;
+
+        var candidates = positions
+            .Select((point, index) => new StartLocationCandidate($"start-{index:D3}", point))
+            .ToArray();
+        var ranked = candidates
+            .Select(candidate => new
+            {
+                Candidate = candidate,
+                DistanceSquared = candidate.Position.DistanceSquaredTo(friendlyStart)
+            })
+            .OrderBy(item => item.DistanceSquared)
+            .ToArray();
+        var matchedFriendly = ranked[0].DistanceSquared <= FriendlySpawnMatchTolerance * FriendlySpawnMatchTolerance &&
+            (ranked.Length == 1 || ranked[1].DistanceSquared - ranked[0].DistanceSquared > 0.01f);
+        var opponentCandidates = matchedFriendly
+            ? candidates.Where(candidate => candidate.Id != ranked[0].Candidate.Id).ToArray()
+            : candidates;
+        var resolvedEnemyStart = matchedFriendly && opponentCandidates.Length == 1
+            ? opponentCandidates[0].Position
+            : (MapPoint?)null;
+
+        spatialMap = new SpatialMap(bounds, new MapSpawnState(
+            friendlyStart, candidates, resolvedEnemyStart,
+            matchedFriendly ? ranked[0].Candidate.Id : null));
         return true;
     }
 }

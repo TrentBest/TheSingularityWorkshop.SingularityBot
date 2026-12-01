@@ -54,7 +54,8 @@ public enum MapSide
 {
     Friendly,
     Enemy,
-    Neutral
+    Neutral,
+    Unknown
 }
 
 public enum MapQuadrant
@@ -153,6 +154,43 @@ public sealed class Sector
     public bool Contains(MapPoint point) => Bounds.Contains(point);
 }
 
+/// <summary>A possible spawn position reported by SC2, not an ownership assertion.</summary>
+public readonly record struct StartLocationCandidate(string Id, MapPoint Position);
+
+/// <summary>Match-local spawn evidence, kept separate from spatial geometry.</summary>
+public sealed class MapSpawnState
+{
+    public MapSpawnState(
+        MapPoint friendlyStart,
+        IEnumerable<StartLocationCandidate> candidates,
+        MapPoint? resolvedEnemyStart = null,
+        string friendlyCandidateId = null)
+    {
+        FriendlyStart = friendlyStart;
+        Candidates = Array.AsReadOnly((candidates ?? throw new ArgumentNullException(nameof(candidates)))
+            .OrderBy(candidate => candidate.Position.X)
+            .ThenBy(candidate => candidate.Position.Y)
+            .ThenBy(candidate => candidate.Id, StringComparer.Ordinal)
+            .ToArray());
+        if (Candidates.Any(candidate => string.IsNullOrWhiteSpace(candidate.Id)))
+            throw new ArgumentException("Candidate IDs must be non-empty.", nameof(candidates));
+        if (Candidates.Select(candidate => candidate.Id).Distinct(StringComparer.Ordinal).Count() != Candidates.Count)
+            throw new ArgumentException("Candidate IDs must be unique.", nameof(candidates));
+        if (friendlyCandidateId is not null &&
+            !Candidates.Any(candidate => candidate.Id == friendlyCandidateId))
+            throw new ArgumentException("Friendly candidate ID must identify a supplied candidate.", nameof(friendlyCandidateId));
+        FriendlyCandidateId = friendlyCandidateId;
+        ResolvedEnemyStart = resolvedEnemyStart;
+    }
+
+    public MapPoint FriendlyStart { get; }
+    public IReadOnlyList<StartLocationCandidate> Candidates { get; }
+    public string FriendlyCandidateId { get; }
+    public IReadOnlyList<StartLocationCandidate> OpponentCandidates =>
+        Candidates.Where(candidate => candidate.Id != FriendlyCandidateId).ToArray();
+    public MapPoint? ResolvedEnemyStart { get; }
+}
+
 /// <summary>
 /// Cached, immutable spatial vocabulary for one map. Build once from the
 /// playable rectangle and the two known start anchors, then query per frame.
@@ -164,10 +202,21 @@ public sealed class SpatialMap
     private readonly IReadOnlyList<Sector> _allSectors;
 
     public SpatialMap(MapBounds playableBounds, MapPoint friendlyStart, MapPoint enemyStart)
+        : this(playableBounds, new MapSpawnState(friendlyStart,
+            new[] { new StartLocationCandidate("enemy-start", enemyStart) }, enemyStart))
     {
+    }
+
+    public SpatialMap(MapBounds playableBounds, MapSpawnState spawnState)
+    {
+        ArgumentNullException.ThrowIfNull(spawnState);
         Bounds = playableBounds;
         Center = playableBounds.Center;
-        Side = new Side(friendlyStart, enemyStart);
+        SpawnState = spawnState;
+        Side = spawnState.ResolvedEnemyStart is MapPoint enemyStart &&
+            enemyStart.DistanceSquaredTo(spawnState.FriendlyStart) > 0.0001f
+                ? new Side(spawnState.FriendlyStart, enemyStart)
+                : null;
 
         var midX = Center.X;
         var midY = Center.Y;
@@ -202,7 +251,8 @@ public sealed class SpatialMap
 
     public MapBounds Bounds { get; }
     public MapPoint Center { get; }
-    public Side Side { get; }
+    public MapSpawnState SpawnState { get; }
+    public Side? Side { get; }
     public IReadOnlyList<Quadrant> Quadrants => _quadrants;
     public IReadOnlyList<Sector> Sectors => _allSectors;
 

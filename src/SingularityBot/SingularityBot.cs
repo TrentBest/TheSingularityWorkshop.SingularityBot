@@ -2490,7 +2490,15 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             VisibleEnemyUnits: enemy,
             VisibleWorkers: workers,
             BuildJobCount: _buildJobs.Jobs.Count,
-            StrategicJobCount: CurrentStrategicPlan.Count);
+            StrategicJobCount: CurrentStrategicPlan.Count)
+        {
+            WorkerScoutStatus = _workerScoutCoordinator.Status,
+            WorkerScoutWorkerTag = _workerScoutCoordinator.WorkerTag,
+            WorkerScoutTargetIndex = _workerScoutCoordinator.TargetIndex,
+            WorkerScoutTargetCount = _workerScoutCoordinator.TargetCount,
+            WorkerScoutTargetX = _workerScoutCoordinator.CurrentTarget?.X,
+            WorkerScoutTargetY = _workerScoutCoordinator.CurrentTarget?.Y
+        };
 
         Volatile.Write(ref _latestStudioSnapshot, snapshot);
     }

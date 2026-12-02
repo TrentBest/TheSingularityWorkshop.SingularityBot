@@ -1,8 +1,7 @@
 {
   "profiles": {
     "SingularityBot": {
-      "commandName": "Project",
-      "commandLineArgs": "--match-output-dir=\\"%USERPROFILE%\\Documents\\StarCraft II\\Accounts\\""
+      "commandName": "Project"
     }
   }
 }

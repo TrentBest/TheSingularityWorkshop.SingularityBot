@@ -48,6 +48,36 @@ public sealed class GoalActionPlanningTests
         Assert.Contains(BehaviorCommand.AttackTarget, emitted);
         runtime.RemoveAll();
     }
+
+    [Fact]
+    public void PlanStillAssignsScoutsWhenEnemyStartIsUnresolved()
+    {
+        UnitBehaviorCatalog.Register();
+        var friendlyStart = new MapPoint(10, 10);
+        var spawnState = new MapSpawnState(
+            friendlyStart,
+            new[]
+            {
+                new StartLocationCandidate("friendly", friendlyStart),
+                new StartLocationCandidate("possible-enemy", new MapPoint(80, 80))
+            },
+            friendlyCandidateId: "friendly");
+        var map = new SpatialMap(new MapBounds(0, 0, 90, 90), spawnState);
+        var runtime = new UnitBehaviorRuntime();
+        var unit = runtime.Attach(201, UnitExpertiseProfiles.Marine, _ => { });
+        unit.Apply(new UnitObservationFacts(201, 1, "Marine", 1, UnitAlliance.Self,
+            UnitVisibility.Visible, 45, 45, 0, 0, 1, 10, 10, true,
+            false, false, false, false, false, 1));
+
+        Assert.Null(map.Side);
+        Assert.Empty(GoalActionPlanner.Apply(
+            new GoalActionPlanDefinition { ScoutCount = 1 }, runtime, map));
+        Assert.Equal(GoalActionRole.Scout, unit.GoalRole);
+        Assert.True(unit.AssignedSector.HasValue);
+
+        runtime.RemoveAll();
+    }
+
     [Fact]
     public void DetailedScoutIntentCarriesAssignedSectorAndWorldPosition()
     {

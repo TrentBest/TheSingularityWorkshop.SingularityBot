@@ -4,7 +4,17 @@ Local development matches capture diagnostics by default. The intent is to prese
 
 ## Output
 
-Files are written beneath `Sc2Diagnostics.OutputDirectory`. Set the `SINGULARITYBOT_DIAGNOSTICS_DIR` environment variable on the bot host to an explicit writable directory. If unset, the bot walks upward from the current working directory and executable directory to find the repository root (the `.git` directory or solution file), then writes to that checkout's `extracted/` directory. If no checkout is found, it falls back to the executable directory. The bot prints the resolved absolute directory at match start; use that exact path to retrieve the files. New match traces are timestamped and written directly into this repository folder so they can be inspected and committed/synced with the rest of the repo.
+Files are written beneath `Sc2Diagnostics.OutputDirectory`. Set `SINGULARITYBOT_DIAGNOSTICS_DIR` or pass `--diagnostics-dir=<path>` to select an explicit writable directory. If neither is set, the bot walks upward from the current working directory and executable directory to find the SingularityBot repository root (preferentially by its solution/project markers, then by its `.git` entry) and writes to that checkout's `data/diagnostics/` directory. If no checkout is found, output-directory resolution fails with an explicit error; it does not silently choose an unrelated directory. At startup, the session log prints both the absolute session-log filename and `[Diagnostics] Structured capture directory: <absolute-path>`. Use that printed path as the authoritative location, especially when launching from Visual Studio or another working directory.
+
+For the standard checkout layout, the default path is `<SingularityBot checkout>\\data\\diagnostics`. From the repository root, inspect the newest files with:
+
+```powershell
+Get-ChildItem .\\data\\diagnostics -Force -File |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object LastWriteTime, Length, Name
+```
+
+The timestamped `singularitybot-session-*.log` mirrors runner stdout/stderr. It is useful for recovering the exact diagnostics path and any writer errors. Match traces are timestamped and written into the diagnostics directory.
 
 - `on-start-*.json` preserves the protocol inputs supplied at match start: game info, game data, ping response, and initial observation.
 - `terrain-calibration-*` preserves raw terrain-height data and a separate candidate conversion for analysis.

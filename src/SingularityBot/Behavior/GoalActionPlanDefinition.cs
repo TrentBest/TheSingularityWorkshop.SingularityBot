@@ -57,11 +57,17 @@ public static class GoalActionPlanner
         var errors = plan.Validate();
         if (errors.Count != 0) return errors;
 
-        var enemySector = map.GetSector(map.Side.EnemyStart).Id;
+        // The opponent start may remain unresolved when SC2 reports multiple
+        // candidates. Goal assignment must still run from the known friendly
+        // spawn; only apply the enemy-sector exclusion when that anchor exists.
+        var enemySector = map.Side is { } side
+            ? map.GetSector(side.EnemyStart).Id
+            : (SectorId?)null;
+        var friendlyStart = map.SpawnState.FriendlyStart;
         var sectors = (plan.ScoutSectors.Count > 0 ? plan.ScoutSectors : map.Sectors.Select(s => s.Id).ToList())
-            .Where(id => !plan.ExcludeEnemyStartSector || id != enemySector)
+            .Where(id => !plan.ExcludeEnemyStartSector || enemySector is null || id != enemySector.Value)
             .Distinct()
-            .OrderBy(id => map.Sectors.Single(s => s.Id == id).Center.DistanceSquaredTo(map.Side.FriendlyStart))
+            .OrderBy(id => map.Sectors.Single(s => s.Id == id).Center.DistanceSquaredTo(friendlyStart))
             .ThenBy(id => id.Row).ThenBy(id => id.Column)
             .Take(plan.ScoutCount).ToArray();
 

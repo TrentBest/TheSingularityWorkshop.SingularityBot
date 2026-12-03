@@ -462,9 +462,7 @@ public sealed class Sc2MedivacSupportController
         kind.Equals("Reaper", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsEscortCandidate(string kind) =>
-        IsTransportableBiological(kind) ||
-        kind.Equals("SiegeTank", StringComparison.OrdinalIgnoreCase) ||
-        kind.Equals("SiegeTankSieged", StringComparison.OrdinalIgnoreCase);
+        IsTransportableGroundUnit(kind);
 
     private static bool IsTownHall(string kind) =>
         kind.Equals("CommandCenter", StringComparison.OrdinalIgnoreCase) ||

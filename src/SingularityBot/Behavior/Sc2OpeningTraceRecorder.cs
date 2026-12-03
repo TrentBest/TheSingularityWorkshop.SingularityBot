@@ -142,6 +142,42 @@ public sealed class Sc2OpeningTraceRecorder : IDisposable
         _latestWriter?.Flush();
     }
 
+    /// <summary>
+    /// Records the production planner's decision alongside the opening trace.
+    /// This is diagnostic-only and does not participate in action selection.
+    /// </summary>
+    public void RecordProductionDecision(
+        uint gameLoop,
+        int minerals,
+        uint reservedScvMinerals,
+        uint orbitalMineralReservation,
+        ulong? reservedCommandCenterTag,
+        bool barracksCommitted,
+        uint? barracksCompletionGameLoop,
+        uint scvBuildTimeGameLoops,
+        uint handoffBufferGameLoops,
+        OpeningProductionScheduleDecision? schedule,
+        bool actionSubmitted,
+        ulong? actionCommandCenterTag,
+        bool trainingOrderObserved,
+        string fsmState,
+        string scheduleBlockReason,
+        string orbitalReservationReason)
+    {
+        var decision = schedule is OpeningProductionScheduleDecision value
+            ? $"eligible={value.IsEligible};reason={value.Reason};latestSafeStart={value.LatestSafeStartGameLoop?.ToString(CultureInfo.InvariantCulture) ?? "none"}"
+            : "eligible=unknown;reason=not-evaluated;latestSafeStart=none";
+        var details =
+            $"minerals={minerals};reservedScvMinerals={reservedScvMinerals};orbitalMineralReservation={orbitalMineralReservation};" +
+            $"reservedCommandCenter={reservedCommandCenterTag?.ToString(CultureInfo.InvariantCulture) ?? "none"};" +
+            $"barracksCommitted={B(barracksCommitted)};barracksCompletionLoop={barracksCompletionGameLoop?.ToString(CultureInfo.InvariantCulture) ?? "none"};" +
+            $"scvBuildLoops={scvBuildTimeGameLoops};handoffBufferLoops={handoffBufferGameLoops};{decision};" +
+            $"actionSubmitted={B(actionSubmitted)};actionCommandCenter={actionCommandCenterTag?.ToString(CultureInfo.InvariantCulture) ?? "none"};" +
+            $"trainingOrderObserved={B(trainingOrderObserved)};fsmState={fsmState ?? "unknown"};" +
+            $"scheduleBlockReason={scheduleBlockReason ?? ""};orbitalReservationReason={orbitalReservationReason ?? ""}";
+        RecordEvent("scv-production-decision", gameLoop, details);
+    }
+
     public void RecordEvent(string eventName, uint gameLoop, string details)
     {
         if (_writer is null)

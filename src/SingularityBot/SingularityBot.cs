@@ -1205,6 +1205,24 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     0.5d * OpeningConstructionSchedule.GameLoopsPerSecond));
             _openingProductionActionSubmitted = productionAction is not null;
             if (productionAction is not null) RegisterActionResultRoute(productionAction, result => _openingProduction.OnActionResult(result));
+            var submittedScvCommand = productionAction?.ActionRaw?.UnitCommand;
+            _openingTrace.RecordProductionDecision(
+                normalized.GameLoop,
+                normalized.Minerals,
+                reservedScvMinerals,
+                orbitalMineralReservation,
+                orbitalReservedCommandCenter,
+                firstBarracksCommitted,
+                barracksCompletionGameLoop,
+                scvBuildTimeGameLoops,
+                (uint)Math.Ceiling(0.5d * OpeningConstructionSchedule.GameLoopsPerSecond),
+                _openingProduction.LastScheduleDecision,
+                productionAction is not null,
+                submittedScvCommand?.UnitTags.FirstOrDefault(),
+                _scvTrainingOrderObserved,
+                _openingProduction.CurrentState,
+                _openingProduction.LastScheduleBlockReason,
+                orbitalReservationReason);
             if (productionAction is not null)
             {
                 var command = productionAction.ActionRaw.UnitCommand;

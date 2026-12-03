@@ -215,7 +215,7 @@ public sealed class Sc2OrbitalSupportController
             .ToArray();
         if (mineralFields.Length == 0)
         {
-            LastMuleDecision = "no-eligible-mineral-fields-depleted-or-mule-assigned";
+            LastMuleDecision = "no-eligible-mineral-fields-depleted";
             return null;
         }
 

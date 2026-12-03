@@ -161,6 +161,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
     private readonly Sc2MuleLifetimeManager _muleLifetime = new();
     private readonly Sc2RefineryRuntime _refineries = new();
     private bool _orbitalSupportActionSubmitted;
+    private SC2APIProtocol.Action _submittedOrbitalSupportAction;
     private string _lastOrbitalDiagnostic;
     private string _lastOrbitalControllerDiagnostic;
     private string _lastStartingTownHallKind;
@@ -1485,16 +1486,14 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 normalized, _gameData,
                 allowOrbitalUpgrade: Terran.Economy.ShouldEnableOrbitalMorph() && orbitalDemandOutstanding,
                 permittedCommandCenterTag: startingTownHall?.Tag,
-                reservedOrbitalTags: Terran.Economy.Settings.MuleCallDownPolicy.Equals(
-                    "PreserveScan", StringComparison.OrdinalIgnoreCase)
-                        ? _buildings.ScanReservedOrbitalTags
-                        : null,
-                reservedEnergyForScan: Terran.Economy.Settings.MuleCallDownPolicy.Equals(
-                    "PreserveScan", StringComparison.OrdinalIgnoreCase)
-                        ? Terran.Intelligence.GetMuleScanEnergyReserve(economyAlsoRequestsPreservation: true)
-                        : 0u,
-                allowMules: Terran.Economy.Settings.EnableMules);
+                // MULE deployment is an explicit opening invariant: never reserve
+                // Orbital energy for scans or let a configurable economy toggle
+                // suppress a Call Down once 50 energy is available.
+                reservedOrbitalTags: null,
+                reservedEnergyForScan: 0,
+                allowMules: true);
             _orbitalSupportActionSubmitted = orbitalSupportAction is not null;
+            _submittedOrbitalSupportAction = orbitalSupportAction;
             var orbitalControllerDiagnostic =
                 $"morph={_orbitalSupport.LastOrbitalUpgradeDecision};mule={_orbitalSupport.LastMuleDecision};loop={normalized.GameLoop}";
             if (!string.Equals(_lastOrbitalControllerDiagnostic, orbitalControllerDiagnostic, StringComparison.Ordinal))
@@ -1994,6 +1993,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 _barracksProduction.OnActionResult(null, _buildJobs);
             if (_orbitalSupportActionSubmitted)
                 _orbitalSupport.OnActionResult(null);
+            _submittedOrbitalSupportAction = null;
             _openingRallyActionSubmitted = false;
             _openingProductionActionSubmitted = false;
             _openingSprayActionSubmitted = false;
@@ -2084,9 +2084,17 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         }
         if (_orbitalSupportActionSubmitted)
         {
-            _orbitalSupport.OnActionResult(resultIndex < response.Result.Count ? response.Result[resultIndex] : null);
-            resultIndex++;
+            var orbitalResult = FindSubmittedActionResult(
+                submittedActions, response, _submittedOrbitalSupportAction);
+            var orbitalCommand = _submittedOrbitalSupportAction?.ActionRaw?.UnitCommand;
+            Console.WriteLine(
+                $"[Orbital] ACTION RESULT: index={FindSubmittedActionIndex(submittedActions, _submittedOrbitalSupportAction)};" +
+                $"ability={orbitalCommand?.AbilityId.ToString() ?? "unknown"};" +
+                $"unit={string.Join(",", orbitalCommand?.UnitTags ?? new Google.Protobuf.Collections.RepeatedField<ulong>())};" +
+                $"result={orbitalResult?.ToString() ?? "missing"};loop={_lastGameLoop}.");
+            _orbitalSupport.OnActionResult(orbitalResult);
         }
+        _submittedOrbitalSupportAction = null;
         _openingRallyActionSubmitted = false;
         _openingProductionActionSubmitted = false;
         _openingSprayActionSubmitted = false;
@@ -2098,6 +2106,52 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         _expansionCommandCenterActionSubmitted = false;
         _barracksProductionActionSubmitted = false;
         _orbitalSupportActionSubmitted = false;
+    }
+
+    private static int FindSubmittedActionIndex(
+        IReadOnlyList<SC2APIProtocol.Action> submittedActions,
+        SC2APIProtocol.Action expectedAction)
+    {
+        if (submittedActions is null || expectedAction is null)
+            return -1;
+
+        for (var index = 0; index < submittedActions.Count; index++)
+        {
+            if (ReferenceEquals(submittedActions[index], expectedAction))
+                return index;
+        }
+
+        var expected = expectedAction.ActionRaw?.UnitCommand;
+        if (expected is null)
+            return -1;
+
+        // The transport normally preserves action instances. Fall back to the
+        // complete unit-command identity if a caller supplied a copied list.
+        for (var index = 0; index < submittedActions.Count; index++)
+        {
+            var candidate = submittedActions[index]?.ActionRaw?.UnitCommand;
+            if (candidate is not null &&
+                candidate.AbilityId == expected.AbilityId &&
+                candidate.UnitTags.SequenceEqual(expected.UnitTags) &&
+                candidate.TargetCase == expected.TargetCase &&
+                candidate.TargetUnitTag == expected.TargetUnitTag &&
+                candidate.TargetWorldSpacePos?.X == expected.TargetWorldSpacePos?.X &&
+                candidate.TargetWorldSpacePos?.Y == expected.TargetWorldSpacePos?.Y)
+                return index;
+        }
+
+        return -1;
+    }
+
+    private static ActionResult? FindSubmittedActionResult(
+        IReadOnlyList<SC2APIProtocol.Action> submittedActions,
+        ResponseAction response,
+        SC2APIProtocol.Action expectedAction)
+    {
+        var index = FindSubmittedActionIndex(submittedActions, expectedAction);
+        return index >= 0 && response?.Result is not null && index < response.Result.Count
+            ? response.Result[index]
+            : null;
     }
 
     public RequestQuery TakeQueryRequest()

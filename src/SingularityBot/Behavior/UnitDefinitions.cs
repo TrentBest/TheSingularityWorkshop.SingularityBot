@@ -49,7 +49,25 @@ public static class UnitDefinitions
     public static readonly UnitDefinition Marauder = new("Marauder", MobileCore());
     public static readonly UnitDefinition Zergling = new("Zergling", MobileCore());
 
-    public static IReadOnlyList<UnitDefinition> InitialSet => [SCV, Probe, Drone, Zealot, Marine, Marauder, Zergling];
+    public static readonly UnitDefinition Reaper = new("Reaper", MobileCore());
+    public static readonly UnitDefinition Ghost = new("Ghost", MobileCore());
+    public static readonly UnitDefinition Hellion = new("Hellion", MobileCore());
+    public static readonly UnitDefinition Hellbat = new("Hellbat", MobileCore());
+    public static readonly UnitDefinition WidowMine = new("WidowMine", MobileCore());
+    public static readonly UnitDefinition SiegeTank = new("SiegeTank", MobileCore());
+    public static readonly UnitDefinition SiegeTankSieged = new("SiegeTankSieged", MobileCore());
+    public static readonly UnitDefinition Cyclone = new("Cyclone", MobileCore());
+    public static readonly UnitDefinition Thor = new("Thor", MobileCore());
+    public static readonly UnitDefinition VikingFighter = new("VikingFighter", MobileCore());
+    public static readonly UnitDefinition VikingAssault = new("VikingAssault", MobileCore());
+    public static readonly UnitDefinition Medivac = new("Medivac", MobileCore());
+    public static readonly UnitDefinition Liberator = new("Liberator", MobileCore());
+    public static readonly UnitDefinition LiberatorAG = new("LiberatorAG", MobileCore());
+    public static readonly UnitDefinition Raven = new("Raven", MobileCore());
+    public static readonly UnitDefinition Banshee = new("Banshee", MobileCore());
+    public static readonly UnitDefinition Battlecruiser = new("Battlecruiser", MobileCore());
+
+    public static IReadOnlyList<UnitDefinition> InitialSet => [SCV, Probe, Drone, Zealot, Marine, Marauder, Zergling, Reaper, Ghost, Hellion, Hellbat, WidowMine, SiegeTank, SiegeTankSieged, Cyclone, Thor, VikingFighter, VikingAssault, Medivac, Liberator, LiberatorAG, Raven, Banshee, Battlecruiser];
 
     private static readonly IReadOnlyDictionary<string, UnitDefinition> ByKind =
         InitialSet.ToDictionary(definition => definition.UnitKind, StringComparer.OrdinalIgnoreCase);

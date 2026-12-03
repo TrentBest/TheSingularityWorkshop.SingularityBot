@@ -1108,11 +1108,13 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     building.UnitTag == startingTownHall.Tag &&
                     building.TownHallUpgradeState == "UpgradeReady");
             var firstBarracks = observedBarracks.FirstOrDefault();
-            var barracksBuildTimeSeconds = _gameData.TryGetUniqueUnit("Barracks", out var barracksFacts)
-                ? barracksFacts.BuildTimeSeconds
+            var barracksFactsMatches = _gameData.FindUnits("Barracks");
+            var barracksBuildTimeSeconds = barracksFactsMatches.Count == 1
+                ? barracksFactsMatches[0].BuildTimeSeconds
                 : 0f;
-            var scvBuildTimeSeconds = _gameData.TryGetUniqueUnit("SCV", out var scvFacts)
-                ? scvFacts.BuildTimeSeconds
+            var scvFactsMatches = _gameData.FindUnits("SCV");
+            var scvBuildTimeSeconds = scvFactsMatches.Count == 1
+                ? scvFactsMatches[0].BuildTimeSeconds
                 : 0f;
             uint? barracksCompletionGameLoop = null;
             if (firstBarracks is not null && barracksBuildTimeSeconds > 0)
@@ -1204,7 +1206,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             depotThreeReservedMinerals = (uint)Math.Min(
                 uint.MaxValue,
                 (ulong)reservedStrategicMinerals + remainingFollowupReserve);
-            var orbitalDiagnostic = $"reservation={orbitalReservedCommandCenter?.ToString() ?? "none"};reason={orbitalReservationReason};firstTag={startingTownHall?.Tag.ToString() ?? "none"};firstKind={startingTownHallKind};depot={orbitalDepotReady};barracks={orbitalBarracksReady};ability={orbitalAbility?.ToString() ?? "none"};cost={orbitalUpgradeCost};minerals={normalized.Minerals};reserved={reservedProductionMinerals};refineryReserve={firstRefineryMineralReservation};scvReserve={reservedScvMinerals};scvDeadline={barracksCompletionGameLoop?.ToString() ?? "none"};scvBuildLoops={scvBuildTimeGameLoops};scvHandoffLoops={(uint)Math.Ceiling(0.5d * OpeningConstructionSchedule.GameLoopsPerSecond)};scvSchedule={scvSchedule.Reason};scvLatestStart={scvSchedule.LatestSafeStartGameLoop?.ToString() ?? "none"};loop={normalized.GameLoop}";
+            var orbitalDiagnostic = $"reservation={orbitalReservedCommandCenter?.ToString() ?? "none"};reason={orbitalReservationReason};firstTag={startingTownHall?.Tag.ToString() ?? "none"};firstKind={startingTownHallKind};depot={orbitalDepotReady};barracks={orbitalBarracksReady};ability={orbitalAbility?.ToString() ?? "none"};cost={orbitalUpgradeCost};minerals={normalized.Minerals};reserved={reservedProductionMinerals};refineryReserve={firstRefineryMineralReservation};scvReserve={reservedScvMinerals};scvDeadline={barracksCompletionGameLoop?.ToString() ?? "none"};barracksFacts={barracksFactsMatches.Count};barracksBuildSeconds={barracksBuildTimeSeconds:F3};scvFacts={scvFactsMatches.Count};scvBuildSeconds={scvBuildTimeSeconds:F3};scvBuildLoops={scvBuildTimeGameLoops};scvHandoffLoops={(uint)Math.Ceiling(0.5d * OpeningConstructionSchedule.GameLoopsPerSecond)};scvSchedule={scvSchedule.Reason};scvLatestStart={scvSchedule.LatestSafeStartGameLoop?.ToString() ?? "none"};loop={normalized.GameLoop}";
             if (!string.Equals(_lastOrbitalDiagnostic, orbitalDiagnostic, StringComparison.Ordinal))
             {
                 Console.WriteLine("[Orbital] " + orbitalDiagnostic + ".");

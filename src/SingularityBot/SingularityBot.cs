@@ -1135,8 +1135,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 barracksCompletionGameLoop,
                 scvBuildTimeGameLoops,
                 (uint)Math.Ceiling(0.5d * OpeningConstructionSchedule.GameLoopsPerSecond));
-            var scvQueueMustDrainForOrbital = firstBarracksCommitted &&
-                (townHallUpgradeReady || !scvSchedule.IsEligible);
+            var scvQueueMustDrainForOrbital =
+                Sc2OrbitalSupportController.ShouldDrainScvQueueForOrbital(
+                    firstBarracksCommitted,
+                    orbitalBarracksReady,
+                    townHallUpgradeReady,
+                    scvSchedule.IsEligible);
             orbitalReservedCommandCenter = scvQueueMustDrainForOrbital &&
                 startingTownHall is not null &&
                 startingTownHallKind.Equals("CommandCenter", StringComparison.OrdinalIgnoreCase)

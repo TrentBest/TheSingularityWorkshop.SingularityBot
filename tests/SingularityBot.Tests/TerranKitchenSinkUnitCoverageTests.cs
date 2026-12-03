@@ -26,6 +26,23 @@ public sealed class TerranKitchenSinkUnitCoverageTests
     }
 
     [Fact]
+    public void Tech_progression_covers_the_Terran_kitchen_sink_structures()
+    {
+        var kinds = Sc2TerranTechStructureController.PlannedStructureKinds;
+
+        Assert.Contains("Factory", kinds);
+        Assert.Contains("EngineeringBay", kinds);
+        Assert.Contains("Starport", kinds);
+        Assert.Contains("Armory", kinds);
+        Assert.Contains("GhostAcademy", kinds);
+        Assert.Contains("FusionCore", kinds);
+        Assert.Contains("Bunker", kinds);
+        Assert.Contains("MissileTurret", kinds);
+        Assert.Contains("SensorTower", kinds);
+        Assert.Equal(3, Sc2TerranTechStructureController.DesiredCountFor("Barracks"));
+    }
+
+    [Fact]
     public void Medivac_is_composed_with_mobile_combat_and_follow_capabilities()
     {
         Assert.True(UnitDefinitions.TryGet("Medivac", out var medivac));

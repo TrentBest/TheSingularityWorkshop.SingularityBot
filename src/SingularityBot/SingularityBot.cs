@@ -161,6 +161,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
     private readonly Sc2OpeningSprayController _openingSpray = new();
     private readonly Sc2OrbitalSupportController _orbitalSupport = new();
     private readonly Sc2MuleLifetimeManager _muleLifetime = new();
+    private readonly Sc2MedivacSupportController _medivacSupport = new();
     private readonly Sc2RefineryRuntime _refineries = new();
     private bool _orbitalSupportActionSubmitted;
     private SC2APIProtocol.Action _submittedOrbitalSupportAction;
@@ -465,6 +466,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         _pendingQuery = null;
         _barracksProduction.Reset();
         _muleLifetime.Reset();
+        _medivacSupport.Reset();
         _workerAssignments.Clear();
         _currentWorkerAssignmentGenerations.Clear();
         if (_writeDiagnostics)
@@ -985,6 +987,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         SC2APIProtocol.Action marineAction = null;
         SC2APIProtocol.Action orbitalSupportAction = null;
         SC2APIProtocol.Action muleReturnAction = null;
+        SC2APIProtocol.Action medivacProductionAction = null;
+        IReadOnlyList<SC2APIProtocol.Action> medivacSupportActions = Array.Empty<SC2APIProtocol.Action>();
         SC2APIProtocol.Action secondBarracksAction = null;
         SC2APIProtocol.Action supplyDepotExpansionAction = null;
         SC2APIProtocol.Action thirdSupplyDepotPendingAction = null;
@@ -1693,6 +1697,21 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             _barracksProductionActionSubmitted = false;
         }
 
+        // Air support is independent of SCV/macro action gating. Once the
+        // Factory and Starport are actually observed, request a small Medivac
+        // wing and let the transport controller run every frame.
+        if (_actualRace == Race.Terran)
+        {
+            medivacProductionAction = _medivacSupport.TryCreateTrainingAction(
+                normalized, _gameData, reservedMinerals: reservedInfrastructureMinerals, desiredCount: 2);
+            medivacSupportActions = _medivacSupport.TryCreateSupportActions(
+                normalized, observation, _gameData);
+            if (medivacProductionAction is not null)
+                Console.WriteLine($"[Medivac] TRAIN SUBMIT: {_medivacSupport.LastProductionDecision};loop={normalized.GameLoop}.");
+            if (!string.Equals(_medivacSupport.LastDecision, "no-medivac-observed", StringComparison.Ordinal))
+                Console.WriteLine($"[Medivac] {_medivacSupport.LastDecision};loop={normalized.GameLoop}.");
+        }
+
         if (initialWorkerPathingQuery is not null)
         {
             _pendingQuery ??= new RequestQuery();
@@ -1863,6 +1882,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             actions.Add(orbitalSupportAction);
         if (muleReturnAction is not null)
             actions.Add(muleReturnAction);
+        if (medivacProductionAction is not null)
+            actions.Add(medivacProductionAction);
+        actions.AddRange(medivacSupportActions);
         actions.AddRange(refineryActions);
 
         if (allowWorkerBehaviorActions)

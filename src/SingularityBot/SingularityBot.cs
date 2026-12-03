@@ -1114,31 +1114,31 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 : 0f;
             var scvFactsMatches = _gameData.FindUnits("SCV");
             var scvBuildMetadataLoops = scvFactsMatches.Count == 1
-                ? scvFactsMatches[0].BuildTimeSeconds
+                ? scvFactsMatches[0].BuildTimeGameLoops
                 : 0f;
             uint? barracksCompletionGameLoop = null;
-            if (firstBarracks is not null && barracksBuildTimeSeconds > 0)
+            if (firstBarracks is not null && barracksBuildMetadataLoops > 0)
             {
                 var remainingBuildLoops = OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(
-                    barracksBuildTimeSeconds, firstBarracks.BuildProgress);
+                    barracksBuildMetadataLoops, firstBarracks.BuildProgress);
                 var completionLoop = (ulong)normalized.GameLoop + remainingBuildLoops;
                 if (completionLoop <= uint.MaxValue)
                     barracksCompletionGameLoop = (uint)completionLoop;
             }
             else if (_openingMarine.BarracksBuildRequestGameLoop is uint barracksRequestLoop &&
-                     barracksBuildTimeSeconds > 0)
+                     barracksBuildMetadataLoops > 0)
             {
                 // Until the structure first appears, estimate its completion
                 // from the accepted request loop in the same integer game-loop domain.
                 var totalBuildLoops = OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(
-                    barracksBuildTimeSeconds, 0f);
+                    barracksBuildMetadataLoops, 0f);
                 var completionLoop = (ulong)barracksRequestLoop + totalBuildLoops;
                 if (completionLoop <= uint.MaxValue)
                     barracksCompletionGameLoop = (uint)completionLoop;
             }
 
             var scvBuildTimeGameLoops = OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(
-                scvBuildTimeSeconds, 0f);
+                scvBuildMetadataLoops, 0f);
             var firstBarracksCommitted = _openingMarine.IsBuildSubmitted || orbitalBarracksReady;
             var scvSchedule = Sc2OpeningProductionSchedulePlanner.Evaluate(
                 normalized.GameLoop,
@@ -1206,7 +1206,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             depotThreeReservedMinerals = (uint)Math.Min(
                 uint.MaxValue,
                 (ulong)reservedStrategicMinerals + remainingFollowupReserve);
-            var orbitalDiagnostic = $"reservation={orbitalReservedCommandCenter?.ToString() ?? "none"};reason={orbitalReservationReason};firstTag={startingTownHall?.Tag.ToString() ?? "none"};firstKind={startingTownHallKind};depot={orbitalDepotReady};barracks={orbitalBarracksReady};ability={orbitalAbility?.ToString() ?? "none"};cost={orbitalUpgradeCost};minerals={normalized.Minerals};reserved={reservedProductionMinerals};refineryReserve={firstRefineryMineralReservation};scvReserve={reservedScvMinerals};scvDeadline={barracksCompletionGameLoop?.ToString() ?? "none"};barracksFacts={barracksFactsMatches.Count};barracksBuildSeconds={barracksBuildTimeSeconds:F3};scvFacts={scvFactsMatches.Count};scvBuildSeconds={scvBuildTimeSeconds:F3};scvBuildLoops={scvBuildTimeGameLoops};scvHandoffLoops={(uint)Math.Ceiling(0.5d * OpeningConstructionSchedule.GameLoopsPerSecond)};scvSchedule={scvSchedule.Reason};scvLatestStart={scvSchedule.LatestSafeStartGameLoop?.ToString() ?? "none"};loop={normalized.GameLoop}";
+            var orbitalDiagnostic = $"reservation={orbitalReservedCommandCenter?.ToString() ?? "none"};reason={orbitalReservationReason};firstTag={startingTownHall?.Tag.ToString() ?? "none"};firstKind={startingTownHallKind};depot={orbitalDepotReady};barracks={orbitalBarracksReady};ability={orbitalAbility?.ToString() ?? "none"};cost={orbitalUpgradeCost};minerals={normalized.Minerals};reserved={reservedProductionMinerals};refineryReserve={firstRefineryMineralReservation};scvReserve={reservedScvMinerals};scvDeadline={barracksCompletionGameLoop?.ToString() ?? "none"};barracksFacts={barracksFactsMatches.Count};barracksBuildMetadataLoops={barracksBuildMetadataLoops:F3};scvFacts={scvFactsMatches.Count};scvBuildMetadataLoops={scvBuildMetadataLoops:F3};scvBuildLoops={scvBuildTimeGameLoops};scvHandoffLoops={(uint)Math.Ceiling(0.5d * OpeningConstructionSchedule.GameLoopsPerSecond)};scvSchedule={scvSchedule.Reason};scvLatestStart={scvSchedule.LatestSafeStartGameLoop?.ToString() ?? "none"};loop={normalized.GameLoop}";
             if (!string.Equals(_lastOrbitalDiagnostic, orbitalDiagnostic, StringComparison.Ordinal))
             {
                 Console.WriteLine("[Orbital] " + orbitalDiagnostic + ".");
@@ -1356,11 +1356,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 }
                 else if (firstDepot is not null &&
                          _gameData.TryGetUniqueUnit("SupplyDepot", out var depotFacts) &&
-                         depotFacts.BuildTimeSeconds > 0)
+                         depotFacts.BuildTimeGameLoops > 0)
                 {
                     depotDesiredArrivalLoop = normalized.GameLoop +
                         OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(
-                            depotFacts.BuildTimeSeconds, firstDepot.BuildProgress);
+                            depotFacts.BuildTimeGameLoops, firstDepot.BuildProgress);
                 }
 
                 marineAction = observedMarineCount < _desiredMarineCount

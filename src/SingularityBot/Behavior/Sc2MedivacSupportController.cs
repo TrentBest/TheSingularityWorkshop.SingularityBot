@@ -382,7 +382,7 @@ public sealed class Sc2MedivacSupportController
             .Select(unit => new
             {
                 Unit = unit,
-                EnemyDistanceSquared = enemies.Length == 0
+                EnemyDistanceSquared = enemies.Count == 0
                     ? float.PositiveInfinity
                     : enemies.Min(enemy => DistanceSquared(unit.PositionX, unit.PositionY,
                         enemy.PositionX, enemy.PositionY)),

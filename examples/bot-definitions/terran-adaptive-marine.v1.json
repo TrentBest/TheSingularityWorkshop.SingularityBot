@@ -16,7 +16,7 @@
       { "id": "economy", "definition": "advisor.economy.v1", "enabled": true, "processGroup": "SingularityBot.Advisor.Economy", "priority": 700, "settings": { "mineralWorkersPerNode": 2, "gasWorkersPerRefinery": 3, "enableMules": true, "muleEnergyReserve": 50 } },
       { "id": "research", "definition": "advisor.research.v1", "enabled": true, "processGroup": "SingularityBot.Advisor.Research", "priority": 400, "settings": {} },
       { "id": "base-layout", "definition": "advisor.base-layout.v1", "enabled": true, "processGroup": "SingularityBot.Advisor.BaseLayout", "priority": 600, "settings": {} },
-      { "id": "intelligence", "definition": "advisor.intelligence.v1", "enabled": true, "processGroup": "SingularityBot.Advisor.Intelligence", "priority": 450, "settings": { "preserveOrbitalScanBeforeMules": true, "orbitalScanEnergyReserve": 50 } }
+      { "id": "intelligence", "definition": "advisor.intelligence.v1", "enabled": true, "processGroup": "SingularityBot.Advisor.Intelligence", "priority": 450, "settings": { "preserveOrbitalScanBeforeMules": false, "orbitalScanEnergyReserve": 0 } }
     ]
   },
   "opening": {

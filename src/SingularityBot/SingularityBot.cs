@@ -1025,6 +1025,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         // observation gates infrastructure below and must be visible outside
         // the optional worker-action block.
         var orbitalAbility = _gameData.OrbitalUpgradeAbilityId;
+        var observedOrbitalCount = normalized.Units.Count(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            !normalized.DeadUnitTags.Contains(unit.Tag) &&
+            (unit.UnitKind.Equals("OrbitalCommand", StringComparison.OrdinalIgnoreCase) ||
+             unit.UnitKind.Equals("OrbitalCommandFlying", StringComparison.OrdinalIgnoreCase)));
         var orbitalMorphingObserved = startingTownHall is not null &&
             (startingTownHallKind.Equals("OrbitalCommand", StringComparison.OrdinalIgnoreCase) ||
              orbitalAbility is > 0 && startingTownHall.Orders.Any(order => order.AbilityId == orbitalAbility.Value));
@@ -1162,11 +1167,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
 
             var scvBuildTimeGameLoops = OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(
                 scvBuildMetadataLoops, 0f);
-            var observedOrbitalCount = normalized.Units.Count(unit =>
-                unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
-                !normalized.DeadUnitTags.Contains(unit.Tag) &&
-                (unit.UnitKind.Equals("OrbitalCommand", StringComparison.OrdinalIgnoreCase) ||
-                 unit.UnitKind.Equals("OrbitalCommandFlying", StringComparison.OrdinalIgnoreCase)));
             // The Barracks deadline governs only the first Command Center's
             // initial Orbital handoff. Once an Orbital is observed, SCV production
             // must resume from the Orbital and any additional Command Centers.

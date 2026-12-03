@@ -160,7 +160,8 @@ public sealed class Sc2TerranUpgradeResearchController
                    "personalcloaking" or "enhancedshockwaves" or
                    "cloakingfield" or "hyperflightrotors" or "smartservos" or
                    "drillingclaws" or "infernalpreigniter" or "yamatocannon" or "behemothreactor" or "advancedballistics" or
-                   "corvidreactor" or "rapidreignitionsystem";
+                   "corvidreactor" or "rapidreignitionsystem" or "moebiusreactor" or
+                   "battlecruiserweaponrefit" or "cyclonelockonrangeupgrade";
     }
 
     private static int Priority(string name)

@@ -1517,7 +1517,13 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 normalized, _gameData,
                 // The first starting-base Orbital is mandatory once demand exists;
                 // do not couple its morph to the optional MULE economy setting.
-                allowOrbitalUpgrade: orbitalDemandOutstanding,
+                // The reservation is the scheduler's explicit signal that the
+                // SCV queue must drain. Do not race an otherwise-eligible SCV
+                // submission against the Orbital morph on the same Command Center.
+                allowOrbitalUpgrade: Sc2OrbitalSupportController.IsUpgradeAdmitted(
+                    orbitalDemandOutstanding,
+                    startingTownHall?.Tag,
+                    orbitalReservedCommandCenter),
                 permittedCommandCenterTag: startingTownHall?.Tag,
                 // MULE deployment is an explicit opening invariant: never reserve
                 // Orbital energy for scans or let a configurable economy toggle

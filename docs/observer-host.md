@@ -29,7 +29,7 @@ The worker does not create a game, join as a participant, issue player actions, 
 
 The Build workflow publishes a self-contained `win-x64` executable as the `singularitybot-observer-host-win-x64` Actions artifact. The latest verified package is from commit `cdf8e87a6de70389348caf8d31a50923dddfd534`:
 
-- [Build #2508](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/47064640485)
+- [Build #2508](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/47067162889)
 - Artifact ID: `15699928024` (temporary Actions artifact)
 - Archive SHA-256: `eac2aa4a4313222c715e4d166686ebddd8dd04900a3fcd06941cc6ef33f7bee5`
 - Executable SHA-256: `014c9c5f183fd22d0ed5ad9e84ea29026053667d1dc4aba0a53713e1ef510873`

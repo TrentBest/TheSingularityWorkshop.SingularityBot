@@ -232,9 +232,9 @@ public sealed class Sc2GameDataCatalog
             marine?.FoodRequired ?? 0,
             ResolveSprayAbility(data.Abilities),
             ResolveAbility(data.Abilities, "Rally_Workers"),
-            ResolvePreferredAbility(data.Abilities, "UpgradeToOrbitalCommand", "UpgradeToOrbital"),
+            ResolvePreferredPrimaryAbility(data.Abilities, "UpgradeToOrbitalCommand", "UpgradeToOrbital"),
             orbitalUpgradeMineralCost,
-            ResolveAbility(data.Abilities, "CalldownMULE", "CallDownMULE"),
+            ResolvePreferredPrimaryAbility(data.Abilities, "CalldownMULE", "CallDownMULE"),
             commandCenter?.AbilityId is > 0 ? commandCenter.AbilityId : null,
             commandCenter?.MineralCost ?? 0,
             refinery?.AbilityId is > 0 ? refinery.AbilityId : null,
@@ -326,6 +326,32 @@ public sealed class Sc2GameDataCatalog
         {
             var candidates = abilities
                 .Where(ability => ability.AbilityId != 0 &&
+                    string.Equals(ability.LinkName, linkName, StringComparison.OrdinalIgnoreCase))
+                .Select(ability => ability.AbilityId)
+                .Distinct()
+                .ToArray();
+
+            if (candidates.Length == 0)
+                continue;
+
+            return candidates.Length == 1 ? candidates[0] : null;
+        }
+
+        return null;
+    }
+
+    private static uint? ResolvePreferredPrimaryAbility(
+        IEnumerable<AbilityData> abilities,
+        params string[] linkNames)
+    {
+        // SC2 ResponseData includes command variants sharing a LinkName. Only
+        // LinkIndex=0 is the primary command; indexed entries are cancel or
+        // alternate-button variants and must not make the primary ambiguous.
+        foreach (var linkName in linkNames)
+        {
+            var candidates = abilities
+                .Where(ability => ability.AbilityId != 0 &&
+                    ability.LinkIndex == 0 &&
                     string.Equals(ability.LinkName, linkName, StringComparison.OrdinalIgnoreCase))
                 .Select(ability => ability.AbilityId)
                 .Distinct()

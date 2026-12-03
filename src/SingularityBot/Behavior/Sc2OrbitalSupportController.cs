@@ -31,6 +31,19 @@ public sealed class Sc2OrbitalSupportController
         demandOutstanding &&
         startingCommandCenterTag is ulong startingTag &&
         reservedCommandCenterTag == startingTag;
+
+    /// <summary>
+    /// Stops starting new SCV orders at the first completed-Barracks event.
+    /// An already queued SCV order is allowed to finish; the Orbital controller
+    /// waits for that order to clear before submitting the 150-mineral morph.
+    /// </summary>
+    public static bool ShouldDrainScvQueueForOrbital(
+        bool firstBarracksCommitted,
+        bool firstBarracksCompleted,
+        bool townHallUpgradeReady,
+        bool scvScheduleEligible) =>
+        firstBarracksCommitted &&
+        (firstBarracksCompleted || townHallUpgradeReady || !scvScheduleEligible);
     public string LastMuleDecision { get; private set; } = "not-evaluated";
 
     /// <summary>

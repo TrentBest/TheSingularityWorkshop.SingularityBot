@@ -107,11 +107,23 @@ public sealed class Sc2TerranRosterProductionController
                 continue;
 
             if (!gameData.TryGetUniqueUnit(plan.UnitKind, out var unitFacts) ||
-                unitFacts.AbilityId == 0 ||
-                observation.Minerals < unitFacts.MineralCost + reservedMinerals ||
+                unitFacts.AbilityId == 0)
+            {
+                LastDecision = $"{plan.UnitKind}:unit-game-data-unavailable";
+                continue;
+            }
+            if (_pending.Values.Any(pendingUnit =>
+                    pendingUnit.UnitKind.Equals(plan.UnitKind, StringComparison.OrdinalIgnoreCase)) ||
+                observation.Units.Any(unit => unit.Alliance == UnitAlliance.Self &&
+                    unit.Orders.Any(order => order.AbilityId == unitFacts.AbilityId)))
+            {
+                LastDecision = $"{plan.UnitKind}:production-order-already-observed-or-pending";
+                continue;
+            }
+            if (observation.Minerals < unitFacts.MineralCost + reservedMinerals ||
                 observation.Vespene < unitFacts.VespeneCost)
             {
-                LastDecision = $"{plan.UnitKind}:waiting-for-game-data-or-resources";
+                LastDecision = $"{plan.UnitKind}:waiting-for-resources";
                 continue;
             }
             if (observation.FoodCap < observation.FoodUsed ||

@@ -42,6 +42,26 @@ public sealed class Sc2OrbitalSupportControllerTests
             startingCommandCenterTag: 11,
             reservedCommandCenterTag: 11));
     }
+
+    [Fact]
+    public void DrainsScvQueueWhenFirstBarracksCompletesEvenIfScheduleStillEligible()
+    {
+        Assert.True(Sc2OrbitalSupportController.ShouldDrainScvQueueForOrbital(
+            firstBarracksCommitted: true,
+            firstBarracksCompleted: true,
+            townHallUpgradeReady: false,
+            scvScheduleEligible: true));
+    }
+
+    [Fact]
+    public void KeepsScvProductionOpenBeforeBarracksHandoffWindow()
+    {
+        Assert.False(Sc2OrbitalSupportController.ShouldDrainScvQueueForOrbital(
+            firstBarracksCommitted: true,
+            firstBarracksCompleted: false,
+            townHallUpgradeReady: false,
+            scvScheduleEligible: true));
+    }
     [Fact]
     public void ReservesFirstCommandCenterWhileAnExistingScvOrderDrains()
     {

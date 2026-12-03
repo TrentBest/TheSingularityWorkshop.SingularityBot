@@ -44,6 +44,14 @@ public sealed class Sc2OrbitalSupportControllerTests
     }
 
     [Fact]
+    public void OrbitalMorphCostUsesIncrementalCostRatherThanCumulativeUnitCost()
+    {
+        // ResponseData reports OrbitalCommand at 550 and CommandCenter at 400.
+        // The existing Command Center is already paid for: the morph is 150.
+        Assert.Equal(150u, GameData().OrbitalUpgradeMineralCost);
+    }
+
+    [Fact]
     public void DrainsScvQueueWhenFirstBarracksCompletesEvenIfScheduleStillEligible()
     {
         Assert.True(Sc2OrbitalSupportController.ShouldDrainScvQueueForOrbital(

@@ -252,9 +252,13 @@ jobs:
               "sizeBytes": len(payload),
               "sha256": hashlib.sha256(payload).hexdigest(),
           }
-          (root / "observer-host-package.json").write_text(
-              json.dumps(manifest, indent=2) + "\\n", encoding="utf-8"
+          manifest_path = root / "observer-host-package.json"
+          manifest_path.write_text(
+              json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
           )
+          parsed_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          if parsed_manifest["sha256"] != hashlib.sha256(executable.read_bytes()).hexdigest():
+              raise SystemExit("Observer package manifest digest did not round-trip.")
           print(f"Observer executable SHA-256: {manifest['sha256']}")
           PY
       - name: Test
@@ -265,6 +269,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: singularitybot-observer-host-win-x64
-          path: artifacts/observer-host/win-x64/
+          path: |
+            artifacts/observer-host/win-x64/SingularityBot.ObserverHost.exe
+            artifacts/observer-host/win-x64/observer-host-package.json
           if-no-files-found: error
           retention-days: 30

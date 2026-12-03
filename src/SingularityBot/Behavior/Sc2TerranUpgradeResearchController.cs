@@ -81,6 +81,16 @@ public sealed class Sc2TerranUpgradeResearchController
             if (producerKind is null)
                 continue;
 
+            var normalizedUpgradeName = Normalize(upgrade.Name);
+            if (Level(upgrade.Name) >= 2 &&
+                (normalizedUpgradeName.Contains("infantryweapons", StringComparison.Ordinal) ||
+                 normalizedUpgradeName.Contains("infantryarmor", StringComparison.Ordinal)) &&
+                !HasCompletedStructure(observation, "Armory"))
+            {
+                LastDecision = $"{upgrade.Name}:waiting-for-armory-prerequisite";
+                return null;
+            }
+
             var producer = FindResearchProducer(
                 observation, rawObservation, producerKind.Value.Kind, producerKind.Value.RequiresTechLab);
             if (producer is null)
@@ -213,6 +223,13 @@ public sealed class Sc2TerranUpgradeResearchController
             return ("FusionCore", false);
         return null;
     }
+
+    private static bool HasCompletedStructure(NormalizedObservation observation, string kind) =>
+        observation.Units.Any(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            unit.BuildProgress >= 1f &&
+            unit.UnitKind.Equals(kind, StringComparison.OrdinalIgnoreCase) &&
+            !observation.DeadUnitTags.Contains(unit.Tag));
 
     private static UnitObservationFacts? FindResearchProducer(
         NormalizedObservation observation,

@@ -164,6 +164,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
     private readonly Sc2MedivacSupportController _medivacSupport = new();
     private readonly Sc2TerranTechStructureController _techStructures = new();
     private readonly Sc2TerranAddonController _terranAddons = new();
+    private readonly Sc2TerranRosterProductionController _terranRosterProduction = new();
     private int _techStructurePlacementCount;
     private readonly Sc2RefineryRuntime _refineries = new();
     private bool _orbitalSupportActionSubmitted;
@@ -472,6 +473,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         _medivacSupport.Reset();
         _techStructures.Reset();
         _terranAddons.Reset();
+        _terranRosterProduction.Reset();
         _techStructurePlacementCount = 0;
         _workerAssignments.Clear();
         _currentWorkerAssignmentGenerations.Clear();
@@ -996,6 +998,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         SC2APIProtocol.Action techStructureAction = null;
         SC2APIProtocol.Action terranAddonAction = null;
         SC2APIProtocol.Action medivacProductionAction = null;
+        SC2APIProtocol.Action rosterProductionAction = null;
         IReadOnlyList<SC2APIProtocol.Action> medivacSupportActions = Array.Empty<SC2APIProtocol.Action>();
         SC2APIProtocol.Action secondBarracksAction = null;
         SC2APIProtocol.Action supplyDepotExpansionAction = null;
@@ -1742,6 +1745,18 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     normalized, _gameData, reservedMinerals: reservedInfrastructureMinerals, desiredCount: 2);
             medivacSupportActions = _medivacSupport.TryCreateSupportActions(
                 normalized, observation, _gameData);
+            if (techStructureAction is null && terranAddonAction is null &&
+                barracksProductionAction is null && marineAction is null &&
+                medivacProductionAction is null && orbitalSupportAction is null &&
+                builderAction is null && secondBarracksAction is null &&
+                supplyDepotExpansionAction is null && thirdSupplyDepotPendingAction is null &&
+                expansionCommandCenterAction is null && refineryActions.Count == 0)
+            {
+                rosterProductionAction = _terranRosterProduction.TryCreateAction(
+                    normalized, observation, _gameData, reservedMinerals: reservedInfrastructureMinerals);
+                if (rosterProductionAction is not null)
+                    Console.WriteLine($"[TerranRoster] {_terranRosterProduction.LastDecision};loop={normalized.GameLoop}.");
+            }
             if (medivacProductionAction is not null)
                 Console.WriteLine($"[Medivac] TRAIN SUBMIT: {_medivacSupport.LastProductionDecision};loop={normalized.GameLoop}.");
             if (!string.Equals(_medivacSupport.LastDecision, "no-medivac-observed", StringComparison.Ordinal))
@@ -1924,6 +1939,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             actions.Add(terranAddonAction);
         if (medivacProductionAction is not null)
             actions.Add(medivacProductionAction);
+        if (rosterProductionAction is not null)
+            actions.Add(rosterProductionAction);
         actions.AddRange(medivacSupportActions);
         actions.AddRange(refineryActions);
 

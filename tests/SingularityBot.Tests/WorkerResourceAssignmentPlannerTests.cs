@@ -65,7 +65,7 @@ public sealed class WorkerResourceAssignmentPlannerTests
 
         Assert.Equal(20UL, first[10].MineralTag);
         Assert.Equal(first[10], second[10]);
-        Assert.Equal(1, first.Count);
+        Assert.Single(first);
     }
 
     [Fact]

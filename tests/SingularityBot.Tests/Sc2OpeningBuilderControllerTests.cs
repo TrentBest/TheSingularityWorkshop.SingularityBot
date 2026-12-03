@@ -365,6 +365,10 @@ public sealed class Sc2OpeningBuilderControllerTests
         Assert.True(controller.IsCompleted);
         Assert.Equal(11UL, controller.BuilderTag);
         Assert.True(assignments.IsReserved(11));
+
+        Assert.True(controller.ReleaseBuilderAfterBarracksHandoff(assignments));
+        Assert.False(controller.ReleaseBuilderAfterBarracksHandoff(assignments));
+        Assert.False(assignments.IsReserved(11));
     }
 
     [Fact]

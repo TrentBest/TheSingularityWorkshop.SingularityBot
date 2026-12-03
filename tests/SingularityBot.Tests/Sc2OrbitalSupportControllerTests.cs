@@ -298,6 +298,57 @@ public sealed class Sc2OrbitalSupportControllerTests
     }
 
     [Fact]
+    public void SpendsTheSecondFiftyEnergyImmediatelyAfterTheFirstMuleCostIsObserved()
+    {
+        var controller = new Sc2OrbitalSupportController();
+        var data = GameData();
+        var mineral = Fact(10, "MineralField750", 12, 10) with
+        {
+            Alliance = UnitAlliance.Neutral
+        };
+
+        var first = controller.TryCreateAction(
+            Snapshot(0, Fact(1, "OrbitalCommand") with { Energy = 100 }, mineral), data);
+        Assert.NotNull(first);
+        Assert.Equal(168, first.ActionRaw.UnitCommand.AbilityId);
+        controller.OnActionResult(ActionResult.Success);
+
+        var second = controller.TryCreateAction(
+            Snapshot(0, Fact(1, "OrbitalCommand") with { Energy = 50 }, mineral), data);
+
+        Assert.NotNull(second);
+        Assert.Equal(168, second.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(10UL, second.ActionRaw.UnitCommand.TargetUnitTag);
+    }
+
+    [Fact]
+    public void CallsMuleOnTheFirstObservationAfterTheCommandCenterBecomesOrbital()
+    {
+        var controller = new Sc2OrbitalSupportController();
+        var data = GameData();
+        var morph = controller.TryCreateAction(Snapshot(150,
+            Fact(1, "CommandCenter"),
+            Fact(2, "SupplyDepot"),
+            Fact(3, "Barracks")), data);
+
+        Assert.NotNull(morph);
+        Assert.Equal(1516, morph.ActionRaw.UnitCommand.AbilityId);
+        controller.OnActionResult(ActionResult.Success);
+
+        var mineral = Fact(10, "MineralField750", 12, 10) with
+        {
+            Alliance = UnitAlliance.Neutral
+        };
+        var mule = controller.TryCreateAction(Snapshot(0,
+            Fact(1, "OrbitalCommand") with { Energy = 50 },
+            mineral), data);
+
+        Assert.NotNull(mule);
+        Assert.Equal(168, mule.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(10UL, mule.ActionRaw.UnitCommand.TargetUnitTag);
+    }
+
+    [Fact]
     public void ContinuesMuleSupportWhileStartingCommandCenterMorphIsObserved()
     {
         var controller = new Sc2OrbitalSupportController();

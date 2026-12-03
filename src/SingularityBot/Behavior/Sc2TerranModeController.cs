@@ -133,7 +133,7 @@ public sealed class Sc2TerranModeController
             float.IsFinite(nearestGround) && nearestGround <= 81f && nearestAir > 144f)
             return ("Morph_VikingAssaultMode", "VikingAssault");
         if (kind.Equals("VikingAssault", StringComparison.OrdinalIgnoreCase) &&
-            nearestAir <= 196f)
+            (nearestGround > 144f || nearestAir <= 196f))
             return ("Morph_VikingFighterMode", "VikingFighter");
 
         if (kind.Equals("Liberator", StringComparison.OrdinalIgnoreCase) &&

@@ -375,6 +375,29 @@ public sealed class Sc2MedivacSupportController
         return actions;
     }
 
+    public void OnActionResult(SC2APIProtocol.Action action, ActionResult? result)
+    {
+        var command = action?.ActionRaw?.UnitCommand;
+        if (command is null || command.UnitTags.Count == 0)
+            return;
+        var tag = command.UnitTags[0];
+        if (result != ActionResult.Success)
+        {
+            _pendingTransportCommands.Remove(tag);
+            _lastBoostAttempt.Remove(tag);
+            if (_pendingTrainingProducerTag == tag && _pendingTrainingAbilityId == (uint)Math.Max(0, command.AbilityId))
+            {
+                _pendingTrainingProducerTag = null;
+                _pendingTrainingAbilityId = 0;
+            }
+            Console.WriteLine($"[Medivac] ACTION REJECTED: unit={tag};ability={command.AbilityId};result={result}.");
+        }
+        else
+        {
+            Console.WriteLine($"[Medivac] ACTION ACCEPTED: unit={tag};ability={command.AbilityId}.");
+        }
+    }
+
     private static UnitObservationFacts? FindSafeTownHall(
         UnitObservationFacts medivac,
         IReadOnlyList<UnitObservationFacts> friendly,

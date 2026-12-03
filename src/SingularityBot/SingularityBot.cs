@@ -1143,7 +1143,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             // committed, but keep the Command Center producing SCVs while each
             // SCV can finish before the Barracks. Close the queue only at the
             // calculated handoff window so Orbital can start on the completion frame.
-            orbitalMineralReservation = Terran.Economy.ShouldEnableOrbitalMorph() &&
+            // Preserve the Orbital's mineral cost independently of the optional
+            // MULE toggle; the opening morph is mandatory after Barracks commitment.
+            orbitalMineralReservation =
                 firstBarracksCommitted && orbitalAbility is > 0 && orbitalUpgradeCost > 0
                     ? orbitalUpgradeCost
                     : 0u;

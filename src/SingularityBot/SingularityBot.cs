@@ -1024,6 +1024,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
              unit.UnitKind.Equals("SupplyDepotLowered", StringComparison.OrdinalIgnoreCase)) &&
             unit.BuildProgress >= 1f);
         uint orbitalMineralReservation = 0;
+        ulong? orbitalReservedCommandCenter = null;
         uint reservedStrategicMinerals = 0;
         uint depotTwoReservedMinerals = 0;
         uint depotThreeReservedMinerals = 0;
@@ -1136,7 +1137,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 (uint)Math.Ceiling(0.5d * OpeningConstructionSchedule.GameLoopsPerSecond));
             var scvQueueMustDrainForOrbital = firstBarracksCommitted &&
                 (townHallUpgradeReady || !scvSchedule.IsEligible);
-            ulong? orbitalReservedCommandCenter = scvQueueMustDrainForOrbital &&
+            orbitalReservedCommandCenter = scvQueueMustDrainForOrbital &&
                 startingTownHall is not null &&
                 startingTownHallKind.Equals("CommandCenter", StringComparison.OrdinalIgnoreCase)
                     ? startingTownHall.Tag

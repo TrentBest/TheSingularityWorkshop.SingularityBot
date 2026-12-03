@@ -61,6 +61,10 @@ public sealed class UnitBehaviorContext : IStateContext, IController
     public bool IsHallucination { get; private set; }
     public bool HasCargo { get; private set; }
     public bool HasAssignedWork { get; private set; }
+    /// <summary>True only after the current observation supplied order-presence evidence.</summary>
+    public bool HasOrderEvidence { get; private set; }
+    /// <summary>Observed idle-worker candidate; never inferred from a missing/uncaptured order list.</summary>
+    public bool IsIdleWorkerCandidate => IsWorker && IsCurrentlyVisible && HasOrderEvidence && !HasAssignedWork;
     public IReadOnlyList<UnitOrderObservationFacts> ObservedOrders { get; private set; } = Array.Empty<UnitOrderObservationFacts>();
     public UnitOrderObservationFacts? CurrentOrder => ObservedOrders.Count == 0 ? null : ObservedOrders[0];
 
@@ -194,7 +198,10 @@ public sealed class UnitBehaviorContext : IStateContext, IController
             if (Captured(ObservationFields.WeaponCooldown))
                 WeaponCooldownRemaining = facts.WeaponCooldownRemaining;
             if (Captured(ObservationFields.HasOrders) || Captured(ObservationFields.OrderDetails))
+            {
+                HasOrderEvidence = true;
                 HasAssignedWork = facts.HasOrders;
+            }
             if (Captured(ObservationFields.OrderDetails)) ObservedOrders = facts.Orders;
             if (Captured(ObservationFields.Mobility))
             {

@@ -14,11 +14,12 @@ namespace SingularityBot.Behavior;
 /// </summary>
 public sealed class Sc2TerranTechStructureController
 {
-    private sealed record StructureStep(string Kind, string[] Prerequisites);
+    private sealed record StructureStep(string Kind, string[] Prerequisites, int DesiredCount = 1);
 
     private static readonly StructureStep[] Progression =
     [
         new("Factory", ["Barracks"]),
+        new("Barracks", ["Barracks"], 3),
         new("EngineeringBay", ["Barracks"]),
         new("Bunker", ["Barracks"]),
         new("Starport", ["Factory"]),
@@ -93,7 +94,9 @@ public sealed class Sc2TerranTechStructureController
         }
 
         var next = Progression.FirstOrDefault(step =>
-            !HasAnyStructure(observation, step.Kind) &&
+            CountStructures(observation, step.Kind, completedOnly: false) < step.DesiredCount &&
+            CountStructures(observation, step.Kind, completedOnly: false) ==
+                CountStructures(observation, step.Kind, completedOnly: true) &&
             step.Prerequisites.All(prerequisite => HasCompletedStructure(observation, prerequisite)));
         if (next is null)
         {
@@ -330,17 +333,15 @@ public sealed class Sc2TerranTechStructureController
         _lastMoveSubmittedGameLoop = 0;
     }
 
-    private static bool HasAnyStructure(NormalizedObservation observation, string kind) =>
-        observation.Units.Any(unit =>
+    private static int CountStructures(NormalizedObservation observation, string kind, bool completedOnly) =>
+        observation.Units.Count(unit =>
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            (!completedOnly || unit.BuildProgress >= 1f) &&
             unit.UnitKind.Equals(kind, StringComparison.OrdinalIgnoreCase) &&
             !observation.DeadUnitTags.Contains(unit.Tag));
 
     private static bool HasCompletedStructure(NormalizedObservation observation, string kind) =>
-        observation.Units.Any(unit =>
-            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.BuildProgress >= 1f &&
-            unit.UnitKind.Equals(kind, StringComparison.OrdinalIgnoreCase) &&
-            !observation.DeadUnitTags.Contains(unit.Tag));
+        CountStructures(observation, kind, completedOnly: true) > 0;
 
     private static IReadOnlyList<MapPoint> CreateCandidates(UnitObservationFacts townHall, SpatialMap map)
     {

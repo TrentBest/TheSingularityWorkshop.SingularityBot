@@ -130,6 +130,17 @@ public sealed class Sc2TerranRosterProductionController
         return null;
     }
 
+    public void OnActionResult(SC2APIProtocol.Action action, ActionResult? result)
+    {
+        var command = action?.ActionRaw?.UnitCommand;
+        if (command is null || command.UnitTags.Count == 0 || command.AbilityId <= 0)
+            return;
+        var producerTag = command.UnitTags[0];
+        if (result != ActionResult.Success)
+            _pending.Remove(producerTag);
+        Console.WriteLine($"[TerranRoster] ACTION {(result == ActionResult.Success ? "ACCEPTED" : "REJECTED")}: producer={producerTag};ability={command.AbilityId};result={result}.");
+    }
+
     private static int ProducerPriority(string kind) =>
         kind.Equals("Barracks", StringComparison.OrdinalIgnoreCase) ? 0 :
         kind.Equals("Factory", StringComparison.OrdinalIgnoreCase) ? 1 : 2;

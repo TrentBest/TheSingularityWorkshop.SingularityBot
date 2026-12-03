@@ -9,7 +9,7 @@ public sealed class OpeningConstructionScheduleTests
     public void EstimatesTravelAndBuildCompletionInGameLoops()
     {
         Assert.Equal(75u, OpeningConstructionSchedule.EstimateTravelGameLoops(10, 2.9867f));
-        Assert.Equal(112u, OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(10f, 0.5f));
+        Assert.Equal(112u, OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(224f, 0.5f));
     }
 
     [Fact]

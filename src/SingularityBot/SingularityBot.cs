@@ -1109,11 +1109,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     building.TownHallUpgradeState == "UpgradeReady");
             var firstBarracks = observedBarracks.FirstOrDefault();
             var barracksFactsMatches = _gameData.FindUnits("Barracks");
-            var barracksBuildTimeSeconds = barracksFactsMatches.Count == 1
-                ? barracksFactsMatches[0].BuildTimeSeconds
+            var barracksBuildMetadataLoops = barracksFactsMatches.Count == 1
+                ? barracksFactsMatches[0].BuildTimeGameLoops
                 : 0f;
             var scvFactsMatches = _gameData.FindUnits("SCV");
-            var scvBuildTimeSeconds = scvFactsMatches.Count == 1
+            var scvBuildMetadataLoops = scvFactsMatches.Count == 1
                 ? scvFactsMatches[0].BuildTimeSeconds
                 : 0f;
             uint? barracksCompletionGameLoop = null;

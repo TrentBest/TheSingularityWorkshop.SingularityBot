@@ -412,8 +412,11 @@ public sealed record Sc2UnitFacts(
     float FoodRequired,
     float FoodProvided)
 {
-    /// <summary>Authoritative SC2 unit build/train duration in game seconds.</summary>
-    public float BuildTimeSeconds { get; init; }
+    /// <summary>
+    /// Authoritative SC2 UnitTypeData build_time value in game loops.
+    /// Preserve the protocol value without converting it to seconds.
+    /// </summary>
+    public float BuildTimeGameLoops { get; init; }
 
     /// <summary>Authoritative SC2 movement speed in world units per game second.</summary>
     public float MovementSpeed { get; init; }
@@ -430,7 +433,7 @@ public sealed record Sc2UnitFacts(
         unit.FoodRequired,
         unit.FoodProvided)
     {
-        BuildTimeSeconds = unit.BuildTime,
+        BuildTimeGameLoops = unit.BuildTime,
         MovementSpeed = unit.MovementSpeed,
         IsStructure = unit.Attributes.Contains(SC2APIProtocol.Attribute.Structure)
     };

@@ -19,14 +19,14 @@ public static class OpeningConstructionSchedule
         return (uint)Math.Clamp(loops, 0d, uint.MaxValue);
     }
 
-    public static uint EstimateRemainingBuildGameLoops(float buildTimeSeconds, float buildProgress)
+    public static uint EstimateRemainingBuildGameLoops(float buildTimeGameLoops, float buildProgress)
     {
-        if (!float.IsFinite(buildTimeSeconds) || buildTimeSeconds <= 0 ||
+        if (!float.IsFinite(buildTimeGameLoops) || buildTimeGameLoops <= 0 ||
             !float.IsFinite(buildProgress))
             return 0;
 
-        var remainingSeconds = buildTimeSeconds * Math.Clamp(1f - buildProgress, 0f, 1f);
-        var loops = Math.Ceiling(remainingSeconds * GameLoopsPerSecond);
+        var remainingBuildGameLoops = buildTimeGameLoops * Math.Clamp(1f - buildProgress, 0f, 1f);
+        var loops = Math.Ceiling(remainingBuildGameLoops);
         return (uint)Math.Clamp(loops, 0d, uint.MaxValue);
     }
 

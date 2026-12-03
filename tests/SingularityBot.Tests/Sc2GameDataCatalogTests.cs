@@ -160,23 +160,23 @@ public sealed class Sc2GameDataCatalogTests
         {
             UnitId = 45,
             Name = "SCV",
-            BuildTime = 12f,
+            BuildTime = 272f,
             MovementSpeed = 3.15f
         });
         data.Units.Add(new UnitTypeData
         {
             UnitId = 19,
             Name = "SupplyDepot",
-            BuildTime = 30f
+            BuildTime = 672f
         });
 
         var catalog = Sc2GameDataCatalog.Create(data);
 
         Assert.True(catalog.TryGetUniqueUnit("SCV", out var scv));
-        Assert.Equal(12f, scv.BuildTimeSeconds);
+        Assert.Equal(272f, scv.BuildTimeGameLoops);
         Assert.Equal(3.15f, scv.MovementSpeed);
         Assert.True(catalog.TryGetUniqueUnit("SupplyDepot", out var depot));
-        Assert.Equal(30f, depot.BuildTimeSeconds);
+        Assert.Equal(672f, depot.BuildTimeGameLoops);
     }
 
     [Fact]

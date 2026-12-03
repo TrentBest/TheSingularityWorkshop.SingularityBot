@@ -14,6 +14,7 @@ public sealed class Sc2OrbitalSupportController
     private ulong? _pendingUnitTag;
     private uint _pendingAbilityId;
     private uint _pendingGameLoop;
+    private uint? _pendingEnergyAtSubmission;
 
     public string LastOrbitalUpgradeDecision { get; private set; } = "not-evaluated";
     public string LastMuleDecision { get; private set; } = "not-evaluated";
@@ -94,8 +95,16 @@ public sealed class Sc2OrbitalSupportController
             {
                 ClearPending();
             }
-            else if (pendingUnit.Orders.Any(order => order.AbilityId == _pendingAbilityId))
+            else if (pendingUnit.Orders.Any(order => order.AbilityId == _pendingAbilityId) ||
+                (_pendingAbilityId == gameData.OrbitalUpgradeAbilityId &&
+                    IsKind(pendingUnit, "OrbitalCommand")) ||
+                (_pendingAbilityId == gameData.MuleCallDownAbilityId &&
+                    _pendingEnergyAtSubmission is uint submittedEnergy &&
+                    submittedEnergy >= 50u &&
+                    pendingUnit.Energy <= submittedEnergy - 50u))
             {
+                // Resolve immediately from authoritative state change: the
+                // Command Center became an Orbital, or the MULE cost was spent.
                 ClearPending();
             }
             else if (observation.GameLoop <= _pendingGameLoop + 8)
@@ -287,7 +296,7 @@ public sealed class Sc2OrbitalSupportController
 
         LastMuleDecision = "submitted";
         return Submit(orbital.Tag, gameData.MuleCallDownAbilityId.Value,
-            observation.GameLoop, mineral.Tag);
+            observation.GameLoop, mineral.Tag, orbital.Energy);
     }
 
     public void OnActionResult(ActionResult? result)
@@ -300,11 +309,13 @@ public sealed class Sc2OrbitalSupportController
         ulong unitTag,
         uint abilityId,
         uint gameLoop,
-        ulong? targetTag = null)
+        ulong? targetTag = null,
+        uint? energyAtSubmission = null)
     {
         _pendingUnitTag = unitTag;
         _pendingAbilityId = abilityId;
         _pendingGameLoop = gameLoop;
+        _pendingEnergyAtSubmission = energyAtSubmission;
         var command = new ActionRawUnitCommand
         {
             AbilityId = checked((int)abilityId),
@@ -321,6 +332,7 @@ public sealed class Sc2OrbitalSupportController
         _pendingUnitTag = null;
         _pendingAbilityId = 0;
         _pendingGameLoop = 0;
+        _pendingEnergyAtSubmission = null;
     }
 
     private static bool IsSupplyDepot(UnitObservationFacts unit) =>

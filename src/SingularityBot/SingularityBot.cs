@@ -163,6 +163,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
     private readonly Sc2MuleLifetimeManager _muleLifetime = new();
     private readonly Sc2MedivacSupportController _medivacSupport = new();
     private readonly Sc2TerranTechStructureController _techStructures = new();
+    private readonly Sc2TerranAddonController _terranAddons = new();
     private int _techStructurePlacementCount;
     private readonly Sc2RefineryRuntime _refineries = new();
     private bool _orbitalSupportActionSubmitted;
@@ -470,6 +471,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         _muleLifetime.Reset();
         _medivacSupport.Reset();
         _techStructures.Reset();
+        _terranAddons.Reset();
         _techStructurePlacementCount = 0;
         _workerAssignments.Clear();
         _currentWorkerAssignmentGenerations.Clear();
@@ -992,6 +994,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         SC2APIProtocol.Action orbitalSupportAction = null;
         SC2APIProtocol.Action muleReturnAction = null;
         SC2APIProtocol.Action techStructureAction = null;
+        SC2APIProtocol.Action terranAddonAction = null;
         SC2APIProtocol.Action medivacProductionAction = null;
         IReadOnlyList<SC2APIProtocol.Action> medivacSupportActions = Array.Empty<SC2APIProtocol.Action>();
         SC2APIProtocol.Action secondBarracksAction = null;
@@ -1656,6 +1659,17 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 allowConstruction: techConstructionAllowed,
                 allowThirdBarracks: _secondBarracks.IsComplete);
             var techStructurePlacementQuery = _techStructures.TakePlacementQuery();
+            if (techStructureAction is null && barracksProductionAction is null &&
+                marineAction is null && orbitalSupportAction is null && muleReturnAction is null &&
+                builderAction is null && secondBarracksAction is null &&
+                supplyDepotExpansionAction is null && thirdSupplyDepotPendingAction is null &&
+                expansionCommandCenterAction is null && refineryActions.Count == 0)
+            {
+                terranAddonAction = _terranAddons.TryCreateAction(
+                    normalized, observation, _gameData, reservedMinerals: reservedInfrastructureMinerals);
+                if (terranAddonAction is not null)
+                    Console.WriteLine($"[TerranAddon] {_terranAddons.LastDecision};loop={normalized.GameLoop}.");
+            }
 
             var placementQuery = _openingBuilder.TakePlacementQuery(_gameData);
             var marinePlacementQuery = _openingBuilder.IsBuildSubmitted || _openingBuilder.IsCompleted
@@ -1722,7 +1736,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         // wing and let the transport controller run every frame.
         if (_actualRace == Race.Terran)
         {
-            if (techStructureAction is null && barracksProductionAction is null &&
+            if (techStructureAction is null && terranAddonAction is null && barracksProductionAction is null &&
                 marineAction is null && orbitalSupportAction is null)
                 medivacProductionAction = _medivacSupport.TryCreateTrainingAction(
                     normalized, _gameData, reservedMinerals: reservedInfrastructureMinerals, desiredCount: 2);
@@ -1906,6 +1920,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             actions.Add(muleReturnAction);
         if (techStructureAction is not null)
             actions.Add(techStructureAction);
+        if (terranAddonAction is not null)
+            actions.Add(terranAddonAction);
         if (medivacProductionAction is not null)
             actions.Add(medivacProductionAction);
         actions.AddRange(medivacSupportActions);

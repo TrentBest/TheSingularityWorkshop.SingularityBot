@@ -170,3 +170,57 @@ Implement and validate in narrow slices:
 - Orbital/Marine tests must prove that the first Barracks does not train Marines before the Orbital morph is observed.
 - MULE tests must cover missing ability metadata, missing cast range, insufficient/reserved energy, no in-range mineral target, API rejection, and successful observation of the spawned MULE.
 - No migration step may autonomously publish, deploy, or delete branches.
+
+## 11. Scheduled Unit Services and event-backed evaluation
+
+Unit Services are persistent FSM instances that coordinate cross-unit concerns. They are not replacements for per-unit capability FSMs or commanders. A service observes the shared normalized world model, maintains durable facts/jobs, and publishes intents for the appropriate commander or job executor.
+
+Examples include Worker Economy, Construction Coordination, Production Coordination, Scouting, Threat Assessment, and Town Hall Coordination.
+
+A service may use a slower processing cadence (for example, an evaluation every 100 game loops) when its responsibility does not require frame-level reaction. Before adopting a cadence, verify the FSM_API process-rate contract and test exact first-run and subsequent-run timing. Do not infer that a configured value means 100 frames without a test.
+
+The cadence controls evaluation frequency only. It must not control event capture or erase events that occur between evaluations:
+
+1. The observation boundary detects state changes and publishes immutable, deduplicated facts with game-loop identity (for example, BarracksCompleted, WorkerBecameIdle, WorkerProduced, or TownHallBecameAvailable).
+2. An event journal or durable service state retains relevant facts until acknowledged, expired by policy, or superseded.
+3. A service FSM evaluates its pending facts and current world state on its scheduled tick.
+4. It creates or updates jobs/intents; it does not directly bypass commander ownership or the action lifecycle.
+5. The job/action layers reserve eligible units, submit commands, and reconcile results with later observations.
+
+A service must be deterministic for the same ordered observation/event sequence. Event identity must prevent duplicate processing, and consumers must define whether they need edge-triggered events, persistent conditions, or both. A one-time event such as Barracks completion should normally create a durable condition/demand; a later service tick can act when resources, prerequisites, and reservations permit.
+
+Processing groups are the execution contract. Assign each service to a named group based on responsibility and urgency, document the group order, and avoid hidden cross-group dependencies. Data synchronization and event publication must precede service evaluation; service/commander planning must precede job assignment; action submission and action-result reconciliation must have explicit positions in the frame pipeline. Slow services should not delay high-frequency combat or immediate safety behaviors.
+
+## 12. Idle-worker detection and recovery
+
+The SC2 protocol exposes PlayerCommon.idle_worker_count, the same aggregate concept documented by the reference SC2 API as workers that currently have no orders. This is authoritative aggregate evidence and should be normalized alongside minerals, supply, and other player-common values.
+
+The aggregate count alone cannot identify which worker is idle. Individual identification comes from the raw unit observation: a currently visible friendly worker with a captured order list containing zero orders is an idle-worker candidate. The worker classifier must use authoritative unit metadata/profiles, not guessed unit-type IDs. Never classify a unit as idle when order data was not captured, the unit is not currently visible, or its identity is not known to be a worker.
+
+Maintain both views:
+- SC2 aggregate idle-worker count from PlayerCommon.
+- The bot's individually identified visible idle-worker tags.
+
+Reconcile them and record the difference as diagnostic evidence. A mismatch may indicate incomplete worker classification, selective-observation configuration, a worker type missing from profiles, or an API/normalization discrepancy. Do not silently treat the bot's partial visible list as the authoritative total.
+
+An idle-worker service should:
+- detect transitions into and out of idle state, not repeatedly emit the same event every observation;
+- retain an idle worker as an actionable candidate until it receives a valid job, leaves visibility, is destroyed, or is otherwise resolved;
+- first restore an interrupted valid commitment when appropriate (return cargo, resume a construction job, or restore a resource assignment), rather than blindly sending every idle worker to minerals;
+- otherwise discover available jobs and select by capability, priority, resource/economic value, travel time, safety, and reservation state;
+- use one authoritative assignment owner and idempotent job reservations;
+- confirm recovery from a subsequent observed order/state, not merely from successful API submission;
+- expose idle count, identified tags, age of idleness, selected job, rejection/retry reason, and reconciliation delta in diagnostics and Bot Studio.
+
+The first implementation slice should be observational: normalize the aggregate count, derive per-worker idle candidates from captured raw orders, and compare both counts in tests and match diagnostics. Only after parity is established should automatic reassignment be enabled. This avoids masking detection defects with actions.
+
+## 13. Validation additions
+
+- A scheduled service runs at the verified configured cadence and does not run early or drift across game-loop gaps.
+- Events occurring between service ticks are retained and processed exactly once.
+- Event ordering across DataSync, Strategy, SubStrategy, Production, ActionResolution, HighDPS, and LowDPS is explicit and tested for dependencies.
+- Idle-worker aggregate normalization handles missing PlayerCommon data without fabricating zero as a confirmed count.
+- Per-worker idle classification requires a visible friendly worker and captured empty order list.
+- Workers with gathering, return-cargo, movement, construction, repair, or other observed orders are not classified as idle.
+- Aggregate idle count and individually identified worker count are reconciled with a diagnostic delta; incomplete observations remain explicitly incomplete.
+- Idle-worker recovery is idempotent, respects existing jobs/reservations and safety, and completes only after an observed order/state acknowledgement.

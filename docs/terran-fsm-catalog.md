@@ -4,6 +4,7 @@
 
 This document is the behavior-definition blueprint for the Terran runtime. It deliberately separates:
 - **FSM definitions**: reusable state graphs registered once with FSM_API.
+- **State-entry evidence**: every state registered through `BotFsmApi.State` receives a mandatory `OnEnter` wrapper that logs `[FSM] ENTER` with FSM identity, state name, and context before any state-specific entry callback. No state may enter silently.
 - **Entity contexts**: one persistent context per observed game entity; the context owns its FSM handles.
 - **Processing groups**: ordered work queues advanced explicitly by the frame scheduler.
 - **Strategy hypotheses**: estimates with confidence and time windows, never observations.

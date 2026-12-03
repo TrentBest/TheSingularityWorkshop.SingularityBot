@@ -148,7 +148,7 @@ public sealed class Sc2OpeningTraceRecorder : IDisposable
     /// </summary>
     public void RecordProductionDecision(
         uint gameLoop,
-        int minerals,
+        uint minerals,
         uint reservedScvMinerals,
         uint orbitalMineralReservation,
         ulong? reservedCommandCenterTag,

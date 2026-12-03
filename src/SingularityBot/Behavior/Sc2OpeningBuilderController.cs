@@ -201,14 +201,16 @@ public sealed class Sc2OpeningBuilderController : IStateContext, IDisposable
         _builderTag = null;
     }
 
-    public void ReleaseBuilderAfterBarracksHandoff(WorkerResourceAssignmentPlanner assignments)
+    public bool ReleaseBuilderAfterBarracksHandoff(WorkerResourceAssignmentPlanner assignments)
     {
         ArgumentNullException.ThrowIfNull(assignments);
-        if (!IsCompleted || _builderTag is not ulong tag)
-            return;
+        if (!IsCompleted || _builderReleasedOnCompletion || _builderTag is not ulong tag)
+            return false;
+
         assignments.Unreserve(tag);
+        _builderReleasedOnCompletion = true;
         Console.WriteLine($"[Opening] Released original Depot builder SCV {tag} after the first Barracks handoff.");
-        _builderTag = null;
+        return true;
     }
 
     public SC2APIProtocol.Action TryCreateAction(

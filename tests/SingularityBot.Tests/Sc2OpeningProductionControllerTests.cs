@@ -98,7 +98,7 @@ public sealed class Sc2OpeningProductionControllerTests
             reservedMinerals: 150,
             barracksCommitted: true,
             barracksCompletionGameLoop: completionLoop,
-            scvBuildTimeGameLoops: OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(12f, 0f),
+            scvBuildTimeGameLoops: OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(272f, 0f),
             productionHandoffBufferGameLoops: (uint)Math.Ceiling(
                 0.5d * OpeningConstructionSchedule.GameLoopsPerSecond));
 
@@ -266,7 +266,7 @@ public sealed class Sc2OpeningProductionControllerTests
             AbilityId = 524,
             MineralCost = 50,
             FoodRequired = 1,
-            BuildTime = 12f
+            BuildTime = 272f
         });
         return Sc2GameDataCatalog.Create(data);
     }

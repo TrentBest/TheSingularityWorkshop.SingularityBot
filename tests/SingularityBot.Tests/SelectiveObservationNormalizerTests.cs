@@ -255,6 +255,26 @@ public sealed class SelectiveObservationNormalizerTests
     }
 
     [Fact]
+    public void Normalizer_TreatsPresentPlayerCommonWithZeroIdleWorkersAsAuthoritative()
+    {
+        var response = new ResponseObservation
+        {
+            Observation = new SC2APIProtocol.Observation
+            {
+                PlayerCommon = new PlayerCommon(),
+                RawData = new ObservationRaw()
+            }
+        };
+
+        var normalized = Sc2ObservationNormalizer.Normalize(
+            response, 1, new Dictionary<uint, string>(), new Dictionary<uint, string>(),
+            new ObservationRequirements(ObservationFields.Economy));
+
+        Assert.True(normalized.HasIdleWorkerCountEvidence);
+        Assert.Equal(0u, normalized.IdleWorkerCount);
+    }
+
+    [Fact]
     public void Normalizer_DistinguishesMissingIdleWorkerCountFromCapturedZero()
     {
         var response = new ResponseObservation

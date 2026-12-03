@@ -165,7 +165,14 @@ public sealed class BotFsmBuilder
         Action<IStateContext> onUpdate = null,
         Action<IStateContext> onExit = null)
     {
-        _builder.State(GetStateId(name), onEnter, onUpdate, onExit);
+        var stateId = GetStateId(name);
+        Action<IStateContext> loggedOnEnter = context =>
+        {
+            Console.WriteLine(
+                $"[FSM] ENTER fsm={_fsmId} state={name} context={context?.Name ?? "null"}.");
+            onEnter?.Invoke(context);
+        };
+        _builder.State(stateId, loggedOnEnter, onUpdate, onExit);
         return this;
     }
 

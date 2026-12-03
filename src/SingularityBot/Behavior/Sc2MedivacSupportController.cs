@@ -17,6 +17,11 @@ public sealed class Sc2MedivacSupportController
     private const float LoadRange = 4.5f;
     private const float UnloadRange = 5f;
     private readonly Dictionary<ulong, uint> _lastBoostAttempt = new();
+    private readonly Dictionary<ulong, (uint GameLoop, bool IsUnload)> _pendingTransportCommands = new();
+    private ulong? _pendingTrainingProducerTag;
+    private uint _pendingTrainingAbilityId;
+    private uint _pendingTrainingGameLoop;
+    private int _medivacCountAtTrainingSubmission;
 
     public string LastDecision { get; private set; } = "not-evaluated";
     public string LastProductionDecision { get; private set; } = "not-evaluated";
@@ -24,6 +29,11 @@ public sealed class Sc2MedivacSupportController
     public void Reset()
     {
         _lastBoostAttempt.Clear();
+        _pendingTransportCommands.Clear();
+        _pendingTrainingProducerTag = null;
+        _pendingTrainingAbilityId = 0;
+        _pendingTrainingGameLoop = 0;
+        _medivacCountAtTrainingSubmission = 0;
         LastDecision = "not-evaluated";
         LastProductionDecision = "not-evaluated";
     }
@@ -52,6 +62,33 @@ public sealed class Sc2MedivacSupportController
             return null;
         }
 
+        var observedMedivacCount = observation.Units.Count(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            unit.UnitKind.Equals("Medivac", StringComparison.OrdinalIgnoreCase) &&
+            !observation.DeadUnitTags.Contains(unit.Tag));
+        if (_pendingTrainingProducerTag is ulong pendingProducer)
+        {
+            var pendingObserved = observation.Units.Any(unit =>
+                unit.Tag == pendingProducer && unit.IsLiveVisible &&
+                unit.Orders.Any(order => order.AbilityId == _pendingTrainingAbilityId));
+            if (pendingObserved || observedMedivacCount > _medivacCountAtTrainingSubmission)
+            {
+                _pendingTrainingProducerTag = null;
+                _pendingTrainingAbilityId = 0;
+            }
+            else if (observation.GameLoop <= _pendingTrainingGameLoop + 8)
+            {
+                LastProductionDecision = "awaiting-medivac-training-order-observation";
+                return null;
+            }
+            else
+            {
+                LastProductionDecision = "medivac-training-observation-timeout;retrying";
+                _pendingTrainingProducerTag = null;
+                _pendingTrainingAbilityId = 0;
+            }
+        }
+
         var factories = observation.Units.Where(unit =>
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
             unit.UnitKind.Equals("Factory", StringComparison.OrdinalIgnoreCase) &&
@@ -72,10 +109,7 @@ public sealed class Sc2MedivacSupportController
             return null;
         }
 
-        var medivacs = observation.Units.Count(unit =>
-            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
-            unit.UnitKind.Equals("Medivac", StringComparison.OrdinalIgnoreCase) &&
-            !observation.DeadUnitTags.Contains(unit.Tag));
+        var medivacs = observedMedivacCount;
         var trainingOrderObserved = starports.Any(starport =>
             starport.Orders.Any(order => order.AbilityId == medivacFacts.AbilityId));
         if (trainingOrderObserved)
@@ -109,6 +143,10 @@ public sealed class Sc2MedivacSupportController
             return null;
         }
 
+        _pendingTrainingProducerTag = producer.Tag;
+        _pendingTrainingAbilityId = medivacFacts.AbilityId;
+        _pendingTrainingGameLoop = observation.GameLoop;
+        _medivacCountAtTrainingSubmission = medivacs;
         LastProductionDecision = $"submitted;producer={producer.Tag};medivacs={medivacs};target={desiredCount}";
         return UnitCommand(producer.Tag, medivacFacts.AbilityId);
     }
@@ -168,6 +206,22 @@ public sealed class Sc2MedivacSupportController
             var passengers = rawMedivac?.Passengers.Select(passenger => passenger.Tag)
                 .Where(tag => tag != 0).ToArray() ?? Array.Empty<ulong>();
 
+            if (_pendingTransportCommands.TryGetValue(medivac.Tag, out var pendingTransport))
+            {
+                if (passengers.Length == 0 && !pendingTransport.IsUnload ||
+                    passengers.Length > 0 && pendingTransport.IsUnload)
+                    _pendingTransportCommands.Remove(medivac.Tag);
+                else if (observation.GameLoop <= pendingTransport.GameLoop + 8)
+                {
+                    decisions.Add($"medivac={medivac.Tag}:awaiting-transport-command-observation");
+                    continue;
+                }
+                else
+                {
+                    _pendingTransportCommands.Remove(medivac.Tag);
+                }
+            }
+
             if (passengers.Length > 0)
             {
                 var safeBase = FindSafeTownHall(medivac, friendly, enemies);
@@ -192,6 +246,7 @@ public sealed class Sc2MedivacSupportController
                     unload.Available && unload.Target == AbilityData.Types.Target.Point)
                 {
                     actions.Add(PositionCommand(medivac.Tag, unloadAbilityId, safeBase.PositionX, safeBase.PositionY));
+                    _pendingTransportCommands[medivac.Tag] = (observation.GameLoop, true);
                     decisions.Add($"medivac={medivac.Tag}:unload-submitted;passengers={passengers.Length};safeBase={safeBase.Tag}");
                 }
                 else
@@ -260,6 +315,7 @@ public sealed class Sc2MedivacSupportController
                     if (load > 0)
                     {
                         actions.Add(UnitTargetCommand(medivac.Tag, load, rescue.Unit.Tag));
+                        _pendingTransportCommands[medivac.Tag] = (observation.GameLoop, false);
                         decisions.Add($"medivac={medivac.Tag}:rescue-load-attempted;target={rescue.Unit.Tag}");
                     }
                     else

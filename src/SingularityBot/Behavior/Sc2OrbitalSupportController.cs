@@ -207,16 +207,11 @@ public sealed class Sc2OrbitalSupportController
             return null;
         }
 
-        var mineralTagsAssignedToMules = observation.Units
-            .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
-                IsKind(unit, "MULE") && !observation.DeadUnitTags.Contains(unit.Tag))
-            .SelectMany(unit => unit.Orders)
-            .Where(order => order.TargetUnitTag.HasValue)
-            .Select(order => order.TargetUnitTag!.Value)
-            .ToHashSet();
+        // MULE energy is spent whenever an eligible live mineral patch exists.
+        // Do not suppress a Call Down merely because another MULE already targets
+        // the richest patch; the opening policy prioritizes using every 50 energy.
         var mineralFields = visibleMineralFields
-            .Where(unit => unit.MineralContents > 0 &&
-                !mineralTagsAssignedToMules.Contains(unit.Tag))
+            .Where(unit => unit.MineralContents > 0)
             .ToArray();
         if (mineralFields.Length == 0)
         {

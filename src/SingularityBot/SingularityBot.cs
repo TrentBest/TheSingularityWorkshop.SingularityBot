@@ -1484,7 +1484,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 orbitalDemand.DesiredCount > observedOrbitalCount;
             orbitalSupportAction = _orbitalSupport.TryCreateAction(
                 normalized, _gameData,
-                allowOrbitalUpgrade: Terran.Economy.ShouldEnableOrbitalMorph() && orbitalDemandOutstanding,
+                // The first starting-base Orbital is mandatory once demand exists;
+                // do not couple its morph to the optional MULE economy setting.
+                allowOrbitalUpgrade: orbitalDemandOutstanding,
                 permittedCommandCenterTag: startingTownHall?.Tag,
                 // MULE deployment is an explicit opening invariant: never reserve
                 // Orbital energy for scans or let a configurable economy toggle
@@ -1495,7 +1497,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             _orbitalSupportActionSubmitted = orbitalSupportAction is not null;
             _submittedOrbitalSupportAction = orbitalSupportAction;
             var orbitalControllerDiagnostic =
-                $"morph={_orbitalSupport.LastOrbitalUpgradeDecision};mule={_orbitalSupport.LastMuleDecision};loop={normalized.GameLoop}";
+                $"demand={orbitalDemandOutstanding};morph={_orbitalSupport.LastOrbitalUpgradeDecision};" +
+                $"mule={_orbitalSupport.LastMuleDecision};loop={normalized.GameLoop}";
             if (!string.Equals(_lastOrbitalControllerDiagnostic, orbitalControllerDiagnostic, StringComparison.Ordinal))
             {
                 Console.WriteLine("[Orbital] controller=" + orbitalControllerDiagnostic + ".");

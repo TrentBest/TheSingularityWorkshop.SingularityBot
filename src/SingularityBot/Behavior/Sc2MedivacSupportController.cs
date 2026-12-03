@@ -259,20 +259,25 @@ public sealed class Sc2MedivacSupportController
             }
 
             var rescue = friendly
-                .Where(unit => IsTransportableBiological(unit.UnitKind) && !unit.IsFlying &&
-                    unit.HealthMax > 0 && unit.Health / unit.HealthMax <= RescueHealthFraction &&
-                    enemies.Any(enemy => DistanceSquared(unit.PositionX, unit.PositionY,
-                        enemy.PositionX, enemy.PositionY) <= RescueThreatRadius * RescueThreatRadius))
+                .Where(unit => IsTransportableGroundUnit(unit.UnitKind) && !unit.IsFlying && unit.HealthMax > 0)
                 .Select(unit => new
                 {
                     Unit = unit,
+                    HealthFraction = unit.Health / unit.HealthMax,
                     DistanceSquared = DistanceSquared(medivac.PositionX, medivac.PositionY,
                         unit.PositionX, unit.PositionY),
-                    ThreatDistanceSquared = enemies.Min(enemy => DistanceSquared(
+                    ThreatDistanceSquared = enemies.Select(enemy => DistanceSquared(
                         unit.PositionX, unit.PositionY, enemy.PositionX, enemy.PositionY))
+                        .DefaultIfEmpty(float.PositiveInfinity).Min(),
+                    NearbyThreatCount = enemies.Count(enemy => DistanceSquared(
+                        unit.PositionX, unit.PositionY, enemy.PositionX, enemy.PositionY) <= 64f)
                 })
+                .Where(candidate => candidate.ThreatDistanceSquared <= RescueThreatRadius * RescueThreatRadius &&
+                    (candidate.HealthFraction <= RescueHealthFraction ||
+                     IsHighValueGroundUnit(candidate.Unit.UnitKind) &&
+                     (candidate.HealthFraction <= 0.70f || candidate.NearbyThreatCount >= 3)))
                 .OrderBy(candidate => candidate.ThreatDistanceSquared)
-                .ThenBy(candidate => candidate.Unit.Health / candidate.Unit.HealthMax)
+                .ThenBy(candidate => candidate.HealthFraction)
                 .ThenBy(candidate => candidate.DistanceSquared)
                 .ThenBy(candidate => candidate.Unit.Tag)
                 .FirstOrDefault();
@@ -438,13 +443,24 @@ public sealed class Sc2MedivacSupportController
          kind.Equals("Reaper", StringComparison.OrdinalIgnoreCase) ||
          kind.Equals("Ghost", StringComparison.OrdinalIgnoreCase));
 
-    private static bool IsTransportableBiological(string kind) =>
+    private static bool IsTransportableGroundUnit(string kind) =>
         IsHealableBiological(kind) ||
         kind.Equals("SCV", StringComparison.OrdinalIgnoreCase) ||
         kind.Equals("Hellbat", StringComparison.OrdinalIgnoreCase) ||
         kind.Equals("WidowMine", StringComparison.OrdinalIgnoreCase) ||
         kind.Equals("Cyclone", StringComparison.OrdinalIgnoreCase) ||
         kind.Equals("Thor", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsHighValueGroundUnit(string kind) =>
+        kind.Equals("SiegeTank", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("SiegeTankSieged", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Cyclone", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Thor", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Ghost", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Marauder", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("WidowMine", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Hellbat", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Reaper", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsEscortCandidate(string kind) =>
         IsTransportableBiological(kind) ||

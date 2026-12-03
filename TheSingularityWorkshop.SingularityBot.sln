@@ -13,6 +13,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SingularityBot.Runner", "sr
 		{A1E9E7C4-6F54-4D42-8D6D-5A4D8E91A103} = {A1E9E7C4-6F54-4D42-8D6D-5A4D8E91A103}
 	EndProjectSection
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SingularityBot.ObserverHost", "src\SingularityBot.ObserverHost\SingularityBot.ObserverHost.csproj", "{D4C6B2A1-7E53-4F19-9A2D-6B8E0C3F5174}"
+EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SingularityBot.Studio", "src\SingularityBot.Studio\SingularityBot.Studio.csproj", "{B1D4F3C2-91E7-4A6B-8D2F-7C5E0A9B3146}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TheSingularityWorkshop.DataWarehouse", "dependencies\DataWarehouse\src\TheSingularityWorkshop.DataWarehouse\TheSingularityWorkshop.DataWarehouse.csproj", "{C2E5A4D3-82F6-4B7C-9E3A-8D6F1B0C4257}"

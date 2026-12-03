@@ -112,11 +112,11 @@ public static class Sc2ObservationNormalizer
             Vespene = Has(ObservationFields.Economy) ? observation.PlayerCommon?.Vespene ?? 0 : 0,
             FoodUsed = Has(ObservationFields.Economy) ? observation.PlayerCommon?.FoodUsed ?? 0 : 0,
             FoodCap = Has(ObservationFields.Economy) ? observation.PlayerCommon?.FoodCap ?? 0 : 0,
-            IdleWorkerCount = Has(ObservationFields.Economy) && observation.PlayerCommon?.HasIdleWorkerCount == true
+            IdleWorkerCount = Has(ObservationFields.Economy) && observation.PlayerCommon is not null
                 ? observation.PlayerCommon.IdleWorkerCount
                 : 0,
             HasIdleWorkerCountEvidence = Has(ObservationFields.Economy) &&
-                observation.PlayerCommon?.HasIdleWorkerCount == true,
+                observation.PlayerCommon is not null,
             CapturedFields = fields
         };
     }

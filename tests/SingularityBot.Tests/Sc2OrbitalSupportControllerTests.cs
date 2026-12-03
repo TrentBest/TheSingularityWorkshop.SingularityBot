@@ -381,7 +381,7 @@ public sealed class Sc2OrbitalSupportControllerTests
     }
 
     [Fact]
-    public void SelectsRemainingMineralsAndAvoidsMineralFieldsAlreadyAssignedToMules()
+    public void SelectsTheRichestMineralFieldEvenWhenAnotherMuleTargetsIt()
     {
         var controller = new Sc2OrbitalSupportController();
         var data = GameData();
@@ -408,7 +408,7 @@ public sealed class Sc2OrbitalSupportControllerTests
             Snapshot(0, orbital, existingMule, assignedMineral, availableMineral), data);
 
         Assert.NotNull(action);
-        Assert.Equal(11UL, action.ActionRaw.UnitCommand.TargetUnitTag);
+        Assert.Equal(10UL, action.ActionRaw.UnitCommand.TargetUnitTag);
     }
 
     [Fact]
@@ -425,7 +425,7 @@ public sealed class Sc2OrbitalSupportControllerTests
 
         Assert.Null(controller.TryCreateAction(
             Snapshot(0, orbital, depletedMineral), data));
-        Assert.Equal("no-eligible-mineral-fields-depleted-or-mule-assigned",
+        Assert.Equal("no-eligible-mineral-fields-depleted",
             controller.LastMuleDecision);
     }
 

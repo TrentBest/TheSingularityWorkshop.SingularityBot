@@ -14,7 +14,7 @@ public sealed class Sc2OrbitalSupportController
     private ulong? _pendingUnitTag;
     private uint _pendingAbilityId;
     private uint _pendingGameLoop;
-    private uint? _pendingEnergyAtSubmission;
+    private float? _pendingEnergyAtSubmission;
 
     public string LastOrbitalUpgradeDecision { get; private set; } = "not-evaluated";
     public string LastMuleDecision { get; private set; } = "not-evaluated";
@@ -99,9 +99,9 @@ public sealed class Sc2OrbitalSupportController
                 (_pendingAbilityId == gameData.OrbitalUpgradeAbilityId &&
                     IsKind(pendingUnit, "OrbitalCommand")) ||
                 (_pendingAbilityId == gameData.MuleCallDownAbilityId &&
-                    _pendingEnergyAtSubmission is uint submittedEnergy &&
-                    submittedEnergy >= 50u &&
-                    pendingUnit.Energy <= submittedEnergy - 50u))
+                    _pendingEnergyAtSubmission is float submittedEnergy &&
+                    submittedEnergy >= 50f &&
+                    pendingUnit.Energy <= submittedEnergy - 50f))
             {
                 // Resolve immediately from authoritative state change: the
                 // Command Center became an Orbital, or the MULE cost was spent.
@@ -310,7 +310,7 @@ public sealed class Sc2OrbitalSupportController
         uint abilityId,
         uint gameLoop,
         ulong? targetTag = null,
-        uint? energyAtSubmission = null)
+        float? energyAtSubmission = null)
     {
         _pendingUnitTag = unitTag;
         _pendingAbilityId = abilityId;

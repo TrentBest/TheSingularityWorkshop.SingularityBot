@@ -11,8 +11,7 @@ namespace SingularityBot.Behavior;
 /// </summary>
 public sealed class Sc2MedivacSupportController
 {
-    private const uint GameLoopsPerSecond = 224;
-    private const uint BoostRetryGameLoops = 12 * GameLoopsPerSecond;
+    private const uint BoostRetryGameLoops = 314; // approximately fourteen game seconds at 22.4 loops/second
     private const float RescueHealthFraction = 0.25f;
     private const float RescueThreatRadius = 12f;
     private const float LoadRange = 4.5f;
@@ -147,7 +146,7 @@ public sealed class Sc2MedivacSupportController
 
         var rawUnits = rawObservation?.Observation?.RawData?.Units;
         var rawByTag = rawUnits?.Where(unit => unit.Tag != 0).ToDictionary(unit => unit.Tag)
-            ?? new Dictionary<ulong, Unit>();
+            ?? new Dictionary<ulong, SC2APIProtocol.Unit>();
         var friendly = observation.Units.Where(unit =>
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.HasPosition &&
             !observation.DeadUnitTags.Contains(unit.Tag)).ToArray();
@@ -181,10 +180,12 @@ public sealed class Sc2MedivacSupportController
                     continue;
                 }
 
-                if (TryGetUniqueAbility(gameData, "UnloadAllAt", out var unload) &&
-                    unload.Target == AbilityData.Types.Target.Point)
+                var unloadId = FindUniqueAbilityId(gameData, "UnloadAllAt");
+                if (unloadId is uint unloadAbilityId &&
+                    gameData.TryGetAbility(unloadAbilityId, out var unload) &&
+                    unload.Available && unload.Target == AbilityData.Types.Target.Point)
                 {
-                    actions.Add(PositionCommand(medivac.Tag, unload.AbilityId, safeBase.PositionX, safeBase.PositionY));
+                    actions.Add(PositionCommand(medivac.Tag, unloadAbilityId, safeBase.PositionX, safeBase.PositionY));
                     decisions.Add($"medivac={medivac.Tag}:unload-submitted;passengers={passengers.Length};safeBase={safeBase.Tag}");
                 }
                 else
@@ -220,12 +221,12 @@ public sealed class Sc2MedivacSupportController
                     if (HasMatchingPositionOrder(medivac, gameData.MoveAbilityId, rescue.Unit.PositionX, rescue.Unit.PositionY))
                     {
                         if (rescue.DistanceSquared > 100f &&
-                            TryGetUniqueAbility(gameData, "MedivacIgniteAfterburners", out var boost) &&
-                            boost.Available &&
+                            FindUniqueAbilityId(gameData, "MedivacIgniteAfterburners") is uint boostId &&
+                            gameData.TryGetAbility(boostId, out var boost) && boost.Available &&
                             (!_lastBoostAttempt.TryGetValue(medivac.Tag, out var lastBoost) ||
                              observation.GameLoop >= lastBoost + BoostRetryGameLoops))
                         {
-                            actions.Add(UnitCommand(medivac.Tag, boost.AbilityId));
+                            actions.Add(UnitCommand(medivac.Tag, boostId));
                             _lastBoostAttempt[medivac.Tag] = observation.GameLoop;
                             decisions.Add($"medivac={medivac.Tag}:afterburners-attempted-during-rescue-approach;target={rescue.Unit.Tag}");
                         }
@@ -243,10 +244,12 @@ public sealed class Sc2MedivacSupportController
                 }
                 else
                 {
-                    var load = TryGetUniqueAbility(gameData, "MedivacLoad", out var loadAbility) &&
+                    var loadId = FindUniqueAbilityId(gameData, "MedivacLoad");
+                    var load = loadId is uint resolvedLoad &&
+                               gameData.TryGetAbility(resolvedLoad, out var loadAbility) &&
                                loadAbility.Available &&
                                loadAbility.Target is AbilityData.Types.Target.Unit or AbilityData.Types.Target.PointOrUnit
-                        ? loadAbility.AbilityId
+                        ? resolvedLoad
                         : gameData.SmartAbilityId ?? 0;
                     if (load > 0)
                     {
@@ -265,7 +268,7 @@ public sealed class Sc2MedivacSupportController
             // most injured biological unit, otherwise escort the slowest valuable
             // ground combat unit. This also supports retreating formations.
             var healingTarget = friendly
-                .Where(unit => IsTransportableBiological(unit.UnitKind) &&
+                .Where(unit => IsHealableBiological(unit.UnitKind) &&
                     unit.HealthMax > 0 && unit.Health / unit.HealthMax < 0.92f)
                 .OrderBy(unit => unit.Health / unit.HealthMax)
                 .ThenBy(unit => DistanceSquared(medivac.PositionX, medivac.PositionY,
@@ -332,28 +335,29 @@ public sealed class Sc2MedivacSupportController
             .FirstOrDefault();
     }
 
-    private static bool TryGetUniqueAbility(
-        Sc2GameDataCatalog gameData,
-        string linkName,
-        out Sc2AbilityFacts ability)
+    private static uint? FindUniqueAbilityId(Sc2GameDataCatalog gameData, string linkName)
     {
         var matches = gameData.FindAbilities(linkName)
             .Where(candidate => string.Equals(candidate.LinkName, linkName, StringComparison.OrdinalIgnoreCase))
+            .Select(candidate => candidate.AbilityId)
+            .Distinct()
             .ToArray();
-        ability = matches.Length == 1 ? matches[0] : null!;
-        return matches.Length == 1;
+        return matches.Length == 1 ? matches[0] : null;
     }
 
-    private static bool IsTransportableBiological(string kind) => kind is not null &&
+    private static bool IsHealableBiological(string kind) => kind is not null &&
         (kind.Equals("Marine", StringComparison.OrdinalIgnoreCase) ||
          kind.Equals("Marauder", StringComparison.OrdinalIgnoreCase) ||
          kind.Equals("Reaper", StringComparison.OrdinalIgnoreCase) ||
-         kind.Equals("Ghost", StringComparison.OrdinalIgnoreCase) ||
-         kind.Equals("SCV", StringComparison.OrdinalIgnoreCase) ||
-         kind.Equals("Hellbat", StringComparison.OrdinalIgnoreCase) ||
-         kind.Equals("WidowMine", StringComparison.OrdinalIgnoreCase) ||
-         kind.Equals("Cyclone", StringComparison.OrdinalIgnoreCase) ||
-         kind.Equals("Thor", StringComparison.OrdinalIgnoreCase));
+         kind.Equals("Ghost", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsTransportableBiological(string kind) =>
+        IsHealableBiological(kind) ||
+        kind.Equals("SCV", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Hellbat", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("WidowMine", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Cyclone", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Thor", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsEscortCandidate(string kind) =>
         IsTransportableBiological(kind) ||

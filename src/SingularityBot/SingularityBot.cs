@@ -1089,7 +1089,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     building.TownHallExpansionState == "StreamingCommandCenters");
             var expansionProductionEnabledForBudget = _buildings.HasDesignatedCommandCenterConstructionArea
                 ? designatedAreaStreaming
-                : orbitalMorphingObserved && _secondBarracks.IsComplete;
+                : orbitalMorphingObserved && normalized.Units.Count(unit =>
+                    unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                    unit.UnitKind.Equals("Barracks", StringComparison.OrdinalIgnoreCase) &&
+                    !normalized.DeadUnitTags.Contains(unit.Tag)) >= 2;
             // Reserve for each next expansion while the designated Town Hall is
             // in streaming mode. A completed cycle immediately becomes eligible
             // for the next one rather than imposing a two-town-hall ceiling.
@@ -1482,6 +1485,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     _thirdSupplyDepotActionSubmitted = false;
                 }
 
+                // The second Command Center may begin as soon as Barracks two is
+                // observed under construction. Do not serialize it behind the
+                // entire Barracks production-line milestone: the 400-mineral
+                // expansion window is deliberately concurrent with that build.
+                // The starting Orbital morph remains the hard economic gate.
                 // Do not spend on the four-Barracks expansion or a second town hall
                 // until SC2 has observed the starting Command Center's Orbital morph
                 // order. This keeps the 150-mineral upgrade ahead of optional builds.
@@ -1490,7 +1498,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                         building.TownHallExpansionState == "StreamingCommandCenters");
                 var expansionProductionEnabled = _buildings.HasDesignatedCommandCenterConstructionArea
                     ? designatedAreaStreaming
-                    : orbitalMorphingObserved && _secondBarracks.IsComplete;
+                    : orbitalMorphingObserved && normalized.Units.Count(unit =>
+                    unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                    unit.UnitKind.Equals("Barracks", StringComparison.OrdinalIgnoreCase) &&
+                    !normalized.DeadUnitTags.Contains(unit.Tag)) >= 2;
                 if (expansionProductionEnabled)
                 {
                     expansionCommandCenterAction = _expansionCommandCenter.TryCreateAction(

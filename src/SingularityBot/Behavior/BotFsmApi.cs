@@ -97,6 +97,7 @@ public static class BotFsmApi
             string processingGroup = "Update")
         {
             return new BotFsmBuilder(
+                fsmName,
                 GetFsmId(fsmName),
                 processRate,
                 GetProcessingGroupId(processingGroup));
@@ -147,14 +148,16 @@ public static class BotFsmApi
 /// </summary>
 public sealed class BotFsmBuilder
 {
+    private readonly string _fsmName;
     private readonly int _fsmId;
     private readonly IntegerFsmBuilder _builder;
     private readonly Dictionary<string, int> _stateIds = new(StringComparer.Ordinal);
     private readonly Dictionary<int, string> _stateNames = new();
     private int _nextStateId;
 
-    internal BotFsmBuilder(int fsmId, int processRate, int processingGroupId)
+    internal BotFsmBuilder(string fsmName, int fsmId, int processRate, int processingGroupId)
     {
+        _fsmName = fsmName ?? throw new ArgumentNullException(nameof(fsmName));
         _fsmId = fsmId;
         _builder = new IntegerFsmBuilder(fsmId, processRate, processingGroupId);
     }
@@ -169,7 +172,7 @@ public sealed class BotFsmBuilder
         Action<IStateContext> loggedOnEnter = context =>
         {
             Console.WriteLine(
-                $"[FSM] ENTER fsm={_fsmId} state={name} context={context?.Name ?? "null"}.");
+                $"[FSM] ENTER fsm={_fsmName} id={_fsmId} state={name} context={context?.Name ?? "null"}.");
             onEnter?.Invoke(context);
         };
         _builder.State(stateId, loggedOnEnter, onUpdate, onExit);

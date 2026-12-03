@@ -2090,7 +2090,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             Console.WriteLine(
                 $"[Orbital] ACTION RESULT: index={FindSubmittedActionIndex(submittedActions, _submittedOrbitalSupportAction)};" +
                 $"ability={orbitalCommand?.AbilityId.ToString() ?? "unknown"};" +
-                $"unit={string.Join(",", orbitalCommand?.UnitTags ?? new Google.Protobuf.Collections.RepeatedField<ulong>())};" +
+                $"unit={(orbitalCommand is null ? string.Empty : string.Join(",", orbitalCommand.UnitTags))};" +
                 $"result={orbitalResult?.ToString() ?? "missing"};loop={_lastGameLoop}.");
             _orbitalSupport.OnActionResult(orbitalResult);
         }

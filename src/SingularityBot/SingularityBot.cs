@@ -1634,6 +1634,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             _thirdSupplyDepotActionSubmitted = false;
             _expansionCommandCenterActionSubmitted = false;
             _orbitalSupportActionSubmitted = false;
+            _submittedOrbitalSupportAction = null;
             _barracksProductionActionSubmitted = false;
         }
 

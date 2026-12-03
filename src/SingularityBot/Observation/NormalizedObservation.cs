@@ -107,5 +107,9 @@ public sealed class NormalizedObservation
     public uint Vespene { get; init; }
     public uint FoodUsed { get; init; }
     public uint FoodCap { get; init; }
+    /// <summary>SC2's authoritative aggregate count of friendly workers with no orders.</summary>
+    public uint IdleWorkerCount { get; init; }
+    /// <summary>Distinguishes a captured zero from absent PlayerCommon/field data.</summary>
+    public bool HasIdleWorkerCountEvidence { get; init; }
     public ObservationFields CapturedFields { get; init; } = ObservationFields.All;
 }

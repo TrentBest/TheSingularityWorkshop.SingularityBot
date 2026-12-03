@@ -162,6 +162,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
     private readonly Sc2RefineryRuntime _refineries = new();
     private bool _orbitalSupportActionSubmitted;
     private SC2APIProtocol.Action _submittedOrbitalSupportAction;
+    private readonly List<(SC2APIProtocol.Action Action, System.Action<ActionResult?> Resolve)> _actionResultRoutes = new();
     private string _lastOrbitalDiagnostic;
     private string _lastOrbitalControllerDiagnostic;
     private string _lastStartingTownHallKind;
@@ -919,6 +920,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         assignments = _workerAssignments.Reconcile(
             normalized, Terran.Economy.Settings.MineralSaturation);
         var actions = new List<SC2APIProtocol.Action>();
+        _actionResultRoutes.Clear();
         IReadOnlyList<StrategicJobDecision> scoutDecisions = Array.Empty<StrategicJobDecision>();
         var plannerReservedScoutTags = new HashSet<ulong>();
         var combatExcludedScoutTags = new HashSet<ulong>();
@@ -1005,6 +1007,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             assignments,
             _openingBuilder.IsDispatched);
         _openingRallyActionSubmitted = rallyAction is not null;
+        if (rallyAction is not null) RegisterActionResultRoute(rallyAction, result => _openingRally.OnActionResult(result));
         if (rallyAction is not null)
         {
             actions.Add(rallyAction);
@@ -1201,6 +1204,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 productionHandoffBufferGameLoops: (uint)Math.Ceiling(
                     0.5d * OpeningConstructionSchedule.GameLoopsPerSecond));
             _openingProductionActionSubmitted = productionAction is not null;
+            if (productionAction is not null) RegisterActionResultRoute(productionAction, result => _openingProduction.OnActionResult(result));
             if (productionAction is not null)
             {
                 var command = productionAction.ActionRaw.UnitCommand;
@@ -1227,6 +1231,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 _workerAssignments);
             sprayAction = _openingSpray.TryCreateAction(normalized, _gameData, _workerAssignments);
             _openingSprayActionSubmitted = sprayAction is not null;
+            if (sprayAction is not null) RegisterActionResultRoute(sprayAction, result => _openingSpray.OnActionResult(result, _workerAssignments));
 
             var supplementalWorkerTags = assignments.Values
                 .Where(assignment => assignment.IsSupplementalWorker)
@@ -1258,6 +1263,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 constructionCrewTags,
                 _buildJobs);
             _openingBuilderActionSubmitted = builderAction is not null;
+            if (builderAction is not null) RegisterActionResultRoute(builderAction, result => _openingBuilder.OnActionResult(result, _buildJobs));
             if (builderAction is not null)
             {
                 var command = builderAction.ActionRaw.UnitCommand;
@@ -1337,6 +1343,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                         mineralIncomePerGameLoop: _openingBuilder.MineralIncomePerGameLoop)
                     : null;
                 _openingMarineActionSubmitted = marineAction is not null;
+                if (marineAction is not null) RegisterActionResultRoute(marineAction, result => _openingMarine.OnActionResult(result));
             }
             else
             {
@@ -1367,6 +1374,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     normalized, SpatialMap, _gameData, _workerAssignments, constructionCrewTags, _buildJobs,
                     reservedMinerals: reservedInfrastructureMinerals);
                 _secondBarracksActionSubmitted = secondBarracksAction is not null;
+                if (secondBarracksAction is not null) RegisterActionResultRoute(secondBarracksAction, result => _secondBarracks.OnActionResult(result));
                 assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
 
                 // Start Depot two as soon as Barracks two is observed under
@@ -1379,6 +1387,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                         _buildJobs, _openingMarine.ReleasedBuilderTag, releaseBuilderOnCompletion: true,
                         reservedMinerals: depotTwoReservedMinerals);
                     _supplyDepotExpansionActionSubmitted = supplyDepotExpansionAction is not null;
+                    if (supplyDepotExpansionAction is not null) RegisterActionResultRoute(supplyDepotExpansionAction, result => _supplyDepotExpansion.OnActionResult(result, _buildJobs));
                     // Keep Barracks three gated until both sequential follow-up Depots are observed complete.
                     _thirdSupplyDepotActionSubmitted = false;
                     assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
@@ -1395,6 +1404,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                         _buildJobs, _supplyDepotExpansion.BuilderTag, releaseBuilderOnCompletion: true,
                         reservedMinerals: depotThreeReservedMinerals);
                     _thirdSupplyDepotActionSubmitted = thirdDepotAction is not null;
+                    if (thirdDepotAction is not null) RegisterActionResultRoute(thirdDepotAction, result => _thirdSupplyDepot.OnActionResult(result, _buildJobs));
                     thirdSupplyDepotPendingAction = thirdDepotAction;
                     if (_thirdSupplyDepot.IsCompleted)
                         _secondBarracks.NotifySupplyDepotCompleted(_thirdSupplyDepot.BuilderTag);
@@ -1424,6 +1434,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                         _buildings.DesignatedCommandCenterConstructionAreaRadius,
                         reservedStrategicMinerals);
                     _expansionCommandCenterActionSubmitted = expansionCommandCenterAction is not null;
+                    if (expansionCommandCenterAction is not null) RegisterActionResultRoute(expansionCommandCenterAction, result => _expansionCommandCenter.OnActionResult(result, _lastGameLoop));
                     if (_expansionCommandCenter.IsStarted)
                         _secondBarracks.NotifyCommandCenterStarted();
                     assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
@@ -1498,6 +1509,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 allowMules: true);
             _orbitalSupportActionSubmitted = orbitalSupportAction is not null;
             _submittedOrbitalSupportAction = orbitalSupportAction;
+            if (orbitalSupportAction is not null) RegisterActionResultRoute(orbitalSupportAction, result => _orbitalSupport.OnActionResult(result));
             var orbitalControllerDiagnostic =
                 $"demand={orbitalDemandOutstanding};morph={_orbitalSupport.LastOrbitalUpgradeDecision};" +
                 $"mule={_orbitalSupport.LastMuleDecision};loop={normalized.GameLoop}";
@@ -1577,6 +1589,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     normalized, _gameData, _buildJobs, reservedInfrastructureMinerals,
                     desiredMarineCount: _desiredMarineCount);
                 _barracksProductionActionSubmitted = barracksProductionAction is not null;
+                if (barracksProductionAction is not null) RegisterActionResultRoute(barracksProductionAction, result => _barracksProduction.OnActionResult(result, _buildJobs));
             }
             else
             {
@@ -1977,29 +1990,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         if (response is null || response.Result.Count == 0)
         {
             Console.WriteLine("[SC2 API] Action request returned no per-action result.");
-            if (_openingRallyActionSubmitted)
-                _openingRally.OnActionResult(null);
-            if (_openingProductionActionSubmitted)
-                _openingProduction.OnActionResult(null);
-            if (_openingSprayActionSubmitted)
-                _openingSpray.OnActionResult(null, _workerAssignments);
-            if (_openingBuilderActionSubmitted)
-                _openingBuilder.OnActionResult(null, _buildJobs);
-            if (_openingMarineActionSubmitted)
-                _openingMarine.OnActionResult(null);
-            if (_supplyDepotExpansionActionSubmitted)
-                _supplyDepotExpansion.OnActionResult(null, _buildJobs);
-            if (_thirdSupplyDepotActionSubmitted)
-                _thirdSupplyDepot.OnActionResult(null, _buildJobs);
-            if (_expansionCommandCenterActionSubmitted)
-                _expansionCommandCenter.OnActionResult(null, _lastGameLoop);
-            if (_secondBarracksActionSubmitted)
-                _secondBarracks.OnActionResult(null);
-            if (_barracksProductionActionSubmitted)
-                _barracksProduction.OnActionResult(null, _buildJobs);
-            if (_orbitalSupportActionSubmitted)
-                _orbitalSupport.OnActionResult(null);
-            _submittedOrbitalSupportAction = null;
+            foreach (var route in _actionResultRoutes)
+                route.Resolve(null);
+            _actionResultRoutes.Clear();
             _openingRallyActionSubmitted = false;
             _openingProductionActionSubmitted = false;
             _openingSprayActionSubmitted = false;
@@ -2037,69 +2030,19 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         }
         _militaryActionResultMappings.Clear();
 
-        var resultIndex = 0;
-        if (_openingRallyActionSubmitted)
+        foreach (var route in _actionResultRoutes)
         {
-            _openingRally.OnActionResult(resultIndex < response.Result.Count ? response.Result[resultIndex] : null);
-            resultIndex++;
-        }
-        if (_openingProductionActionSubmitted)
-        {
-            _openingProduction.OnActionResult(resultIndex < response.Result.Count ? response.Result[resultIndex] : null);
-            resultIndex++;
-        }
-        if (_openingSprayActionSubmitted)
-        {
-            _openingSpray.OnActionResult(resultIndex < response.Result.Count ? response.Result[resultIndex] : null, _workerAssignments);
-            resultIndex++;
-        }
-        if (_openingBuilderActionSubmitted)
-        {
-            _openingBuilder.OnActionResult(resultIndex < response.Result.Count ? response.Result[resultIndex] : null, _buildJobs);
-            resultIndex++;
-        }
-        if (_openingMarineActionSubmitted)
-        {
-            _openingMarine.OnActionResult(resultIndex < response.Result.Count ? response.Result[resultIndex] : null);
-            resultIndex++;
-        }
-        if (_supplyDepotExpansionActionSubmitted)
-        {
-            _supplyDepotExpansion.OnActionResult(resultIndex < response.Result.Count ? response.Result[resultIndex] : null, _buildJobs);
-            resultIndex++;
-        }
-        if (_thirdSupplyDepotActionSubmitted)
-        {
-            _thirdSupplyDepot.OnActionResult(resultIndex < response.Result.Count ? response.Result[resultIndex] : null, _buildJobs);
-            resultIndex++;
-        }
-        if (_secondBarracksActionSubmitted)
-        {
-            _secondBarracks.OnActionResult(resultIndex < response.Result.Count ? response.Result[resultIndex] : null);
-            resultIndex++;
-        }
-        if (_expansionCommandCenterActionSubmitted)
-        {
-            _expansionCommandCenter.OnActionResult(resultIndex < response.Result.Count ? response.Result[resultIndex] : null, _lastGameLoop);
-            resultIndex++;
-        }
-        if (_barracksProductionActionSubmitted)
-        {
-            _barracksProduction.OnActionResult(resultIndex < response.Result.Count ? response.Result[resultIndex] : null, _buildJobs);
-            resultIndex++;
-        }
-        if (_orbitalSupportActionSubmitted)
-        {
-            var orbitalResult = FindSubmittedActionResult(
-                submittedActions, response, _submittedOrbitalSupportAction);
-            var orbitalCommand = _submittedOrbitalSupportAction?.ActionRaw?.UnitCommand;
+            var actionIndex = FindSubmittedActionIndex(submittedActions, route.Action);
+            var actionResult = actionIndex >= 0 && actionIndex < response.Result.Count
+                ? response.Result[actionIndex]
+                : null;
+            var command = route.Action.ActionRaw?.UnitCommand;
             Console.WriteLine(
-                $"[Orbital] ACTION RESULT: index={FindSubmittedActionIndex(submittedActions, _submittedOrbitalSupportAction)};" +
-                $"ability={orbitalCommand?.AbilityId.ToString() ?? "unknown"};" +
-                $"unit={(orbitalCommand is null ? string.Empty : string.Join(",", orbitalCommand.UnitTags))};" +
-                $"result={orbitalResult?.ToString() ?? "missing"};loop={_lastGameLoop}.");
-            _orbitalSupport.OnActionResult(orbitalResult);
+                $"[ActionCorrelation] index={actionIndex};ability={command?.AbilityId.ToString() ?? "unknown"};" +
+                $"result={actionResult?.ToString() ?? "missing"};loop={_lastGameLoop}.");
+            route.Resolve(actionResult);
         }
+        _actionResultRoutes.Clear();
         _submittedOrbitalSupportAction = null;
         _openingRallyActionSubmitted = false;
         _openingProductionActionSubmitted = false;
@@ -2112,6 +2055,14 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         _expansionCommandCenterActionSubmitted = false;
         _barracksProductionActionSubmitted = false;
         _orbitalSupportActionSubmitted = false;
+    }
+
+    private void RegisterActionResultRoute(
+        SC2APIProtocol.Action action,
+        System.Action<ActionResult?> resolve)
+    {
+        if (action is not null && resolve is not null)
+            _actionResultRoutes.Add((action, resolve));
     }
 
     private static int FindSubmittedActionIndex(

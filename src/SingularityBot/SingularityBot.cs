@@ -165,6 +165,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
     private readonly Sc2TerranTechStructureController _techStructures = new();
     private readonly Sc2TerranAddonController _terranAddons = new();
     private readonly Sc2TerranRosterProductionController _terranRosterProduction = new();
+    private readonly Sc2TerranUpgradeResearchController _terranUpgrades = new();
     private int _techStructurePlacementCount;
     private readonly Sc2RefineryRuntime _refineries = new();
     private bool _orbitalSupportActionSubmitted;
@@ -474,6 +475,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         _techStructures.Reset();
         _terranAddons.Reset();
         _terranRosterProduction.Reset();
+        _terranUpgrades.Reset();
         _techStructurePlacementCount = 0;
         _workerAssignments.Clear();
         _currentWorkerAssignmentGenerations.Clear();
@@ -548,6 +550,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             _marineRally.Reset();
         }
         _gameData = Sc2GameDataCatalog.Create(data);
+        if (_actualRace == Race.Terran)
+            _terranUpgrades.Initialize(data);
         _constructionAbilityIds = _gameData.AbilitiesById.Values
             .Where(ability => ability.IsBuilding)
             .Select(ability => ability.AbilityId)
@@ -999,6 +1003,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         SC2APIProtocol.Action terranAddonAction = null;
         SC2APIProtocol.Action medivacProductionAction = null;
         SC2APIProtocol.Action rosterProductionAction = null;
+        SC2APIProtocol.Action upgradeResearchAction = null;
         IReadOnlyList<SC2APIProtocol.Action> medivacSupportActions = Array.Empty<SC2APIProtocol.Action>();
         SC2APIProtocol.Action secondBarracksAction = null;
         SC2APIProtocol.Action supplyDepotExpansionAction = null;
@@ -1739,13 +1744,26 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         // wing and let the transport controller run every frame.
         if (_actualRace == Race.Terran)
         {
-            if (techStructureAction is null && terranAddonAction is null && barracksProductionAction is null &&
+            if (techStructureAction is null && terranAddonAction is null && upgradeResearchAction is null && barracksProductionAction is null &&
                 marineAction is null && orbitalSupportAction is null)
                 medivacProductionAction = _medivacSupport.TryCreateTrainingAction(
                     normalized, _gameData, reservedMinerals: reservedInfrastructureMinerals, desiredCount: 2);
             medivacSupportActions = _medivacSupport.TryCreateSupportActions(
                 normalized, observation, _gameData);
             if (techStructureAction is null && terranAddonAction is null &&
+                barracksProductionAction is null && marineAction is null &&
+                orbitalSupportAction is null && muleReturnAction is null &&
+                builderAction is null && secondBarracksAction is null &&
+                supplyDepotExpansionAction is null && thirdSupplyDepotPendingAction is null &&
+                expansionCommandCenterAction is null && refineryActions.Count == 0)
+            {
+                upgradeResearchAction = _terranUpgrades.TryCreateAction(
+                    normalized, observation, _gameData, reservedMinerals: reservedInfrastructureMinerals);
+                if (upgradeResearchAction is not null)
+                    RegisterActionResultRoute(upgradeResearchAction,
+                        result => _terranUpgrades.OnActionResult(upgradeResearchAction, result));
+            }
+            if (techStructureAction is null && terranAddonAction is null && upgradeResearchAction is null &&
                 barracksProductionAction is null && marineAction is null &&
                 medivacProductionAction is null && orbitalSupportAction is null &&
                 builderAction is null && secondBarracksAction is null &&
@@ -1941,6 +1959,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             actions.Add(medivacProductionAction);
         if (rosterProductionAction is not null)
             actions.Add(rosterProductionAction);
+        if (upgradeResearchAction is not null)
+            actions.Add(upgradeResearchAction);
         actions.AddRange(medivacSupportActions);
         actions.AddRange(refineryActions);
 

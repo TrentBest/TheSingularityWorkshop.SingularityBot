@@ -8,6 +8,41 @@ namespace SingularityBot.Tests;
 public sealed class Sc2OrbitalSupportControllerTests
 {
     [Fact]
+    public void AdmitsOrbitalMorphOnlyWhenStartingCommandCenterIsReservedForHandoff()
+    {
+        Assert.True(Sc2OrbitalSupportController.IsUpgradeAdmitted(
+            demandOutstanding: true,
+            startingCommandCenterTag: 11,
+            reservedCommandCenterTag: 11));
+    }
+
+    [Fact]
+    public void DoesNotAdmitOrbitalMorphWhileScvProductionWindowRemainsOpen()
+    {
+        Assert.False(Sc2OrbitalSupportController.IsUpgradeAdmitted(
+            demandOutstanding: true,
+            startingCommandCenterTag: 11,
+            reservedCommandCenterTag: null));
+    }
+
+    [Fact]
+    public void DoesNotAdmitOrbitalMorphForAReservationOnAnotherTownHall()
+    {
+        Assert.False(Sc2OrbitalSupportController.IsUpgradeAdmitted(
+            demandOutstanding: true,
+            startingCommandCenterTag: 11,
+            reservedCommandCenterTag: 12));
+    }
+
+    [Fact]
+    public void DoesNotAdmitOrbitalMorphWithoutOutstandingProductionDemand()
+    {
+        Assert.False(Sc2OrbitalSupportController.IsUpgradeAdmitted(
+            demandOutstanding: false,
+            startingCommandCenterTag: 11,
+            reservedCommandCenterTag: 11));
+    }
+    [Fact]
     public void ReservesFirstCommandCenterWhileAnExistingScvOrderDrains()
     {
         var controller = new Sc2OrbitalSupportController();

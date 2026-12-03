@@ -204,22 +204,25 @@ public sealed class Sc2TerranUpgradeResearchController
             return ("Barracks", true);
         if (normalized.Contains("ghost", StringComparison.Ordinal) ||
             normalized.Contains("personalcloaking", StringComparison.Ordinal) ||
-            normalized.Contains("enhancedshockwaves", StringComparison.Ordinal))
+            normalized.Contains("enhancedshockwaves", StringComparison.Ordinal) ||
+            normalized.Contains("moebiusreactor", StringComparison.Ordinal))
             return ("GhostAcademy", false);
         if (normalized.Contains("smartservos", StringComparison.Ordinal) ||
             normalized.Contains("drillingclaws", StringComparison.Ordinal) ||
-            normalized.Contains("infernalpreigniter", StringComparison.Ordinal))
+            normalized.Contains("infernalpreigniter", StringComparison.Ordinal) ||
+            normalized.Contains("cyclonelockonrange", StringComparison.Ordinal))
             return ("Factory", true);
         if (normalized.Contains("banshee", StringComparison.Ordinal) ||
             normalized.Contains("cloakingfield", StringComparison.Ordinal) ||
             normalized.Contains("hyperflightrotors", StringComparison.Ordinal) ||
             normalized.Contains("raven", StringComparison.Ordinal) ||
             normalized.Contains("corvidreactor", StringComparison.Ordinal) ||
-            normalized.Contains("rapidreignitionsystem", StringComparison.Ordinal) ||
-            normalized.Contains("advancedballistics", StringComparison.Ordinal))
+            normalized.Contains("rapidreignitionsystem", StringComparison.Ordinal))
             return ("Starport", true);
         if (normalized.Contains("yamatocannon", StringComparison.Ordinal) ||
-            normalized.Contains("behemothreactor", StringComparison.Ordinal))
+            normalized.Contains("behemothreactor", StringComparison.Ordinal) ||
+            normalized.Contains("advancedballistics", StringComparison.Ordinal) ||
+            normalized.Contains("battlecruiserweaponrefit", StringComparison.Ordinal))
             return ("FusionCore", false);
         return null;
     }

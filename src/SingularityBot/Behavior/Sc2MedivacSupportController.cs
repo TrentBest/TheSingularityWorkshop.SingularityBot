@@ -1,0 +1,427 @@
+using SC2APIProtocol;
+using SingularityBot.Observation;
+
+namespace SingularityBot.Behavior;
+
+/// <summary>
+/// Terran air-support slice: produce Medivacs from an observed Starport and
+/// keep them attached to damaged or slower friendly forces. Critically injured
+/// ground units can be loaded and evacuated to a town hall outside visible
+/// enemy threat range. Ability IDs are resolved from the current match data.
+/// </summary>
+public sealed class Sc2MedivacSupportController
+{
+    private const uint GameLoopsPerSecond = 224;
+    private const uint BoostRetryGameLoops = 12 * GameLoopsPerSecond;
+    private const float RescueHealthFraction = 0.25f;
+    private const float RescueThreatRadius = 12f;
+    private const float LoadRange = 4.5f;
+    private const float UnloadRange = 5f;
+    private readonly Dictionary<ulong, uint> _lastBoostAttempt = new();
+
+    public string LastDecision { get; private set; } = "not-evaluated";
+    public string LastProductionDecision { get; private set; } = "not-evaluated";
+
+    public void Reset()
+    {
+        _lastBoostAttempt.Clear();
+        LastDecision = "not-evaluated";
+        LastProductionDecision = "not-evaluated";
+    }
+
+    /// <summary>
+    /// Produces up to two Medivacs when a completed Factory and idle Starport
+    /// are observed. This is deliberately demand-limited and never assumes a
+    /// structure or prerequisite exists merely because it was requested.
+    /// </summary>
+    public SC2APIProtocol.Action? TryCreateTrainingAction(
+        NormalizedObservation observation,
+        Sc2GameDataCatalog gameData,
+        uint reservedMinerals = 0,
+        int desiredCount = 2)
+    {
+        ArgumentNullException.ThrowIfNull(observation);
+        ArgumentNullException.ThrowIfNull(gameData);
+        LastProductionDecision = "not-evaluated";
+
+        if (!gameData.TryGetUniqueUnit("Medivac", out var medivacFacts) ||
+            medivacFacts.AbilityId == 0 ||
+            medivacFacts.MineralCost == 0 ||
+            medivacFacts.VespeneCost == 0)
+        {
+            LastProductionDecision = "medivac-game-data-unavailable-or-ambiguous";
+            return null;
+        }
+
+        var factories = observation.Units.Where(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            unit.UnitKind.Equals("Factory", StringComparison.OrdinalIgnoreCase) &&
+            unit.BuildProgress >= 1f && !observation.DeadUnitTags.Contains(unit.Tag)).ToArray();
+        if (factories.Length == 0)
+        {
+            LastProductionDecision = "completed-factory-not-observed";
+            return null;
+        }
+
+        var starports = observation.Units.Where(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            unit.UnitKind.Equals("Starport", StringComparison.OrdinalIgnoreCase) &&
+            unit.BuildProgress >= 1f && !observation.DeadUnitTags.Contains(unit.Tag)).ToArray();
+        if (starports.Length == 0)
+        {
+            LastProductionDecision = "completed-starport-not-observed";
+            return null;
+        }
+
+        var medivacs = observation.Units.Count(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            unit.UnitKind.Equals("Medivac", StringComparison.OrdinalIgnoreCase) &&
+            !observation.DeadUnitTags.Contains(unit.Tag));
+        var trainingOrderObserved = starports.Any(starport =>
+            starport.Orders.Any(order => order.AbilityId == medivacFacts.AbilityId));
+        if (trainingOrderObserved)
+        {
+            LastProductionDecision = "medivac-training-order-observed";
+            return null;
+        }
+        if (medivacs >= Math.Max(0, desiredCount))
+        {
+            LastProductionDecision = "desired-medivac-count-reached";
+            return null;
+        }
+
+        var producer = starports.OrderBy(unit => unit.Tag).FirstOrDefault(unit => !unit.HasOrders);
+        if (producer is null)
+        {
+            LastProductionDecision = "no-idle-starport";
+            return null;
+        }
+
+        if (observation.Minerals < medivacFacts.MineralCost + reservedMinerals ||
+            observation.Vespene < medivacFacts.VespeneCost)
+        {
+            LastProductionDecision = "insufficient-unreserved-resources";
+            return null;
+        }
+        if (observation.FoodCap < observation.FoodUsed ||
+            observation.FoodCap - observation.FoodUsed < medivacFacts.FoodRequired)
+        {
+            LastProductionDecision = "insufficient-supply";
+            return null;
+        }
+
+        LastProductionDecision = $"submitted;producer={producer.Tag};medivacs={medivacs};target={desiredCount}";
+        return UnitCommand(producer.Tag, medivacFacts.AbilityId);
+    }
+
+    /// <summary>
+    /// Executes one support action per Medivac per frame. SC2's native Medivac
+    /// healing remains automatic; positioning keeps the transport in healing
+    /// range. Rescue load/unload and afterburner abilities are attempted only
+    /// when their match-resolved ability metadata supports the target form.
+    /// </summary>
+    public IReadOnlyList<SC2APIProtocol.Action> TryCreateSupportActions(
+        NormalizedObservation observation,
+        ResponseObservation rawObservation,
+        Sc2GameDataCatalog gameData)
+    {
+        ArgumentNullException.ThrowIfNull(observation);
+        ArgumentNullException.ThrowIfNull(gameData);
+        LastDecision = "no-medivac-observed";
+
+        if (!observation.CapturedFields.HasFlag(ObservationFields.Health) ||
+            !observation.CapturedFields.HasFlag(ObservationFields.Position) ||
+            !observation.CapturedFields.HasFlag(ObservationFields.Mobility) ||
+            !observation.CapturedFields.HasFlag(ObservationFields.OrderDetails))
+        {
+            LastDecision = "required-observation-fields-not-captured";
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+
+        var medivacs = observation.Units.Where(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.HasPosition &&
+            unit.UnitKind.Equals("Medivac", StringComparison.OrdinalIgnoreCase) &&
+            !observation.DeadUnitTags.Contains(unit.Tag)).OrderBy(unit => unit.Tag).ToArray();
+        if (medivacs.Length == 0)
+            return Array.Empty<SC2APIProtocol.Action>();
+
+        var rawUnits = rawObservation?.Observation?.RawData?.Units;
+        var rawByTag = rawUnits?.Where(unit => unit.Tag != 0).ToDictionary(unit => unit.Tag)
+            ?? new Dictionary<ulong, Unit>();
+        var friendly = observation.Units.Where(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.HasPosition &&
+            !observation.DeadUnitTags.Contains(unit.Tag)).ToArray();
+        var enemies = observation.Units.Where(unit =>
+            unit.Alliance == UnitAlliance.Enemy && unit.IsLiveVisible && unit.HasPosition &&
+            !observation.DeadUnitTags.Contains(unit.Tag)).ToArray();
+        var actions = new List<SC2APIProtocol.Action>();
+        var decisions = new List<string>();
+
+        foreach (var medivac in medivacs)
+        {
+            rawByTag.TryGetValue(medivac.Tag, out var rawMedivac);
+            var passengers = rawMedivac?.Passengers.Select(passenger => passenger.Tag)
+                .Where(tag => tag != 0).ToArray() ?? Array.Empty<ulong>();
+
+            if (passengers.Length > 0)
+            {
+                var safeBase = FindSafeTownHall(medivac, friendly, enemies);
+                if (safeBase is null)
+                {
+                    decisions.Add($"medivac={medivac.Tag}:evacuation-holding-no-safe-drop");
+                    continue;
+                }
+
+                var distanceSquared = DistanceSquared(medivac.PositionX, medivac.PositionY,
+                    safeBase.PositionX, safeBase.PositionY);
+                if (distanceSquared > UnloadRange * UnloadRange)
+                {
+                    actions.Add(PositionCommand(medivac.Tag, gameData.MoveAbilityId, safeBase.PositionX, safeBase.PositionY));
+                    decisions.Add($"medivac={medivac.Tag}:evacuation-transit;passengers={passengers.Length};safeBase={safeBase.Tag}");
+                    continue;
+                }
+
+                if (TryGetUniqueAbility(gameData, "UnloadAllAt", out var unload) &&
+                    unload.Target == AbilityData.Types.Target.Point)
+                {
+                    actions.Add(PositionCommand(medivac.Tag, unload.AbilityId, safeBase.PositionX, safeBase.PositionY));
+                    decisions.Add($"medivac={medivac.Tag}:unload-submitted;passengers={passengers.Length};safeBase={safeBase.Tag}");
+                }
+                else
+                {
+                    decisions.Add($"medivac={medivac.Tag}:unload-ability-unavailable-or-ambiguous");
+                }
+                continue;
+            }
+
+            var rescue = friendly
+                .Where(unit => IsTransportableBiological(unit.UnitKind) && !unit.IsFlying &&
+                    unit.HealthMax > 0 && unit.Health / unit.HealthMax <= RescueHealthFraction &&
+                    enemies.Any(enemy => DistanceSquared(unit.PositionX, unit.PositionY,
+                        enemy.PositionX, enemy.PositionY) <= RescueThreatRadius * RescueThreatRadius))
+                .Select(unit => new
+                {
+                    Unit = unit,
+                    DistanceSquared = DistanceSquared(medivac.PositionX, medivac.PositionY,
+                        unit.PositionX, unit.PositionY),
+                    ThreatDistanceSquared = enemies.Min(enemy => DistanceSquared(
+                        unit.PositionX, unit.PositionY, enemy.PositionX, enemy.PositionY))
+                })
+                .OrderBy(candidate => candidate.ThreatDistanceSquared)
+                .ThenBy(candidate => candidate.Unit.Health / candidate.Unit.HealthMax)
+                .ThenBy(candidate => candidate.DistanceSquared)
+                .ThenBy(candidate => candidate.Unit.Tag)
+                .FirstOrDefault();
+
+            if (rescue is not null)
+            {
+                if (rescue.DistanceSquared > LoadRange * LoadRange)
+                {
+                    if (HasMatchingPositionOrder(medivac, gameData.MoveAbilityId, rescue.Unit.PositionX, rescue.Unit.PositionY))
+                    {
+                        if (rescue.DistanceSquared > 100f &&
+                            TryGetUniqueAbility(gameData, "MedivacIgniteAfterburners", out var boost) &&
+                            boost.Available &&
+                            (!_lastBoostAttempt.TryGetValue(medivac.Tag, out var lastBoost) ||
+                             observation.GameLoop >= lastBoost + BoostRetryGameLoops))
+                        {
+                            actions.Add(UnitCommand(medivac.Tag, boost.AbilityId));
+                            _lastBoostAttempt[medivac.Tag] = observation.GameLoop;
+                            decisions.Add($"medivac={medivac.Tag}:afterburners-attempted-during-rescue-approach;target={rescue.Unit.Tag}");
+                        }
+                        else
+                        {
+                            decisions.Add($"medivac={medivac.Tag}:rescue-approach-in-progress;target={rescue.Unit.Tag}");
+                        }
+                    }
+                    else
+                    {
+                        actions.Add(PositionCommand(medivac.Tag, gameData.MoveAbilityId,
+                            rescue.Unit.PositionX, rescue.Unit.PositionY));
+                        decisions.Add($"medivac={medivac.Tag}:rescue-approach;target={rescue.Unit.Tag}");
+                    }
+                }
+                else
+                {
+                    var load = TryGetUniqueAbility(gameData, "MedivacLoad", out var loadAbility) &&
+                               loadAbility.Available &&
+                               loadAbility.Target is AbilityData.Types.Target.Unit or AbilityData.Types.Target.PointOrUnit
+                        ? loadAbility.AbilityId
+                        : gameData.SmartAbilityId ?? 0;
+                    if (load > 0)
+                    {
+                        actions.Add(UnitTargetCommand(medivac.Tag, load, rescue.Unit.Tag));
+                        decisions.Add($"medivac={medivac.Tag}:rescue-load-attempted;target={rescue.Unit.Tag}");
+                    }
+                    else
+                    {
+                        decisions.Add($"medivac={medivac.Tag}:rescue-load-ability-unavailable");
+                    }
+                }
+                continue;
+            }
+
+            // Medivac healing is automatic in SC2. Keep the transport near the
+            // most injured biological unit, otherwise escort the slowest valuable
+            // ground combat unit. This also supports retreating formations.
+            var healingTarget = friendly
+                .Where(unit => IsTransportableBiological(unit.UnitKind) &&
+                    unit.HealthMax > 0 && unit.Health / unit.HealthMax < 0.92f)
+                .OrderBy(unit => unit.Health / unit.HealthMax)
+                .ThenBy(unit => DistanceSquared(medivac.PositionX, medivac.PositionY,
+                    unit.PositionX, unit.PositionY))
+                .ThenBy(unit => unit.Tag)
+                .FirstOrDefault();
+
+            var escortTarget = healingTarget ?? friendly
+                .Where(unit => IsEscortCandidate(unit.UnitKind) && !unit.IsFlying)
+                .Select(unit => new
+                {
+                    Unit = unit,
+                    Speed = gameData.TryGetUniqueUnit(unit.UnitKind, out var facts) ? facts.MovementSpeed : float.MaxValue
+                })
+                .OrderByDescending(candidate => candidate.Speed < float.MaxValue ? 1f / Math.Max(0.1f, candidate.Speed) : 0f)
+                .ThenBy(candidate => DistanceSquared(medivac.PositionX, medivac.PositionY,
+                    candidate.Unit.PositionX, candidate.Unit.PositionY))
+                .ThenBy(candidate => candidate.Unit.Tag)
+                .Select(candidate => candidate.Unit)
+                .FirstOrDefault();
+
+            if (escortTarget is null)
+            {
+                decisions.Add($"medivac={medivac.Tag}:idle-no-compatible-support-target");
+                continue;
+            }
+
+            if (DistanceSquared(medivac.PositionX, medivac.PositionY,
+                    escortTarget.PositionX, escortTarget.PositionY) > 25f &&
+                !HasMatchingPositionOrder(medivac, gameData.MoveAbilityId,
+                    escortTarget.PositionX, escortTarget.PositionY))
+            {
+                actions.Add(PositionCommand(medivac.Tag, gameData.MoveAbilityId,
+                    escortTarget.PositionX, escortTarget.PositionY));
+            }
+            decisions.Add($"medivac={medivac.Tag}:healing-escort;target={escortTarget.Tag};injured={healingTarget is not null}");
+        }
+
+        LastDecision = decisions.Count == 0 ? "no-action-required" : string.Join(" | ", decisions);
+        return actions;
+    }
+
+    private static UnitObservationFacts? FindSafeTownHall(
+        UnitObservationFacts medivac,
+        IReadOnlyList<UnitObservationFacts> friendly,
+        IReadOnlyList<UnitObservationFacts> enemies)
+    {
+        return friendly.Where(unit => IsTownHall(unit.UnitKind))
+            .Select(unit => new
+            {
+                Unit = unit,
+                EnemyDistanceSquared = enemies.Length == 0
+                    ? float.PositiveInfinity
+                    : enemies.Min(enemy => DistanceSquared(unit.PositionX, unit.PositionY,
+                        enemy.PositionX, enemy.PositionY)),
+                MedivacDistanceSquared = DistanceSquared(medivac.PositionX, medivac.PositionY,
+                    unit.PositionX, unit.PositionY)
+            })
+            .Where(candidate => candidate.EnemyDistanceSquared >= 64f)
+            .OrderBy(candidate => candidate.MedivacDistanceSquared)
+            .ThenByDescending(candidate => candidate.EnemyDistanceSquared)
+            .ThenBy(candidate => candidate.Unit.Tag)
+            .Select(candidate => candidate.Unit)
+            .FirstOrDefault();
+    }
+
+    private static bool TryGetUniqueAbility(
+        Sc2GameDataCatalog gameData,
+        string linkName,
+        out Sc2AbilityFacts ability)
+    {
+        var matches = gameData.FindAbilities(linkName)
+            .Where(candidate => string.Equals(candidate.LinkName, linkName, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        ability = matches.Length == 1 ? matches[0] : null!;
+        return matches.Length == 1;
+    }
+
+    private static bool IsTransportableBiological(string kind) => kind is not null &&
+        (kind.Equals("Marine", StringComparison.OrdinalIgnoreCase) ||
+         kind.Equals("Marauder", StringComparison.OrdinalIgnoreCase) ||
+         kind.Equals("Reaper", StringComparison.OrdinalIgnoreCase) ||
+         kind.Equals("Ghost", StringComparison.OrdinalIgnoreCase) ||
+         kind.Equals("SCV", StringComparison.OrdinalIgnoreCase) ||
+         kind.Equals("Hellbat", StringComparison.OrdinalIgnoreCase) ||
+         kind.Equals("WidowMine", StringComparison.OrdinalIgnoreCase) ||
+         kind.Equals("Cyclone", StringComparison.OrdinalIgnoreCase) ||
+         kind.Equals("Thor", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsEscortCandidate(string kind) =>
+        IsTransportableBiological(kind) ||
+        kind.Equals("SiegeTank", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("SiegeTankSieged", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsTownHall(string kind) =>
+        kind.Equals("CommandCenter", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("OrbitalCommand", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("PlanetaryFortress", StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasMatchingPositionOrder(
+        UnitObservationFacts unit,
+        uint? abilityId,
+        float x,
+        float y) =>
+        abilityId is uint move && unit.Orders.Any(order =>
+            order.AbilityId == move &&
+            order.TargetPositionX.HasValue && order.TargetPositionY.HasValue &&
+            DistanceSquared(order.TargetPositionX.Value, order.TargetPositionY.Value, x, y) <= 9f);
+
+    private static SC2APIProtocol.Action PositionCommand(ulong unitTag, uint? abilityId, float x, float y)
+    {
+        if (abilityId is not > 0)
+            return new SC2APIProtocol.Action();
+        var command = new ActionRawUnitCommand
+        {
+            AbilityId = checked((int)abilityId.Value),
+            TargetWorldSpacePos = new Point2D { X = x, Y = y },
+            QueueCommand = false
+        };
+        command.UnitTags.Add(unitTag);
+        return new SC2APIProtocol.Action { ActionRaw = new ActionRaw { UnitCommand = command } };
+    }
+
+    private static SC2APIProtocol.Action UnitCommand(ulong unitTag, uint abilityId) =>
+        new()
+        {
+            ActionRaw = new ActionRaw
+            {
+                UnitCommand = new ActionRawUnitCommand
+                {
+                    AbilityId = checked((int)abilityId),
+                    UnitTags = { unitTag },
+                    QueueCommand = false
+                }
+            }
+        };
+
+    private static SC2APIProtocol.Action UnitTargetCommand(ulong unitTag, uint abilityId, ulong targetTag) =>
+        new()
+        {
+            ActionRaw = new ActionRaw
+            {
+                UnitCommand = new ActionRawUnitCommand
+                {
+                    AbilityId = checked((int)abilityId),
+                    UnitTags = { unitTag },
+                    TargetUnitTag = targetTag,
+                    QueueCommand = false
+                }
+            }
+        };
+
+    private static float DistanceSquared(float x1, float y1, float x2, float y2)
+    {
+        var dx = x1 - x2;
+        var dy = y1 - y2;
+        return dx * dx + dy * dy;
+    }
+}

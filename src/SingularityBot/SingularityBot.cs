@@ -166,6 +166,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
     private readonly Sc2TerranAddonController _terranAddons = new();
     private readonly Sc2TerranRosterProductionController _terranRosterProduction = new();
     private readonly Sc2TerranUpgradeResearchController _terranUpgrades = new();
+    private readonly Sc2TerranModeController _terranModes = new();
     private int _techStructurePlacementCount;
     private readonly Sc2RefineryRuntime _refineries = new();
     private bool _orbitalSupportActionSubmitted;
@@ -476,6 +477,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         _terranAddons.Reset();
         _terranRosterProduction.Reset();
         _terranUpgrades.Reset();
+        _terranModes.Reset();
         _techStructurePlacementCount = 0;
         _workerAssignments.Clear();
         _currentWorkerAssignmentGenerations.Clear();
@@ -1004,6 +1006,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         SC2APIProtocol.Action medivacProductionAction = null;
         SC2APIProtocol.Action rosterProductionAction = null;
         SC2APIProtocol.Action upgradeResearchAction = null;
+        IReadOnlyList<SC2APIProtocol.Action> terranModeActions = Array.Empty<SC2APIProtocol.Action>();
         IReadOnlyList<SC2APIProtocol.Action> medivacSupportActions = Array.Empty<SC2APIProtocol.Action>();
         SC2APIProtocol.Action secondBarracksAction = null;
         SC2APIProtocol.Action supplyDepotExpansionAction = null;
@@ -1756,6 +1759,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     normalized, _gameData, reservedMinerals: reservedInfrastructureMinerals, desiredCount: 2);
             medivacSupportActions = _medivacSupport.TryCreateSupportActions(
                 normalized, observation, _gameData);
+            terranModeActions = _terranModes.TryCreateActions(normalized, _gameData);
+            foreach (var modeAction in terranModeActions)
+                RegisterActionResultRoute(modeAction,
+                    result => _terranModes.OnActionResult(modeAction, result));
+            if (terranModeActions.Count > 0)
+                Console.WriteLine($"[TerranMode] {_terranModes.LastDecision};loop={normalized.GameLoop}.");
             if (techStructureAction is null && terranAddonAction is null &&
                 barracksProductionAction is null && marineAction is null &&
                 orbitalSupportAction is null && muleReturnAction is null &&
@@ -1977,6 +1986,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         if (upgradeResearchAction is not null)
             actions.Add(upgradeResearchAction);
         actions.AddRange(medivacSupportActions);
+        actions.AddRange(terranModeActions);
         actions.AddRange(refineryActions);
 
         if (allowWorkerBehaviorActions)

@@ -162,6 +162,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
     private readonly Sc2OrbitalSupportController _orbitalSupport = new();
     private readonly Sc2MuleLifetimeManager _muleLifetime = new();
     private readonly Sc2MedivacSupportController _medivacSupport = new();
+    private readonly Sc2TerranTechStructureController _techStructures = new();
+    private int _techStructurePlacementCount;
     private readonly Sc2RefineryRuntime _refineries = new();
     private bool _orbitalSupportActionSubmitted;
     private SC2APIProtocol.Action _submittedOrbitalSupportAction;
@@ -467,6 +469,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         _barracksProduction.Reset();
         _muleLifetime.Reset();
         _medivacSupport.Reset();
+        _techStructures.Reset();
+        _techStructurePlacementCount = 0;
         _workerAssignments.Clear();
         _currentWorkerAssignmentGenerations.Clear();
         if (_writeDiagnostics)
@@ -987,6 +991,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         SC2APIProtocol.Action marineAction = null;
         SC2APIProtocol.Action orbitalSupportAction = null;
         SC2APIProtocol.Action muleReturnAction = null;
+        SC2APIProtocol.Action techStructureAction = null;
         SC2APIProtocol.Action medivacProductionAction = null;
         IReadOnlyList<SC2APIProtocol.Action> medivacSupportActions = Array.Empty<SC2APIProtocol.Action>();
         SC2APIProtocol.Action secondBarracksAction = null;
@@ -1640,6 +1645,16 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 _barracksProductionActionSubmitted = false;
             }
 
+            var techConstructionAllowed = _actualRace == Race.Terran && orbitalMorphingObserved &&
+                builderAction is null && marineAction is null && secondBarracksAction is null &&
+                supplyDepotExpansionAction is null && thirdSupplyDepotPendingAction is null &&
+                expansionCommandCenterAction is null && refineryActions.Count == 0;
+            techStructureAction = _techStructures.TryCreateAction(
+                normalized, SpatialMap, _gameData, _workerAssignments,
+                reservedMinerals: reservedInfrastructureMinerals,
+                allowConstruction: techConstructionAllowed);
+            var techStructurePlacementQuery = _techStructures.TakePlacementQuery();
+
             var placementQuery = _openingBuilder.TakePlacementQuery(_gameData);
             var marinePlacementQuery = _openingBuilder.IsBuildSubmitted || _openingBuilder.IsCompleted
                 ? _openingMarine.TakePlacementQuery(_gameData, _constructionSiteSafety, normalized.GameLoop)
@@ -1660,7 +1675,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             _supplyDepotExpansionPlacementCount = supplyDepotExpansionPlacementQuery?.Placements.Count ?? 0;
             _thirdSupplyDepotPlacementCount = thirdSupplyDepotPlacementQuery?.Placements.Count ?? 0;
             _expansionCommandCenterPlacementCount = expansionCommandCenterPlacementQuery?.Placements.Count ?? 0;
-            if (sprayQuery is not null || placementQuery is not null || marinePlacementQuery is not null || secondBarracksPlacementQuery is not null || supplyDepotExpansionPlacementQuery is not null || thirdSupplyDepotPlacementQuery is not null || expansionCommandCenterPlacementQuery is not null)
+            _techStructurePlacementCount = techStructurePlacementQuery?.Placements.Count ?? 0;
+            if (sprayQuery is not null || placementQuery is not null || marinePlacementQuery is not null || secondBarracksPlacementQuery is not null || supplyDepotExpansionPlacementQuery is not null || thirdSupplyDepotPlacementQuery is not null || expansionCommandCenterPlacementQuery is not null || techStructurePlacementQuery is not null)
             {
                 _pendingQuery = new RequestQuery();
                 if (sprayQuery is not null)
@@ -1677,6 +1693,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     _pendingQuery.Placements.Add(thirdSupplyDepotPlacementQuery.Placements);
                 if (expansionCommandCenterPlacementQuery is not null)
                     _pendingQuery.Placements.Add(expansionCommandCenterPlacementQuery.Placements);
+                if (techStructurePlacementQuery is not null)
+                    _pendingQuery.Placements.Add(techStructurePlacementQuery.Placements);
             }
             else
             {
@@ -1882,6 +1900,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             actions.Add(orbitalSupportAction);
         if (muleReturnAction is not null)
             actions.Add(muleReturnAction);
+        if (techStructureAction is not null)
+            actions.Add(techStructureAction);
         if (medivacProductionAction is not null)
             actions.Add(medivacProductionAction);
         actions.AddRange(medivacSupportActions);
@@ -2237,12 +2257,18 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             _expansionCommandCenter.OnPlacementQueryResult(SlicePlacementResults(response, placementOffset, _expansionCommandCenterPlacementCount));
             placementOffset += _expansionCommandCenterPlacementCount;
         }
+        if (_techStructurePlacementCount > 0)
+        {
+            _techStructures.OnPlacementQueryResult(SlicePlacementResults(response, placementOffset, _techStructurePlacementCount));
+            placementOffset += _techStructurePlacementCount;
+        }
         _openingBuilderPlacementCount = 0;
         _openingMarinePlacementCount = 0;
         _secondBarracksPlacementCount = 0;
         _supplyDepotExpansionPlacementCount = 0;
         _thirdSupplyDepotPlacementCount = 0;
         _expansionCommandCenterPlacementCount = 0;
+        _techStructurePlacementCount = 0;
         _openingSpray.OnQueryResult(response, _workerAssignments);
     }
 

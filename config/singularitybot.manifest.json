@@ -26,7 +26,7 @@
         "miningAuthority": "Custom",
         "enableMules": true,
         "muleEnergyReserve": 50,
-        "mulePolicy": "PreserveScan"
+        "mulePolicy": "Immediate"
       }
     },
     {
@@ -52,8 +52,8 @@
       "processGroup": "SingularityBot.Advisor.Intelligence",
       "priority": 450,
       "settings": {
-        "preserveOrbitalScanBeforeMules": true,
-        "orbitalScanEnergyReserve": 50
+        "preserveOrbitalScanBeforeMules": false,
+        "orbitalScanEnergyReserve": 0
       }
     }
   ]

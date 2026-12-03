@@ -453,7 +453,6 @@ public sealed class Sc2MedivacSupportController
 
     private static bool IsHighValueGroundUnit(string kind) =>
         kind.Equals("SiegeTank", StringComparison.OrdinalIgnoreCase) ||
-        kind.Equals("SiegeTankSieged", StringComparison.OrdinalIgnoreCase) ||
         kind.Equals("Cyclone", StringComparison.OrdinalIgnoreCase) ||
         kind.Equals("Thor", StringComparison.OrdinalIgnoreCase) ||
         kind.Equals("Ghost", StringComparison.OrdinalIgnoreCase) ||

@@ -227,4 +227,46 @@ public sealed class SelectiveObservationNormalizerTests
         Assert.Equal(0, unit.TimedLifeMaximumGameLoops);
         Assert.False(unit.CapturedFields.HasFlag(ObservationFields.TimedLife));
     }
+    [Fact]
+    public void Normalizer_CapturesAuthoritativeIdleWorkerCountOnlyWhenEconomyRequested()
+    {
+        var response = new ResponseObservation
+        {
+            Observation = new SC2APIProtocol.Observation
+            {
+                PlayerCommon = new PlayerCommon { IdleWorkerCount = 3 },
+                RawData = new ObservationRaw()
+            }
+        };
+
+        var captured = Sc2ObservationNormalizer.Normalize(
+            response, 1, new Dictionary<uint, string>(), new Dictionary<uint, string>(),
+            new ObservationRequirements(ObservationFields.Economy));
+
+        Assert.True(captured.HasIdleWorkerCountEvidence);
+        Assert.Equal(3u, captured.IdleWorkerCount);
+
+        var omitted = Sc2ObservationNormalizer.Normalize(
+            response, 1, new Dictionary<uint, string>(), new Dictionary<uint, string>(),
+            ObservationRequirements.None);
+
+        Assert.False(omitted.HasIdleWorkerCountEvidence);
+        Assert.Equal(0u, omitted.IdleWorkerCount);
+    }
+
+    [Fact]
+    public void Normalizer_DistinguishesMissingIdleWorkerCountFromCapturedZero()
+    {
+        var response = new ResponseObservation
+        {
+            Observation = new SC2APIProtocol.Observation { RawData = new ObservationRaw() }
+        };
+
+        var normalized = Sc2ObservationNormalizer.Normalize(
+            response, 1, new Dictionary<uint, string>(), new Dictionary<uint, string>(),
+            new ObservationRequirements(ObservationFields.Economy));
+
+        Assert.False(normalized.HasIdleWorkerCountEvidence);
+    }
+
 }

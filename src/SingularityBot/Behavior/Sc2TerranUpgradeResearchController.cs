@@ -147,7 +147,7 @@ public sealed class Sc2TerranUpgradeResearchController
 
     private IEnumerable<UpgradeData> OrderedTerranUpgrades() =>
         _upgrades.Where(upgrade => upgrade.UpgradeId != 0 && upgrade.AbilityId != 0 &&
-                IsTerranUpgrade(upgrade.Name))
+                ResolveResearchBuilding(upgrade.Name) is not null)
             .OrderBy(upgrade => Priority(upgrade.Name))
             .ThenBy(upgrade => Level(upgrade.Name))
             .ThenBy(upgrade => upgrade.Name, StringComparer.OrdinalIgnoreCase);
@@ -160,7 +160,7 @@ public sealed class Sc2TerranUpgradeResearchController
                    "personalcloaking" or "enhancedshockwaves" or
                    "cloakingfield" or "hyperflightrotors" or "smartservos" or
                    "drillingclaws" or "infernalpreigniter" or "yamatocannon" or "behemothreactor" or "advancedballistics" or
-                   "corvidreactor" or "rapidreignitionsystem" or "moebiusreactor" or
+                   "corvidreactor" or "rapidreignitionsystem" or "caduceusreactor" or "moebiusreactor" or
                    "battlecruiserweaponrefit" or "cyclonelockonrangeupgrade";
     }
 
@@ -218,7 +218,8 @@ public sealed class Sc2TerranUpgradeResearchController
             normalized.Contains("hyperflightrotors", StringComparison.Ordinal) ||
             normalized.Contains("raven", StringComparison.Ordinal) ||
             normalized.Contains("corvidreactor", StringComparison.Ordinal) ||
-            normalized.Contains("rapidreignitionsystem", StringComparison.Ordinal))
+            normalized.Contains("rapidreignitionsystem", StringComparison.Ordinal) ||
+            normalized.Contains("caduceusreactor", StringComparison.Ordinal))
             return ("Starport", true);
         if (normalized.Contains("yamatocannon", StringComparison.Ordinal) ||
             normalized.Contains("behemothreactor", StringComparison.Ordinal) ||

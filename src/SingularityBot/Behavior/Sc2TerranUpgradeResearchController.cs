@@ -121,8 +121,8 @@ public sealed class Sc2TerranUpgradeResearchController
             return;
         var upgrade = _pending.FirstOrDefault(pair =>
             pair.Value.BuildingTag == command.UnitTags[0] &&
-            pair.Value.AbilityId == command.AbilityId);
-        if (upgrade.Key == 0)
+            pair.Value.AbilityId == (uint)command.AbilityId);
+        if (upgrade.Key == 0 || command.AbilityId <= 0)
             return;
         if (result != ActionResult.Success)
         {
@@ -147,10 +147,9 @@ public sealed class Sc2TerranUpgradeResearchController
         var normalized = Normalize(name);
         return normalized.Contains("terran", StringComparison.Ordinal) ||
                normalized is "stimpack" or "combatshield" or "concussiveshells" or
-                   "person alcloaking" or "personalcloaking" or "enhancedshockwaves" or
+                   "personalcloaking" or "enhancedshockwaves" or
                    "cloakingfield" or "hyperflightrotors" or "smartservos" or
-                   "drillingclaws" or "infernalpreigniter" or "yam atocannon" or
-                   "yamatocannon" or "behemothreactor" or "advancedballistics" or
+                   "drillingclaws" or "infernalpreigniter" or "yamatocannon" or "behemothreactor" or "advancedballistics" or
                    "corvidreactor" or "rapidreignitionsystem";
     }
 
@@ -209,8 +208,7 @@ public sealed class Sc2TerranUpgradeResearchController
             normalized.Contains("rapidreignitionsystem", StringComparison.Ordinal) ||
             normalized.Contains("advancedballistics", StringComparison.Ordinal))
             return ("Starport", true);
-        if (normalized.Contains("yam atocannon", StringComparison.Ordinal) ||
-            normalized.Contains("yamatocannon", StringComparison.Ordinal) ||
+        if (normalized.Contains("yamatocannon", StringComparison.Ordinal) ||
             normalized.Contains("behemothreactor", StringComparison.Ordinal))
             return ("FusionCore", false);
         return null;

@@ -1162,7 +1162,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
 
             var scvBuildTimeGameLoops = OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(
                 scvBuildMetadataLoops, 0f);
-            var firstBarracksCommitted = _openingMarine.IsBuildSubmitted || orbitalBarracksReady;
+            // The Barracks deadline governs only the first Command Center's
+            // initial Orbital handoff. Once an Orbital is observed, SCV production
+            // must resume from the Orbital and any additional Command Centers.
+            var firstBarracksCommitted = observedOrbitalCount == 0 &&
+                (_openingMarine.IsBuildSubmitted || orbitalBarracksReady);
             var scvSchedule = Sc2OpeningProductionSchedulePlanner.Evaluate(
                 normalized.GameLoop,
                 firstBarracksCommitted,

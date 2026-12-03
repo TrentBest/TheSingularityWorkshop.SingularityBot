@@ -1652,7 +1652,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             techStructureAction = _techStructures.TryCreateAction(
                 normalized, SpatialMap, _gameData, _workerAssignments,
                 reservedMinerals: reservedInfrastructureMinerals,
-                allowConstruction: techConstructionAllowed);
+                allowConstruction: techConstructionAllowed,
+                allowThirdBarracks: _secondBarracks.IsComplete);
             var techStructurePlacementQuery = _techStructures.TakePlacementQuery();
 
             var placementQuery = _openingBuilder.TakePlacementQuery(_gameData);

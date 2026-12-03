@@ -2034,7 +2034,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         foreach (var route in _actionResultRoutes)
         {
             var actionIndex = FindSubmittedActionIndex(submittedActions, route.Action);
-            var actionResult = actionIndex >= 0 && actionIndex < response.Result.Count
+            ActionResult? actionResult = actionIndex >= 0 && actionIndex < response.Result.Count
                 ? response.Result[actionIndex]
                 : null;
             var command = route.Action.ActionRaw?.UnitCommand;

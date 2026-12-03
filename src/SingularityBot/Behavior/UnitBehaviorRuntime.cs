@@ -26,6 +26,11 @@ public sealed class UnitBehaviorRuntime
 
     public int Count => _contexts.Count;
     public IReadOnlyCollection<UnitBehaviorContext> Contexts => _contexts.Values.ToArray();
+    /// <summary>Currently visible friendly workers whose captured observation reports no orders.</summary>
+    public IReadOnlyList<UnitBehaviorContext> IdleWorkerCandidates => _contexts.Values
+        .Where(context => context.IsIdleWorkerCandidate)
+        .OrderBy(context => context.UnitTag)
+        .ToArray();
     public IReadOnlyList<string> ProcessGroupsThisFrame => UnitBehaviorCatalog.ProcessGroupsThisFrame;
 
     public UnitBehaviorContext Attach(

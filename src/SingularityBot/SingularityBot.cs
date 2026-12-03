@@ -1162,6 +1162,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
 
             var scvBuildTimeGameLoops = OpeningConstructionSchedule.EstimateRemainingBuildGameLoops(
                 scvBuildMetadataLoops, 0f);
+            var observedOrbitalCount = normalized.Units.Count(unit =>
+                unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                !normalized.DeadUnitTags.Contains(unit.Tag) &&
+                (unit.UnitKind.Equals("OrbitalCommand", StringComparison.OrdinalIgnoreCase) ||
+                 unit.UnitKind.Equals("OrbitalCommandFlying", StringComparison.OrdinalIgnoreCase)));
             // The Barracks deadline governs only the first Command Center's
             // initial Orbital handoff. Once an Orbital is observed, SCV production
             // must resume from the Orbital and any additional Command Centers.
@@ -1525,11 +1530,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             // one-time 150-mineral upgrade indefinitely. The controller still
             // verifies the observed Depot/Barracks prerequisites and SCV queue.
             var orbitalUnitFactsAvailable = _gameData.TryGetUniqueUnit("OrbitalCommand", out var orbitalDemandFacts);
-            var observedOrbitalCount = normalized.Units.Count(unit =>
-                unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
-                !normalized.DeadUnitTags.Contains(unit.Tag) &&
-                (unit.UnitKind.Equals("OrbitalCommand", StringComparison.OrdinalIgnoreCase) ||
-                 unit.UnitKind.Equals("OrbitalCommandFlying", StringComparison.OrdinalIgnoreCase)));
             var orbitalMorphAlreadyStarted = _gameData.OrbitalUpgradeAbilityId is uint orbitalMorphAbility &&
                 normalized.Units.Any(unit => unit.Alliance == UnitAlliance.Self &&
                     unit.IsLiveVisible && unit.Orders.Any(order => order.AbilityId == orbitalMorphAbility));

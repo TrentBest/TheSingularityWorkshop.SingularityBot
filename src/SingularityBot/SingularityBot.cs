@@ -1666,6 +1666,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 reservedMinerals: reservedInfrastructureMinerals,
                 allowConstruction: techConstructionAllowed,
                 allowThirdBarracks: _secondBarracks.IsComplete);
+            if (techStructureAction is not null)
+                RegisterActionResultRoute(techStructureAction,
+                    result => _techStructures.OnActionResult(techStructureAction, result));
             var techStructurePlacementQuery = _techStructures.TakePlacementQuery();
             if (techStructureAction is null && barracksProductionAction is null &&
                 marineAction is null && orbitalSupportAction is null && muleReturnAction is null &&
@@ -1675,6 +1678,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             {
                 terranAddonAction = _terranAddons.TryCreateAction(
                     normalized, observation, _gameData, reservedMinerals: reservedInfrastructureMinerals);
+                if (terranAddonAction is not null)
+                    RegisterActionResultRoute(terranAddonAction,
+                        result => _terranAddons.OnActionResult(terranAddonAction, result));
                 if (terranAddonAction is not null)
                     Console.WriteLine($"[TerranAddon] {_terranAddons.LastDecision};loop={normalized.GameLoop}.");
             }
@@ -1773,8 +1779,17 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 rosterProductionAction = _terranRosterProduction.TryCreateAction(
                     normalized, observation, _gameData, reservedMinerals: reservedInfrastructureMinerals);
                 if (rosterProductionAction is not null)
+                    RegisterActionResultRoute(rosterProductionAction,
+                        result => _terranRosterProduction.OnActionResult(rosterProductionAction, result));
+                if (rosterProductionAction is not null)
                     Console.WriteLine($"[TerranRoster] {_terranRosterProduction.LastDecision};loop={normalized.GameLoop}.");
             }
+            if (medivacProductionAction is not null)
+                RegisterActionResultRoute(medivacProductionAction,
+                    result => _medivacSupport.OnActionResult(medivacProductionAction, result));
+            foreach (var medivacAction in medivacSupportActions)
+                RegisterActionResultRoute(medivacAction,
+                    result => _medivacSupport.OnActionResult(medivacAction, result));
             if (medivacProductionAction is not null)
                 Console.WriteLine($"[Medivac] TRAIN SUBMIT: {_medivacSupport.LastProductionDecision};loop={normalized.GameLoop}.");
             if (!string.Equals(_medivacSupport.LastDecision, "no-medivac-observed", StringComparison.Ordinal))

@@ -66,7 +66,8 @@ public sealed class Sc2TerranModeController
                 .Select(enemy => DistanceSquared(unit, enemy)).ToArray();
             var nearbyAir = enemies.Where(enemy => enemy.IsFlying)
                 .Select(enemy => DistanceSquared(unit, enemy)).ToArray();
-            var desired = DecideMode(unit.UnitKind, nearbyGround, nearbyAir);
+            var healthFraction = unit.HealthMax > 0 ? unit.Health / unit.HealthMax : 1f;
+            var desired = DecideMode(unit.UnitKind, nearbyGround, nearbyAir, healthFraction);
             if (desired is null)
                 continue;
 
@@ -112,16 +113,18 @@ public sealed class Sc2TerranModeController
     private static (string Ability, string TargetKind)? DecideMode(
         string kind,
         IReadOnlyList<float> groundDistances,
-        IReadOnlyList<float> airDistances)
+        IReadOnlyList<float> airDistances,
+        float healthFraction)
     {
         var nearestGround = groundDistances.Count == 0 ? float.PositiveInfinity : groundDistances.Min();
         var nearestAir = airDistances.Count == 0 ? float.PositiveInfinity : airDistances.Min();
 
         if (kind.Equals("SiegeTank", StringComparison.OrdinalIgnoreCase) &&
-            nearestGround <= 169f && nearestGround >= 25f)
+            healthFraction > 0.25f && nearestGround <= 169f && nearestGround >= 25f)
             return ("Morph_SiegeMode", "SiegeTankSieged");
         if (kind.Equals("SiegeTankSieged", StringComparison.OrdinalIgnoreCase) &&
-            (nearestGround > 256f || nearestGround < 16f))
+            (nearestGround > 256f || nearestGround < 16f ||
+             healthFraction <= 0.25f && nearestGround <= 144f))
             return ("Morph_Unsiege", "SiegeTank");
 
         if (kind.Equals("Hellion", StringComparison.OrdinalIgnoreCase) && nearestGround <= 36f)

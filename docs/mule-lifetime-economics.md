@@ -13,8 +13,8 @@ The controller:
 1. Requires an observed Orbital with at least 50 energy after any configured scan reserve.
 2. Requires mineral contents to have been captured.
 3. Considers only currently visible mineral fields with remaining minerals.
-4. Excludes mineral fields already targeted by another observed MULE.
-5. Prefers the eligible field with the greatest remaining mineral contents, then uses distance and unit tag as deterministic tie-breakers.
+4. Prefers the eligible field with the greatest remaining mineral contents, then uses distance and unit tag as deterministic tie-breakers.
+5. Does not exclude a field merely because another MULE already targets it; SC2 permits multiple MULEs to harvest the same patch, and the controller spends available energy rather than enforcing artificial target exclusivity.
 6. Reports why it declined when no Orbital, energy, visible field or eligible field exists.
 
 The default `Immediate` policy spends available 50-energy increments on MULEs. `PreserveScan` is an explicit alternative: it reserves an Orbital for scan use and/or preserves 50 energy for that purpose. A skipped call-down is therefore distinguishable from an unavailable ability.
@@ -58,14 +58,14 @@ The diagnostic stream distinguishes:
 - `[MULE] CALLDOWN SUBMIT` — Orbital call-down and selected mineral target;
 - `[MULE] RETURN` — MULE tag, town-hall target, remaining game loops, estimated travel time, required return window and cargo state.
 
-The controller also records distinct block reasons for missing prerequisites, an active SCV order, insufficient unreserved minerals, missing Orbital energy, scan reservations, unavailable mineral contents and depleted or MULE-occupied fields.
+The controller also records distinct block reasons for missing prerequisites, an active SCV order, insufficient unreserved minerals, missing Orbital energy, scan reservations, unavailable mineral contents and depleted fields.
 
 ## Verification checklist
 
 - [x] Read the raw timed-life fields from SC2 observations.
 - [x] Preserve the timer through the protocol adapter's parse/serialize path.
 - [x] Require both remaining and maximum duration before managing a MULE.
-- [x] Avoid depleted and already MULE-assigned mineral fields.
+- [x] Avoid depleted fields while allowing multiple MULEs to harvest the same eligible patch.
 - [x] Keep MULE return management active while another Command Center is morphing.
 - [ ] Verify automatic Orbital morph in a live match.
 - [ ] Verify automatic MULE call-down in a live match.

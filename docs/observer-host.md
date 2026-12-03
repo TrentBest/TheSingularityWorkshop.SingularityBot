@@ -27,12 +27,12 @@ The worker does not create a game, join as a participant, issue player actions, 
 
 ## CI package
 
-The Build workflow publishes a self-contained `win-x64` executable as the `singularitybot-observer-host-win-x64` Actions artifact. The latest verified package is from commit `f390da16dd04ff3199f6dd772b579f9eb5e00f72`:
+The Build workflow publishes a self-contained `win-x64` executable as the `singularitybot-observer-host-win-x64` Actions artifact. The latest verified package is from commit `cdf8e87a6de70389348caf8d31a50923dddfd534`:
 
-- [Build #2504](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/47064640485)
-- Artifact ID: `15698808881` (temporary Actions artifact)
-- Archive SHA-256: `369155ebbebced53222475a6288b86b3c3b71681fb61702ce80ac0468c21516a`
-- Executable SHA-256: `8fe047a37b6e24a31faa1029c3203fcebbe0416bdfa7490e5e42ef307f01d636`
+- [Build #2508](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/47064640485)
+- Artifact ID: `15699928024` (temporary Actions artifact)
+- Archive SHA-256: `eac2aa4a4313222c715e4d166686ebddd8dd04900a3fcd06941cc6ef33f7bee5`
+- Executable SHA-256: `014c9c5f183fd22d0ed5ad9e84ea29026053667d1dc4aba0a53713e1ef510873`
 
 The embedded `observer-host-package.json` records schema, source commit, runtime, executable name, byte size, and executable SHA-256. The executable digest was independently recomputed from the downloaded artifact and matched the manifest. This is a build artifact for controlled host registration, not a release or deployment.
 

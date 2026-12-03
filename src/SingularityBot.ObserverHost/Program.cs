@@ -31,6 +31,7 @@ var gamePort = PositiveInt(args, "--game-port", 65535);
 var startPort = PositiveInt(args, "--start-port", 65530);
 var observedPlayerId = (uint)PositiveInt(args, "--observed-player-id", int.MaxValue);
 var outputDirectory = Path.GetFullPath(Required(args, "--output-directory"));
+var captureStartedAtUtc = DateTimeOffset.UtcNow;
 var timeoutSeconds = args.Any(argument => argument.StartsWith("--timeout-seconds=", StringComparison.Ordinal))
     ? PositiveInt(args, "--timeout-seconds", 3600) : 900;
 var maxReplayBytes = args.Any(argument => argument.StartsWith("--max-replay-bytes=", StringComparison.Ordinal))
@@ -51,6 +52,7 @@ if (joined.Error != ResponseJoinGame.Types.Error.Unset || joined.PlayerId == 0)
 Console.WriteLine($"SC2_OBSERVER_JOINED observerPlayerId={joined.PlayerId} observedPlayerId={observedPlayerId}");
 var deadline = DateTimeOffset.UtcNow.AddSeconds(timeoutSeconds);
 Response terminalResponse;
+DateTimeOffset terminalObservedAtUtc;
 while (true)
 {
     if (DateTimeOffset.UtcNow >= deadline)
@@ -58,7 +60,10 @@ while (true)
 
     terminalResponse = await connection.Observe();
     if (terminalResponse.Status == Status.Ended)
+    {
+        terminalObservedAtUtc = DateTimeOffset.UtcNow;
         break;
+    }
     if (terminalResponse.Status is Status.Quit or Status.Unknown)
         throw new InvalidOperationException($"SC2 observer session entered terminal failure status {terminalResponse.Status}.");
 
@@ -81,8 +86,27 @@ if (replay.Length == 0 || replay.Length > maxReplayBytes)
     throw new InvalidDataException($"Replay size {replay.Length} is outside the configured limit of {maxReplayBytes} bytes.");
 var replayBytes = replay.ToByteArray();
 var replayInfo = await connection.GetReplayInfo(replay);
-if (string.IsNullOrWhiteSpace(replayInfo.MapName) || string.IsNullOrWhiteSpace(replayInfo.GameVersion) || replayInfo.DataBuild == 0)
+if (string.IsNullOrWhiteSpace(replayInfo.MapName) ||
+    string.IsNullOrWhiteSpace(replayInfo.GameVersion) ||
+    string.IsNullOrWhiteSpace(replayInfo.DataVersion) ||
+    replayInfo.DataBuild == 0 ||
+    replayInfo.BaseBuild == 0)
     throw new InvalidDataException("SC2 replay metadata is missing map or build identity.");
+
+var replayResults = replayInfo.PlayerInfo
+    .Select(player => new ObserverReplayPlayerResult(
+        player.PlayerInfo?.PlayerId ?? 0,
+        player.PlayerResult?.Result.ToString() ?? nameof(SC2APIProtocol.Result.Unset)))
+    .OrderBy(result => result.PlayerId)
+    .ToArray();
+if (replayResults.Length != results.Length ||
+    replayResults.Any(result => result.PlayerId == 0 ||
+        result.Result is nameof(SC2APIProtocol.Result.Unset) or nameof(SC2APIProtocol.Result.Undecided)) ||
+    replayResults.Any(replayResult =>
+        !results.Any(terminalResult =>
+            terminalResult.PlayerId == replayResult.PlayerId &&
+            string.Equals(terminalResult.Result, replayResult.Result, StringComparison.Ordinal))))
+    throw new InvalidDataException("SC2 replay metadata results do not match the terminal observation results.");
 
 await File.WriteAllBytesAsync(replayPath, replayBytes);
 var manifest = new ObserverCaptureManifest(
@@ -91,27 +115,36 @@ var manifest = new ObserverCaptureManifest(
     observedPlayerId,
     terminalResponse.Status.ToString(),
     results,
-    replayPath,
+    replayResults,
+    Path.GetFileName(replayPath),
     replayBytes.LongLength,
     Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(replayBytes)).ToLowerInvariant(),
     replayInfo.MapName,
     replayInfo.GameVersion,
+    replayInfo.DataVersion,
     replayInfo.DataBuild,
-    DateTimeOffset.UtcNow);
+    replayInfo.BaseBuild,
+    captureStartedAtUtc,
+    terminalObservedAtUtc);
 await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
 Console.WriteLine($"SC2_OBSERVER_CAPTURED replayBytes={replayBytes.LongLength} sha256={manifest.ReplaySha256} manifest={manifestPath}");
 
 internal sealed record ObserverPlayerResult(uint PlayerId, string Result);
+internal sealed record ObserverReplayPlayerResult(uint PlayerId, string Result);
 internal sealed record ObserverCaptureManifest(
     string Schema,
     uint ObserverPlayerId,
     uint ObservedPlayerId,
     string TerminalStatus,
     IReadOnlyList<ObserverPlayerResult> PlayerResults,
+    IReadOnlyList<ObserverReplayPlayerResult> ReplayPlayerResults,
     string ReplayPath,
     long ReplayBytes,
     string ReplaySha256,
     string MapName,
     string GameVersion,
+    string DataVersion,
     uint DataBuild,
-    DateTimeOffset CapturedAtUtc);
+    uint BaseBuild,
+    DateTimeOffset CapturedAtUtc,
+    DateTimeOffset TerminalObservedAtUtc);

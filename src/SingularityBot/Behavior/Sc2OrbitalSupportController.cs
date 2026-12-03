@@ -17,6 +17,20 @@ public sealed class Sc2OrbitalSupportController
     private float? _pendingEnergyAtSubmission;
 
     public string LastOrbitalUpgradeDecision { get; private set; } = "not-evaluated";
+
+    /// <summary>
+    /// Admits the mandatory morph only after the opening scheduler has reserved
+    /// this exact starting Command Center and stopped submitting new SCV orders.
+    /// This prevents SCV and Orbital commands competing for the same producer
+    /// in one observation frame.
+    /// </summary>
+    public static bool IsUpgradeAdmitted(
+        bool demandOutstanding,
+        ulong? startingCommandCenterTag,
+        ulong? reservedCommandCenterTag) =>
+        demandOutstanding &&
+        startingCommandCenterTag is ulong startingTag &&
+        reservedCommandCenterTag == startingTag;
     public string LastMuleDecision { get; private set; } = "not-evaluated";
 
     /// <summary>

@@ -281,6 +281,30 @@ public sealed class Sc2TerranTechStructureController
         LastDecision = $"{_requestedKind}:placement-rejected;retrying";
     }
 
+    public void OnActionResult(SC2APIProtocol.Action action, ActionResult? result)
+    {
+        var command = action?.ActionRaw?.UnitCommand;
+        if (command is null || command.UnitTags.Count == 0 || _builderTag != command.UnitTags[0])
+            return;
+        if (result == ActionResult.Success)
+        {
+            Console.WriteLine($"[TerranStructure] ACTION ACCEPTED: kind={_pendingKind ?? _requestedKind};worker={_builderTag};ability={command.AbilityId}.");
+            return;
+        }
+
+        Console.WriteLine($"[TerranStructure] ACTION REJECTED: kind={_pendingKind ?? _requestedKind};worker={_builderTag};ability={command.AbilityId};result={result}.");
+        if (_pendingKind is not null)
+        {
+            _pendingKind = null;
+            _pendingAbilityId = 0;
+            _pendingSinceGameLoop = 0;
+            _site = null;
+            _queryCandidates.Clear();
+            _placementQueryPending = true;
+        }
+        _lastMoveSubmittedGameLoop = 0;
+    }
+
     private void ReconcilePendingStructure(NormalizedObservation observation, WorkerResourceAssignmentPlanner assignments)
     {
         if (_pendingKind is null)

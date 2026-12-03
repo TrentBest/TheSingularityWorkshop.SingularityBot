@@ -1993,6 +1993,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             foreach (var route in _actionResultRoutes)
                 route.Resolve(null);
             _actionResultRoutes.Clear();
+            _submittedOrbitalSupportAction = null;
             _openingRallyActionSubmitted = false;
             _openingProductionActionSubmitted = false;
             _openingSprayActionSubmitted = false;

@@ -20,17 +20,19 @@ public sealed class Sc2TerranTechStructureController
     [
         new("Factory", ["Barracks"]),
         new("EngineeringBay", ["Barracks"]),
+        new("Bunker", ["Barracks"]),
         new("Starport", ["Factory"]),
         new("Armory", ["Factory"]),
         new("GhostAcademy", ["Barracks"]),
         new("FusionCore", ["Starport"]),
-        new("Bunker", ["Barracks"]),
         new("MissileTurret", ["EngineeringBay"]),
         new("SensorTower", ["EngineeringBay"])
     ];
 
     private readonly List<MapPoint> _candidatePoints = new();
     private readonly List<MapPoint> _queryCandidates = new();
+    private string? _requestedKind;
+    private uint _requestedAbilityId;
     private string? _pendingKind;
     private uint _pendingAbilityId;
     private uint _pendingSinceGameLoop;
@@ -47,6 +49,10 @@ public sealed class Sc2TerranTechStructureController
     {
         _candidatePoints.Clear();
         _queryCandidates.Clear();
+        _requestedKind = null;
+        _requestedAbilityId = 0;
+        _requestedKind = null;
+        _requestedAbilityId = 0;
         _pendingKind = null;
         _pendingAbilityId = 0;
         _pendingSinceGameLoop = 0;
@@ -134,6 +140,8 @@ public sealed class Sc2TerranTechStructureController
 
         if (_builderTag is null)
         {
+            _requestedKind = next.Kind;
+            _requestedAbilityId = structureFacts.AbilityId;
             var points = CreateCandidates(townHall, map);
             if (points.Count == 0)
             {
@@ -207,22 +215,11 @@ public sealed class Sc2TerranTechStructureController
         return PositionCommand(worker.Tag, structureFacts.AbilityId, _site.Value);
     }
 
-    public RequestQuery? TakePlacementQuery(Sc2GameDataCatalog gameData)
+    public RequestQuery? TakePlacementQuery()
     {
-        if (!_placementQueryPending || _builderTag is not ulong builderTag || _candidatePoints.Count == 0 ||
-            _pendingKind is not null || !gameData.TryGetUniqueUnit(
-                Progression.First(step => !HasStructureSnapshotKind(step.Kind)).Kind, out var _))
-        {
-            // The last condition intentionally avoids issuing a query after all
-            // structure work has completed; the active ability is resolved below.
-            if (!_placementQueryPending || _builderTag is not ulong || _candidatePoints.Count == 0)
-                return null;
-        }
-
-        var nextKind = _pendingKind ?? Progression.FirstOrDefault(step =>
-            !HasStructureSnapshotKind(step.Kind))?.Kind;
-        if (nextKind is null || !gameData.TryGetUniqueUnit(nextKind, out var facts) ||
-            facts.AbilityId == 0)
+        if (!_placementQueryPending || _builderTag is not ulong builderTag ||
+            _candidatePoints.Count == 0 || _requestedKind is null || _requestedAbilityId == 0 ||
+            _pendingKind is not null)
             return null;
 
         _placementQueryPending = false;
@@ -233,22 +230,18 @@ public sealed class Sc2TerranTechStructureController
         {
             query.Placements.Add(new RequestQueryBuildingPlacement
             {
-                AbilityId = checked((int)facts.AbilityId),
+                AbilityId = checked((int)_requestedAbilityId),
                 TargetPos = new Point2D { X = point.X, Y = point.Y },
-                PlacingUnitTag = _builderTag!.Value
+                PlacingUnitTag = builderTag
             });
         }
         return query;
     }
 
-    // This is only a query-side hint; the live observation remains the source of truth.
-    private static bool HasStructureSnapshotKind(string kind) => false;
-
-    public void OnPlacementQueryResult(ResponseQuery? response, string requestedKind, Sc2GameDataCatalog gameData)
+    public void OnPlacementQueryResult(ResponseQuery? response)
     {
-        if (_builderTag is null || _queryCandidates.Count == 0 || _site is not null)
-            return;
-        if (!gameData.TryGetUniqueUnit(requestedKind, out var facts) || facts.AbilityId == 0)
+        if (_builderTag is null || _queryCandidates.Count == 0 || _site is not null ||
+            _requestedKind is null)
             return;
         var count = Math.Min(response?.Placements.Count ?? 0, _queryCandidates.Count);
         for (var index = 0; index < count; index++)
@@ -256,11 +249,11 @@ public sealed class Sc2TerranTechStructureController
             if (response!.Placements[index].Result != ActionResult.Success)
                 continue;
             _site = _queryCandidates[index];
-            LastDecision = $"{requestedKind}:placement-accepted;site=({_site.Value.X:F1},{_site.Value.Y:F1})";
+            LastDecision = $"{_requestedKind}:placement-accepted;site=({_site.Value.X:F1},{_site.Value.Y:F1})";
             return;
         }
         _placementQueryPending = true;
-        LastDecision = $"{requestedKind}:placement-rejected;retrying";
+        LastDecision = $"{_requestedKind}:placement-rejected;retrying";
     }
 
     private void ReconcilePendingStructure(NormalizedObservation observation, WorkerResourceAssignmentPlanner assignments)
@@ -278,6 +271,8 @@ public sealed class Sc2TerranTechStructureController
             {
                 if (_builderTag is ulong builder) assignments.Unreserve(builder);
                 LastDecision = $"{_pendingKind}:completion-observed";
+                _requestedKind = null;
+                _requestedAbilityId = 0;
                 _pendingKind = null;
                 _pendingAbilityId = 0;
                 _pendingSinceGameLoop = 0;
@@ -322,7 +317,7 @@ public sealed class Sc2TerranTechStructureController
 
     private static bool HasStructure(NormalizedObservation observation, string kind) =>
         observation.Units.Any(unit =>
-            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.BuildProgress >= 1f &&
             unit.UnitKind.Equals(kind, StringComparison.OrdinalIgnoreCase) &&
             !observation.DeadUnitTags.Contains(unit.Tag));
 

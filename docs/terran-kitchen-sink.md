@@ -12,7 +12,7 @@ This document records the first executable slice of the Terran kitchen-sink effo
 - An upgrade research scheduler discovers upgrade data from the match, confirms completed upgrades through the raw player upgrade-ID list, and prioritizes infantry weapons before infantry armor, then Stimpack, Combat Shield, Concussive Shells, and the remaining upgrades whose research buildings are mapped.
 - A mode controller switches Siege Tanks, Hellions/Hellbats, Vikings, and Liberators according to visible ground/air threat context. It waits for mode-transition evidence and logs action acceptance/rejection.
 - Medivac support keeps transports near injured biological units for native automatic healing and escorts slower valuable ground units.
-- Critically injured, transportable ground units under visible enemy pressure are selected for evacuation. The Medivac approaches, attempts afterburners near pickup range, attempts the load, and then routes observed passengers to a town hall outside the visible enemy threat envelope before attempting an unload.
+- Critically injured or high-value transportable ground units under visible enemy pressure are selected for evacuation; concentrated nearby threats can trigger rescue even before a valuable unit is critically damaged. The Medivac approaches, attempts afterburners near pickup range, attempts the load, and then routes observed passengers to a town hall outside the visible enemy threat envelope before attempting an unload.
 - Training, transport, and support decisions are logged. A submitted command is not treated as proof of acceptance; live observations remain the authority for production orders, passenger state, and structure completion.
 
 ## Deliberate boundaries

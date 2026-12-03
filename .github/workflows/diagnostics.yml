@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate diagnostic files and reject empty traces
+      - name: Validate diagnostic files and label incomplete captures
         run: |
           python - <<'PY'
           import csv

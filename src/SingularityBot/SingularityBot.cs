@@ -1648,7 +1648,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             var techConstructionAllowed = _actualRace == Race.Terran && orbitalMorphingObserved &&
                 builderAction is null && marineAction is null && secondBarracksAction is null &&
                 supplyDepotExpansionAction is null && thirdSupplyDepotPendingAction is null &&
-                expansionCommandCenterAction is null && refineryActions.Count == 0;
+                expansionCommandCenterAction is null && refineryActions.Count == 0 &&
+                barracksProductionAction is null && orbitalSupportAction is null && muleReturnAction is null;
             techStructureAction = _techStructures.TryCreateAction(
                 normalized, SpatialMap, _gameData, _workerAssignments,
                 reservedMinerals: reservedInfrastructureMinerals,
@@ -1721,8 +1722,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         // wing and let the transport controller run every frame.
         if (_actualRace == Race.Terran)
         {
-            medivacProductionAction = _medivacSupport.TryCreateTrainingAction(
-                normalized, _gameData, reservedMinerals: reservedInfrastructureMinerals, desiredCount: 2);
+            if (techStructureAction is null && barracksProductionAction is null &&
+                marineAction is null && orbitalSupportAction is null)
+                medivacProductionAction = _medivacSupport.TryCreateTrainingAction(
+                    normalized, _gameData, reservedMinerals: reservedInfrastructureMinerals, desiredCount: 2);
             medivacSupportActions = _medivacSupport.TryCreateSupportActions(
                 normalized, observation, _gameData);
             if (medivacProductionAction is not null)

@@ -100,6 +100,21 @@ public sealed class Sc2TerranTechStructureController
             LastDecision = "terran-structure-progression-complete";
             return null;
         }
+        if (_requestedKind is not null &&
+            !string.Equals(_requestedKind, next.Kind, StringComparison.OrdinalIgnoreCase))
+        {
+            if (_builderTag is ulong staleBuilder) assignments.Unreserve(staleBuilder);
+            _builderTag = null;
+            _site = null;
+            _requestedKind = null;
+            _requestedAbilityId = 0;
+            _candidatePoints.Clear();
+            _queryCandidates.Clear();
+            _placementQueryPending = false;
+            LastDecision = "progression-changed;reselecting-construction-worker";
+            return null;
+        }
+
         if (!gameData.TryGetUniqueUnit(next.Kind, out var structureFacts) ||
             structureFacts.AbilityId == 0 ||
             !gameData.TryGetAbility(structureFacts.AbilityId, out var buildAbility) ||

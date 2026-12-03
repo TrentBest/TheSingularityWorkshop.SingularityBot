@@ -1801,7 +1801,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     result => _medivacSupport.OnActionResult(medivacAction, result));
             if (medivacProductionAction is not null)
                 Console.WriteLine($"[Medivac] TRAIN SUBMIT: {_medivacSupport.LastProductionDecision};loop={normalized.GameLoop}.");
-            if (!string.Equals(_medivacSupport.LastDecision, "no-medivac-observed", StringComparison.Ordinal))
+            if (medivacSupportActions.Count > 0)
                 Console.WriteLine($"[Medivac] {_medivacSupport.LastDecision};loop={normalized.GameLoop}.");
         }
 

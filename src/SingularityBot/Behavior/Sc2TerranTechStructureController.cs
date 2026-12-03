@@ -70,7 +70,8 @@ public sealed class Sc2TerranTechStructureController
         Sc2GameDataCatalog gameData,
         WorkerResourceAssignmentPlanner assignments,
         uint reservedMinerals = 0,
-        bool allowConstruction = true)
+        bool allowConstruction = true,
+        bool allowThirdBarracks = true)
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(gameData);
@@ -94,6 +95,7 @@ public sealed class Sc2TerranTechStructureController
         }
 
         var next = Progression.FirstOrDefault(step =>
+            (allowThirdBarracks || !step.Kind.Equals("Barracks", StringComparison.OrdinalIgnoreCase)) &&
             CountStructures(observation, step.Kind, completedOnly: false) < step.DesiredCount &&
             CountStructures(observation, step.Kind, completedOnly: false) ==
                 CountStructures(observation, step.Kind, completedOnly: true) &&

@@ -61,6 +61,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
     private readonly WorkerRouteTraceRecorder _workerRouteTrace = new();
     private readonly Sc2BinaryEventRecorder _binaryTrace = new();
     private uint _lastGameLoop;
+    private uint _observedIdleWorkerCount;
+    private bool _hasObservedIdleWorkerCount;
     private uint _lastUnitSnapshotGameLoop;
     private long _studioSnapshotSequence;
     private BotStudioSnapshot _latestStudioSnapshot;
@@ -236,6 +238,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
 
     /// <summary>Live build and production jobs, including their authoritative FSM_API states and evidence.</summary>
     public IReadOnlyCollection<BuildJobContext> CurrentBuildJobs => _buildJobs.Jobs;
+    /// <summary>Visible friendly workers whose captured raw observation reports no orders.</summary>
+    public IReadOnlyList<UnitBehaviorContext> IdleWorkerCandidates => _unitBehaviors.IdleWorkerCandidates;
+    /// <summary>SC2 PlayerCommon aggregate count; consult HasObservedIdleWorkerCount before treating zero as authoritative.</summary>
+    public uint ObservedIdleWorkerCount => _observedIdleWorkerCount;
+    public bool HasObservedIdleWorkerCount => _hasObservedIdleWorkerCount;
 
     /// <summary>Current SCV production request state.</summary>
     public string OpeningScvProductionState => _openingProduction.CurrentState;
@@ -710,6 +717,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 var unsupportedObservation = Sc2ObservationNormalizer.Normalize(
                     observation, _playerId, _gameData.UnitNames, _gameData.BuffNames);
                 _lastGameLoop = unsupportedObservation.GameLoop;
+                RecordIdleWorkerEvidence(unsupportedObservation);
                 PublishStudioSnapshot(unsupportedObservation, "running");
             }
             return Array.Empty<SC2APIProtocol.Action>();
@@ -853,6 +861,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             return raceActions;
         }
         var executive = new ExecutiveController(normalized.GameLoop);
+        RecordIdleWorkerEvidence(normalized);
         _currentStrategyEvidence = _strategyEvidenceCollector.Apply(normalized);
         var intents = new BehaviorIntentBuffer();
         _unitBehaviors.Reconcile(normalized, intents.Add);
@@ -2468,6 +2477,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         var normalized = Sc2ObservationNormalizer.Normalize(
             observation, _playerId, _gameData.UnitNames, _gameData.BuffNames);
         _lastGameLoop = normalized.GameLoop;
+        RecordIdleWorkerEvidence(normalized);
         PublishStudioSnapshot(normalized, "running");
         var moduleId = _activeRaceModule?.Id ?? "unregistered";
         var modeId = _activeMode?.Id ?? _definition.ModeId;
@@ -2499,6 +2509,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         }
     }
 
+
+    private void RecordIdleWorkerEvidence(NormalizedObservation observation)
+    {
+        _hasObservedIdleWorkerCount = observation.HasIdleWorkerCountEvidence;
+        _observedIdleWorkerCount = observation.IdleWorkerCount;
+    }
 
     private void PublishStudioSnapshot(NormalizedObservation observation, string lifecycle)
     {

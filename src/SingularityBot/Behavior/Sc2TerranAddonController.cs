@@ -123,6 +123,17 @@ public sealed class Sc2TerranAddonController
         return null;
     }
 
+    public void OnActionResult(SC2APIProtocol.Action action, ActionResult? result)
+    {
+        var command = action?.ActionRaw?.UnitCommand;
+        if (command is null || command.UnitTags.Count == 0)
+            return;
+        var producerTag = command.UnitTags[0];
+        if (result != ActionResult.Success)
+            _pending.Remove(producerTag);
+        Console.WriteLine($"[TerranAddon] ACTION {(result == ActionResult.Success ? "ACCEPTED" : "REJECTED")}: producer={producerTag};ability={command.AbilityId};result={result}.");
+    }
+
     private static uint? FindUniqueAbilityId(Sc2GameDataCatalog gameData, string linkName)
     {
         var matches = gameData.FindAbilities(linkName)

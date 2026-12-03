@@ -185,14 +185,17 @@ public sealed class Sc2GameDataCatalogTests
         var data = new ResponseData();
         data.Units.Add(new UnitTypeData { UnitId = 18, Name = "CommandCenter", MineralCost = 400 });
         data.Units.Add(new UnitTypeData { UnitId = 132, Name = "OrbitalCommand", MineralCost = 550 });
-        data.Abilities.Add(new AbilityData { AbilityId = 1516, LinkName = "UpgradeToOrbitalCommand" });
-        data.Abilities.Add(new AbilityData { AbilityId =  9021, LinkName = "CalldownMULE" });
+        data.Abilities.Add(new AbilityData { AbilityId = 1516, LinkName = "UpgradeToOrbital", LinkIndex = 0, Available = true });
+        data.Abilities.Add(new AbilityData { AbilityId = 3865, LinkName = "UpgradeToOrbital", LinkIndex = 2 });
+        data.Abilities.Add(new AbilityData { AbilityId = 9021, LinkName = "CalldownMULE", LinkIndex = 0, Available = true, Target = AbilityData.Types.Target.PointOrUnit });
+        data.Abilities.Add(new AbilityData { AbilityId = 9022, LinkName = "CalldownMULE", LinkIndex = 1, RemapsToAbilityId = 3659 });
 
         var catalog = Sc2GameDataCatalog.Create(data);
 
         Assert.Equal((uint)1516, catalog.OrbitalUpgradeAbilityId);
         Assert.Equal((uint)150, catalog.OrbitalUpgradeMineralCost);
         Assert.Equal((uint)9021, catalog.MuleCallDownAbilityId);
+        Assert.Equal(AbilityData.Types.Target.PointOrUnit, catalog.AbilitiesById[9021].Target);
     }
 
     [Fact]

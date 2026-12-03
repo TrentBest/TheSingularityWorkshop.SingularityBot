@@ -93,8 +93,8 @@ public sealed class Sc2TerranTechStructureController
         }
 
         var next = Progression.FirstOrDefault(step =>
-            !HasStructure(observation, step.Kind) &&
-            step.Prerequisites.All(prerequisite => HasStructure(observation, prerequisite)));
+            !HasAnyStructure(observation, step.Kind) &&
+            step.Prerequisites.All(prerequisite => HasCompletedStructure(observation, prerequisite)));
         if (next is null)
         {
             LastDecision = "terran-structure-progression-complete";
@@ -330,7 +330,13 @@ public sealed class Sc2TerranTechStructureController
         _lastMoveSubmittedGameLoop = 0;
     }
 
-    private static bool HasStructure(NormalizedObservation observation, string kind) =>
+    private static bool HasAnyStructure(NormalizedObservation observation, string kind) =>
+        observation.Units.Any(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            unit.UnitKind.Equals(kind, StringComparison.OrdinalIgnoreCase) &&
+            !observation.DeadUnitTags.Contains(unit.Tag));
+
+    private static bool HasCompletedStructure(NormalizedObservation observation, string kind) =>
         observation.Units.Any(unit =>
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.BuildProgress >= 1f &&
             unit.UnitKind.Equals(kind, StringComparison.OrdinalIgnoreCase) &&

@@ -137,6 +137,12 @@ public sealed class Sc2MedivacSupportController
             return Array.Empty<SC2APIProtocol.Action>();
         }
 
+        if (gameData.MoveAbilityId is not > 0)
+        {
+            LastDecision = "generic-move-ability-unavailable";
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+
         var medivacs = observation.Units.Where(unit =>
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.HasPosition &&
             unit.UnitKind.Equals("Medivac", StringComparison.OrdinalIgnoreCase) &&
@@ -220,7 +226,7 @@ public sealed class Sc2MedivacSupportController
                 {
                     if (HasMatchingPositionOrder(medivac, gameData.MoveAbilityId, rescue.Unit.PositionX, rescue.Unit.PositionY))
                     {
-                        if (rescue.DistanceSquared > 100f &&
+                        if (rescue.DistanceSquared <= 100f &&
                             FindUniqueAbilityId(gameData, "MedivacIgniteAfterburners") is uint boostId &&
                             gameData.TryGetAbility(boostId, out var boost) && boost.Available &&
                             (!_lastBoostAttempt.TryGetValue(medivac.Tag, out var lastBoost) ||

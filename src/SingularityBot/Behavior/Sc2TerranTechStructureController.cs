@@ -42,6 +42,11 @@ public sealed class Sc2TerranTechStructureController
     private bool _placementQueryPending;
     private uint _lastMoveSubmittedGameLoop;
 
+    public static IReadOnlyList<string> PlannedStructureKinds =>
+        Progression.Select(step => step.Kind).ToArray();
+    public static int DesiredCountFor(string kind) =>
+        Progression.FirstOrDefault(step => string.Equals(step.Kind, kind, StringComparison.OrdinalIgnoreCase))?.DesiredCount ?? 0;
+
     public string LastDecision { get; private set; } = "idle";
     public string? PendingStructureKind => _pendingKind;
     public ulong? BuilderTag => _builderTag;

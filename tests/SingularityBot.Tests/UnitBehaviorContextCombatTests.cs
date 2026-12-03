@@ -45,4 +45,45 @@ public sealed class UnitBehaviorContextCombatTests
 
         Assert.Equal(2.0f, context.WeaponCooldownRemaining);
     }
+    [Fact]
+    public void IdleWorkerCandidateRequiresVisibleWorkerAndCapturedEmptyOrders()
+    {
+        var context = new UnitBehaviorContext(17, "SCV:17", "SCV", true, _ => { });
+        var facts = new UnitObservationFacts(
+            17, 45, "SCV", 1, UnitAlliance.Self, UnitVisibility.Visible,
+            45, 45, 0, 0, 1, 12, 12, true,
+            false, false, false, false, false, 100)
+        {
+            CapturedFields = ObservationFields.HasOrders,
+            HasOrders = false
+        };
+
+        Assert.False(context.IsIdleWorkerCandidate);
+        context.Apply(facts);
+        Assert.True(context.IsIdleWorkerCandidate);
+
+        context.Apply(facts with { HasOrders = true, GameLoop = 101 });
+        Assert.False(context.IsIdleWorkerCandidate);
+
+        context.Apply(facts with { Visibility = UnitVisibility.Snapshot, HasOrders = false, GameLoop = 102 });
+        Assert.False(context.IsIdleWorkerCandidate);
+    }
+
+    [Fact]
+    public void IdleWorkerCandidateIsNotInferredWhenOrderEvidenceWasNotCaptured()
+    {
+        var context = new UnitBehaviorContext(18, "SCV:18", "SCV", true, _ => { });
+        var facts = new UnitObservationFacts(
+            18, 45, "SCV", 1, UnitAlliance.Self, UnitVisibility.Visible,
+            45, 45, 0, 0, 1, 12, 12, true,
+            false, false, false, false, false, 100)
+        {
+            CapturedFields = ObservationFields.Position,
+            HasOrders = false
+        };
+
+        context.Apply(facts);
+        Assert.False(context.IsIdleWorkerCandidate);
+    }
+
 }

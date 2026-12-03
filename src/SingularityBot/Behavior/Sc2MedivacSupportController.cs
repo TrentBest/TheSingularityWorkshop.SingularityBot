@@ -208,8 +208,8 @@ public sealed class Sc2MedivacSupportController
 
             if (_pendingTransportCommands.TryGetValue(medivac.Tag, out var pendingTransport))
             {
-                if (passengers.Length == 0 && !pendingTransport.IsUnload ||
-                    passengers.Length > 0 && pendingTransport.IsUnload)
+                if (passengers.Length > 0 && !pendingTransport.IsUnload ||
+                    passengers.Length == 0 && pendingTransport.IsUnload)
                     _pendingTransportCommands.Remove(medivac.Tag);
                 else if (observation.GameLoop <= pendingTransport.GameLoop + 8)
                 {

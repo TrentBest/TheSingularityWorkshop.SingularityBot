@@ -71,6 +71,35 @@ public sealed class Sc2MobileFsmActionTranslatorTests
         Assert.Empty(Sc2MobileFsmActionTranslator.Translate(intents, contexts, observation, GameData()));
     }
 
+    [Theory]
+    [InlineData(BehaviorCommand.MoveAwayFromTarget)]
+    [InlineData(BehaviorCommand.PatrolRoute)]
+    [InlineData(BehaviorCommand.FlankLeftOfTarget)]
+    [InlineData(BehaviorCommand.FlankRightOfTarget)]
+    [InlineData(BehaviorCommand.AttackTarget)]
+    [InlineData(BehaviorCommand.DefendWorkerLine)]
+    [InlineData(BehaviorCommand.AdvanceToObjective)]
+    [InlineData(BehaviorCommand.AttackVisibleThreat)]
+    [InlineData(BehaviorCommand.RetreatToSafety)]
+    [InlineData(BehaviorCommand.RegroupWithArmy)]
+    [InlineData(BehaviorCommand.HoldRallyPoint)]
+    [InlineData(BehaviorCommand.ScoutSector)]
+    [InlineData(BehaviorCommand.ContainSector)]
+    [InlineData(BehaviorCommand.EngageObjective)]
+    [InlineData(BehaviorCommand.FallbackToRally)]
+    [InlineData(BehaviorCommand.StutterStepMove)]
+    public void DoesNotTranslateUnsupportedTacticalIntents(BehaviorCommand command)
+    {
+        var mover = Context(10, "Medivac", false, 20, 20);
+        var observation = Snapshot(
+            Fact(10, "Medivac", UnitAlliance.Self),
+            Fact(20, "Marine", UnitAlliance.Self));
+
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[] { new KeyValuePair<ulong, BehaviorCommand>(10, command) },
+            new[] { mover }, observation, GameData()));
+    }
+
     [Fact]
     public void DoesNotOverrideUnitsAlreadyCommandedByControllers()
     {

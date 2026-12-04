@@ -123,6 +123,46 @@ public sealed class Sc2MobileFsmActionTranslatorTests
             new[] { hidden }, observation, GameData()));
     }
 
+    [Theory]
+    [InlineData(BehaviorCommand.MoveAwayFromTarget)]
+    [InlineData(BehaviorCommand.RetreatToSafety)]
+    [InlineData(BehaviorCommand.FlankLeftOfTarget)]
+    [InlineData(BehaviorCommand.FlankRightOfTarget)]
+    public void TranslatesTacticalMovementOnlyToItsExplicitDestination(BehaviorCommand command)
+    {
+        var mover = Context(10, "Medivac", false, null, null);
+        var observation = Snapshot(Fact(10, "Medivac", UnitAlliance.Self));
+
+        var action = Assert.Single(Sc2MobileFsmActionTranslator.Translate(
+            new[]
+            {
+                new BehaviorIntent(10, command, DestinationX: 18.75f, DestinationY: 27.5f)
+            },
+            new[] { mover }, observation, GameData()));
+
+        Assert.Equal(16, action.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(18.75f, action.ActionRaw.UnitCommand.TargetWorldSpacePos.X);
+        Assert.Equal(27.5f, action.ActionRaw.UnitCommand.TargetWorldSpacePos.Y);
+    }
+
+    [Theory]
+    [InlineData(BehaviorCommand.MoveAwayFromTarget)]
+    [InlineData(BehaviorCommand.RetreatToSafety)]
+    [InlineData(BehaviorCommand.FlankLeftOfTarget)]
+    [InlineData(BehaviorCommand.FlankRightOfTarget)]
+    public void RejectsTacticalMovementWithoutAnExplicitFiniteDestination(BehaviorCommand command)
+    {
+        var mover = Context(10, "Medivac", false, null, null);
+        var observation = Snapshot(Fact(10, "Medivac", UnitAlliance.Self));
+
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[] { new BehaviorIntent(10, command) },
+            new[] { mover }, observation, GameData()));
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[] { new BehaviorIntent(10, command, DestinationX: 18.75f, DestinationY: float.PositiveInfinity) },
+            new[] { mover }, observation, GameData()));
+    }
+
     [Fact]
     public void RejectsHiddenOrMissingTargetsAndMissingMoveAbility()
     {

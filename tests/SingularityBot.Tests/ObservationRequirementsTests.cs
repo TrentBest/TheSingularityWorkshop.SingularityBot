@@ -68,7 +68,7 @@ public sealed class ObservationRequirementsTests
             ObservationFields.WeaponCooldown | ObservationFields.CollisionRadius | ObservationFields.Energy |
             ObservationFields.VespeneContents | ObservationFields.Economy |
             ObservationFields.TimedLife));
-        Assert.False(requirements.Includes(ObservationFields.CollisionRadius));
+        Assert.True(requirements.Includes(ObservationFields.CollisionRadius));
     }
 
     [Fact]

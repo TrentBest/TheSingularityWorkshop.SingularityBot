@@ -53,3 +53,6 @@ Terrain snapshots and first-stage pathing topology are cached/derivable at match
 ### Opening build-order trace
 
 A local diagnostic run also writes `opening-trace-<timestamp>.csv` into `extracted/`. It records the per-frame SCV, Command Center, builder, placement-query, movement, build-submission, Depot, Barracks, and Marine state. Query and action outcomes are appended as `#event` rows. The trace is observational and does not alter opening decisions. Commit this file with the terrain and OnStart captures when reporting a stalled opening.
+
+## Observed unit footprint evidence
+SC2 raw unit observations expose a per-unit `Radius`. The normalizer captures it only when `ObservationFields.CollisionRadius` is requested. `ObservationFields.Spatial` now requests both position and collision radius, and `UnitBehaviorContext` retains the last live-visible value with an explicit evidence flag. This is observed data, not a unit-type lookup or an inferred default. The retreat planner does not yet use the radius for footprint clearance; that remains a separate, unimplemented safety check.

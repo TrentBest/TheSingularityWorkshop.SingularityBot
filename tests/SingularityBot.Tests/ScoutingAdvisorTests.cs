@@ -76,6 +76,26 @@ public sealed class ScoutingAdvisorTests
     }
 
     [Fact]
+    public void DemotesAnAssignedObjectiveWhenAnyFriendlyVisionRevealsIt()
+    {
+        var map = new SpatialMap(new MapBounds(0, 0, 90, 90),
+            new MapPoint(10, 10), new MapPoint(80, 80));
+        var advisor = new ScoutingAdvisor();
+        var weapons = new Dictionary<uint, CombatWeaponProfile>
+        {
+            [1] = new CombatWeaponProfile(5, 6)
+        };
+        var scout = Snapshot(Fact(2, "Marine", 12, 10, 1));
+        var first = advisor.Plan(scout, map, weapons)[2];
+
+        // The scout has not travelled to the objective; another friendly unit
+        // has revealed it, so it must leave the front of the scouting queue.
+        var revealed = advisor.Plan(scout, map, weapons, VisibilityGrid(90, 90, 2))[2];
+
+        Assert.NotEqual(first, revealed);
+    }
+
+    [Fact]
     public void DoesNotCompleteAnArrivedSampleUntilVisibilityConfirmsIt()
     {
         var map = new SpatialMap(new MapBounds(0, 0, 90, 90),

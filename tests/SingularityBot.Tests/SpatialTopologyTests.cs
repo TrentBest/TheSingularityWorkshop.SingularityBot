@@ -139,6 +139,29 @@ public sealed class SpatialTopologyTests
         Assert.Equal(2f, destination.ThreatExposureDpsDistance, 5);
     }
     [Fact]
+    public void ThreatExposureAddsOverlappingWeaponDpsAndTreatsTangencyAsZeroLength()
+    {
+        var pathing = new SpatialGridSnapshot(5, 1, 5, 1, Enumerable.Repeat((byte)1, 5).ToArray());
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+        var start = new MapPoint(0.5f, 0.5f);
+        var destination = new MapPoint(4.5f, 0.5f);
+
+        var overlappingThreats = new[]
+        {
+            new SpatialRouteThreat(new MapPoint(2.5f, 0.5f), 0.45f, 3f, 0f),
+            new SpatialRouteThreat(new MapPoint(2.5f, 0.5f), 0.45f, 7f, 0f)
+        };
+        var overlappingRoutes = topology.GetFootprintReachableCells(start, 0.05f, overlappingThreats);
+        var overlappingDestination = Assert.Single(overlappingRoutes.Where(route => route.Center == destination));
+        Assert.Equal(10f, overlappingDestination.ThreatExposureDpsDistance, 5);
+
+        var tangentThreat = new SpatialRouteThreat(new MapPoint(2.5f, 1f), 0.45f, 10f, 0f);
+        var tangentRoutes = topology.GetFootprintReachableCells(start, 0.05f, new[] { tangentThreat });
+        var tangentDestination = Assert.Single(tangentRoutes.Where(route => route.Center == destination));
+        Assert.Equal(0f, tangentDestination.ThreatExposureDpsDistance);
+    }
+
+    [Fact]
     public void SolidWalkableBlockProducesOneClosedBoundary()
     {
         var pathing = new SpatialGridSnapshot(2, 2, 20, 10, new byte[] { 1, 1, 1, 1 });

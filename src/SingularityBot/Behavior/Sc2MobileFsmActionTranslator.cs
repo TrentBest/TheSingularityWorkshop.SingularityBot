@@ -15,7 +15,10 @@ public static class Sc2MobileFsmActionTranslator
         Sc2GameDataCatalog gameData,
         IReadOnlySet<ulong>? alreadyCommandedUnitTags = null)
     {
+        ArgumentNullException.ThrowIfNull(intents);
         ArgumentNullException.ThrowIfNull(contexts);
+        ArgumentNullException.ThrowIfNull(observation);
+        ArgumentNullException.ThrowIfNull(gameData);
         var contextByTag = contexts.ToDictionary(context => context.UnitTag);
         var detailed = intents.Select(intent =>
         {

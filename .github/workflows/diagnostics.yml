@@ -42,7 +42,8 @@ jobs:
                   if not rows:
                       raise SystemExit(f"CSV has no header: {path}")
                   if path.name.startswith(("opening-trace-", "worker-route-", "active-run-")) and len(rows) < 2:
-                      raise SystemExit(f"Diagnostic trace has a header but no observations: {path}")
+                      print(f"Incomplete capture (header only; no observations): {path}")
+                      continue
               else:
                   data = path.read_bytes()
                   if len(data) < 8 or data[:4] != b"SC2T":

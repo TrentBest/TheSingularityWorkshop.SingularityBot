@@ -1,3 +1,4 @@
+using SingularityBot.Spatial;
 using SingularityBot.Spatial.Reasoning;
 using Xunit;
 namespace SingularityBot.Tests;
@@ -54,6 +55,22 @@ public sealed class SpatialReasoningTests
    new[]{new SpatialPoint(19,19)},new MapBounds(0,0,20,20));
   Assert.NotNull(result);
   Assert.Equal(new SpatialPoint(2,10),result.Value.Destination);
+ }
+ [Fact] public void RetreatPlannerUsesOnlyTheCurrentConnectedPathingRegion() {
+  var pathing=new SpatialGridSnapshot(4,1,40,10,new byte[]{1,1,0,1});
+  var topology=SpatialTopology.Build(new SpatialTerrain(pathing,null,null));
+  var result=RetreatDestinationPlanner.Select(new SpatialPoint(5,5),topology,
+   new[]{new SpatialPoint(5,5)},new[]{new SpatialPoint(35,5)},
+   new SingularityBot.Spatial.Reasoning.MapBounds(0,0,40,10));
+  Assert.NotNull(result);
+  Assert.Equal(new SpatialPoint(15,5),result.Value.Destination);
+ }
+ [Fact] public void RetreatPlannerRejectsCurrentPositionOutsidePathingTopology() {
+  var pathing=new SpatialGridSnapshot(3,1,30,10,new byte[]{1,0,1});
+  var topology=SpatialTopology.Build(new SpatialTerrain(pathing,null,null));
+  Assert.Null(RetreatDestinationPlanner.Select(new SpatialPoint(15,5),topology,
+   new[]{new SpatialPoint(5,5)},new[]{new SpatialPoint(25,5)},
+   new SingularityBot.Spatial.Reasoning.MapBounds(0,0,30,10)));
  }
 
 }

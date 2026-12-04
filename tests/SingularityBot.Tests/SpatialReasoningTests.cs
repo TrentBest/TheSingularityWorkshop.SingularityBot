@@ -28,4 +28,32 @@ public sealed class SpatialReasoningTests
  }
  [Fact] public void ZeroDirectionHasNoInventedRearHemisphere() =>
   Assert.Equal(0,SpatialReasoning.CountEnemiesBehind(new(0,0),new(0,0),new[]{new SpatialPoint(1,1)}));
+ [Fact] public void RetreatPlannerPrioritizesEnemySeparationThenFriendlySupport() {
+  var result=RetreatDestinationPlanner.Select(
+   new SpatialPoint(10,10),
+   new[]{new SpatialPoint(12,10),new SpatialPoint(2,10),new SpatialPoint(10,18)},
+   new[]{new SpatialPoint(1,10),new SpatialPoint(3,10)},
+   new[]{new SpatialPoint(11,10),new SpatialPoint(13,10)},
+   new MapBounds(0,0,20,20));
+  Assert.NotNull(result);
+  Assert.Equal(new SpatialPoint(2,10),result.Value.Destination);
+ }
+ [Fact] public void RetreatPlannerRejectsMissingEvidenceAndNonPathableOrInvalidCandidates() {
+  var bounds=new MapBounds(0,0,20,20);
+  Assert.Null(RetreatDestinationPlanner.Select(new(10,10),new[]{new SpatialPoint(2,2)},new[]{new SpatialPoint(3,3)},Array.Empty<SpatialPoint>(),bounds));
+  Assert.Null(RetreatDestinationPlanner.Select(new(10,10),Array.Empty<SpatialPoint>(),new[]{new SpatialPoint(3,3)},new[]{new SpatialPoint(18,18)},bounds));
+  var result=RetreatDestinationPlanner.Select(new(10,10),
+   new[]{new SpatialPoint(30,30),new SpatialPoint(float.NaN,2),new SpatialPoint(10,10)},
+   new[]{new SpatialPoint(3,3)},new[]{new SpatialPoint(18,18)},bounds);
+  Assert.Null(result);
+ }
+ [Fact] public void RetreatPlannerUsesFriendlySupportOnlyAfterEnemySafetyTies() {
+  var result=RetreatDestinationPlanner.Select(new(10,10),
+   new[]{new SpatialPoint(2,10),new SpatialPoint(10,2)},
+   new[]{new SpatialPoint(2,9),new SpatialPoint(9,2)},
+   new[]{new SpatialPoint(19,19)},new MapBounds(0,0,20,20));
+  Assert.NotNull(result);
+  Assert.Equal(new SpatialPoint(2,10),result.Value.Destination);
+ }
+
 }

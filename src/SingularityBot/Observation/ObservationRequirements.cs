@@ -42,7 +42,7 @@ public enum ObservationFields
     Opening = WorkerAssignment | Production | MuleSupport,
     PassiveBaseline = All,
 
-    Gameplay = UnitFsm | WorkerAssignment | Production | Building | Refinery | Combat | Scouting | MuleSupport
+    Gameplay = UnitFsm | WorkerAssignment | Production | Building | Refinery | Combat | Spatial | Scouting | MuleSupport
 }
 
 /// <summary>

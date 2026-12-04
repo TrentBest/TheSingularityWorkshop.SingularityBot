@@ -1,3 +1,4 @@
+using SingularityBot.Spatial;
 using System;
 using System.Collections.Generic;
 
@@ -16,6 +17,30 @@ public readonly record struct RetreatDestinationAssessment(
 
 public static class RetreatDestinationPlanner
 {
+    /// <summary>
+    /// Builds retreat candidates from the pathing region containing the unit,
+    /// then ranks only cells in that same four-connected region.
+    /// </summary>
+    public static RetreatDestinationAssessment? Select(
+        SpatialPoint current,
+        SpatialTopology topology,
+        IReadOnlyList<SpatialPoint> observedFriendlies,
+        IReadOnlyList<SpatialPoint> observedEnemies,
+        MapBounds playableBounds)
+    {
+        ArgumentNullException.ThrowIfNull(topology);
+        var mapPoint = new MapPoint(current.X, current.Y);
+        if (!topology.TryGetRegionId(mapPoint, out var regionId))
+            return null;
+
+        var candidates = topology.GetRegionCellCenters(regionId);
+        var points = new SpatialPoint[candidates.Count];
+        for (var i = 0; i < candidates.Count; i++)
+            points[i] = new SpatialPoint(candidates[i].X, candidates[i].Y);
+
+        return Select(current, points, observedFriendlies, observedEnemies, playableBounds);
+    }
+
     /// <summary>
     /// Prefer the candidate with greatest separation from observed enemies,
     /// then the closest friendly support, then the least travel. Candidate

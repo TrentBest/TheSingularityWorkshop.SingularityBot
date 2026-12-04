@@ -66,10 +66,13 @@ public static class Sc2MobileFsmActionTranslator
                 context.UnitKind.Equals("Marine", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            if (intent.Command is BehaviorCommand.ScoutSector or BehaviorCommand.ContainSector)
+            if (intent.Command is BehaviorCommand.ScoutSector or BehaviorCommand.ContainSector or
+                BehaviorCommand.MoveAwayFromTarget or BehaviorCommand.RetreatToSafety or
+                BehaviorCommand.FlankLeftOfTarget or BehaviorCommand.FlankRightOfTarget)
             {
-                // Sector destinations are planner-owned facts captured for this
-                // frame. Never infer a fallback point from stale context.
+                // Tactical destinations must be supplied by the planner for
+                // this frame. Never infer retreat/flank points from stale
+                // target or sector context.
                 if (intent.DestinationX is not float x ||
                     intent.DestinationY is not float y ||
                     !float.IsFinite(x) || !float.IsFinite(y))

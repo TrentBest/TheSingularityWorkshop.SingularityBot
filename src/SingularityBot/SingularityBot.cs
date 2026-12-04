@@ -8,6 +8,7 @@ using SC2APIProtocol;
 using SingularityBot.Behavior;
 using SingularityBot.Observation;
 using SingularityBot.Spatial;
+using SingularityBot.Spatial.Reasoning;
 using TheSingularityWorkshop.FSM_API;
 using FsmApi = SingularityBot.Behavior.BotFsmApi;
 
@@ -2011,6 +2012,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             frameBehaviorIntents = intents.DrainDetailed(_unitBehaviors)
                 .Where(intent => !_workerAssignments.ShouldSuppressIntent(intent.UnitTag, intent.Command))
                 .ToArray();
+            frameBehaviorIntents = PlanRetreatDestinations(frameBehaviorIntents);
             // Legacy worker/Marine adapters still consume the compact command
             // tuple. Keep the richer intent alongside it for the general mobile
             // adapter so target and destination facts are not thrown away.
@@ -2580,6 +2582,84 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         var dx = x1 - x2;
         var dy = y1 - y2;
         return dx * dx + dy * dy;
+    }
+
+    /// <summary>
+    /// Resolves retreat and separation intents against this frame's visible
+    /// unit evidence and the match's cached pathing topology. Failed planning
+    /// clears stale destinations and leaves the intent fail-closed.
+    /// </summary>
+    private BehaviorIntent[] PlanRetreatDestinations(IReadOnlyList<BehaviorIntent> intents)
+    {
+        if (intents is null || intents.Count == 0)
+            return Array.Empty<BehaviorIntent>();
+
+        var retreatIntents = intents
+            .Where(intent => intent.Command is BehaviorCommand.RetreatToSafety or BehaviorCommand.MoveAwayFromTarget)
+            .ToArray();
+        if (retreatIntents.Length == 0)
+            return intents.ToArray();
+
+        var contexts = _unitBehaviors.Contexts
+            .Where(context => context.IsValid && context.IsCurrentlyVisible && context.HasPosition)
+            .ToArray();
+        var friendlies = contexts
+            .Where(context => context.Alliance is UnitAlliance.Self or UnitAlliance.Ally)
+            .Select(context => new SpatialPoint(context.PositionX, context.PositionY))
+            .Where(point => float.IsFinite(point.X) && float.IsFinite(point.Y))
+            .ToArray();
+        var enemies = contexts
+            .Where(context => context.Alliance == UnitAlliance.Enemy)
+            .Select(context => new SpatialPoint(context.PositionX, context.PositionY))
+            .Where(point => float.IsFinite(point.X) && float.IsFinite(point.Y))
+            .ToArray();
+
+        var contextByTag = contexts.ToDictionary(context => context.UnitTag);
+        var bounds = SpatialMap is null
+            ? default
+            : new SingularityBot.Spatial.Reasoning.MapBounds(
+                SpatialMap.Bounds.MinX, SpatialMap.Bounds.MinY,
+                SpatialMap.Bounds.MaxX, SpatialMap.Bounds.MaxY);
+        var results = intents.ToArray();
+
+        for (var index = 0; index < results.Length; index++)
+        {
+            var intent = results[index];
+            if (intent.Command is not (BehaviorCommand.RetreatToSafety or BehaviorCommand.MoveAwayFromTarget))
+                continue;
+
+            if (contextByTag.TryGetValue(intent.UnitTag, out var context))
+            {
+                context.TacticalDestinationX = null;
+                context.TacticalDestinationY = null;
+            }
+
+            if (PathingTopology is null || SpatialMap is null ||
+                !bounds.IsValid || !contextByTag.TryGetValue(intent.UnitTag, out context))
+            {
+                results[index] = intent with { DestinationX = null, DestinationY = null };
+                continue;
+            }
+
+            var current = new SpatialPoint(context.PositionX, context.PositionY);
+            var assessment = RetreatDestinationPlanner.Select(
+                current, PathingTopology, friendlies, enemies, bounds);
+            if (assessment is not RetreatDestinationAssessment selected)
+            {
+                results[index] = intent with { DestinationX = null, DestinationY = null };
+                continue;
+            }
+
+            context.TacticalDestinationX = selected.Destination.X;
+            context.TacticalDestinationY = selected.Destination.Y;
+            results[index] = intent with
+            {
+                DestinationX = selected.Destination.X,
+                DestinationY = selected.Destination.Y
+            };
+        }
+
+        return results;
     }
 
     private void UpdateSpatialIntelligence(ResponseObservation response)

@@ -880,6 +880,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         RecordIdleWorkerEvidence(normalized);
         _currentStrategyEvidence = _strategyEvidenceCollector.Apply(normalized);
         var intents = new BehaviorIntentBuffer();
+        KeyValuePair<ulong, BehaviorCommand>[] frameIntents = Array.Empty<KeyValuePair<ulong, BehaviorCommand>>();
         _unitBehaviors.Reconcile(normalized, intents.Add);
         executive.Advance(ExecutiveStage.ExecutiveReaction);
         _gameState.Apply(normalized);
@@ -2006,7 +2007,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
 
         if (allowWorkerBehaviorActions)
         {
-            var frameIntents = intents.Drain()
+            frameIntents = intents.Drain()
                 .Where(intent => !_workerAssignments.ShouldSuppressIntent(intent.Key, intent.Value))
                 .ToArray();
             actions.AddRange(Sc2ActionTranslator.Translate(
@@ -2100,6 +2101,16 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         // sequence so per-action result correlation for opening controllers stays stable.
         actions.AddRange(buildingAccessActions);
         AdvanceMilitaryOperations(normalized, actions);
+
+        // Existing controllers own the first command slot. Only unclaimed
+        // non-worker, non-Marine units receive the audited mobile FSM subset.
+        var mobileCommandedUnitTags = actions
+            .Where(action => action.ActionRaw?.UnitCommand is not null)
+            .SelectMany(action => action.ActionRaw.UnitCommand.UnitTags)
+            .ToHashSet();
+        actions.AddRange(Sc2MobileFsmActionTranslator.Translate(
+            frameIntents, _unitBehaviors.Contexts, normalized, _gameData,
+            mobileCommandedUnitTags));
 
         if (_writeDiagnostics)
         {

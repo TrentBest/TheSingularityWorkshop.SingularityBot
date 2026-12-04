@@ -5,6 +5,7 @@ on:
     branches: [development]
     paths:
       - "data/diagnostics/**"
+      - ".github/workflows/diagnostics.yml"
   workflow_dispatch:
 
 permissions:

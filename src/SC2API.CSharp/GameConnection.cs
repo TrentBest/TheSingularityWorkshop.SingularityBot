@@ -17,6 +17,30 @@ namespace SC2API_CSharp
         string starcraftExe;
         string starcraftDir;
         bool realtime;
+        Process sc2Process;
+
+        private string DescribeSC2Process()
+        {
+            if (sc2Process == null)
+                return "SC2 process is not owned by this runner";
+
+            try
+            {
+                return sc2Process.HasExited
+                    ? $"SC2 process exited; pid={sc2Process.Id}; exitCode={sc2Process.ExitCode}"
+                    : $"SC2 process is running; pid={sc2Process.Id}";
+            }
+            catch (Exception exception)
+            {
+                return $"SC2 process state unavailable: {exception.Message}";
+            }
+        }
+
+        private void LogRunFailure(string stage, uint lastGameLoop, Exception exception)
+        {
+            Console.Error.WriteLine(
+                $"[SC2 Run Failure] stage={stage}; lastGameLoop={lastGameLoop}; {DescribeSC2Process()}; exception={exception}");
+        }
 
         public GameConnection()
         { }
@@ -26,7 +50,24 @@ namespace SC2API_CSharp
             ProcessStartInfo processStartInfo = new ProcessStartInfo(starcraftExe);
             processStartInfo.Arguments = String.Format("-listen {0} -port {1} -displayMode 0", address, port);
             processStartInfo.WorkingDirectory = Path.Combine(starcraftDir, "Support64");
-            Process.Start(processStartInfo);
+            sc2Process = Process.Start(processStartInfo);
+            if (sc2Process == null)
+                throw new InvalidOperationException("Windows did not return a process handle for the StarCraft II instance.");
+
+            sc2Process.Exited += (_, _) =>
+            {
+                try
+                {
+                    Console.Error.WriteLine(
+                        $"[SC2 Process] Exited; pid={sc2Process.Id}; exitCode={sc2Process.ExitCode}.");
+                }
+                catch (Exception exception)
+                {
+                    Console.Error.WriteLine($"[SC2 Process] Exit notification could not read the exit code: {exception.Message}");
+                }
+            };
+            sc2Process.EnableRaisingEvents = true;
+            Console.WriteLine($"[SC2 Process] Started; pid={sc2Process.Id}; executable={starcraftExe}.");
         }
 
         public async Task Connect(int port)
@@ -304,14 +345,29 @@ namespace SC2API_CSharp
             ResponsePing pingResponse = await Ping();
 
             bool start = true;
+            uint lastGameLoop = 0;
 
             while (true)
             {
                 Request observationRequest = new Request();
                 observationRequest.Observation = new RequestObservation();
-                Response response = await proxy.SendRequest(observationRequest);
+                Response response;
+                try
+                {
+                    response = await proxy.SendRequest(observationRequest);
+                }
+                catch (Exception exception)
+                {
+                    LogRunFailure("observation request", lastGameLoop, exception);
+                    throw;
+                }
+
+                if (response == null)
+                    throw new InvalidOperationException($"SC2 returned a null protocol response at game loop {lastGameLoop}.");
 
                 ResponseObservation observation = response.Observation;
+                if (observation?.Observation != null)
+                    lastGameLoop = observation.Observation.GameLoop;
 
                 if (observation == null)
                 {
@@ -329,10 +385,27 @@ namespace SC2API_CSharp
                 if (start)
                 {
                     start = false;
-                    bot.OnStart(gameInfoResponse.GameInfo, dataResponse.Data, pingResponse, observation, playerId, opponentID);
+                    try
+                    {
+                        bot.OnStart(gameInfoResponse.GameInfo, dataResponse.Data, pingResponse, observation, playerId, opponentID);
+                    }
+                    catch (Exception exception)
+                    {
+                        LogRunFailure("Bot.OnStart", lastGameLoop, exception);
+                        throw;
+                    }
                 }
 
-                IEnumerable<SC2APIProtocol.Action> actions = bot.OnFrame(observation);
+                IEnumerable<SC2APIProtocol.Action> actions;
+                try
+                {
+                    actions = bot.OnFrame(observation);
+                }
+                catch (Exception exception)
+                {
+                    LogRunFailure("Bot.OnFrame", lastGameLoop, exception);
+                    throw;
+                }
 
                 Request actionRequest = new Request();
                 actionRequest.Action = new RequestAction();
@@ -341,8 +414,16 @@ namespace SC2API_CSharp
                 {
                     var submittedActions = new List<SC2APIProtocol.Action>(actionRequest.Action.Actions);
                     Console.WriteLine($"[SC2 API] Submitting {submittedActions.Count} raw action(s).");
-                    Response actionResponse = await proxy.SendRequest(actionRequest);
-                    bot.OnActionResult(submittedActions, actionResponse?.Action);
+                    try
+                    {
+                        Response actionResponse = await proxy.SendRequest(actionRequest);
+                        bot.OnActionResult(submittedActions, actionResponse?.Action);
+                    }
+                    catch (Exception exception)
+                    {
+                        LogRunFailure("action request/result", lastGameLoop, exception);
+                        throw;
+                    }
                 }
 
                 if (bot is QueryAwareBot queryBot)
@@ -352,8 +433,16 @@ namespace SC2API_CSharp
                     {
                         Request queryRequest = new Request();
                         queryRequest.Query = query;
-                        Response queryResponse = await proxy.SendRequest(queryRequest);
-                        queryBot.OnQueryResult(queryResponse?.Query);
+                        try
+                        {
+                            Response queryResponse = await proxy.SendRequest(queryRequest);
+                            queryBot.OnQueryResult(queryResponse?.Query);
+                        }
+                        catch (Exception exception)
+                        {
+                            LogRunFailure("query request/result", lastGameLoop, exception);
+                            throw;
+                        }
                     }
                 }
 

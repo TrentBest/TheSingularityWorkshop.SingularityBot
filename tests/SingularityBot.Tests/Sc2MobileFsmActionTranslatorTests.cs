@@ -27,6 +27,26 @@ public sealed class Sc2MobileFsmActionTranslatorTests
     }
 
     [Fact]
+    public void UsesTargetCapturedByTheDetailedWinningIntent()
+    {
+        var mover = Context(10, "Medivac", false, 20, null);
+        var observation = Snapshot(
+            Fact(10, "Medivac", UnitAlliance.Self),
+            Fact(20, "Marine", UnitAlliance.Self),
+            Fact(21, "Marine", UnitAlliance.Self));
+
+        var action = Assert.Single(Sc2MobileFsmActionTranslator.Translate(
+            new[]
+            {
+                new BehaviorIntent(10, BehaviorCommand.FollowTarget, TargetUnitTag: 21,
+                    DestinationX: 42, DestinationY: 24)
+            },
+            new[] { mover }, observation, GameData()));
+
+        Assert.Equal(21UL, action.ActionRaw.UnitCommand.TargetUnitTag);
+    }
+
+    [Fact]
     public void RejectsHiddenOrMissingTargetsAndMissingMoveAbility()
     {
         var mover = Context(10, "Medivac", false, 20, null);

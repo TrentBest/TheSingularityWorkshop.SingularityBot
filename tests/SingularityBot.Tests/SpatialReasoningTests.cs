@@ -41,6 +41,30 @@ public sealed class SpatialReasoningTests
   Assert.NotNull(result);
   Assert.Equal(new SpatialPoint(2,10),result.Value.Destination);
  }
+ [Fact] public void RetreatPlannerPrefersKnownWeaponSafeDestinationBeforeRawSeparation() {
+  var current=new SpatialPoint(10,10);
+  var enemies=new[]{new SpatialPoint(11,10)};
+  var threats=new[]{new RetreatThreatEnvelope(new SpatialPoint(11,10),6,12,0.5f)};
+  var result=RetreatDestinationPlanner.Select(current,
+   new[]{new SpatialPoint(2,10),new SpatialPoint(18,10),new SpatialPoint(10,18)},
+   Array.Empty<SpatialPoint>(),enemies,threats,0.375f,
+   new ReasoningMapBounds(0,0,20,20));
+  Assert.NotNull(result);
+  Assert.Equal(new SpatialPoint(2,10),result.Value.Destination);
+  Assert.Equal(0f,result.Value.ThreatExposureDps);
+  Assert.True(result.Value.NearestThreatClearance>0);
+ }
+ [Fact] public void RetreatPlannerDoesNotInventThreatRangeWhenWeaponEvidenceIsMissing() {
+  var current=new SpatialPoint(10,10);
+  var candidates=new[]{new SpatialPoint(2,10),new SpatialPoint(10,18)};
+  var result=RetreatDestinationPlanner.Select(current,candidates,
+   Array.Empty<SpatialPoint>(),new[]{new SpatialPoint(11,10)},
+   Array.Empty<RetreatThreatEnvelope>(),0.375f,
+   new ReasoningMapBounds(0,0,20,20));
+  Assert.NotNull(result);
+  Assert.Equal(float.PositiveInfinity,result.Value.NearestThreatClearance);
+  Assert.Equal(0f,result.Value.ThreatExposureDps);
+ }
  [Fact] public void RetreatPlannerRejectsMissingEvidenceAndNonPathableOrInvalidCandidates() {
   var bounds=new ReasoningMapBounds(0,0,20,20);
   Assert.Null(RetreatDestinationPlanner.Select(new(10,10),new[]{new SpatialPoint(2,2)},new[]{new SpatialPoint(3,3)},Array.Empty<SpatialPoint>(),bounds));

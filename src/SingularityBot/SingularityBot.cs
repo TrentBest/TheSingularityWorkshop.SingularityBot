@@ -2652,9 +2652,37 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 .Select(candidate => new SpatialPoint(candidate.PositionX, candidate.PositionY))
                 .Where(point => float.IsFinite(point.X) && float.IsFinite(point.Y))
                 .ToArray();
+            // Only live-visible enemies with authoritative weapon data contribute
+            // a threat envelope. Enemy weapon capability is checked against this
+            // retreating unit's movement domain (ground/air); unknown profiles
+            // are omitted rather than assigned guessed ranges.
+            var observedThreats = contexts
+                .Where(candidate => candidate.Alliance == UnitAlliance.Enemy)
+                .Select(candidate =>
+                {
+                    if (!_combatWeapons.TryGetValue(candidate.UnitTypeId, out var weapon) ||
+                        !weapon.IsUsable || !weapon.CanHit(context.IsFlying))
+                        return (RetreatThreatEnvelope?)null;
+
+                    var range = weapon.GetRange(context.IsFlying);
+                    var damagePerSecond = weapon.GetDamagePerSecond(context.IsFlying);
+                    if (!float.IsFinite(range) || range <= 0 ||
+                        !float.IsFinite(damagePerSecond) || damagePerSecond <= 0)
+                        return null;
+
+                    return new RetreatThreatEnvelope(
+                        new SpatialPoint(candidate.PositionX, candidate.PositionY),
+                        range,
+                        damagePerSecond,
+                        candidate.HasCollisionRadiusEvidence ? candidate.CollisionRadius : 0);
+                })
+                .Where(threat => threat.HasValue)
+                .Select(threat => threat!.Value)
+                .ToArray();
+
             var assessment = RetreatDestinationPlanner.Select(
                 current, context.CollisionRadius, PathingTopology,
-                supportingFriendlies, enemies, bounds);
+                supportingFriendlies, enemies, observedThreats, bounds);
             if (assessment is not RetreatDestinationAssessment selected)
             {
                 results[index] = intent with { DestinationX = null, DestinationY = null };

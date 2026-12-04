@@ -97,7 +97,7 @@ If this is a fresh checkout or other required dependency checkouts are not initi
 
 The Runner uses Workshop source dependencies. A nested dependency is its own repository with its own branch and working tree; updating the parent repository does not update that dependency. Update dependencies only through their documented safe procedure, after inspecting each checkout.
 
-## 2. Run one local match and capture logs
+## 3. Run one local match and capture logs
 
 Confirm StarCraft II has been installed and launched at least once through Battle.net, and that `%USERPROFILE%\Documents\StarCraft II\ExecuteInfo.txt` exists. Confirm the configured local map is installed (currently `AcolyteLE.SC2Map`).
 
@@ -159,7 +159,7 @@ git status --short
 
 If the runner failed or the match did not reach the intended observation period, keep the failure logs; they are still useful evidence. Do not fabricate missing captures or label an incomplete run as a completed match.
 
-## 3. Review, commit and sync the evidence
+## 4. Review, commit and sync the evidence
 
 Run this only after the match and after reviewing the files. It stages only the known match-evidence locations, not the whole repository:
 
@@ -205,7 +205,7 @@ git status --short
 
 A successful push makes the evidence available for review from the exact commit on `development`. Send the commit SHA (the command prints it) in the conversation. Do not merge to `master`, publish packages, deploy, or delete branches as part of this workflow.
 
-## 4. What to send for analysis
+## 5. What to send for analysis
 
 Send the pushed commit SHA and, if the capture is small enough, attach the key files or point to their repository paths. At minimum, include:
 

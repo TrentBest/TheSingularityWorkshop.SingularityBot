@@ -81,6 +81,59 @@ public sealed class SpatialTopology
         firstRegion == secondRegion;
 
     /// <summary>
+    /// Conservatively checks that every pathing cell intersected by a unit's
+    /// circular footprint belongs to the center's walkable region. A footprint
+    /// extending beyond the pathing image is rejected.
+    /// </summary>
+    public bool IsFootprintPathable(MapPoint center, float radius)
+    {
+        if (!float.IsFinite(radius) || radius < 0 ||
+            !TryGetRegionId(center, out var regionId))
+            return false;
+
+        var cellWidth = _pathingGrid.WorldWidth / _pathingGrid.Width;
+        var cellHeight = _pathingGrid.WorldHeight / _pathingGrid.Height;
+        var minWorldX = center.X - radius;
+        var maxWorldX = center.X + radius;
+        var minWorldY = center.Y - radius;
+        var maxWorldY = center.Y + radius;
+        var gridMinX = _pathingGrid.WorldOriginX;
+        var gridMinY = _pathingGrid.WorldOriginY;
+        var gridMaxX = gridMinX + _pathingGrid.WorldWidth;
+        var gridMaxY = gridMinY + _pathingGrid.WorldHeight;
+
+        if (minWorldX < gridMinX || minWorldY < gridMinY ||
+            maxWorldX > gridMaxX || maxWorldY > gridMaxY)
+            return false;
+
+        var minX = Math.Clamp((int)MathF.Floor((minWorldX - gridMinX) / cellWidth), 0, _pathingGrid.Width - 1);
+        var maxX = Math.Clamp((int)MathF.Floor((maxWorldX - gridMinX) / cellWidth), 0, _pathingGrid.Width - 1);
+        var minY = Math.Clamp((int)MathF.Floor((minWorldY - gridMinY) / cellHeight), 0, _pathingGrid.Height - 1);
+        var maxY = Math.Clamp((int)MathF.Floor((maxWorldY - gridMinY) / cellHeight), 0, _pathingGrid.Height - 1);
+        var radiusSquared = radius * radius;
+
+        for (var y = minY; y <= maxY; y++)
+        for (var x = minX; x <= maxX; x++)
+        {
+            var left = gridMinX + x * cellWidth;
+            var right = left + cellWidth;
+            var bottom = gridMinY + y * cellHeight;
+            var top = bottom + cellHeight;
+            var closestX = Math.Clamp(center.X, left, right);
+            var closestY = Math.Clamp(center.Y, bottom, top);
+            var dx = center.X - closestX;
+            var dy = center.Y - closestY;
+            if (dx * dx + dy * dy > radiusSquared)
+                continue;
+
+            if (_regionLabels[y * _pathingGrid.Width + x] != regionId)
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Returns the centers of pathable cells in a region. This is a raster
     /// candidate set, not a unit-footprint or terrain-cost path guarantee.
     /// </summary>

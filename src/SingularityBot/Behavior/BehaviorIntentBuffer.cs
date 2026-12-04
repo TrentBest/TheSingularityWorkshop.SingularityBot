@@ -46,14 +46,19 @@ public sealed class BehaviorIntentBuffer
                 BehaviorCommand.RepairAssignedTarget => unit?.RepairTargetTag,
                 _ => null
             };
-            var hasDestination = unit is not null &&
-                (item.Value == BehaviorCommand.ScoutSector || item.Value == BehaviorCommand.ContainSector) &&
-                unit.AssignedSector.HasValue;
+            var isSectorMove = item.Value is BehaviorCommand.ScoutSector or BehaviorCommand.ContainSector;
+            var isTacticalMove = item.Value is BehaviorCommand.MoveAwayFromTarget or
+                BehaviorCommand.RetreatToSafety or BehaviorCommand.FlankLeftOfTarget or
+                BehaviorCommand.FlankRightOfTarget;
+            var hasSectorDestination = unit is not null && isSectorMove && unit.AssignedSector.HasValue;
+            var hasTacticalDestination = unit is not null && isTacticalMove;
             result.Add(new BehaviorIntent(
                 item.Key, item.Value, targetTag,
-                hasDestination ? unit.SectorCenterX : null,
-                hasDestination ? unit.SectorCenterY : null,
-                hasDestination ? unit.AssignedSector : null));
+                hasSectorDestination ? unit.SectorCenterX :
+                    hasTacticalDestination ? unit.TacticalDestinationX : null,
+                hasSectorDestination ? unit.SectorCenterY :
+                    hasTacticalDestination ? unit.TacticalDestinationY : null,
+                hasSectorDestination ? unit.AssignedSector : null));
         }
         return result;
     }

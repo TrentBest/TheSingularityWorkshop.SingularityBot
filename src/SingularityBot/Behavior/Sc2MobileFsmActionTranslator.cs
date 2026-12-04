@@ -15,6 +15,33 @@ public static class Sc2MobileFsmActionTranslator
         Sc2GameDataCatalog gameData,
         IReadOnlySet<ulong>? alreadyCommandedUnitTags = null)
     {
+        ArgumentNullException.ThrowIfNull(contexts);
+        var contextByTag = contexts.ToDictionary(context => context.UnitTag);
+        var detailed = intents.Select(intent =>
+        {
+            contextByTag.TryGetValue(intent.Key, out var context);
+            var targetTag = intent.Value switch
+            {
+                BehaviorCommand.FollowTarget => context?.FollowTargetTag,
+                BehaviorCommand.MoveTowardsTarget => context?.MoveTowardsTargetTag,
+                _ => null
+            };
+            return new BehaviorIntent(intent.Key, intent.Value, targetTag);
+        }).ToArray();
+        return Translate(detailed, contexts, observation, gameData, alreadyCommandedUnitTags);
+    }
+
+    /// <summary>
+    /// Translates the winning typed intents without discarding their authoritative
+    /// target/destination facts at the FSM-to-protocol boundary.
+    /// </summary>
+    public static IReadOnlyList<SC2APIProtocol.Action> Translate(
+        IReadOnlyList<BehaviorIntent> intents,
+        IReadOnlyCollection<UnitBehaviorContext> contexts,
+        NormalizedObservation observation,
+        Sc2GameDataCatalog gameData,
+        IReadOnlySet<ulong>? alreadyCommandedUnitTags = null)
+    {
         ArgumentNullException.ThrowIfNull(intents);
         ArgumentNullException.ThrowIfNull(contexts);
         ArgumentNullException.ThrowIfNull(observation);
@@ -24,32 +51,29 @@ public static class Sc2MobileFsmActionTranslator
         var atomicIntents = new List<Sc2AtomicActionIntent>();
         var considered = new HashSet<ulong>();
 
-        foreach (var intent in intents.OrderBy(item => item.Key))
+        foreach (var intent in intents.OrderBy(item => item.UnitTag))
         {
-            if (intent.Key == 0 ||
-                !considered.Add(intent.Key) ||
-                alreadyCommandedUnitTags?.Contains(intent.Key) == true ||
-                !contextByTag.TryGetValue(intent.Key, out var context) ||
+            if (intent.UnitTag == 0 ||
+                !considered.Add(intent.UnitTag) ||
+                alreadyCommandedUnitTags?.Contains(intent.UnitTag) == true ||
+                !contextByTag.TryGetValue(intent.UnitTag, out var context) ||
                 !context.IsValid ||
                 !context.IsCurrentlyVisible ||
                 context.IsWorker ||
                 context.UnitKind.Equals("Marine", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            var targetTag = intent.Value switch
-            {
-                BehaviorCommand.FollowTarget => context.FollowTargetTag,
-                BehaviorCommand.MoveTowardsTarget => context.MoveTowardsTargetTag,
-                _ => null
-            };
+            if (intent.Command is not (BehaviorCommand.FollowTarget or BehaviorCommand.MoveTowardsTarget))
+                continue;
 
+            var targetTag = intent.TargetUnitTag;
             // Following or moving toward oneself is a malformed assignment, not
             // a useful no-op; reject it before it reaches the atomic adapter.
-            if (targetTag is not ulong target || target == 0 || target == intent.Key)
+            if (targetTag is not ulong target || target == 0 || target == intent.UnitTag)
                 continue;
 
             atomicIntents.Add(new Sc2AtomicActionIntent(
-                intent.Key, Sc2AtomicActionKind.MoveToUnit, TargetUnitTag: target));
+                intent.UnitTag, Sc2AtomicActionKind.MoveToUnit, TargetUnitTag: target));
         }
 
         return Sc2AtomicActionTranslator.Translate(

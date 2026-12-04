@@ -2636,7 +2636,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             }
 
             if (PathingTopology is null || SpatialMap is null ||
-                !bounds.IsValid || !contextByTag.TryGetValue(intent.UnitTag, out context))
+                !bounds.IsValid || !contextByTag.TryGetValue(intent.UnitTag, out context) ||
+                !context.HasCollisionRadiusEvidence)
             {
                 results[index] = intent with { DestinationX = null, DestinationY = null };
                 continue;
@@ -2652,7 +2653,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                 .Where(point => float.IsFinite(point.X) && float.IsFinite(point.Y))
                 .ToArray();
             var assessment = RetreatDestinationPlanner.Select(
-                current, PathingTopology, supportingFriendlies, enemies, bounds);
+                current, context.CollisionRadius, PathingTopology,
+                supportingFriendlies, enemies, bounds);
             if (assessment is not RetreatDestinationAssessment selected)
             {
                 results[index] = intent with { DestinationX = null, DestinationY = null };

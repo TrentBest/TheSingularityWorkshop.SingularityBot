@@ -2643,8 +2643,16 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             }
 
             var current = new SpatialPoint(context.PositionX, context.PositionY);
+            // Exclude this exact unit by tag, not by position: two friendly units
+            // may legitimately occupy the same or nearly identical coordinates.
+            var supportingFriendlies = contexts
+                .Where(candidate => candidate.UnitTag != intent.UnitTag &&
+                    candidate.Alliance is UnitAlliance.Self or UnitAlliance.Ally)
+                .Select(candidate => new SpatialPoint(candidate.PositionX, candidate.PositionY))
+                .Where(point => float.IsFinite(point.X) && float.IsFinite(point.Y))
+                .ToArray();
             var assessment = RetreatDestinationPlanner.Select(
-                current, PathingTopology, friendlies, enemies, bounds);
+                current, PathingTopology, supportingFriendlies, enemies, bounds);
             if (assessment is not RetreatDestinationAssessment selected)
             {
                 results[index] = intent with { DestinationX = null, DestinationY = null };

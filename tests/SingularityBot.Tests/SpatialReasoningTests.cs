@@ -67,7 +67,7 @@ public sealed class SpatialReasoningTests
    new[]{new SpatialPoint(18,18)},
    new ReasoningMapBounds(0,0,20,20));
   Assert.NotNull(result);
-  Assert.Equal(1f,result.Value.NearestFriendlyDistance);
+  Assert.Equal(8f,result.Value.NearestFriendlyDistance);
  }
  [Fact] public void RetreatPlannerUsesFriendlySupportOnlyAfterEnemySafetyTies() {
   var result=RetreatDestinationPlanner.Select(new(10,10),

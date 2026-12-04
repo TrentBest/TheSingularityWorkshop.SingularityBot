@@ -80,6 +80,27 @@ public sealed class SpatialTopology
         TryGetRegionId(second, out var secondRegion) &&
         firstRegion == secondRegion;
 
+    /// <summary>
+    /// Returns the centers of pathable cells in a region. This is a raster
+    /// candidate set, not a unit-footprint or terrain-cost path guarantee.
+    /// </summary>
+    public IReadOnlyList<MapPoint> GetRegionCellCenters(int regionId)
+    {
+        if (regionId < 0 || regionId >= _regions.Length)
+            throw new ArgumentOutOfRangeException(nameof(regionId));
+
+        var points = new List<MapPoint>(_regions[regionId].CellCount);
+        for (var index = 0; index < _regionLabels.Length; index++)
+        {
+            if (_regionLabels[index] != regionId) continue;
+            var x = index % _pathingGrid.Width;
+            var y = index / _pathingGrid.Width;
+            points.Add(CellCenter(_pathingGrid, x, y));
+        }
+
+        return points.AsReadOnly();
+    }
+
     public static SpatialTopology Build(SpatialTerrain terrain, byte pathableThreshold = 1)
     {
         if (terrain == null) throw new ArgumentNullException(nameof(terrain));

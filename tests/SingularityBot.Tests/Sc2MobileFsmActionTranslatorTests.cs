@@ -83,6 +83,46 @@ public sealed class Sc2MobileFsmActionTranslatorTests
             new[] { mover }, observation, GameData()));
     }
 
+    [Theory]
+    [InlineData(BehaviorCommand.ScoutSector)]
+    [InlineData(BehaviorCommand.ContainSector)]
+    public void DoesNotOverrideControllerOwnedSectorMovement(BehaviorCommand command)
+    {
+        var mover = Context(10, "Medivac", false, null, null);
+        var observation = Snapshot(Fact(10, "Medivac", UnitAlliance.Self));
+
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[]
+            {
+                new BehaviorIntent(10, command, DestinationX: 31.5f, DestinationY: 42.25f)
+            },
+            new[] { mover }, observation, GameData(), new HashSet<ulong> { 10 }));
+    }
+
+    [Theory]
+    [InlineData(BehaviorCommand.ScoutSector)]
+    [InlineData(BehaviorCommand.ContainSector)]
+    public void RejectsSectorMovementForInvalidOrHiddenMovers(BehaviorCommand command)
+    {
+        var invalid = Context(10, "Medivac", false, null, null);
+        invalid.IsValid = false;
+        var hidden = Context(11, "Medivac", false, null, null);
+        hidden.Apply(Fact(11, "Medivac", UnitAlliance.Self) with
+        {
+            Visibility = UnitVisibility.Snapshot
+        });
+        var observation = Snapshot(
+            Fact(10, "Medivac", UnitAlliance.Self),
+            Fact(11, "Medivac", UnitAlliance.Self));
+
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[] { new BehaviorIntent(10, command, DestinationX: 31.5f, DestinationY: 42.25f) },
+            new[] { invalid }, observation, GameData()));
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[] { new BehaviorIntent(11, command, DestinationX: 31.5f, DestinationY: 42.25f) },
+            new[] { hidden }, observation, GameData()));
+    }
+
     [Fact]
     public void RejectsHiddenOrMissingTargetsAndMissingMoveAbility()
     {

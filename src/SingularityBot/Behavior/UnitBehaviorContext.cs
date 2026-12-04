@@ -98,6 +98,9 @@ public sealed class UnitBehaviorContext : IStateContext, IController
     public float? TacticalDestinationY { get; set; }
     public bool StutterStepEnabled { get; set; }
     public float WeaponCooldownRemaining { get; set; }
+    /// <summary>Last observed SC2 collision radius; meaningful only when evidence was captured.</summary>
+    public float CollisionRadius { get; private set; }
+    public bool HasCollisionRadiusEvidence { get; private set; }
 
     public bool HasVisibleThreat { get; set; }
     public bool ShouldRetreat { get; set; }
@@ -204,6 +207,11 @@ public sealed class UnitBehaviorContext : IStateContext, IController
             if (Captured(ObservationFields.Cargo)) HasCargo = facts.HasCargo;
             if (Captured(ObservationFields.WeaponCooldown))
                 WeaponCooldownRemaining = facts.WeaponCooldownRemaining;
+            if (Captured(ObservationFields.CollisionRadius))
+            {
+                CollisionRadius = facts.CollisionRadius;
+                HasCollisionRadiusEvidence = float.IsFinite(facts.CollisionRadius) && facts.CollisionRadius >= 0;
+            }
             if (Captured(ObservationFields.HasOrders) || Captured(ObservationFields.OrderDetails))
             {
                 HasOrderEvidence = true;

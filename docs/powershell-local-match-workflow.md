@@ -8,19 +8,37 @@ This is a local development workflow, not a deployment to Battle.net, ladder, to
 
 - Run these commands in Windows PowerShell from the SingularityBot checkout.
 - Use only the `development` branch. The repository's long-lived branch set is `development` and `master`.
-- The checkout must be clean before updating. Do not stash, reset, discard, or overwrite local work to make the commands pass.
+- Tracked SingularityBot changes and unrelated untracked files must be resolved or preserved before updating. The known dependencies\DataWarehouse nested checkout is a separate Git repository and is intentionally untracked by the parent; validate it independently and do not stage it in SingularityBot. Never stash, reset, discard, or overwrite local work to make the commands pass.
 - Local diagnostics are enabled by default. This workflow also sets `SINGULARITYBOT_DIAGNOSTICS_DIR` explicitly so the output location is predictable.
 - A match run is not considered a win or proof of a behavior merely because the process starts or exits successfully.
 - Review evidence for personal paths or other sensitive local details before pushing. Do not commit credentials, tokens, or unrelated files.
 
-## 1. Pull the latest development source
+## 1. Known Windows checkout layout
 
-Open PowerShell and run:
+The operator's confirmed checkout for this run is:
 
-```powershell
+~~~text
+C:\Users\TheSi\OneDrive\Desktop\Workshop02\Source\SingularityBot
+~~~
+
+This is the SingularityBot repository root (the directory containing its .git, src, tests, and project files). The local source dependency observed beneath it is:
+
+~~~text
+C:\Users\TheSi\OneDrive\Desktop\Workshop02\Source\SingularityBot\dependencies\DataWarehouse
+~~~
+
+dependencies\DataWarehouse is its own Git checkout, on development, tracking origin/development. Its reported working tree was clean. It is not a Git submodule in the parent SingularityBot repository. Consequently, the parent repository reports the containing directory as ?? dependencies/ even though DataWarehouse itself is a valid, clean checkout. Do not stage dependencies/ in the SingularityBot repository and do not delete, move, reset, or stash the nested checkout.
+
+The path above is the confirmed machine-specific path, not a universal clone location. For another machine, set $repo to that machine's actual SingularityBot checkout.
+
+## 2. Pull the latest development source safely
+
+Open Windows PowerShell and run this version for the confirmed checkout. It validates the nested DataWarehouse repository separately, permits only the known parent-level ?? dependencies/ status, and still stops for any other parent changes. If the dependency folder contains additional entries, stop and inspect them rather than broadening the allow-list blindly.
+
+~~~powershell
 $ErrorActionPreference = 'Stop'
-$repo = Join-Path $HOME 'source\TheSingularityWorkshop.SingularityBot'
-Set-Location $repo
+$repo = 'C:\Users\TheSi\OneDrive\Desktop\Workshop02\Source\SingularityBot'
+Set-Location -LiteralPath $repo
 
 if (-not (Test-Path (Join-Path $repo '.git'))) {
     throw "Not a Git checkout: $repo"
@@ -32,12 +50,39 @@ if ($branch -ne 'development') {
     throw "Expected branch 'development', found '$branch'. Switch deliberately after inspecting your work."
 }
 
-$changes = git status --porcelain
-if ($LASTEXITCODE -ne 0) { throw 'Could not inspect Git working tree.' }
-if ($changes) {
-    git status --short
-    throw 'Working tree is not clean. Review or safely preserve these changes before pulling.'
+$dependencyRoot = Join-Path $repo 'dependencies'
+$dataWarehouse = Join-Path $dependencyRoot 'DataWarehouse'
+if (-not (Test-Path (Join-Path $dataWarehouse '.git'))) {
+    throw "Expected the separate DataWarehouse Git checkout at $dataWarehouse"
 }
+$dependencyEntries = @(Get-ChildItem -LiteralPath $dependencyRoot -Force)
+if ($dependencyEntries.Count -ne 1 -or $dependencyEntries[0].Name -ne 'DataWarehouse') {
+    $dependencyEntries | Select-Object Mode, Name
+    throw 'Unexpected contents under dependencies. Inspect every entry before allowing the parent untracked directory.'
+}
+
+$dataWarehouseBranch = git -C $dataWarehouse branch --show-current
+if ($LASTEXITCODE -ne 0) { throw 'Could not read DataWarehouse branch.' }
+if ($dataWarehouseBranch -ne 'development') {
+    throw "Expected DataWarehouse development branch, found '$dataWarehouseBranch'."
+}
+$dataWarehouseChanges = git -C $dataWarehouse status --porcelain
+if ($LASTEXITCODE -ne 0) { throw 'Could not inspect DataWarehouse working tree.' }
+if ($dataWarehouseChanges) {
+    git -C $dataWarehouse status --short
+    throw 'DataWarehouse has local changes. Preserve and inspect them before proceeding.'
+}
+
+$changes = @(git status --porcelain)
+if ($LASTEXITCODE -ne 0) { throw 'Could not inspect SingularityBot working tree.' }
+$unexpectedChanges = @($changes | Where-Object { $_ -ne '?? dependencies/' })
+if ($unexpectedChanges.Count -gt 0) {
+    git status --short
+    throw 'SingularityBot has changes beyond the validated DataWarehouse checkout. Preserve or resolve them before pulling.'
+}
+
+Write-Host 'Validated expected nested checkout: dependencies\DataWarehouse (development, clean).'
+Write-Host 'Parent status is limited to the expected untracked dependencies directory.'
 
 git fetch origin
 if ($LASTEXITCODE -ne 0) { throw 'git fetch failed.' }
@@ -46,11 +91,11 @@ git pull --ff-only origin development
 if ($LASTEXITCODE -ne 0) { throw 'Fast-forward pull failed; stop and inspect the branch history.' }
 
 git log -1 --format='Pulled commit: %H%nSubject: %s'
-```
+~~~
 
-If your checkout is somewhere other than `$HOME\source\TheSingularityWorkshop.SingularityBot`, change only the `$repo` assignment. Do not run this against a dirty checkout.
+If this is a fresh checkout or other required dependency checkouts are not initialized, follow [Windows development setup](windows-development-setup.md), section 4. That setup describes all source dependencies and their development branches. This recorded operator layout confirms only the nested DataWarehouse checkout; do not infer that the other dependency checkouts are present.
 
-The runner uses Workshop source dependencies. If this is a fresh checkout or its dependency checkouts are not initialized, follow [Windows development setup](windows-development-setup.md), section 4, before proceeding. That setup intentionally checks out dependency repositories from their own `development` branches.
+The Runner uses Workshop source dependencies. A nested dependency is its own repository with its own branch and working tree; updating the parent repository does not update that dependency. Update dependencies only through their documented safe procedure, after inspecting each checkout.
 
 ## 2. Run one local match and capture logs
 

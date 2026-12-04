@@ -14,6 +14,12 @@ These are actual pathing-cell boundaries, not the rectangular sector perimeter. 
 
 `FindMostSeparatedPosition` chooses the candidate location farthest from the nearest other formation member. The caller must first filter candidates for pathability, map bounds, collision, threat, and movement feasibility. A tactical controller can use the score to spread a group, let a struck unit withdraw, and later rejoin when conditions allow.
 
+## Retreat destination selection
+
+`RetreatDestinationPlanner.Select` ranks a caller-supplied set of candidate points using same-observation friendly and enemy positions. It first maximizes distance to the nearest observed enemy, then minimizes distance to the nearest friendly unit, then minimizes travel distance. It rejects missing friendly/enemy evidence, invalid current positions, out-of-bounds candidates, non-finite points, and a candidate identical to the current position.
+
+The candidate list is explicitly a contract with an upstream pathability-aware generator. This planner does not sample arbitrary map coordinates, infer a safe route, account for terrain costs, or certify collision-free movement. The result is a tactical preference among supplied candidates, not a complete retreat policy. Callers must also ensure observations are current and that the chosen destination is valid for the moving unit's footprint and mobility.
+
 ## Platform assessment
 
 `PlatformProfile` accepts measured:

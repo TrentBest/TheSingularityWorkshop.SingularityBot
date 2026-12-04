@@ -9,6 +9,7 @@ using SingularityBot.Behavior;
 using SingularityBot.Observation;
 using SingularityBot.Spatial;
 using SingularityBot.Spatial.Reasoning;
+using ReasoningMapBounds = global::SingularityBot.Spatial.Reasoning.MapBounds;
 using TheSingularityWorkshop.FSM_API;
 using FsmApi = SingularityBot.Behavior.BotFsmApi;
 
@@ -2617,7 +2618,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         var contextByTag = contexts.ToDictionary(context => context.UnitTag);
         var bounds = SpatialMap is null
             ? default
-            : new SingularityBot.Spatial.Reasoning.MapBounds(
+            : new ReasoningMapBounds(
                 SpatialMap.Bounds.MinX, SpatialMap.Bounds.MinY,
                 SpatialMap.Bounds.MaxX, SpatialMap.Bounds.MaxY);
         var results = intents.ToArray();

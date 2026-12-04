@@ -42,6 +42,34 @@ public static class RetreatDestinationPlanner
     }
 
     /// <summary>
+    /// Builds candidates in the current connected region and rejects any
+    /// destination whose observed circular unit footprint intersects blocked
+    /// pathing cells. The radius must come from live observation evidence.
+    /// </summary>
+    public static RetreatDestinationAssessment? Select(
+        SpatialPoint current,
+        float observedCollisionRadius,
+        SpatialTopology topology,
+        IReadOnlyList<SpatialPoint> observedFriendlies,
+        IReadOnlyList<SpatialPoint> observedEnemies,
+        MapBounds playableBounds)
+    {
+        ArgumentNullException.ThrowIfNull(topology);
+        if (!float.IsFinite(observedCollisionRadius) || observedCollisionRadius < 0)
+            return null;
+
+        var mapPoint = new MapPoint(current.X, current.Y);
+        if (!topology.TryGetRegionId(mapPoint, out var regionId))
+            return null;
+
+        var candidates = topology.GetRegionCellCenters(regionId)
+            .Where(candidate => topology.IsFootprintPathable(candidate, observedCollisionRadius))
+            .Select(candidate => new SpatialPoint(candidate.X, candidate.Y))
+            .ToArray();
+        return Select(current, candidates, observedFriendlies, observedEnemies, playableBounds);
+    }
+
+    /// <summary>
     /// Prefer the candidate with greatest separation from observed enemies,
     /// then the closest friendly support, then the least travel. Candidate
     /// generation and pathability remain the caller's responsibility.

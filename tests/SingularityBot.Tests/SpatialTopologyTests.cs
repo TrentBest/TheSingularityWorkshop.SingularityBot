@@ -45,6 +45,34 @@ public sealed class SpatialTopologyTests
     }
 
     [Fact]
+    public void FootprintClearanceRejectsBlockedCellsIntersectingTheObservedRadius()
+    {
+        var cells = new byte[]
+        {
+            1, 1, 1,
+            0, 1, 1,
+            1, 1, 1
+        };
+        var pathing = new SpatialGridSnapshot(3, 3, 3, 3, cells);
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+        var center = new MapPoint(1.5f, 1.5f);
+
+        Assert.True(topology.IsFootprintPathable(center, 0.4f));
+        Assert.False(topology.IsFootprintPathable(center, 0.6f));
+    }
+
+    [Fact]
+    public void FootprintClearanceRejectsUnknownInvalidAndOutOfGridFootprints()
+    {
+        var pathing = new SpatialGridSnapshot(2, 2, 2, 2, new byte[] { 1, 1, 1, 1 });
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+
+        Assert.False(topology.IsFootprintPathable(new MapPoint(0.5f, 0.5f), -1));
+        Assert.False(topology.IsFootprintPathable(new MapPoint(0.5f, 0.5f), float.NaN));
+        Assert.False(topology.IsFootprintPathable(new MapPoint(0.5f, 0.5f), 0.6f));
+    }
+
+    [Fact]
     public void SolidWalkableBlockProducesOneClosedBoundary()
     {
         var pathing = new SpatialGridSnapshot(2, 2, 20, 10, new byte[] { 1, 1, 1, 1 });

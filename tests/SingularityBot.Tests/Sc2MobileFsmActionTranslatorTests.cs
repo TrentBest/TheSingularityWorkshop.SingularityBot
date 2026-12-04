@@ -46,6 +46,43 @@ public sealed class Sc2MobileFsmActionTranslatorTests
         Assert.Equal(21UL, action.ActionRaw.UnitCommand.TargetUnitTag);
     }
 
+    [Theory]
+    [InlineData(BehaviorCommand.ScoutSector)]
+    [InlineData(BehaviorCommand.ContainSector)]
+    public void TranslatesSectorMovementUsingTheCapturedPlannerDestination(BehaviorCommand command)
+    {
+        var mover = Context(10, "Medivac", false, null, null);
+        var observation = Snapshot(Fact(10, "Medivac", UnitAlliance.Self));
+
+        var action = Assert.Single(Sc2MobileFsmActionTranslator.Translate(
+            new[]
+            {
+                new BehaviorIntent(10, command, DestinationX: 31.5f, DestinationY: 42.25f)
+            },
+            new[] { mover }, observation, GameData()));
+
+        Assert.Equal(16, action.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(10UL, Assert.Single(action.ActionRaw.UnitCommand.UnitTags));
+        Assert.Equal(31.5f, action.ActionRaw.UnitCommand.TargetWorldSpacePos.X);
+        Assert.Equal(42.25f, action.ActionRaw.UnitCommand.TargetWorldSpacePos.Y);
+    }
+
+    [Theory]
+    [InlineData(BehaviorCommand.ScoutSector)]
+    [InlineData(BehaviorCommand.ContainSector)]
+    public void RejectsSectorMovementWithoutACompleteFiniteDestination(BehaviorCommand command)
+    {
+        var mover = Context(10, "Medivac", false, null, null);
+        var observation = Snapshot(Fact(10, "Medivac", UnitAlliance.Self));
+
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[] { new BehaviorIntent(10, command, DestinationX: 31.5f) },
+            new[] { mover }, observation, GameData()));
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[] { new BehaviorIntent(10, command, DestinationX: float.NaN, DestinationY: 42f) },
+            new[] { mover }, observation, GameData()));
+    }
+
     [Fact]
     public void RejectsHiddenOrMissingTargetsAndMissingMoveAbility()
     {
@@ -117,8 +154,6 @@ public sealed class Sc2MobileFsmActionTranslatorTests
     [InlineData(BehaviorCommand.RetreatToSafety)]
     [InlineData(BehaviorCommand.RegroupWithArmy)]
     [InlineData(BehaviorCommand.HoldRallyPoint)]
-    [InlineData(BehaviorCommand.ScoutSector)]
-    [InlineData(BehaviorCommand.ContainSector)]
     [InlineData(BehaviorCommand.EngageObjective)]
     [InlineData(BehaviorCommand.FallbackToRally)]
     [InlineData(BehaviorCommand.StutterStepMove)]

@@ -37,12 +37,12 @@ public sealed class SpatialReasoningTests
    new[]{new SpatialPoint(12,10),new SpatialPoint(2,10),new SpatialPoint(10,18)},
    new[]{new SpatialPoint(1,10),new SpatialPoint(3,10)},
    new[]{new SpatialPoint(11,10),new SpatialPoint(13,10)},
-   new MapBounds(0,0,20,20));
+   new ReasoningMapBounds(0,0,20,20));
   Assert.NotNull(result);
   Assert.Equal(new SpatialPoint(2,10),result.Value.Destination);
  }
  [Fact] public void RetreatPlannerRejectsMissingEvidenceAndNonPathableOrInvalidCandidates() {
-  var bounds=new MapBounds(0,0,20,20);
+  var bounds=new ReasoningMapBounds(0,0,20,20);
   Assert.Null(RetreatDestinationPlanner.Select(new(10,10),new[]{new SpatialPoint(2,2)},new[]{new SpatialPoint(3,3)},Array.Empty<SpatialPoint>(),bounds));
   Assert.Null(RetreatDestinationPlanner.Select(new(10,10),Array.Empty<SpatialPoint>(),new[]{new SpatialPoint(3,3)},new[]{new SpatialPoint(18,18)},bounds));
   var result=RetreatDestinationPlanner.Select(new(10,10),
@@ -54,7 +54,7 @@ public sealed class SpatialReasoningTests
   var result=RetreatDestinationPlanner.Select(new(10,10),
    new[]{new SpatialPoint(2,10),new SpatialPoint(10,2)},
    new[]{new SpatialPoint(2,9),new SpatialPoint(9,3)},
-   new[]{new SpatialPoint(19,19)},new MapBounds(0,0,20,20));
+   new[]{new SpatialPoint(19,19)},new ReasoningMapBounds(0,0,20,20));
   Assert.NotNull(result);
   Assert.Equal(new SpatialPoint(2,10),result.Value.Destination);
  }
@@ -72,7 +72,7 @@ public sealed class SpatialReasoningTests
   var topology=SpatialTopology.Build(new SpatialTerrain(pathing,null,null));
   Assert.Null(RetreatDestinationPlanner.Select(new SpatialPoint(15,5),topology,
    new[]{new SpatialPoint(5,5)},new[]{new SpatialPoint(25,5)},
-   new SingularityBot.Spatial.Reasoning.MapBounds(0,0,30,10)));
+   new ReasoningMapBounds(0,0,30,10)));
  }
 
 }

@@ -73,6 +73,37 @@ public sealed class SpatialTopologyTests
     }
 
     [Fact]
+    public void FootprintReachabilityUsesDetoursAroundBlockedCellsAndReportsRouteCost()
+    {
+        var cells = new byte[]
+        {
+            1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1,
+            1, 1, 0, 1, 1,
+            1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1
+        };
+        var pathing = new SpatialGridSnapshot(5, 5, 5, 5, cells);
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+
+        var reachable = topology.GetFootprintReachableCells(new MapPoint(1.5f, 2.5f), 0.1f);
+        var destination = Assert.Single(reachable.Where(cell =>
+            cell.Center == new MapPoint(3.5f, 2.5f)));
+
+        Assert.Equal(4f, destination.TravelDistance, 5);
+    }
+
+    [Fact]
+    public void FootprintReachabilityRejectsInvalidRadiusAndBlockedStart()
+    {
+        var pathing = new SpatialGridSnapshot(2, 1, 2, 1, new byte[] { 1, 0 });
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+
+        Assert.Empty(topology.GetFootprintReachableCells(new MapPoint(0.5f, 0.5f), float.NaN));
+        Assert.Empty(topology.GetFootprintReachableCells(new MapPoint(1.5f, 0.5f), 0.1f));
+    }
+
+    [Fact]
     public void SolidWalkableBlockProducesOneClosedBoundary()
     {
         var pathing = new SpatialGridSnapshot(2, 2, 20, 10, new byte[] { 1, 1, 1, 1 });

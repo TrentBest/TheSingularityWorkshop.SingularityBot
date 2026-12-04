@@ -101,6 +101,29 @@ public sealed class Sc2MobileFsmActionTranslatorTests
     }
 
     [Fact]
+    public void RejectsInvalidOrNonVisibleMoverContexts()
+    {
+        var invalid = Context(10, "Medivac", false, 20, null);
+        invalid.IsValid = false;
+        var hidden = Context(11, "Medivac", false, 20, null);
+        hidden.Apply(Fact(11, "Medivac", UnitAlliance.Self) with
+        {
+            Visibility = UnitVisibility.Snapshot
+        });
+        var observation = Snapshot(
+            Fact(10, "Medivac", UnitAlliance.Self),
+            Fact(11, "Medivac", UnitAlliance.Self),
+            Fact(20, "Marine", UnitAlliance.Self));
+
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[] { new KeyValuePair<ulong, BehaviorCommand>(10, BehaviorCommand.FollowTarget) },
+            new[] { invalid }, observation, GameData()));
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[] { new KeyValuePair<ulong, BehaviorCommand>(11, BehaviorCommand.FollowTarget) },
+            new[] { hidden }, observation, GameData()));
+    }
+
+    [Fact]
     public void DoesNotOverrideUnitsAlreadyCommandedByControllers()
     {
         var mover = Context(10, "Medivac", false, 20, null);

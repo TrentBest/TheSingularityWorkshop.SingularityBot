@@ -50,7 +50,7 @@ public sealed class SpatialReasoningTests
  [Fact] public void RetreatPlannerUsesFriendlySupportOnlyAfterEnemySafetyTies() {
   var result=RetreatDestinationPlanner.Select(new(10,10),
    new[]{new SpatialPoint(2,10),new SpatialPoint(10,2)},
-   new[]{new SpatialPoint(2,9),new SpatialPoint(9,2)},
+   new[]{new SpatialPoint(2,9),new SpatialPoint(9,3)},
    new[]{new SpatialPoint(19,19)},new MapBounds(0,0,20,20));
   Assert.NotNull(result);
   Assert.Equal(new SpatialPoint(2,10),result.Value.Destination);

@@ -56,6 +56,8 @@ public static class RetreatDestinationPlanner
         MapBounds playableBounds)
     {
         ArgumentNullException.ThrowIfNull(topology);
+        ArgumentNullException.ThrowIfNull(observedFriendlies);
+        ArgumentNullException.ThrowIfNull(observedEnemies);
         if (!float.IsFinite(observedCollisionRadius) || observedCollisionRadius < 0)
             return null;
 

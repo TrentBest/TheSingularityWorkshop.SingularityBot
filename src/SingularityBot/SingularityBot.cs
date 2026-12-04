@@ -2657,7 +2657,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             // retreating unit's movement domain (ground/air); unknown profiles
             // are omitted rather than assigned guessed ranges.
             var observedThreats = contexts
-                .Where(candidate => candidate.Alliance == UnitAlliance.Enemy)
+                .Where(candidate => candidate.Alliance == UnitAlliance.Enemy && !candidate.IsHallucination)
                 .Select(candidate =>
                 {
                     if (!_combatWeapons.TryGetValue(candidate.UnitTypeId, out var weapon) ||

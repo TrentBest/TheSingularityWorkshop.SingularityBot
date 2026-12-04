@@ -41,16 +41,20 @@ public sealed class SpatialReasoningTests
   Assert.NotNull(result);
   Assert.Equal(new SpatialPoint(2,10),result.Value.Destination);
  }
- [Fact] public void RetreatPlannerPrefersKnownWeaponSafeDestinationBeforeRawSeparation() {
+ [Fact] public void RetreatPlannerPrefersKnownWeaponSafeDestinationOverGreaterRawSeparation() {
   var current=new SpatialPoint(10,10);
-  var enemies=new[]{new SpatialPoint(11,10)};
-  var threats=new[]{new RetreatThreatEnvelope(new SpatialPoint(11,10),6,12,0.5f)};
-  var result=RetreatDestinationPlanner.Select(current,
-   new[]{new SpatialPoint(2,10),new SpatialPoint(18,10),new SpatialPoint(10,18)},
+  var candidates=new[]{new SpatialPoint(2,10),new SpatialPoint(10,18)};
+  var enemies=new[]{new SpatialPoint(10,15),new SpatialPoint(2,17)};
+  var threats=new[]{
+   new RetreatThreatEnvelope(new SpatialPoint(10,15),1,2,0.5f),
+   new RetreatThreatEnvelope(new SpatialPoint(2,17),6.5f,12,0.5f)};
+  var result=RetreatDestinationPlanner.Select(current,candidates,
    Array.Empty<SpatialPoint>(),enemies,threats,0.375f,
    new ReasoningMapBounds(0,0,20,20));
   Assert.NotNull(result);
-  Assert.Equal(new SpatialPoint(2,10),result.Value.Destination);
+  // The first point is farther from its nearest enemy, but is inside the
+  // second enemy's known weapon envelope. The second point is outside both.
+  Assert.Equal(new SpatialPoint(10,18),result.Value.Destination);
   Assert.Equal(0f,result.Value.ThreatExposureDps);
   Assert.True(result.Value.NearestThreatClearance>0);
  }

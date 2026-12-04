@@ -176,9 +176,9 @@ public static class RetreatDestinationPlanner
     }
 
     /// <summary>
-    /// Prefer the candidate with greatest separation from observed enemies,
-    /// then the closest friendly support, then the least travel. Candidate
-    /// generation and pathability remain the caller's responsibility.
+    /// Prefer the lowest known weapon exposure and greatest weapon-envelope
+    /// clearance, then enemy separation, friendly support, and least travel.
+    /// Candidate generation and pathability remain the caller's responsibility.
     /// </summary>
     public static RetreatDestinationAssessment? Select(
         SpatialPoint current,

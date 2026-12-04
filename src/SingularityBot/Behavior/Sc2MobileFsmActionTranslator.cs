@@ -66,6 +66,20 @@ public static class Sc2MobileFsmActionTranslator
                 context.UnitKind.Equals("Marine", StringComparison.OrdinalIgnoreCase))
                 continue;
 
+            if (intent.Command is BehaviorCommand.ScoutSector or BehaviorCommand.ContainSector)
+            {
+                // Sector destinations are planner-owned facts captured for this
+                // frame. Never infer a fallback point from stale context.
+                if (intent.DestinationX is not float x ||
+                    intent.DestinationY is not float y ||
+                    !float.IsFinite(x) || !float.IsFinite(y))
+                    continue;
+
+                atomicIntents.Add(new Sc2AtomicActionIntent(
+                    intent.UnitTag, Sc2AtomicActionKind.Move, TargetX: x, TargetY: y));
+                continue;
+            }
+
             if (intent.Command is not (BehaviorCommand.FollowTarget or BehaviorCommand.MoveTowardsTarget))
                 continue;
 

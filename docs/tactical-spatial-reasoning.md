@@ -43,4 +43,4 @@ Damage distribution and target selection are separate combat concerns. Spacing r
 
 ## Boundaries
 
-These are pure utilities with unit tests. Terrain topology is not yet wired into live movement FSMs, platform segmentation, route planning, target selection, or SC2 action translation. No in-game behavior is claimed until those integrations are tested in CI and replayed in SC2.
+The retreat path is now partially integrated into the live behavior-intent pipeline. Before the mobile action adapter runs, `SingularityBot` resolves `RetreatToSafety` and `MoveAwayFromTarget` intents using the current frame's visible friendly/enemy contexts, cached pathing topology, and playable bounds. Successful selections populate the explicit tactical destination carried into action translation. Missing topology, missing visible evidence, invalid positions, or an unpathable current cell clear the destination so the adapter fails closed. Flank destination planning, unit-footprint path validation, dynamic obstacle handling, route threat scoring, and full in-game replay validation remain outstanding.

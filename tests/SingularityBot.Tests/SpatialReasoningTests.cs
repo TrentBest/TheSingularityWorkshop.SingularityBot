@@ -87,14 +87,13 @@ public sealed class SpatialReasoningTests
   Assert.Equal(new SpatialPoint(15,5),result.Value.Destination);
  }
  [Fact] public void RetreatPlannerFiltersCandidatesByObservedUnitFootprint() {
-  var pathing=new SpatialGridSnapshot(3,3,3,3,new byte[]{
-   1,1,1,
-   0,1,1,
-   1,1,1});
+  var cells=Enumerable.Repeat((byte)1,25).ToArray();
+  cells[2*5+1]=0;
+  var pathing=new SpatialGridSnapshot(5,5,5,5,cells);
   var topology=SpatialTopology.Build(new SpatialTerrain(pathing,null,null));
-  var result=RetreatDestinationPlanner.Select(new SpatialPoint(1.5f,1.5f),0.6f,topology,
-   Array.Empty<SpatialPoint>(),new[]{new SpatialPoint(0.5f,1.5f)},
-   new ReasoningMapBounds(0,0,3,3));
+  var result=RetreatDestinationPlanner.Select(new SpatialPoint(2.5f,2.5f),0.6f,topology,
+   Array.Empty<SpatialPoint>(),new[]{new SpatialPoint(0.5f,2.5f)},
+   new ReasoningMapBounds(0,0,5,5));
   Assert.NotNull(result);
   Assert.True(topology.IsFootprintPathable(
    new MapPoint(result.Value.Destination.X,result.Value.Destination.Y),0.6f));

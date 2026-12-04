@@ -50,6 +50,16 @@ public sealed class SpatialReasoningTests
    new[]{new SpatialPoint(3,3)},new[]{new SpatialPoint(18,18)},bounds);
   Assert.Null(result);
  }
+ [Fact] public void RetreatPlannerDoesNotCountTheIssuingUnitAsFriendlySupport() {
+  var result=RetreatDestinationPlanner.Select(new SpatialPoint(10,10),
+   new[]{new SpatialPoint(11,10),new SpatialPoint(2,10)},
+   new[]{new SpatialPoint(10,10)},
+   new[]{new SpatialPoint(18,18)},
+   new ReasoningMapBounds(0,0,20,20));
+  Assert.NotNull(result);
+  Assert.Equal(new SpatialPoint(2,10),result.Value.Destination);
+  Assert.True(float.IsPositiveInfinity(result.Value.NearestFriendlyDistance));
+ }
  [Fact] public void RetreatPlannerUsesFriendlySupportOnlyAfterEnemySafetyTies() {
   var result=RetreatDestinationPlanner.Select(new(10,10),
    new[]{new SpatialPoint(2,10),new SpatialPoint(10,2)},

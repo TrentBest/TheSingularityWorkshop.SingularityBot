@@ -18,6 +18,7 @@ public readonly record struct RetreatDestinationAssessment(
 {
     public float NearestThreatClearance { get; init; } = float.PositiveInfinity;
     public float ThreatExposureDps { get; init; }
+    public float RouteThreatExposureDpsDistance { get; init; }
 }
 
 /// <summary>
@@ -122,7 +123,8 @@ public static class RetreatDestinationPlanner
                 candidate, nearestEnemy, nearestFriendly, cell.TravelDistance)
             {
                 NearestThreatClearance = threat.Clearance,
-                ThreatExposureDps = threat.ExposureDps + cell.ThreatExposureDpsDistance
+                ThreatExposureDps = threat.ExposureDps,
+                RouteThreatExposureDpsDistance = cell.ThreatExposureDpsDistance
             };
             if (best is null || IsBetter(assessment, best.Value))
                 best = assessment;
@@ -224,6 +226,8 @@ public static class RetreatDestinationPlanner
         RetreatDestinationAssessment incumbent)
     {
         const float tolerance = 1e-4f;
+        if (candidate.RouteThreatExposureDpsDistance < incumbent.RouteThreatExposureDpsDistance - tolerance) return true;
+        if (candidate.RouteThreatExposureDpsDistance > incumbent.RouteThreatExposureDpsDistance + tolerance) return false;
         if (candidate.ThreatExposureDps < incumbent.ThreatExposureDps - tolerance) return true;
         if (candidate.ThreatExposureDps > incumbent.ThreatExposureDps + tolerance) return false;
         if (candidate.NearestThreatClearance > incumbent.NearestThreatClearance + tolerance) return true;

@@ -104,6 +104,28 @@ public sealed class SpatialTopologyTests
     }
 
     [Fact]
+    public void ThreatAwareFootprintRoutingChoosesLongerPathAroundObservedWeaponEnvelope()
+    {
+        var pathing = new SpatialGridSnapshot(5, 5, 5, 5, Enumerable.Repeat((byte)1, 25).ToArray());
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+        var threat = new SpatialRouteThreat(new MapPoint(2.5f, 2.5f), 0.6f, 10f, 0.05f);
+        var routes = topology.GetFootprintReachableCells(new MapPoint(0.5f, 2.5f), 0.05f, new[] { threat });
+        var destination = Assert.Single(routes.Where(route => route.Center == new MapPoint(4.5f, 2.5f)));
+        Assert.Equal(0f, destination.ThreatExposureDpsDistance);
+        Assert.True(destination.TravelDistance > 4f);
+    }
+
+    [Fact]
+    public void ThreatAwareFootprintRoutingPreservesShortestPathWithoutThreatEvidence()
+    {
+        var pathing = new SpatialGridSnapshot(5, 5, 5, 5, Enumerable.Repeat((byte)1, 25).ToArray());
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+        var routes = topology.GetFootprintReachableCells(new MapPoint(0.5f, 2.5f), 0.05f, Array.Empty<SpatialRouteThreat>());
+        var destination = Assert.Single(routes.Where(route => route.Center == new MapPoint(4.5f, 2.5f)));
+        Assert.Equal(4f, destination.TravelDistance, 5);
+        Assert.Equal(0f, destination.ThreatExposureDpsDistance);
+    }
+    [Fact]
     public void SolidWalkableBlockProducesOneClosedBoundary()
     {
         var pathing = new SpatialGridSnapshot(2, 2, 20, 10, new byte[] { 1, 1, 1, 1 });

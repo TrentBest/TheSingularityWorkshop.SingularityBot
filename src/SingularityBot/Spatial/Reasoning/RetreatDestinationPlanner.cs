@@ -69,9 +69,7 @@ public static class RetreatDestinationPlanner
                 continue;
 
             var nearestEnemy = NearestDistance(candidate, observedEnemies);
-            // The issuing unit is normally present in the friendly observation set.
-            // Do not mistake the unit's own position for nearby support.
-            var nearestFriendly = NearestOtherFriendlyDistance(candidate, observedFriendlies, current);
+            var nearestFriendly = NearestDistance(candidate, observedFriendlies);
             if (!float.IsFinite(nearestEnemy))
                 continue;
 
@@ -102,20 +100,6 @@ public static class RetreatDestinationPlanner
         foreach (var position in positions)
         {
             if (!IsFinite(position)) continue;
-            nearest = MathF.Min(nearest, point.DistanceTo(position));
-        }
-        return nearest;
-    }
-
-    private static float NearestOtherFriendlyDistance(
-        SpatialPoint point,
-        IReadOnlyList<SpatialPoint> positions,
-        SpatialPoint current)
-    {
-        var nearest = float.PositiveInfinity;
-        foreach (var position in positions)
-        {
-            if (!IsFinite(position) || position.DistanceTo(current) <= 1e-4f) continue;
             nearest = MathF.Min(nearest, point.DistanceTo(position));
         }
         return nearest;

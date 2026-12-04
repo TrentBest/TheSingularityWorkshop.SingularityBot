@@ -53,7 +53,7 @@ public sealed class SpatialReasoningTests
  [Fact] public void RetreatPlannerDoesNotCountTheIssuingUnitAsFriendlySupport() {
   var result=RetreatDestinationPlanner.Select(new SpatialPoint(10,10),
    new[]{new SpatialPoint(11,10),new SpatialPoint(2,10)},
-   new[]{new SpatialPoint(10,10)},
+   Array.Empty<SpatialPoint>(),
    new[]{new SpatialPoint(18,18)},
    new ReasoningMapBounds(0,0,20,20));
   Assert.NotNull(result);

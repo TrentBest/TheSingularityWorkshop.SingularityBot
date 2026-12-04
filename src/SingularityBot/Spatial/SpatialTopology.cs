@@ -41,6 +41,14 @@ public sealed class SpatialPathingRegion
     public IReadOnlyList<SpatialBoundaryContour> Contours { get; }
 }
 
+/// <summary>A footprint-clear route-reachable pathing cell and its accumulated travel cost.</summary>
+public readonly record struct SpatialRouteThreat(MapPoint Position, float WeaponRange, float DamagePerSecond, float CollisionRadius);
+
+public readonly record struct SpatialRouteCell(MapPoint Center, float TravelDistance)
+{
+    public float ThreatExposureDpsDistance { get; init; }
+}
+
 /// <summary>
 /// Extracts deterministic four-connected walkable regions and their actual cell-edge boundaries.
 /// Diagonal contact alone never creates a traversable connection.
@@ -79,6 +87,223 @@ public sealed class SpatialTopology
         TryGetRegionId(first, out var firstRegion) &&
         TryGetRegionId(second, out var secondRegion) &&
         firstRegion == secondRegion;
+
+    /// <summary>
+    /// Conservatively checks that every pathing cell intersected by a unit's
+    /// circular footprint belongs to the center's walkable region. A footprint
+    /// extending beyond the pathing image is rejected.
+    /// </summary>
+    public bool IsFootprintPathable(MapPoint center, float radius)
+    {
+        if (!float.IsFinite(radius) || radius < 0 ||
+            !TryGetRegionId(center, out var regionId))
+            return false;
+
+        var cellWidth = _pathingGrid.WorldWidth / _pathingGrid.Width;
+        var cellHeight = _pathingGrid.WorldHeight / _pathingGrid.Height;
+        var minWorldX = center.X - radius;
+        var maxWorldX = center.X + radius;
+        var minWorldY = center.Y - radius;
+        var maxWorldY = center.Y + radius;
+        var gridMinX = _pathingGrid.WorldOriginX;
+        var gridMinY = _pathingGrid.WorldOriginY;
+        var gridMaxX = gridMinX + _pathingGrid.WorldWidth;
+        var gridMaxY = gridMinY + _pathingGrid.WorldHeight;
+
+        if (minWorldX < gridMinX || minWorldY < gridMinY ||
+            maxWorldX > gridMaxX || maxWorldY > gridMaxY)
+            return false;
+
+        var minX = Math.Clamp((int)MathF.Floor((minWorldX - gridMinX) / cellWidth), 0, _pathingGrid.Width - 1);
+        var maxX = Math.Clamp((int)MathF.Floor((maxWorldX - gridMinX) / cellWidth), 0, _pathingGrid.Width - 1);
+        var minY = Math.Clamp((int)MathF.Floor((minWorldY - gridMinY) / cellHeight), 0, _pathingGrid.Height - 1);
+        var maxY = Math.Clamp((int)MathF.Floor((maxWorldY - gridMinY) / cellHeight), 0, _pathingGrid.Height - 1);
+        var radiusSquared = radius * radius;
+
+        for (var y = minY; y <= maxY; y++)
+        for (var x = minX; x <= maxX; x++)
+        {
+            var left = gridMinX + x * cellWidth;
+            var right = left + cellWidth;
+            var bottom = gridMinY + y * cellHeight;
+            var top = bottom + cellHeight;
+            var closestX = Math.Clamp(center.X, left, right);
+            var closestY = Math.Clamp(center.Y, bottom, top);
+            var dx = center.X - closestX;
+            var dy = center.Y - closestY;
+            if (dx * dx + dy * dy > radiusSquared)
+                continue;
+
+            if (_regionLabels[y * _pathingGrid.Width + x] != regionId)
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Returns the centers of pathable cells in a region. This is a raster
+    /// candidate set, not a unit-footprint or terrain-cost path guarantee.
+    /// </summary>
+    public IReadOnlyList<MapPoint> GetRegionCellCenters(int regionId)
+    {
+        if (regionId < 0 || regionId >= _regions.Length)
+            throw new ArgumentOutOfRangeException(nameof(regionId));
+
+        var points = new List<MapPoint>(_regions[regionId].CellCount);
+        for (var index = 0; index < _regionLabels.Length; index++)
+        {
+            if (_regionLabels[index] != regionId) continue;
+            var x = index % _pathingGrid.Width;
+            var y = index / _pathingGrid.Width;
+            points.Add(CellCenter(_pathingGrid, x, y));
+        }
+
+        return points.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Finds pathing-cell centers reachable from a unit while conservatively
+    /// sweeping its observed circular footprint across every four-connected edge.
+    /// Segment checks inflate the footprint by half the sampling interval, so
+    /// the sampled checks cover the continuous centerline between samples.
+    /// </summary>
+    public IReadOnlyList<SpatialRouteCell> GetFootprintReachableCells(MapPoint start, float radius) =>
+        GetFootprintReachableCells(start, radius, Array.Empty<SpatialRouteThreat>());
+
+    /// <summary>Finds footprint-clear routes, minimizing accumulated known weapon exposure before travel distance.</summary>
+    public IReadOnlyList<SpatialRouteCell> GetFootprintReachableCells(
+        MapPoint start, float radius, IReadOnlyList<SpatialRouteThreat> threats)
+    {
+        ArgumentNullException.ThrowIfNull(threats);
+        if (!float.IsFinite(radius) || radius < 0 ||
+            !_pathingGrid.TryGetCellIndex(start, out var startIndex) ||
+            !IsFootprintPathable(start, radius))
+            return Array.Empty<SpatialRouteCell>();
+
+        var cellWidth = _pathingGrid.WorldWidth / _pathingGrid.Width;
+        var cellHeight = _pathingGrid.WorldHeight / _pathingGrid.Height;
+        var step = MathF.Min(cellWidth, cellHeight) * 0.5f;
+        var exposures = new float[_regionLabels.Length];
+        var distances = new float[_regionLabels.Length];
+        Array.Fill(exposures, float.PositiveInfinity);
+        Array.Fill(distances, float.PositiveInfinity);
+        var queue = new PriorityQueue<int, (float Exposure, float Distance)>();
+        var startCenter = CellCenter(_pathingGrid, startIndex % _pathingGrid.Width, startIndex / _pathingGrid.Width);
+        if (!IsFootprintSegmentPathable(start, startCenter, radius, step))
+            return Array.Empty<SpatialRouteCell>();
+        var initialDistance = Distance(start, startCenter);
+        var initialExposure = SegmentThreatExposure(start, startCenter, radius, threats);
+        exposures[startIndex] = initialExposure;
+        distances[startIndex] = initialDistance;
+        queue.Enqueue(startIndex, (initialExposure, initialDistance));
+
+        while (queue.TryDequeue(out var index, out var priority))
+        {
+            if (priority.Exposure > exposures[index] + 1e-5f ||
+                MathF.Abs(priority.Exposure - exposures[index]) <= 1e-5f && priority.Distance > distances[index] + 1e-5f)
+                continue;
+            var x = index % _pathingGrid.Width;
+            var y = index / _pathingGrid.Width;
+            Visit(x - 1, y); Visit(x + 1, y); Visit(x, y - 1); Visit(x, y + 1);
+
+            void Visit(int nx, int ny)
+            {
+                if (nx < 0 || ny < 0 || nx >= _pathingGrid.Width || ny >= _pathingGrid.Height) return;
+                var next = ny * _pathingGrid.Width + nx;
+                if (_regionLabels[next] != _regionLabels[startIndex]) return;
+                var from = CellCenter(_pathingGrid, x, y);
+                var to = CellCenter(_pathingGrid, nx, ny);
+                if (!IsFootprintSegmentPathable(from, to, radius, step)) return;
+                var candidateExposure = priority.Exposure + SegmentThreatExposure(from, to, radius, threats);
+                var candidateDistance = priority.Distance + Distance(from, to);
+                var improves = candidateExposure < exposures[next] - 1e-5f ||
+                    MathF.Abs(candidateExposure - exposures[next]) <= 1e-5f && candidateDistance < distances[next] - 1e-5f;
+                if (!improves) return;
+                exposures[next] = candidateExposure;
+                distances[next] = candidateDistance;
+                queue.Enqueue(next, (candidateExposure, candidateDistance));
+            }
+        }
+
+        var reachable = new List<SpatialRouteCell>();
+        for (var index = 0; index < distances.Length; index++)
+        {
+            if (!float.IsFinite(distances[index])) continue;
+            var center = CellCenter(_pathingGrid, index % _pathingGrid.Width, index / _pathingGrid.Width);
+            if (IsFootprintPathable(center, radius))
+                reachable.Add(new SpatialRouteCell(center, distances[index]) { ThreatExposureDpsDistance = exposures[index] });
+        }
+        return reachable.AsReadOnly();
+    }
+
+    private static float SegmentThreatExposure(
+        MapPoint start, MapPoint end, float unitRadius, IReadOnlyList<SpatialRouteThreat> threats)
+    {
+        var dx = end.X - start.X;
+        var dy = end.Y - start.Y;
+        var lengthSquared = dx * dx + dy * dy;
+        if (lengthSquared <= 1e-12f || threats.Count == 0) return 0;
+
+        var length = MathF.Sqrt(lengthSquared);
+        var exposure = 0f;
+        foreach (var threat in threats)
+        {
+            if (!float.IsFinite(threat.Position.X) || !float.IsFinite(threat.Position.Y) ||
+                !float.IsFinite(threat.WeaponRange) || threat.WeaponRange <= 0 ||
+                !float.IsFinite(threat.DamagePerSecond) || threat.DamagePerSecond <= 0 ||
+                !float.IsFinite(threat.CollisionRadius) || threat.CollisionRadius < 0)
+                continue;
+
+            var radius = threat.WeaponRange + unitRadius + threat.CollisionRadius;
+            var offsetX = threat.Position.X - start.X;
+            var offsetY = threat.Position.Y - start.Y;
+            var projection = (offsetX * dx + offsetY * dy) / lengthSquared;
+            var closestX = start.X + projection * dx;
+            var closestY = start.Y + projection * dy;
+            var distanceX = threat.Position.X - closestX;
+            var distanceY = threat.Position.Y - closestY;
+            var perpendicularDistanceSquared = distanceX * distanceX + distanceY * distanceY;
+            var radiusSquared = radius * radius;
+            if (perpendicularDistanceSquared >= radiusSquared)
+                continue;
+
+            var halfInterval = MathF.Sqrt((radiusSquared - perpendicularDistanceSquared) / lengthSquared);
+            var entry = MathF.Max(0, projection - halfInterval);
+            var exit = MathF.Min(1, projection + halfInterval);
+            if (exit <= entry)
+                continue;
+
+            var exposedDistance = (exit - entry) * length;
+            exposure += threat.DamagePerSecond * exposedDistance;
+        }
+
+        return exposure;
+    }
+    private bool IsFootprintSegmentPathable(MapPoint start, MapPoint end, float radius, float step)
+    {
+        var dx = end.X - start.X;
+        var dy = end.Y - start.Y;
+        var length = MathF.Sqrt(dx * dx + dy * dy);
+        var intervals = Math.Max(1, (int)MathF.Ceiling(length / step));
+        var conservativeRadius = radius + (length / intervals) * 0.5f;
+        for (var sample = 0; sample <= intervals; sample++)
+        {
+            var amount = sample / (float)intervals;
+            var point = new MapPoint(start.X + dx * amount, start.Y + dy * amount);
+            if (!IsFootprintPathable(point, conservativeRadius))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static float Distance(MapPoint first, MapPoint second)
+    {
+        var dx = first.X - second.X;
+        var dy = first.Y - second.Y;
+        return MathF.Sqrt(dx * dx + dy * dy);
+    }
 
     public static SpatialTopology Build(SpatialTerrain terrain, byte pathableThreshold = 1)
     {

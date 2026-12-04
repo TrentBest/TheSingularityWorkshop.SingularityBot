@@ -64,8 +64,15 @@ public sealed class ScoutingAdvisor
         {
             if (!_assignments.TryGetValue(unit.Tag, out var target))
                 continue;
-            if (DistanceSquared(unit.PositionX, unit.PositionY, target.X, target.Y) <= ArrivalRadius * ArrivalRadius &&
-                IsObjectiveVisible(target, visibilityGrid))
+            // A waypoint is complete as soon as current vision reveals it,
+            // even when another friendly unit supplied that vision. Requiring
+            // the assigned scout to physically arrive would keep already-known
+            // information at the front of the queue and waste scout travel.
+            var objectiveRevealed = visibilityGrid is not null
+                ? IsObjectiveVisible(target, visibilityGrid)
+                : DistanceSquared(unit.PositionX, unit.PositionY, target.X, target.Y) <=
+                  ArrivalRadius * ArrivalRadius;
+            if (objectiveRevealed)
             {
                 _visitedObjectives.Add(PointKey(target));
                 _assignments.Remove(unit.Tag);

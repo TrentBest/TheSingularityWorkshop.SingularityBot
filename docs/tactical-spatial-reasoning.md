@@ -14,6 +14,14 @@ These are actual pathing-cell boundaries, not the rectangular sector perimeter. 
 
 `FindMostSeparatedPosition` chooses the candidate location farthest from the nearest other formation member. The caller must first filter candidates for pathability, map bounds, collision, threat, and movement feasibility. A tactical controller can use the score to spread a group, let a struck unit withdraw, and later rejoin when conditions allow.
 
+## Retreat destination selection
+
+`RetreatDestinationPlanner.Select` ranks a caller-supplied set of candidate points using same-observation friendly and enemy positions. It first maximizes distance to the nearest observed enemy, then minimizes distance to the nearest friendly unit, then minimizes travel distance. It requires observed enemy evidence but permits an empty friendly-support set; in that case enemy separation is still scored and friendly distance remains positive infinity. Invalid current positions, out-of-bounds candidates, non-finite points, and a candidate identical to the current position are rejected.
+
+The planner has two entry paths. The candidate-list overload ranks caller-supplied pathable points. The topology overload locates the unit's current four-connected pathing region and derives candidates from that region's pathing-cell centers before applying the same ranking. It therefore excludes disconnected regions and blocked cells represented in the pathing raster.
+
+This is a stronger geometric constraint, not a complete movement guarantee. Cell-center connectivity does not account for unit footprint, terrain-cost preference, dynamic blockers, threat exposure along the route, or mobility-specific pathing. Callers must ensure observations are current and that the selected destination is valid for the moving unit.
+
 ## Platform assessment
 
 `PlatformProfile` accepts measured:
@@ -35,4 +43,4 @@ Damage distribution and target selection are separate combat concerns. Spacing r
 
 ## Boundaries
 
-These are pure utilities with unit tests. Terrain topology is not yet wired into live movement FSMs, platform segmentation, route planning, target selection, or SC2 action translation. No in-game behavior is claimed until those integrations are tested in CI and replayed in SC2.
+The retreat path is now partially integrated into the live behavior-intent pipeline. Before the mobile action adapter runs, `SingularityBot` resolves `RetreatToSafety` and `MoveAwayFromTarget` intents using the current frame's visible friendly/enemy contexts, cached pathing topology, and playable bounds. Successful selections populate the explicit tactical destination carried into action translation. Missing topology, missing visible evidence, invalid positions, or an unpathable current cell clear the destination so the adapter fails closed. Flank destination planning, unit-footprint path validation, dynamic obstacle handling, route threat scoring, and full in-game replay validation remain outstanding.

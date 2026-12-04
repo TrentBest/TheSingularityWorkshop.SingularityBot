@@ -26,6 +26,23 @@ public sealed class TerranKitchenSinkUnitCoverageTests
     }
 
     [Fact]
+    public void Raven_uses_support_air_composition_without_weapon_combat_capabilities()
+    {
+        Assert.True(UnitDefinitions.TryGet("Raven", out var raven));
+
+        Assert.Contains(raven.Capabilities, capability =>
+            capability.FsmName == UnitBehaviorCatalog.FollowFsm);
+        Assert.Contains(raven.Capabilities, capability =>
+            capability.FsmName == UnitBehaviorCatalog.GoalActionFsm);
+        Assert.DoesNotContain(raven.Capabilities, capability =>
+            capability.FsmName == UnitBehaviorCatalog.AttackTargetFsm);
+        Assert.DoesNotContain(raven.Capabilities, capability =>
+            capability.FsmName == UnitBehaviorCatalog.StutterStepFsm);
+        Assert.DoesNotContain(raven.Capabilities, capability =>
+            capability.FsmName == UnitBehaviorCatalog.CombatFsm);
+    }
+
+    [Fact]
     public void Tech_progression_covers_the_Terran_kitchen_sink_structures()
     {
         var kinds = Sc2TerranTechStructureController.PlannedStructureKinds;
@@ -43,7 +60,7 @@ public sealed class TerranKitchenSinkUnitCoverageTests
     }
 
     [Fact]
-    public void Medivac_is_composed_with_mobile_combat_and_follow_capabilities()
+    public void Medivac_is_composed_for_support_mobility_without_weapon_combat_capabilities()
     {
         Assert.True(UnitDefinitions.TryGet("Medivac", out var medivac));
 
@@ -52,6 +69,12 @@ public sealed class TerranKitchenSinkUnitCoverageTests
         Assert.Contains(medivac.Capabilities, capability =>
             capability.FsmName == UnitBehaviorCatalog.FollowFsm);
         Assert.Contains(medivac.Capabilities, capability =>
+            capability.FsmName == UnitBehaviorCatalog.GoalActionFsm);
+        Assert.DoesNotContain(medivac.Capabilities, capability =>
+            capability.FsmName == UnitBehaviorCatalog.AttackTargetFsm);
+        Assert.DoesNotContain(medivac.Capabilities, capability =>
+            capability.FsmName == UnitBehaviorCatalog.StutterStepFsm);
+        Assert.DoesNotContain(medivac.Capabilities, capability =>
             capability.FsmName == UnitBehaviorCatalog.CombatFsm);
     }
 }

@@ -46,6 +46,50 @@ public sealed class UnitBehaviorContextCombatTests
         Assert.Equal(2.0f, context.WeaponCooldownRemaining);
     }
     [Fact]
+    public void AppliesCollisionRadiusOnlyWhenCapturedOnLiveObservation()
+    {
+        var context = new UnitBehaviorContext(8, "Marine:8", "Marine", false, _ => { });
+        var observed = new UnitObservationFacts(
+            8, 48, "Marine", 1, UnitAlliance.Self, UnitVisibility.Visible,
+            45, 45, 0, 0, 1, 12, 12, true,
+            false, false, false, false, false, 100)
+        {
+            CollisionRadius = 0.375f,
+            CapturedFields = ObservationFields.CollisionRadius
+        };
+
+        context.Apply(observed);
+        Assert.True(context.HasCollisionRadiusEvidence);
+        Assert.Equal(0.375f, context.CollisionRadius);
+
+        context.Apply(observed with
+        {
+            CollisionRadius = 0,
+            CapturedFields = ObservationFields.Position,
+            GameLoop = 101
+        });
+        Assert.Equal(0.375f, context.CollisionRadius);
+        Assert.True(context.HasCollisionRadiusEvidence);
+    }
+
+    [Fact]
+    public void CollisionRadiusEvidenceRejectsNonFiniteOrNegativeValues()
+    {
+        var context = new UnitBehaviorContext(9, "Marine:9", "Marine", false, _ => { });
+        var observed = new UnitObservationFacts(
+            9, 48, "Marine", 1, UnitAlliance.Self, UnitVisibility.Visible,
+            45, 45, 0, 0, 1, 12, 12, true,
+            false, false, false, false, false, 100)
+        {
+            CollisionRadius = float.NaN,
+            CapturedFields = ObservationFields.CollisionRadius
+        };
+
+        context.Apply(observed);
+        Assert.False(context.HasCollisionRadiusEvidence);
+    }
+
+    [Fact]
     public void IdleWorkerCandidateRequiresVisibleWorkerAndCapturedEmptyOrders()
     {
         var context = new UnitBehaviorContext(17, "SCV:17", "SCV", true, _ => { });

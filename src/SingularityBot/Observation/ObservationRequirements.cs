@@ -36,13 +36,13 @@ public enum ObservationFields
     Building = BuildProgress | OrderDetails | Mobility | Energy,
     Refinery = Position | Cargo | OrderDetails | BuildProgress | VespeneContents | Economy,
     Combat = Health | Shields | Position | Mobility | WeaponCooldown,
-    Spatial = Position,
+    Spatial = Position | CollisionRadius,
     Scouting = Position,
     MuleSupport = Position | Cargo | OrderDetails | TimedLife,
     Opening = WorkerAssignment | Production | MuleSupport,
     PassiveBaseline = All,
 
-    Gameplay = UnitFsm | WorkerAssignment | Production | Building | Refinery | Combat | Scouting | MuleSupport
+    Gameplay = UnitFsm | WorkerAssignment | Production | Building | Refinery | Combat | Spatial | Scouting | MuleSupport
 }
 
 /// <summary>

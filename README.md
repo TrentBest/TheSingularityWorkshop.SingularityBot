@@ -71,6 +71,7 @@ The live bot is a self-contained compiled DLL. The Runner selects a statically l
 - [Race support and first-tier pressure](docs/race-support.md)
 - [Terran FSM catalog and processing pipeline](docs/terran-fsm-catalog.md)
 - [Terran opening and worker logistics](docs/opening-economy-logistics.md)
+- [PowerShell local match, logging, and evidence sync](docs/powershell-local-match-workflow.md)
 - [Development diagnostics and trace format](docs/diagnostics.md)
 - [CiAi evidence observation and acceptance boundaries](docs/ciai-evidence.md)
 - [Strategy format](docs/strategy-format.md)

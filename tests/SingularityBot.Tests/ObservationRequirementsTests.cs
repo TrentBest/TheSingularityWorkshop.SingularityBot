@@ -27,7 +27,7 @@ public sealed class ObservationRequirementsTests
         Assert.True(requirements.Includes(ObservationFields.Economy));
         Assert.True(requirements.Includes(ObservationFields.Power));
         Assert.True(requirements.Includes(ObservationFields.Position));
-        Assert.False(requirements.Includes(ObservationFields.CollisionRadius));
+        Assert.True(requirements.Includes(ObservationFields.CollisionRadius));
     }
 
     [Fact]
@@ -55,6 +55,7 @@ public sealed class ObservationRequirementsTests
             ObservationRequirements.Building,
             ObservationRequirements.Refinery,
             ObservationRequirements.Combat,
+            ObservationRequirements.Spatial,
             ObservationRequirements.Scouting,
             ObservationRequirements.MuleSupport);
 
@@ -64,10 +65,10 @@ public sealed class ObservationRequirementsTests
             ObservationFields.BuildProgress | ObservationFields.Position |
             ObservationFields.Cargo | ObservationFields.HasOrders |
             ObservationFields.OrderDetails | ObservationFields.Mobility |
-            ObservationFields.WeaponCooldown | ObservationFields.Energy |
+            ObservationFields.WeaponCooldown | ObservationFields.CollisionRadius | ObservationFields.Energy |
             ObservationFields.VespeneContents | ObservationFields.Economy |
             ObservationFields.TimedLife));
-        Assert.False(requirements.Includes(ObservationFields.CollisionRadius));
+        Assert.True(requirements.Includes(ObservationFields.CollisionRadius));
     }
 
     [Fact]

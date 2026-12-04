@@ -8,6 +8,8 @@ using SC2APIProtocol;
 using SingularityBot.Behavior;
 using SingularityBot.Observation;
 using SingularityBot.Spatial;
+using SingularityBot.Spatial.Reasoning;
+using ReasoningMapBounds = global::SingularityBot.Spatial.Reasoning.MapBounds;
 using TheSingularityWorkshop.FSM_API;
 using FsmApi = SingularityBot.Behavior.BotFsmApi;
 
@@ -880,6 +882,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         RecordIdleWorkerEvidence(normalized);
         _currentStrategyEvidence = _strategyEvidenceCollector.Apply(normalized);
         var intents = new BehaviorIntentBuffer();
+        KeyValuePair<ulong, BehaviorCommand>[] frameIntents = Array.Empty<KeyValuePair<ulong, BehaviorCommand>>();
+        BehaviorIntent[] frameBehaviorIntents = Array.Empty<BehaviorIntent>();
         _unitBehaviors.Reconcile(normalized, intents.Add);
         executive.Advance(ExecutiveStage.ExecutiveReaction);
         _gameState.Apply(normalized);
@@ -1089,7 +1093,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     building.TownHallExpansionState == "StreamingCommandCenters");
             var expansionProductionEnabledForBudget = _buildings.HasDesignatedCommandCenterConstructionArea
                 ? designatedAreaStreaming
-                : orbitalMorphingObserved && _secondBarracks.IsComplete;
+                : orbitalMorphingObserved && normalized.Units.Count(unit =>
+                    unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                    unit.UnitKind.Equals("Barracks", StringComparison.OrdinalIgnoreCase) &&
+                    !normalized.DeadUnitTags.Contains(unit.Tag)) >= 2;
             // Reserve for each next expansion while the designated Town Hall is
             // in streaming mode. A completed cycle immediately becomes eligible
             // for the next one rather than imposing a two-town-hall ceiling.
@@ -1482,6 +1489,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                     _thirdSupplyDepotActionSubmitted = false;
                 }
 
+                // The second Command Center may begin as soon as Barracks two is
+                // observed under construction. Do not serialize it behind the
+                // entire Barracks production-line milestone: the 400-mineral
+                // expansion window is deliberately concurrent with that build.
+                // The starting Orbital morph remains the hard economic gate.
                 // Do not spend on the four-Barracks expansion or a second town hall
                 // until SC2 has observed the starting Command Center's Orbital morph
                 // order. This keeps the 150-mineral upgrade ahead of optional builds.
@@ -1490,7 +1502,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
                         building.TownHallExpansionState == "StreamingCommandCenters");
                 var expansionProductionEnabled = _buildings.HasDesignatedCommandCenterConstructionArea
                     ? designatedAreaStreaming
-                    : orbitalMorphingObserved && _secondBarracks.IsComplete;
+                    : orbitalMorphingObserved && normalized.Units.Count(unit =>
+                    unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                    unit.UnitKind.Equals("Barracks", StringComparison.OrdinalIgnoreCase) &&
+                    !normalized.DeadUnitTags.Contains(unit.Tag)) >= 2;
                 if (expansionProductionEnabled)
                 {
                     expansionCommandCenterAction = _expansionCommandCenter.TryCreateAction(
@@ -1995,8 +2010,15 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
 
         if (allowWorkerBehaviorActions)
         {
-            var frameIntents = intents.Drain()
-                .Where(intent => !_workerAssignments.ShouldSuppressIntent(intent.Key, intent.Value))
+            frameBehaviorIntents = intents.DrainDetailed(_unitBehaviors)
+                .Where(intent => !_workerAssignments.ShouldSuppressIntent(intent.UnitTag, intent.Command))
+                .ToArray();
+            frameBehaviorIntents = PlanRetreatDestinations(frameBehaviorIntents);
+            // Legacy worker/Marine adapters still consume the compact command
+            // tuple. Keep the richer intent alongside it for the general mobile
+            // adapter so target and destination facts are not thrown away.
+            frameIntents = frameBehaviorIntents
+                .Select(intent => new KeyValuePair<ulong, BehaviorCommand>(intent.UnitTag, intent.Command))
                 .ToArray();
             actions.AddRange(Sc2ActionTranslator.Translate(
                 frameIntents,
@@ -2089,6 +2111,16 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         // sequence so per-action result correlation for opening controllers stays stable.
         actions.AddRange(buildingAccessActions);
         AdvanceMilitaryOperations(normalized, actions);
+
+        // Existing controllers own the first command slot. Only unclaimed
+        // non-worker, non-Marine units receive the audited mobile FSM subset.
+        var mobileCommandedUnitTags = actions
+            .Where(action => action.ActionRaw?.UnitCommand is not null)
+            .SelectMany(action => action.ActionRaw.UnitCommand.UnitTags)
+            .ToHashSet();
+        actions.AddRange(Sc2MobileFsmActionTranslator.Translate(
+            frameBehaviorIntents, _unitBehaviors.Contexts, normalized, _gameData,
+            mobileCommandedUnitTags));
 
         if (_writeDiagnostics)
         {
@@ -2551,6 +2583,122 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         var dx = x1 - x2;
         var dy = y1 - y2;
         return dx * dx + dy * dy;
+    }
+
+    /// <summary>
+    /// Resolves retreat and separation intents against this frame's visible
+    /// unit evidence and the match's cached pathing topology. Failed planning
+    /// clears stale destinations and leaves the intent fail-closed.
+    /// </summary>
+    private BehaviorIntent[] PlanRetreatDestinations(IReadOnlyList<BehaviorIntent> intents)
+    {
+        if (intents is null || intents.Count == 0)
+            return Array.Empty<BehaviorIntent>();
+
+        var retreatIntents = intents
+            .Where(intent => intent.Command is BehaviorCommand.RetreatToSafety or BehaviorCommand.MoveAwayFromTarget)
+            .ToArray();
+        if (retreatIntents.Length == 0)
+            return intents.ToArray();
+
+        var contexts = _unitBehaviors.Contexts
+            .Where(context => context.IsValid && context.IsCurrentlyVisible && context.HasPosition)
+            .ToArray();
+        var friendlies = contexts
+            .Where(context => context.Alliance is UnitAlliance.Self or UnitAlliance.Ally)
+            .Select(context => new SpatialPoint(context.PositionX, context.PositionY))
+            .Where(point => float.IsFinite(point.X) && float.IsFinite(point.Y))
+            .ToArray();
+        var enemies = contexts
+            .Where(context => context.Alliance == UnitAlliance.Enemy)
+            .Select(context => new SpatialPoint(context.PositionX, context.PositionY))
+            .Where(point => float.IsFinite(point.X) && float.IsFinite(point.Y))
+            .ToArray();
+
+        var contextByTag = contexts.ToDictionary(context => context.UnitTag);
+        var bounds = SpatialMap is null
+            ? default
+            : new ReasoningMapBounds(
+                SpatialMap.Bounds.MinX, SpatialMap.Bounds.MinY,
+                SpatialMap.Bounds.MaxX, SpatialMap.Bounds.MaxY);
+        var results = intents.ToArray();
+
+        for (var index = 0; index < results.Length; index++)
+        {
+            var intent = results[index];
+            if (intent.Command is not (BehaviorCommand.RetreatToSafety or BehaviorCommand.MoveAwayFromTarget))
+                continue;
+
+            if (contextByTag.TryGetValue(intent.UnitTag, out var context))
+            {
+                context.TacticalDestinationX = null;
+                context.TacticalDestinationY = null;
+            }
+
+            if (PathingTopology is null || SpatialMap is null ||
+                !bounds.IsValid || !contextByTag.TryGetValue(intent.UnitTag, out context) ||
+                !context.HasCollisionRadiusEvidence)
+            {
+                results[index] = intent with { DestinationX = null, DestinationY = null };
+                continue;
+            }
+
+            var current = new SpatialPoint(context.PositionX, context.PositionY);
+            // Exclude this exact unit by tag, not by position: two friendly units
+            // may legitimately occupy the same or nearly identical coordinates.
+            var supportingFriendlies = contexts
+                .Where(candidate => candidate.UnitTag != intent.UnitTag &&
+                    candidate.Alliance is UnitAlliance.Self or UnitAlliance.Ally)
+                .Select(candidate => new SpatialPoint(candidate.PositionX, candidate.PositionY))
+                .Where(point => float.IsFinite(point.X) && float.IsFinite(point.Y))
+                .ToArray();
+            // Only live-visible enemies with authoritative weapon data contribute
+            // a threat envelope. Enemy weapon capability is checked against this
+            // retreating unit's movement domain (ground/air); unknown profiles
+            // are omitted rather than assigned guessed ranges.
+            var observedThreats = contexts
+                .Where(candidate => candidate.Alliance == UnitAlliance.Enemy && !candidate.IsHallucination)
+                .Select(candidate =>
+                {
+                    if (!_combatWeapons.TryGetValue(candidate.UnitTypeId, out var weapon) ||
+                        !weapon.IsUsable || !weapon.CanHit(context.IsFlying))
+                        return (RetreatThreatEnvelope?)null;
+
+                    var range = weapon.GetRange(context.IsFlying);
+                    var damagePerSecond = weapon.GetDamagePerSecond(context.IsFlying);
+                    if (!float.IsFinite(range) || range <= 0 ||
+                        !float.IsFinite(damagePerSecond) || damagePerSecond <= 0)
+                        return null;
+
+                    return new RetreatThreatEnvelope(
+                        new SpatialPoint(candidate.PositionX, candidate.PositionY),
+                        range,
+                        damagePerSecond,
+                        candidate.HasCollisionRadiusEvidence ? candidate.CollisionRadius : 0);
+                })
+                .Where(threat => threat.HasValue)
+                .Select(threat => threat!.Value)
+                .ToArray();
+
+            var assessment = RetreatDestinationPlanner.Select(
+                current, context.CollisionRadius, PathingTopology,
+                supportingFriendlies, enemies, observedThreats, bounds);
+            if (assessment is not RetreatDestinationAssessment selected)
+            {
+                results[index] = intent with { DestinationX = null, DestinationY = null };
+                continue;
+            }
+
+            context.TacticalDestinationX = selected.Destination.X;
+            context.TacticalDestinationY = selected.Destination.Y;
+            results[index] = intent with
+            {
+                DestinationX = selected.Destination.X,
+                DestinationY = selected.Destination.Y
+            };
+        }
+
+        return results;
     }
 
     private void UpdateSpatialIntelligence(ResponseObservation response)

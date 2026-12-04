@@ -30,6 +30,138 @@ public sealed class SpatialTopologyTests
     }
 
     [Fact]
+    public void RegionCellCentersReturnOnlyFourConnectedPathingCells()
+    {
+        var pathing = new SpatialGridSnapshot(4, 1, 40, 10, new byte[] { 1, 1, 0, 1 });
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+
+        Assert.Equal(2, topology.Regions.Count);
+        Assert.Equal(
+            new[] { new MapPoint(5, 5), new MapPoint(15, 5) },
+            topology.GetRegionCellCenters(0));
+        Assert.Equal(
+            new[] { new MapPoint(35, 5) },
+            topology.GetRegionCellCenters(1));
+    }
+
+    [Fact]
+    public void FootprintClearanceRejectsBlockedCellsIntersectingTheObservedRadius()
+    {
+        var cells = new byte[]
+        {
+            1, 1, 1,
+            0, 1, 1,
+            1, 1, 1
+        };
+        var pathing = new SpatialGridSnapshot(3, 3, 3, 3, cells);
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+        var center = new MapPoint(1.5f, 1.5f);
+
+        Assert.True(topology.IsFootprintPathable(center, 0.4f));
+        Assert.False(topology.IsFootprintPathable(center, 0.6f));
+    }
+
+    [Fact]
+    public void FootprintClearanceRejectsUnknownInvalidAndOutOfGridFootprints()
+    {
+        var pathing = new SpatialGridSnapshot(2, 2, 2, 2, new byte[] { 1, 1, 1, 1 });
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+
+        Assert.False(topology.IsFootprintPathable(new MapPoint(0.5f, 0.5f), -1));
+        Assert.False(topology.IsFootprintPathable(new MapPoint(0.5f, 0.5f), float.NaN));
+        Assert.False(topology.IsFootprintPathable(new MapPoint(0.5f, 0.5f), 0.6f));
+    }
+
+    [Fact]
+    public void FootprintReachabilityUsesDetoursAroundBlockedCellsAndReportsRouteCost()
+    {
+        var cells = new byte[]
+        {
+            1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1,
+            1, 1, 0, 1, 1,
+            1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1
+        };
+        var pathing = new SpatialGridSnapshot(5, 5, 5, 5, cells);
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+
+        var reachable = topology.GetFootprintReachableCells(new MapPoint(1.5f, 2.5f), 0.1f);
+        var destination = Assert.Single(reachable.Where(cell =>
+            cell.Center == new MapPoint(3.5f, 2.5f)));
+
+        Assert.Equal(4f, destination.TravelDistance, 5);
+    }
+
+    [Fact]
+    public void FootprintReachabilityRejectsInvalidRadiusAndBlockedStart()
+    {
+        var pathing = new SpatialGridSnapshot(2, 1, 2, 1, new byte[] { 1, 0 });
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+
+        Assert.Empty(topology.GetFootprintReachableCells(new MapPoint(0.5f, 0.5f), float.NaN));
+        Assert.Empty(topology.GetFootprintReachableCells(new MapPoint(1.5f, 0.5f), 0.1f));
+    }
+
+    [Fact]
+    public void ThreatAwareFootprintRoutingChoosesLongerPathAroundObservedWeaponEnvelope()
+    {
+        var pathing = new SpatialGridSnapshot(5, 5, 5, 5, Enumerable.Repeat((byte)1, 25).ToArray());
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+        var threat = new SpatialRouteThreat(new MapPoint(2.5f, 2.5f), 0.6f, 10f, 0.05f);
+        var routes = topology.GetFootprintReachableCells(new MapPoint(0.5f, 2.5f), 0.05f, new[] { threat });
+        var destination = Assert.Single(routes.Where(route => route.Center == new MapPoint(4.5f, 2.5f)));
+        Assert.Equal(0f, destination.ThreatExposureDpsDistance);
+        Assert.True(destination.TravelDistance > 4f);
+    }
+
+    [Fact]
+    public void ThreatAwareFootprintRoutingPreservesShortestPathWithoutThreatEvidence()
+    {
+        var pathing = new SpatialGridSnapshot(5, 5, 5, 5, Enumerable.Repeat((byte)1, 25).ToArray());
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+        var routes = topology.GetFootprintReachableCells(new MapPoint(0.5f, 2.5f), 0.05f, Array.Empty<SpatialRouteThreat>());
+        var destination = Assert.Single(routes.Where(route => route.Center == new MapPoint(4.5f, 2.5f)));
+        Assert.Equal(4f, destination.TravelDistance, 5);
+        Assert.Equal(0f, destination.ThreatExposureDpsDistance);
+    }
+
+    [Fact]
+    public void ThreatExposureMeasuresNarrowWeaponEnvelopeBetweenFormerSamplePoints()
+    {
+        var pathing = new SpatialGridSnapshot(5, 1, 5, 1, Enumerable.Repeat((byte)1, 5).ToArray());
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+        var threat = new SpatialRouteThreat(new MapPoint(1.25f, 0.5f), 0.05f, 10f, 0f);
+
+        var routes = topology.GetFootprintReachableCells(new MapPoint(0.5f, 0.5f), 0.05f, new[] { threat });
+        var destination = Assert.Single(routes.Where(route => route.Center == new MapPoint(4.5f, 0.5f)));
+
+        Assert.Equal(2f, destination.ThreatExposureDpsDistance, 5);
+    }
+    [Fact]
+    public void ThreatExposureAddsOverlappingWeaponDpsAndTreatsTangencyAsZeroLength()
+    {
+        var pathing = new SpatialGridSnapshot(5, 1, 5, 1, Enumerable.Repeat((byte)1, 5).ToArray());
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+        var start = new MapPoint(0.5f, 0.5f);
+        var destination = new MapPoint(4.5f, 0.5f);
+
+        var overlappingThreats = new[]
+        {
+            new SpatialRouteThreat(new MapPoint(2.5f, 0.5f), 0.45f, 3f, 0f),
+            new SpatialRouteThreat(new MapPoint(2.5f, 0.5f), 0.45f, 7f, 0f)
+        };
+        var overlappingRoutes = topology.GetFootprintReachableCells(start, 0.05f, overlappingThreats);
+        var overlappingDestination = Assert.Single(overlappingRoutes.Where(route => route.Center == destination));
+        Assert.Equal(10f, overlappingDestination.ThreatExposureDpsDistance, 5);
+
+        var tangentThreat = new SpatialRouteThreat(new MapPoint(2.5f, 1f), 0.45f, 10f, 0f);
+        var tangentRoutes = topology.GetFootprintReachableCells(start, 0.05f, new[] { tangentThreat });
+        var tangentDestination = Assert.Single(tangentRoutes.Where(route => route.Center == destination));
+        Assert.Equal(0f, tangentDestination.ThreatExposureDpsDistance);
+    }
+
+    [Fact]
     public void SolidWalkableBlockProducesOneClosedBoundary()
     {
         var pathing = new SpatialGridSnapshot(2, 2, 20, 10, new byte[] { 1, 1, 1, 1 });

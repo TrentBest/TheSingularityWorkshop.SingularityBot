@@ -8,6 +8,35 @@ namespace SingularityBot.Tests;
 public sealed class SelectiveObservationNormalizerTests
 {
     [Fact]
+    public void Normalizer_CapturesObservedCollisionRadiusOnlyWhenRequested()
+    {
+        var raw = new ObservationRaw();
+        raw.Units.Add(new Unit
+        {
+            Tag = 91,
+            UnitType = 48,
+            Owner = 1,
+            Alliance = Alliance.Self,
+            DisplayType = DisplayType.Visible,
+            Radius = 0.375f
+        });
+        var response = new ResponseObservation
+        {
+            Observation = new SC2APIProtocol.Observation { RawData = raw }
+        };
+
+        var captured = Sc2ObservationNormalizer.Normalize(
+            response, 1, new Dictionary<uint, string>(), new Dictionary<uint, string>(),
+            new ObservationRequirements(ObservationFields.CollisionRadius));
+        Assert.Equal(0.375f, Assert.Single(captured.Units).CollisionRadius);
+
+        var omitted = Sc2ObservationNormalizer.Normalize(
+            response, 1, new Dictionary<uint, string>(), new Dictionary<uint, string>(),
+            ObservationRequirements.None);
+        Assert.Equal(0f, Assert.Single(omitted.Units).CollisionRadius);
+    }
+
+    [Fact]
     public void Normalizer_CapturesMineralContentsOnlyWhenRequested()
     {
         var raw = new ObservationRaw();

@@ -60,10 +60,21 @@ public static class UnitDefinitions
     public static readonly UnitDefinition Thor = new("Thor", MobileCore());
     public static readonly UnitDefinition VikingFighter = new("VikingFighter", MobileCore());
     public static readonly UnitDefinition VikingAssault = new("VikingAssault", MobileCore());
-    public static readonly UnitDefinition Medivac = new("Medivac", MobileCore());
+    public static readonly UnitDefinition Medivac = new("Medivac", SupportAirCore());
     public static readonly UnitDefinition Liberator = new("Liberator", MobileCore());
     public static readonly UnitDefinition LiberatorAG = new("LiberatorAG", MobileCore());
-    public static readonly UnitDefinition Raven = new("Raven", MobileCore());
+    // Support aircraft reposition and escort; they do not inherit weapon-driven
+    // attack/stutter-step or front-line combat state machines.
+    private static UnitCapabilityDefinition[] SupportAirCore() =>
+    [
+        Capability(UnitBehaviorCatalog.MoveTowardsFsm, UnitBehaviorCatalog.LowDpsProcessingGroup),
+        Capability(UnitBehaviorCatalog.MoveAwayFsm, UnitBehaviorCatalog.LowDpsProcessingGroup),
+        Capability(UnitBehaviorCatalog.FollowFsm, UnitBehaviorCatalog.LowDpsProcessingGroup),
+        Capability(UnitBehaviorCatalog.PatrolFsm, UnitBehaviorCatalog.LowDpsProcessingGroup),
+        Capability(UnitBehaviorCatalog.GoalActionFsm, UnitBehaviorCatalog.GoalActionProcessingGroup)
+    ];
+
+    public static readonly UnitDefinition Raven = new("Raven", SupportAirCore());
     public static readonly UnitDefinition Banshee = new("Banshee", MobileCore());
     public static readonly UnitDefinition Battlecruiser = new("Battlecruiser", MobileCore());
 

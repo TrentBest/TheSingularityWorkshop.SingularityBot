@@ -58,8 +58,7 @@ public static class RetreatDestinationPlanner
         ArgumentNullException.ThrowIfNull(observedEnemies);
         if (!playableBounds.IsValid)
             throw new ArgumentException("Playable bounds must be valid.", nameof(playableBounds));
-        if (!IsFinite(current) || !playableBounds.Contains(current) ||
-            observedFriendlies.Count == 0 || observedEnemies.Count == 0)
+        if (!IsFinite(current) || !playableBounds.Contains(current) || observedEnemies.Count == 0)
             return null;
 
         RetreatDestinationAssessment? best = null;
@@ -70,8 +69,10 @@ public static class RetreatDestinationPlanner
                 continue;
 
             var nearestEnemy = NearestDistance(candidate, observedEnemies);
-            var nearestFriendly = NearestDistance(candidate, observedFriendlies);
-            if (!float.IsFinite(nearestEnemy) || !float.IsFinite(nearestFriendly))
+            // The issuing unit is normally present in the friendly observation set.
+            // Do not mistake the unit's own position for nearby support.
+            var nearestFriendly = NearestOtherFriendlyDistance(candidate, observedFriendlies, current);
+            if (!float.IsFinite(nearestEnemy))
                 continue;
 
             var assessment = new RetreatDestinationAssessment(
@@ -101,6 +102,20 @@ public static class RetreatDestinationPlanner
         foreach (var position in positions)
         {
             if (!IsFinite(position)) continue;
+            nearest = MathF.Min(nearest, point.DistanceTo(position));
+        }
+        return nearest;
+    }
+
+    private static float NearestOtherFriendlyDistance(
+        SpatialPoint point,
+        IReadOnlyList<SpatialPoint> positions,
+        SpatialPoint current)
+    {
+        var nearest = float.PositiveInfinity;
+        foreach (var position in positions)
+        {
+            if (!IsFinite(position) || position.DistanceTo(current) <= 1e-4f) continue;
             nearest = MathF.Min(nearest, point.DistanceTo(position));
         }
         return nearest;

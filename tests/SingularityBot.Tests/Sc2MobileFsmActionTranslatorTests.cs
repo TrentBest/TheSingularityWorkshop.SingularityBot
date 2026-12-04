@@ -50,6 +50,20 @@ public sealed class Sc2MobileFsmActionTranslatorTests
     }
 
     [Fact]
+    public void RejectsMovementTargetsThatResolveToTheIssuingUnit()
+    {
+        var mover = Context(10, "Medivac", false, 10, 10);
+        var observation = Snapshot(Fact(10, "Medivac", UnitAlliance.Self));
+
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[] { new KeyValuePair<ulong, BehaviorCommand>(10, BehaviorCommand.FollowTarget) },
+            new[] { mover }, observation, GameData()));
+        Assert.Empty(Sc2MobileFsmActionTranslator.Translate(
+            new[] { new KeyValuePair<ulong, BehaviorCommand>(10, BehaviorCommand.MoveTowardsTarget) },
+            new[] { mover }, observation, GameData()));
+    }
+
+    [Fact]
     public void PreservesWorkerAndMarineOwnershipAndIgnoresUnsupportedTactics()
     {
         var worker = Context(10, "SCV", true, 20, 20);

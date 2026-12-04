@@ -86,6 +86,26 @@ public sealed class SpatialReasoningTests
   Assert.NotNull(result);
   Assert.Equal(new SpatialPoint(15,5),result.Value.Destination);
  }
+ [Fact] public void RetreatPlannerFiltersCandidatesByObservedUnitFootprint() {
+  var pathing=new SpatialGridSnapshot(3,3,3,3,new byte[]{
+   1,1,1,
+   0,1,1,
+   1,1,1});
+  var topology=SpatialTopology.Build(new SpatialTerrain(pathing,null,null));
+  var result=RetreatDestinationPlanner.Select(new SpatialPoint(1.5f,1.5f),0.6f,topology,
+   Array.Empty<SpatialPoint>(),new[]{new SpatialPoint(0.5f,1.5f)},
+   new ReasoningMapBounds(0,0,3,3));
+  Assert.NotNull(result);
+  Assert.True(topology.IsFootprintPathable(
+   new MapPoint(result.Value.Destination.X,result.Value.Destination.Y),0.6f));
+ }
+ [Fact] public void RetreatPlannerRequiresFiniteObservedFootprintRadius() {
+  var pathing=new SpatialGridSnapshot(2,2,2,2,new byte[]{1,1,1,1});
+  var topology=SpatialTopology.Build(new SpatialTerrain(pathing,null,null));
+  Assert.Null(RetreatDestinationPlanner.Select(new SpatialPoint(0.5f,0.5f),float.NaN,topology,
+   Array.Empty<SpatialPoint>(),new[]{new SpatialPoint(1.5f,1.5f)},
+   new ReasoningMapBounds(0,0,2,2)));
+ }
  [Fact] public void RetreatPlannerRejectsCurrentPositionOutsidePathingTopology() {
   var pathing=new SpatialGridSnapshot(3,1,30,10,new byte[]{1,0,1});
   var topology=SpatialTopology.Build(new SpatialTerrain(pathing,null,null));

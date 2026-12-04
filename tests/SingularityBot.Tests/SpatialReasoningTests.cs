@@ -141,4 +141,24 @@ public sealed class SpatialReasoningTests
    new ReasoningMapBounds(0,0,30,10)));
  }
 
+
+ [Fact] public void RetreatPlannerCarriesRouteExposureAndDetourCostIntoDestinationAssessment() {
+  var pathing=new SpatialGridSnapshot(5,5,5,5,Enumerable.Repeat((byte)1,25).ToArray());
+  var topology=SpatialTopology.Build(new SpatialTerrain(pathing,null,null));
+  var current=new SpatialPoint(0.5f,2.5f);
+  var enemy=new SpatialPoint(0.5f,2.5f);
+  var threats=new[]{
+   new RetreatThreatEnvelope(new SpatialPoint(2.5f,2.5f),0.6f,10f,0.05f)
+  };
+
+  var result=RetreatDestinationPlanner.Select(current,0.05f,topology,
+   Array.Empty<SpatialPoint>(),new[]{enemy},threats,
+   new ReasoningMapBounds(0,0,5,5));
+
+  Assert.NotNull(result);
+  Assert.Equal(0f,result.Value.RouteThreatExposureDpsDistance);
+  Assert.True(result.Value.TravelDistance >
+   result.Value.Destination.DistanceTo(current));
+ }
+
 }

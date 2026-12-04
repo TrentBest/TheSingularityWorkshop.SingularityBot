@@ -193,7 +193,7 @@ public sealed class SpatialTopology
         if (!IsFootprintSegmentPathable(start, startCenter, radius, step))
             return Array.Empty<SpatialRouteCell>();
         var initialDistance = Distance(start, startCenter);
-        var initialExposure = SegmentThreatExposure(start, startCenter, radius, threats, step);
+        var initialExposure = SegmentThreatExposure(start, startCenter, radius, threats);
         exposures[startIndex] = initialExposure;
         distances[startIndex] = initialDistance;
         queue.Enqueue(startIndex, (initialExposure, initialDistance));
@@ -215,7 +215,7 @@ public sealed class SpatialTopology
                 var from = CellCenter(_pathingGrid, x, y);
                 var to = CellCenter(_pathingGrid, nx, ny);
                 if (!IsFootprintSegmentPathable(from, to, radius, step)) return;
-                var candidateExposure = priority.Exposure + SegmentThreatExposure(from, to, radius, threats, step);
+                var candidateExposure = priority.Exposure + SegmentThreatExposure(from, to, radius, threats);
                 var candidateDistance = priority.Distance + Distance(from, to);
                 var improves = candidateExposure < exposures[next] - 1e-5f ||
                     MathF.Abs(candidateExposure - exposures[next]) <= 1e-5f && candidateDistance < distances[next] - 1e-5f;
@@ -238,28 +238,46 @@ public sealed class SpatialTopology
     }
 
     private static float SegmentThreatExposure(
-        MapPoint start, MapPoint end, float unitRadius, IReadOnlyList<SpatialRouteThreat> threats, float step)
+        MapPoint start, MapPoint end, float unitRadius, IReadOnlyList<SpatialRouteThreat> threats)
     {
-        var length = Distance(start, end);
-        if (length <= 1e-6f || threats.Count == 0) return 0;
-        var intervals = Math.Max(1, (int)MathF.Ceiling(length / step));
+        var dx = end.X - start.X;
+        var dy = end.Y - start.Y;
+        var lengthSquared = dx * dx + dy * dy;
+        if (lengthSquared <= 1e-12f || threats.Count == 0) return 0;
+
+        var length = MathF.Sqrt(lengthSquared);
         var exposure = 0f;
-        for (var sample = 0; sample < intervals; sample++)
+        foreach (var threat in threats)
         {
-            var amount = (sample + 0.5f) / intervals;
-            var point = new MapPoint(start.X + (end.X - start.X) * amount, start.Y + (end.Y - start.Y) * amount);
-            foreach (var threat in threats)
-            {
-                if (!float.IsFinite(threat.Position.X) || !float.IsFinite(threat.Position.Y) ||
-                    !float.IsFinite(threat.WeaponRange) || threat.WeaponRange <= 0 ||
-                    !float.IsFinite(threat.DamagePerSecond) || threat.DamagePerSecond <= 0 ||
-                    !float.IsFinite(threat.CollisionRadius) || threat.CollisionRadius < 0) continue;
-                var dx = point.X - threat.Position.X; var dy = point.Y - threat.Position.Y;
-                var envelope = threat.WeaponRange + unitRadius + threat.CollisionRadius;
-                if (dx * dx + dy * dy <= envelope * envelope)
-                    exposure += threat.DamagePerSecond * length / intervals;
-            }
+            if (!float.IsFinite(threat.Position.X) || !float.IsFinite(threat.Position.Y) ||
+                !float.IsFinite(threat.WeaponRange) || threat.WeaponRange <= 0 ||
+                !float.IsFinite(threat.DamagePerSecond) || threat.DamagePerSecond <= 0 ||
+                !float.IsFinite(threat.CollisionRadius) || threat.CollisionRadius < 0)
+                continue;
+
+            var radius = threat.WeaponRange + unitRadius + threat.CollisionRadius;
+            var offsetX = threat.Position.X - start.X;
+            var offsetY = threat.Position.Y - start.Y;
+            var projection = (offsetX * dx + offsetY * dy) / lengthSquared;
+            var closestX = start.X + projection * dx;
+            var closestY = start.Y + projection * dy;
+            var distanceX = threat.Position.X - closestX;
+            var distanceY = threat.Position.Y - closestY;
+            var perpendicularDistanceSquared = distanceX * distanceX + distanceY * distanceY;
+            var radiusSquared = radius * radius;
+            if (perpendicularDistanceSquared >= radiusSquared)
+                continue;
+
+            var halfInterval = MathF.Sqrt((radiusSquared - perpendicularDistanceSquared) / lengthSquared);
+            var entry = MathF.Max(0, projection - halfInterval);
+            var exit = MathF.Min(1, projection + halfInterval);
+            if (exit <= entry)
+                continue;
+
+            var exposedDistance = (exit - entry) * length;
+            exposure += threat.DamagePerSecond * exposedDistance;
         }
+
         return exposure;
     }
     private bool IsFootprintSegmentPathable(MapPoint start, MapPoint end, float radius, float step)

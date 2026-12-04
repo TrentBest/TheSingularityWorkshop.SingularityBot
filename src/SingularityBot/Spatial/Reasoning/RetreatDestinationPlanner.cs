@@ -1,6 +1,7 @@
 using SingularityBot.Spatial;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SingularityBot.Spatial.Reasoning;
 

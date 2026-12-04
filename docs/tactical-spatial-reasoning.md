@@ -18,7 +18,9 @@ These are actual pathing-cell boundaries, not the rectangular sector perimeter. 
 
 `RetreatDestinationPlanner.Select` ranks a caller-supplied set of candidate points using same-observation friendly and enemy positions. It first maximizes distance to the nearest observed enemy, then minimizes distance to the nearest friendly unit, then minimizes travel distance. It rejects missing friendly/enemy evidence, invalid current positions, out-of-bounds candidates, non-finite points, and a candidate identical to the current position.
 
-The candidate list is explicitly a contract with an upstream pathability-aware generator. This planner does not sample arbitrary map coordinates, infer a safe route, account for terrain costs, or certify collision-free movement. The result is a tactical preference among supplied candidates, not a complete retreat policy. Callers must also ensure observations are current and that the chosen destination is valid for the moving unit's footprint and mobility.
+The planner has two entry paths. The candidate-list overload ranks caller-supplied pathable points. The topology overload locates the unit's current four-connected pathing region and derives candidates from that region's pathing-cell centers before applying the same ranking. It therefore excludes disconnected regions and blocked cells represented in the pathing raster.
+
+This is a stronger geometric constraint, not a complete movement guarantee. Cell-center connectivity does not account for unit footprint, terrain-cost preference, dynamic blockers, threat exposure along the route, or mobility-specific pathing. Callers must ensure observations are current and that the selected destination is valid for the moving unit.
 
 ## Platform assessment
 

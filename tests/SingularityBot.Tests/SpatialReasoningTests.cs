@@ -91,8 +91,8 @@ public sealed class SpatialReasoningTests
   cells[2*5+1]=0;
   var pathing=new SpatialGridSnapshot(5,5,5,5,cells);
   var topology=SpatialTopology.Build(new SpatialTerrain(pathing,null,null));
-  var result=RetreatDestinationPlanner.Select(new SpatialPoint(2.5f,2.5f),0.6f,topology,
-   Array.Empty<SpatialPoint>(),new[]{new SpatialPoint(0.5f,2.5f)},
+  var result=RetreatDestinationPlanner.Select(new SpatialPoint(3.5f,2.5f),0.6f,topology,
+   Array.Empty<SpatialPoint>(),new[]{new SpatialPoint(4.5f,2.5f)},
    new ReasoningMapBounds(0,0,5,5));
   Assert.NotNull(result);
   Assert.True(topology.IsFootprintPathable(

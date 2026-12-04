@@ -2,6 +2,8 @@
 
 Local development matches capture diagnostics by default. The intent is to preserve a causal timeline while the strategy is still changing; do not optimize away observability before we can explain both wins and losses.
 
+For the complete Windows operator sequence—fast-forwarding `development`, running the local Runner with captured console output, reviewing evidence, and committing/pushing the captures—follow [PowerShell local match and evidence workflow](powershell-local-match-workflow.md). This is a local development procedure, not a ladder or hosted deployment.
+
 ## Output
 
 Files are written beneath `Sc2Diagnostics.OutputDirectory`. Set `SINGULARITYBOT_DIAGNOSTICS_DIR` or pass `--diagnostics-dir=<path>` to select an explicit writable directory. If neither is set, the bot walks upward from the current working directory and executable directory to find the SingularityBot repository root (preferentially by its solution/project markers, then by its `.git` entry) and writes to that checkout's `data/diagnostics/` directory. If no checkout is found, output-directory resolution fails with an explicit error; it does not silently choose an unrelated directory. At startup, the session log prints both the absolute session-log filename and `[Diagnostics] Structured capture directory: <absolute-path>`. Use that printed path as the authoritative location, especially when launching from Visual Studio or another working directory.

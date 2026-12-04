@@ -89,6 +89,13 @@ public sealed class UnitBehaviorContext : IStateContext, IController
     public SectorId? AssignedSector { get; set; }
     public float SectorCenterX { get; set; }
     public float SectorCenterY { get; set; }
+    /// <summary>
+    /// Explicit world-space destination supplied by tactical planning for
+    /// retreat, separation, or flank movement. Null/invalid coordinates are
+    /// deliberately not replaced with inferred points by action adapters.
+    /// </summary>
+    public float? TacticalDestinationX { get; set; }
+    public float? TacticalDestinationY { get; set; }
     public bool StutterStepEnabled { get; set; }
     public float WeaponCooldownRemaining { get; set; }
 

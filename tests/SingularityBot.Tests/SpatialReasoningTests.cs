@@ -1,5 +1,7 @@
 using SingularityBot.Spatial;
 using SingularityBot.Spatial.Reasoning;
+using ReasoningMapBounds = global::SingularityBot.Spatial.Reasoning.MapBounds;
+using ReasoningMapQuadrant = global::SingularityBot.Spatial.Reasoning.MapQuadrant;
 using Xunit;
 namespace SingularityBot.Tests;
 public sealed class SpatialReasoningTests
@@ -17,9 +19,9 @@ public sealed class SpatialReasoningTests
   Assert.Equal(RelativeBearing.Left,f.ClassifyRelative(new(10,10),new(8,12),new(1,1)));
  }
  [Fact] public void BoundsProduceQuadrantsAndThreeByThreeCells() {
-  var b=new MapBounds(0,0,90,90);
-  Assert.Equal(MapQuadrant.NorthEast,b.ToQuadrant(new(89,89)));
-  Assert.Equal(MapQuadrant.SouthWest,b.ToQuadrant(new(1,1)));
+  var b=new ReasoningMapBounds(0,0,90,90);
+  Assert.Equal(ReasoningMapQuadrant.NorthEast,b.ToQuadrant(new(89,89)));
+  Assert.Equal(ReasoningMapQuadrant.SouthWest,b.ToQuadrant(new(1,1)));
   Assert.Equal(new GridCell(1,2),b.ToGrid3x3(new(45,80)));
   Assert.Equal(GridRegion.MiddleRight,b.ToGrid3x3(new(80,45)).Region);
  }
@@ -61,7 +63,7 @@ public sealed class SpatialReasoningTests
   var topology=SpatialTopology.Build(new SpatialTerrain(pathing,null,null));
   var result=RetreatDestinationPlanner.Select(new SpatialPoint(5,5),topology,
    new[]{new SpatialPoint(5,5)},new[]{new SpatialPoint(35,5)},
-   new SingularityBot.Spatial.Reasoning.MapBounds(0,0,40,10));
+   new ReasoningMapBounds(0,0,40,10));
   Assert.NotNull(result);
   Assert.Equal(new SpatialPoint(15,5),result.Value.Destination);
  }

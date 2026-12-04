@@ -881,6 +881,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
         _currentStrategyEvidence = _strategyEvidenceCollector.Apply(normalized);
         var intents = new BehaviorIntentBuffer();
         KeyValuePair<ulong, BehaviorCommand>[] frameIntents = Array.Empty<KeyValuePair<ulong, BehaviorCommand>>();
+        BehaviorIntent[] frameBehaviorIntents = Array.Empty<BehaviorIntent>();
         _unitBehaviors.Reconcile(normalized, intents.Add);
         executive.Advance(ExecutiveStage.ExecutiveReaction);
         _gameState.Apply(normalized);
@@ -2007,8 +2008,14 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
 
         if (allowWorkerBehaviorActions)
         {
-            frameIntents = intents.Drain()
-                .Where(intent => !_workerAssignments.ShouldSuppressIntent(intent.Key, intent.Value))
+            frameBehaviorIntents = intents.DrainDetailed(_unitBehaviors)
+                .Where(intent => !_workerAssignments.ShouldSuppressIntent(intent.UnitTag, intent.Command))
+                .ToArray();
+            // Legacy worker/Marine adapters still consume the compact command
+            // tuple. Keep the richer intent alongside it for the general mobile
+            // adapter so target and destination facts are not thrown away.
+            frameIntents = frameBehaviorIntents
+                .Select(intent => new KeyValuePair<ulong, BehaviorCommand>(intent.UnitTag, intent.Command))
                 .ToArray();
             actions.AddRange(Sc2ActionTranslator.Translate(
                 frameIntents,
@@ -2109,7 +2116,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAware
             .SelectMany(action => action.ActionRaw.UnitCommand.UnitTags)
             .ToHashSet();
         actions.AddRange(Sc2MobileFsmActionTranslator.Translate(
-            frameIntents, _unitBehaviors.Contexts, normalized, _gameData,
+            frameBehaviorIntents, _unitBehaviors.Contexts, normalized, _gameData,
             mobileCommandedUnitTags));
 
         if (_writeDiagnostics)

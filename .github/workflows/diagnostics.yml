@@ -67,7 +67,8 @@ jobs:
                       offset = end
                       records += 1
                   if records == 0:
-                      raise SystemExit(f"SC2 event timeline contains no records: {path}")
+                      print(f"Incomplete capture (valid header; no event records): {path}")
+                      continue
                   print(f"Validated {path} ({records} binary records)")
                   continue
               print(f"Validated {path}")

@@ -43,7 +43,9 @@ public static class Sc2MobileFsmActionTranslator
                 _ => null
             };
 
-            if (targetTag is not ulong target || target == 0)
+            // Following or moving toward oneself is a malformed assignment, not
+            // a useful no-op; reject it before it reaches the atomic adapter.
+            if (targetTag is not ulong target || target == 0 || target == intent.Key)
                 continue;
 
             atomicIntents.Add(new Sc2AtomicActionIntent(

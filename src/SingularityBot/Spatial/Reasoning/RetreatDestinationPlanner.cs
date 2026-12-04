@@ -60,14 +60,34 @@ public static class RetreatDestinationPlanner
             return null;
 
         var mapPoint = new MapPoint(current.X, current.Y);
-        if (!topology.TryGetRegionId(mapPoint, out var regionId))
+        var reachable = topology.GetFootprintReachableCells(mapPoint, observedCollisionRadius);
+        if (reachable.Count == 0)
             return null;
 
-        var candidates = topology.GetRegionCellCenters(regionId)
-            .Where(candidate => topology.IsFootprintPathable(candidate, observedCollisionRadius))
-            .Select(candidate => new SpatialPoint(candidate.X, candidate.Y))
-            .ToArray();
-        return Select(current, candidates, observedFriendlies, observedEnemies, playableBounds);
+        if (!playableBounds.IsValid || !IsFinite(current) ||
+            !playableBounds.Contains(current) || observedEnemies.Count == 0)
+            return null;
+
+        RetreatDestinationAssessment? best = null;
+        foreach (var cell in reachable)
+        {
+            var candidate = new SpatialPoint(cell.Center.X, cell.Center.Y);
+            if (!IsFinite(candidate) || !playableBounds.Contains(candidate) ||
+                cell.TravelDistance <= 1e-4f)
+                continue;
+
+            var nearestEnemy = NearestDistance(candidate, observedEnemies);
+            var nearestFriendly = NearestDistance(candidate, observedFriendlies);
+            if (!float.IsFinite(nearestEnemy))
+                continue;
+
+            var assessment = new RetreatDestinationAssessment(
+                candidate, nearestEnemy, nearestFriendly, cell.TravelDistance);
+            if (best is null || IsBetter(assessment, best.Value))
+                best = assessment;
+        }
+
+        return best;
     }
 
     /// <summary>

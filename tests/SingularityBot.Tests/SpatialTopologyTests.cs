@@ -30,6 +30,21 @@ public sealed class SpatialTopologyTests
     }
 
     [Fact]
+    public void RegionCellCentersReturnOnlyFourConnectedPathingCells()
+    {
+        var pathing = new SpatialGridSnapshot(4, 1, 40, 10, new byte[] { 1, 1, 0, 1 });
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, null));
+
+        Assert.Equal(2, topology.Regions.Count);
+        Assert.Equal(
+            new[] { new MapPoint(5, 5), new MapPoint(15, 5) },
+            topology.GetRegionCellCenters(0));
+        Assert.Equal(
+            new[] { new MapPoint(35, 5) },
+            topology.GetRegionCellCenters(1));
+    }
+
+    [Fact]
     public void SolidWalkableBlockProducesOneClosedBoundary()
     {
         var pathing = new SpatialGridSnapshot(2, 2, 20, 10, new byte[] { 1, 1, 1, 1 });

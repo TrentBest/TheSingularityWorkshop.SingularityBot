@@ -93,7 +93,10 @@ public static class RetreatDestinationPlanner
             return null;
 
         var mapPoint = new MapPoint(current.X, current.Y);
-        var reachable = topology.GetFootprintReachableCells(mapPoint, observedCollisionRadius);
+        var routeThreats = observedThreats.Select(threat => new SpatialRouteThreat(
+            new MapPoint(threat.Position.X, threat.Position.Y), threat.WeaponRange,
+            threat.DamagePerSecond, threat.CollisionRadius)).ToArray();
+        var reachable = topology.GetFootprintReachableCells(mapPoint, observedCollisionRadius, routeThreats);
         if (reachable.Count == 0)
             return null;
 
@@ -119,7 +122,7 @@ public static class RetreatDestinationPlanner
                 candidate, nearestEnemy, nearestFriendly, cell.TravelDistance)
             {
                 NearestThreatClearance = threat.Clearance,
-                ThreatExposureDps = threat.ExposureDps
+                ThreatExposureDps = threat.ExposureDps + cell.ThreatExposureDpsDistance
             };
             if (best is null || IsBetter(assessment, best.Value))
                 best = assessment;
@@ -176,7 +179,7 @@ public static class RetreatDestinationPlanner
     }
 
     /// <summary>
-    /// Prefer the lowest known weapon exposure and greatest weapon-envelope
+    /// Prefer the lowest known weapon exposure accumulated along the selected route, then greatest weapon-envelope
     /// clearance, then enemy separation, friendly support, and least travel.
     /// Candidate generation and pathability remain the caller's responsibility.
     /// </summary>

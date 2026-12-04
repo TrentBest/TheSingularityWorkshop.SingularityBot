@@ -41,6 +41,9 @@ public sealed class SpatialPathingRegion
     public IReadOnlyList<SpatialBoundaryContour> Contours { get; }
 }
 
+/// <summary>A footprint-clear route-reachable pathing cell and its accumulated travel cost.</summary>
+public readonly record struct SpatialRouteCell(MapPoint Center, float TravelDistance);
+
 /// <summary>
 /// Extracts deterministic four-connected walkable regions and their actual cell-edge boundaries.
 /// Diagonal contact alone never creates a traversable connection.
@@ -152,6 +155,104 @@ public sealed class SpatialTopology
         }
 
         return points.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Finds pathing-cell centers reachable from a unit while conservatively
+    /// sweeping its observed circular footprint across every four-connected edge.
+    /// Segment checks inflate the footprint by half the sampling interval, so
+    /// the sampled checks cover the continuous centerline between samples.
+    /// </summary>
+    public IReadOnlyList<SpatialRouteCell> GetFootprintReachableCells(MapPoint start, float radius)
+    {
+        if (!float.IsFinite(radius) || radius < 0 ||
+            !_pathingGrid.TryGetCellIndex(start, out var startIndex) ||
+            !IsFootprintPathable(start, radius))
+            return Array.Empty<SpatialRouteCell>();
+
+        var cellWidth = _pathingGrid.WorldWidth / _pathingGrid.Width;
+        var cellHeight = _pathingGrid.WorldHeight / _pathingGrid.Height;
+        var step = MathF.Min(cellWidth, cellHeight) * 0.5f;
+        var distances = new float[_regionLabels.Length];
+        Array.Fill(distances, float.PositiveInfinity);
+        var queue = new PriorityQueue<int, float>();
+        var startCenter = CellCenter(_pathingGrid,
+            startIndex % _pathingGrid.Width, startIndex / _pathingGrid.Width);
+        if (!IsFootprintSegmentPathable(start, startCenter, radius, step))
+            return Array.Empty<SpatialRouteCell>();
+
+        distances[startIndex] = Distance(start, startCenter);
+        queue.Enqueue(startIndex, distances[startIndex]);
+
+        while (queue.TryDequeue(out var index, out var queuedDistance))
+        {
+            if (queuedDistance > distances[index] + 1e-5f)
+                continue;
+
+            var x = index % _pathingGrid.Width;
+            var y = index / _pathingGrid.Width;
+            Visit(x - 1, y);
+            Visit(x + 1, y);
+            Visit(x, y - 1);
+            Visit(x, y + 1);
+
+            void Visit(int nx, int ny)
+            {
+                if (nx < 0 || ny < 0 || nx >= _pathingGrid.Width || ny >= _pathingGrid.Height)
+                    return;
+                var next = ny * _pathingGrid.Width + nx;
+                if (_regionLabels[next] != _regionLabels[startIndex])
+                    return;
+                var from = CellCenter(_pathingGrid, x, y);
+                var to = CellCenter(_pathingGrid, nx, ny);
+                if (!IsFootprintSegmentPathable(from, to, radius, step))
+                    return;
+
+                var candidate = queuedDistance + Distance(from, to);
+                if (candidate + 1e-5f >= distances[next])
+                    return;
+                distances[next] = candidate;
+                queue.Enqueue(next, candidate);
+            }
+        }
+
+        var reachable = new List<SpatialRouteCell>();
+        for (var index = 0; index < distances.Length; index++)
+        {
+            if (!float.IsFinite(distances[index]))
+                continue;
+            var center = CellCenter(_pathingGrid,
+                index % _pathingGrid.Width, index / _pathingGrid.Width);
+            if (IsFootprintPathable(center, radius))
+                reachable.Add(new SpatialRouteCell(center, distances[index]));
+        }
+
+        return reachable.AsReadOnly();
+    }
+
+    private bool IsFootprintSegmentPathable(MapPoint start, MapPoint end, float radius, float step)
+    {
+        var dx = end.X - start.X;
+        var dy = end.Y - start.Y;
+        var length = MathF.Sqrt(dx * dx + dy * dy);
+        var intervals = Math.Max(1, (int)MathF.Ceiling(length / step));
+        var conservativeRadius = radius + (length / intervals) * 0.5f;
+        for (var sample = 0; sample <= intervals; sample++)
+        {
+            var amount = sample / (float)intervals;
+            var point = new MapPoint(start.X + dx * amount, start.Y + dy * amount);
+            if (!IsFootprintPathable(point, conservativeRadius))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static float Distance(MapPoint first, MapPoint second)
+    {
+        var dx = first.X - second.X;
+        var dy = first.Y - second.Y;
+        return MathF.Sqrt(dx * dx + dy * dy);
     }
 
     public static SpatialTopology Build(SpatialTerrain terrain, byte pathableThreshold = 1)

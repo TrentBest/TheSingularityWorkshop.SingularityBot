@@ -45,7 +45,7 @@ public sealed class Sc2ActionErrorCorrelatorTests
         {
             ActionRaw = new ActionRaw
             {
-                UnitCommand = new UnitCommand
+                UnitCommand = new ActionRawUnitCommand
                 {
                     AbilityId = abilityId,
                     UnitTags = { unitTag }

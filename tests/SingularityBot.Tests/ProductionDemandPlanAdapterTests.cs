@@ -123,4 +123,49 @@ public sealed class ProductionDemandPlanAdapterTests
         Assert.Empty(runtime.Steps);
         Assert.Contains(result.Rejections, reason => reason.Contains("does not resolve"));
     }
+
+    [Fact]
+    public void EmitIntent_LatchesBeforeHandoffAndPreventsDuplicateOutstandingRequests()
+    {
+        var emitted = new List<ProductionIntent>();
+        var step = new ProductionStepContext(
+            new ProductionStepDefinition("marine.core", "Marine", "Barracks", 3, 0, 80,
+                Lane: ProductionLane.Units),
+            emitted.Add);
+        step.ApplyObservation(100, currentCount: 0, inProgressCount: 0,
+            producerAvailable: true, prerequisitesSatisfied: true,
+            resourceRequirementsSatisfied: true);
+
+        step.EmitIntent();
+        step.EmitIntent();
+
+        var intent = Assert.Single(emitted);
+        Assert.Equal("marine.core", intent.StepId);
+        Assert.True(step.RequestPending);
+        Assert.False(step.CanIssue);
+
+        step.ResolveSubmission();
+        Assert.True(step.CanIssue);
+        step.EmitIntent();
+
+        Assert.Equal(2, emitted.Count);
+        Assert.True(step.RequestPending);
+    }
+
+    [Fact]
+    public void EmitIntent_ReleasesPendingLatchWhenHostHandoffThrows()
+    {
+        var step = new ProductionStepContext(
+            new ProductionStepDefinition("marine.core", "Marine", "Barracks", 3, 0, 80,
+                Lane: ProductionLane.Units),
+            _ => throw new InvalidOperationException("submission failed"));
+        step.ApplyObservation(100, currentCount: 0, inProgressCount: 0,
+            producerAvailable: true, prerequisitesSatisfied: true,
+            resourceRequirementsSatisfied: true);
+
+        Assert.Throws<InvalidOperationException>(step.EmitIntent);
+        Assert.False(step.RequestPending);
+        Assert.True(step.CanIssue);
+    }
+
 }

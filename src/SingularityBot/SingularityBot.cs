@@ -917,6 +917,16 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             Console.WriteLine($"[SC2 API] Action error: unit={actionError.UnitTag}, ability={actionError.AbilityId}, result={actionError.Result}.");
             _studioEvents.Publish("diagnostic", "action.error", "warning", normalized.GameLoop,
                 $"unit={actionError.UnitTag};ability={actionError.AbilityId};result={actionError.Result}");
+            if (_writeDiagnostics)
+            {
+                _openingTrace.RecordEvent("ActionError", normalized.GameLoop,
+                    $"unitTag={actionError.UnitTag};ability={actionError.AbilityId};result={actionError.Result}");
+                _binaryTrace.RecordActionResult(
+                    normalized.GameLoop,
+                    -1,
+                    unchecked((uint)actionError.AbilityId),
+                    actionError.Result.ToString());
+            }
 
             // The immutable ladder adapter does not call Bot.OnActionResult.
             // Correlate observation-level errors with the prior frame's actions

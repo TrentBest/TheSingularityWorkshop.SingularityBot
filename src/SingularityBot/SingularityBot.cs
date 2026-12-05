@@ -931,17 +931,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             // The immutable ladder adapter does not call Bot.OnActionResult.
             // Correlate observation-level errors with the prior frame's actions
             // before the route list is cleared later in this frame.
-            var route = _actionResultRoutes.FirstOrDefault(candidate =>
+            if (Sc2ActionErrorCorrelator.TryResolve(
+                    _actionResultRoutes,
+                    actionError.UnitTag,
+                    actionError.AbilityId,
+                    actionError.Result))
             {
-                var command = candidate.Action.ActionRaw?.UnitCommand;
-                return command is not null &&
-                    command.AbilityId == actionError.AbilityId &&
-                    command.UnitTags.Contains(actionError.UnitTag);
-            });
-            if (route.Resolve is not null)
-            {
-                route.Resolve(actionError.Result);
-                _actionResultRoutes.Remove(route);
                 _studioEvents.Publish(
                     "action",
                     "action.error-correlated",

@@ -62,7 +62,10 @@ internal static class Sc2QueryFallback
         // Refinery placement is the one unit-targeted Terran structure: the
         // target is the neutral geyser itself, which is intentionally occupied.
         if (ability.Target == AbilityData.Types.Target.Unit)
-            return IsAvailableGeyser(target, ability.FootprintRadius, observation);
+        {
+            return ability.ButtonName.Contains("Refinery", StringComparison.OrdinalIgnoreCase) &&
+                IsAvailableGeyser(target, ability.FootprintRadius, observation);
+        }
 
         if (terrain is null ||
             !terrain.TryIsBuildable(target, ability.FootprintRadius, out var buildable) ||
@@ -112,7 +115,7 @@ internal static class Sc2QueryFallback
 
         var geyserDx = geyser.PositionX - target.X;
         var geyserDy = geyser.PositionY - target.Y;
-        if ((geyserDx * geyserDx) + (geyserDy * geyserDy) > 0.25f)
+        if ((geyserDx * geyserDx) + (geyserDy * geyserDy) > 0.5f)
             return false;
 
         return !observation.Units.Any(unit =>

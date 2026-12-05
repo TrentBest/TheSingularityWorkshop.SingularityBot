@@ -1,5 +1,8 @@
 using System.Globalization;
-using TheSingularityWorkshop.Economy;
+using EconomyInventory = TheSingularityWorkshop.Economy.ProductionInventory;
+using EconomyRecipe = TheSingularityWorkshop.Economy.ProductionRecipe;
+using EconomyResourceId = TheSingularityWorkshop.Economy.ProductionResourceId;
+using EconomyResourceQuantity = TheSingularityWorkshop.Economy.ProductionResourceQuantity;
 
 namespace SingularityBot.Behavior;
 
@@ -10,9 +13,9 @@ namespace SingularityBot.Behavior;
 /// </summary>
 internal static class Sc2ProductionBudgetSimulator
 {
-    private static readonly ProductionResourceId Minerals = new("sc2.minerals");
-    private static readonly ProductionResourceId Vespene = new("sc2.vespene");
-    private static readonly ProductionResourceId FreeFood = new("sc2.free-food");
+    private static readonly EconomyResourceId Minerals = new("sc2.minerals");
+    private static readonly EconomyResourceId Vespene = new("sc2.vespene");
+    private static readonly EconomyResourceId FreeFood = new("sc2.free-food");
 
     public static int GetAffordableOrderCount(
         Sc2UnitFacts target,
@@ -50,18 +53,18 @@ internal static class Sc2ProductionBudgetSimulator
             return 0;
         }
 
-        var inputs = new List<ProductionResourceQuantity>
+        var inputs = new List<EconomyResourceQuantity>
         {
             new(Minerals, mineralCost)
         };
         if (vespeneCost > 0)
-            inputs.Add(new ProductionResourceQuantity(Vespene, vespeneCost));
+            inputs.Add(new EconomyResourceQuantity(Vespene, vespeneCost));
 
         var capacity = foodCost > 0
             ? new[] { new ProductionResourceQuantity(FreeFood, foodCost) }
             : Array.Empty<ProductionResourceQuantity>();
 
-        var recipe = new ProductionRecipe(
+        var recipe = new EconomyRecipe(
             $"sc2.training.{target.UnitId.ToString(CultureInfo.InvariantCulture)}",
             "1",
             inputs,
@@ -69,7 +72,7 @@ internal static class Sc2ProductionBudgetSimulator
             new[]
             {
                 new ProductionResourceQuantity(
-                    new ProductionResourceId($"sc2.unit.{target.UnitId.ToString(CultureInfo.InvariantCulture)}"),
+                    new EconomyResourceId($"sc2.unit.{target.UnitId.ToString(CultureInfo.InvariantCulture)}"),
                     profile.UnitsPerOrder)
             });
 
@@ -88,7 +91,7 @@ internal static class Sc2ProductionBudgetSimulator
         while (low < high)
         {
             var candidate = low + (int)(((long)high - low + 1L) / 2L);
-            var inventory = new ProductionInventory(openingStock);
+            var inventory = new EconomyInventory(openingStock);
             try
             {
                 inventory.Execute(Guid.NewGuid(), recipe, candidate, DateTimeOffset.UnixEpoch);

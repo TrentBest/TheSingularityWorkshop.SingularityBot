@@ -23,6 +23,8 @@ public enum ObservationFields
     Economy = 1 << 12,
     Power = 1 << 13,
     MineralContents = 1 << 14,
+    // Kept as a semantic requirement for newer protocol revisions; the pinned Unit
+    // message exposes BuffIds but no remaining/maximum duration fields.
     TimedLife = 1 << 15,
 
     All = Health | Shields | BuildProgress | Position | Cargo |

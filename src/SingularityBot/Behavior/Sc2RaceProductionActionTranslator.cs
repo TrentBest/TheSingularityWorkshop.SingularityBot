@@ -64,17 +64,15 @@ public static class Sc2RaceProductionActionTranslator
         var availableVespene = observation.Vespene > reservedVespene
             ? observation.Vespene - reservedVespene
             : 0u;
-        var maxByMinerals = mineralCostPerOrder == 0 ? int.MaxValue :
-            (int)Math.Min(int.MaxValue, (ulong)availableMinerals / mineralCostPerOrder);
-        var maxByVespene = vespeneCostPerOrder == 0 ? int.MaxValue :
-            (int)Math.Min(int.MaxValue, (ulong)availableVespene / vespeneCostPerOrder);
-        var maxByFood = foodPerOrder <= 0 ? int.MaxValue :
-            (int)Math.Min(int.MaxValue, (ulong)Math.Floor(availableFood / foodPerOrder + 0.0001f));
         var desiredOrders = desiredRemainingUnits / profile.UnitsPerOrder +
             (desiredRemainingUnits % profile.UnitsPerOrder == 0 ? 0 : 1);
-        var maxOrders = Math.Min(
-            desiredOrders,
-            Math.Min(maxByMinerals, Math.Min(maxByVespene, maxByFood)));
+        var maxOrders = Sc2ProductionBudgetSimulator.GetAffordableOrderCount(
+            target,
+            profile,
+            availableMinerals,
+            availableVespene,
+            availableFood,
+            desiredOrders);
 
         if (maxOrders <= 0)
             return Sc2RaceProductionTranslation.Blocked("Insufficient unreserved resources or supply for another production order.");

@@ -11,7 +11,7 @@
 
 **A Terran-by-default, race-configurable StarCraft II agent with explicit race strategy modes, built on The Singularity Workshop.**
 
-SingularityBot observes StarCraft II, maintains persistent entity contexts, evaluates hierarchical finite-state machines, arbitrates intents, validates commands against current observations and game data, and submits actions through the SC2 protocol adapter. The default runner requests Terran so the established Marine baseline is deterministic. Explicit `--race` / `--mode` choices expose bounded experimental openers; authored Random selection is restricted to races that pass the stronger race-selection acceptance gate. A selectable opener is not equivalent to a complete, match-verified race composition. See the [race support and first-tier pressure guide](docs/race-support.md) for the verified capability boundary.
+SingularityBot observes StarCraft II, maintains persistent entity contexts, evaluates hierarchical finite-state machines, arbitrates intents, validates commands against current observations and game data, and submits actions through the SC2 protocol adapter. The default bot mode requests Terran so the established Marine baseline is deterministic. Explicit `--race` / `--mode` choices expose bounded experimental openers; authored Random selection is restricted to races that pass the stronger race-selection acceptance gate. A selectable opener is not equivalent to a complete, match-verified race composition. See the [race support and first-tier pressure guide](docs/race-support.md) for the verified capability boundary.
 
 ## Current objective
 
@@ -38,7 +38,7 @@ The first worker, construction and production stages have progressed beyond the 
 
 | Responsibility | Owner |
 |---|---|
-| SC2 connection, callbacks, frame lifecycle and action submission | SC2 Runner / protocol adapter |
+| SC2 connection, callbacks, frame lifecycle and action submission | Protected SC2 protocol adapter + .NET 10 LocalHost |
 | Bot lifecycle, decisions, action translation and runtime authority | SingularityBot.dll |
 | Bot identity, opening, goals and advisor settings (current compiled data) | BotDefinitionCatalog / BotDefinition |
 | User-specific executable strategy personality | `ICompiledBotStrategy` / statically linked `AdaptiveMarineStrategy` (first slice implemented) |
@@ -63,7 +63,7 @@ Start with the [SingularityBot documentation home](docs/index.md) for current st
 - [ServerSC2 integration To Do — comprehensive implementation and proof checklist](docs/server-sc2-integration-todo.md)
 - [Immutable bot-build packaging — trusted ServerSC2 handoff](docs/bot-build-packaging.md)
 
-The live bot is a self-contained compiled DLL. The Runner selects a statically linked `AdaptiveMarineStrategy` through `ICompiledBotStrategy`; the shared engine obtains its validated definition, initial-goal composition, goal-assignment policy and Marine rally decision through that contract. Two compiled strategies are regression-tested through the same engine and action vocabulary. Objective/transition composition and most macro/tactical policy still need to move behind the contract. FSM_COS composes the definition and CommandAi vocabulary at startup. JSON remains an authoring/import/export representation, not a live runtime file. The SC2 Runner drives the bot lifecycle and frame callbacks; it is not a second strategy engine, and FSM_Execution is not inserted into live unit-action execution.
+The live bot is a self-contained compiled DLL. The bot selects a statically linked `AdaptiveMarineStrategy` through `ICompiledBotStrategy`; the shared engine obtains its validated definition, initial-goal composition, goal-assignment policy and Marine rally decision through that contract. Two compiled strategies are regression-tested through the same engine and action vocabulary. Objective/transition composition and most macro/tactical policy still need to move behind the contract. FSM_COS composes the definition and CommandAi vocabulary at startup. JSON remains an authoring/import/export representation, not a live runtime file. The .NET 10 LocalHost drives the bot lifecycle and frame callbacks through the unchanged upstream SC2 adapter; it is not a second strategy engine, and FSM_Execution is not inserted into live unit-action execution.
 - [CommandAi integration v1: bot-owned command vocabulary and validation boundary](docs/commandai-integration-v1.md)
 - [GrammarAi optional authoring/interchange boundary](https://github.com/TrentBest/TheSingularityWorkshop.GrammarAi/blob/development/docs/INTEGRATION_SINGULARITYBOT.md)
 - [Architecture](docs/architecture.md)
@@ -94,7 +94,7 @@ The live bot is a self-contained compiled DLL. The Runner selects a statically l
 
 The bot builds against active ecosystem source branches. CI checks out all seven required source repositories from their `development` branches; no NuGet publication wait is required.
 
-For a Windows local checkout, follow the complete, guarded PowerShell bootstrap in [Windows development setup — section 4](docs/windows-development-setup.md#4-initialize-workshop-development-source-dependencies). It initializes CommandAi, FSM_API, FSM_COS, FSM_UserIO, FSM_Serialization, HeadlessAi, and TheSingularityWorkshop.MicroBundleDomain at the exact project-reference paths, verifies every referenced project file, then restores and builds the Runner.
+For a Windows local checkout, follow the complete, guarded PowerShell bootstrap in [Windows development setup — section 4](docs/windows-development-setup.md#4-initialize-workshop-development-source-dependencies). It initializes CommandAi, FSM_API, FSM_COS, FSM_UserIO, FSM_Serialization, HeadlessAi, and TheSingularityWorkshop.MicroBundleDomain at the exact project-reference paths, verifies every referenced project file, then restores and builds the bot and `SingularityBot.LocalHost`. The protected upstream Runner project is intentionally not modified or used for this local .NET 10 workflow.
 
 Do not use published Workshop NuGet packages for this development build. Keep dependency integration source-based during active development. When an integration exposes a missing capability, identify and contribute the requirement to the owning repository instead of copying its implementation into SingularityBot.
 

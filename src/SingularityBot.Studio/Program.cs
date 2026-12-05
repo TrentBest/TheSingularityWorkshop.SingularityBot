@@ -221,8 +221,8 @@ internal static class StudioWindow
         if (repositoryRoot is null)
         {
             MessageBox.Show(
-                "The SingularityBot source checkout was not found. Open Studio from the repository workspace, or launch the saved JSON from PowerShell using the Runner README instructions.",
-                "Runner project unavailable", MessageBoxButton.OK, MessageBoxImage.Information);
+                "The SingularityBot source checkout was not found. Open Studio from the repository workspace, or launch the saved JSON from PowerShell using the PowerShell local-match workflow.",
+                "Local development host unavailable", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -239,8 +239,8 @@ internal static class StudioWindow
                 _runnerProcess.Kill(entireProcessTree: true);
                 if (!_runnerProcess.WaitForExit(5000))
                 {
-                    const string message = "The Runner did not exit within five seconds. Studio has left the process handle intact; no replacement match was started.";
-                    UpdateStatus("Runner shutdown timed out · existing process may still be active.");
+                    const string message = "The local host did not exit within five seconds. Studio has left the process handle intact; no replacement match was started.";
+                    UpdateStatus("Local host shutdown timed out · existing process may still be active.");
                     MessageBox.Show(message, "Runner shutdown timed out",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
@@ -258,7 +258,7 @@ internal static class StudioWindow
                 }
                 else
                 {
-                    MessageBox.Show(exception.Message, "Unable to restart Runner",
+                    MessageBox.Show(exception.Message, "Unable to restart local host",
                         MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
@@ -272,8 +272,8 @@ internal static class StudioWindow
 
         try
         {
-            var runnerProject = Path.Combine(repositoryRoot, "src", "SingularityBot.Runner",
-                "SingularityBot.Runner.csproj");
+            var localHostProject = Path.Combine(repositoryRoot, "src", "SingularityBot.LocalHost",
+                "SingularityBot.LocalHost.csproj");
             var startInfo = new ProcessStartInfo("dotnet")
             {
                 WorkingDirectory = repositoryRoot,
@@ -281,7 +281,7 @@ internal static class StudioWindow
             };
             startInfo.ArgumentList.Add("run");
             startInfo.ArgumentList.Add("--project");
-            startInfo.ArgumentList.Add(runnerProject);
+            startInfo.ArgumentList.Add(localHostProject);
             startInfo.ArgumentList.Add("--configuration");
             startInfo.ArgumentList.Add("Debug");
             startInfo.ArgumentList.Add("--");
@@ -290,14 +290,14 @@ internal static class StudioWindow
 
             _runnerProcess = Process.Start(startInfo)
                 ?? throw new InvalidOperationException("The .NET host did not return a Runner process.");
-            UpdateStatus($"TRAINING SESSION STARTED · map={_mapEditor.Text.Trim()} · Runner PID {_runnerProcess.Id}. A map change requires a fresh session.");
+            UpdateStatus($"TRAINING SESSION STARTED · map={_mapEditor.Text.Trim()} · Local host PID {_runnerProcess.Id}. A map change requires a fresh session.");
         }
         catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception or
                                          IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(exception.Message, "Unable to launch Runner",
+            MessageBox.Show(exception.Message, "Unable to launch local host",
                 MessageBoxButton.OK, MessageBoxImage.Error);
-            UpdateStatus("Runner launch failed · " + exception.Message);
+            UpdateStatus("Local host launch failed · " + exception.Message);
         }
     }
 
@@ -346,9 +346,9 @@ internal static class StudioWindow
             var directory = new DirectoryInfo(start);
             while (directory is not null)
             {
-                var runnerProject = Path.Combine(directory.FullName, "src", "SingularityBot.Runner",
-                    "SingularityBot.Runner.csproj");
-                if (File.Exists(runnerProject))
+                var localHostProject = Path.Combine(directory.FullName, "src", "SingularityBot.LocalHost",
+                    "SingularityBot.LocalHost.csproj");
+                if (File.Exists(localHostProject))
                     return directory.FullName;
                 directory = directory.Parent;
             }

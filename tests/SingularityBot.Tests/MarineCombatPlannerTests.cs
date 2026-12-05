@@ -299,6 +299,29 @@ public sealed class MarineCombatPlannerTests
     }
 
     [Fact]
+    public void DedicatedScoutDoesNotPullCombatRetreatTowardItsPosition()
+    {
+        var catalog = CombatCatalog();
+        var observation = Snapshot(
+            Marine(1, 0, 0, 0),
+            Marine(2, 0, 10, 0),
+            ArmedEnemy(3, 1, 0),
+            ArmedEnemy(4, 2, 0));
+        var decisions = new[]
+        {
+            new MarineTacticalDecision(1, 3, MarineTacticalAction.Withdraw, 9, 18, "outnumbered"),
+            new MarineTacticalDecision(2, null, MarineTacticalAction.Hold, 0, 0, "Dedicated scout")
+        };
+
+        var action = Assert.Single(Sc2MarineCombatActionTranslator.Translate(
+            decisions, observation, catalog, Weapons));
+        var destination = action.ActionRaw.UnitCommand.TargetWorldSpacePos;
+
+        Assert.True(destination.X < 0);
+        Assert.Equal(0f, destination.Y);
+    }
+
+    [Fact]
     public void CatalogRetainsAuthoritativeWeaponEnvelopeAndAttackAbility()
     {
         var catalog = CombatCatalog();

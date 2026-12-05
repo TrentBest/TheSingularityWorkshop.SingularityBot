@@ -32,6 +32,13 @@
     <ProjectReference
       Include="../../dependencies/DataWarehouse/src/TheSingularityWorkshop.DataWarehouse/TheSingularityWorkshop.DataWarehouse.csproj"
       Condition="!Exists('../../../TheSingularityWorkshop.DataWarehouse/src/TheSingularityWorkshop.DataWarehouse/TheSingularityWorkshop.DataWarehouse.csproj')" />
+
+    <ProjectReference
+      Include="../../../TheSingularityWorkshop.Economy/src/TheSingularityWorkshop.Economy/TheSingularityWorkshop.Economy.csproj"
+      Condition="Exists('../../../TheSingularityWorkshop.Economy/src/TheSingularityWorkshop.Economy/TheSingularityWorkshop.Economy.csproj')" />
+    <ProjectReference
+      Include="../../dependencies/Economy/src/TheSingularityWorkshop.Economy/TheSingularityWorkshop.Economy.csproj"
+      Condition="!Exists('../../../TheSingularityWorkshop.Economy/src/TheSingularityWorkshop.Economy/TheSingularityWorkshop.Economy.csproj')" />
     <ProjectReference
       Include="../../dependencies/FSM_COS/src/FSM_COS/FSM_COS.csproj"
       Condition="!Exists('../../../TheSingularityWorkshop.FSM_COS/src/FSM_COS/FSM_COS.csproj')" />

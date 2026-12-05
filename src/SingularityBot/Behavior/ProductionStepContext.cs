@@ -87,7 +87,30 @@ public sealed class ProductionStepContext : IStateContext
         return true;
     }
 
-    internal void EmitIntent() => _emit(new ProductionIntent(Definition.Id, Definition.Target, Definition.Producer, EffectivePriority));
+    /// <summary>
+    /// Emits at most one outstanding request for this objective. The pending latch
+    /// is set before invoking the host so re-entrant processing cannot duplicate it.
+    /// The host must call ResolveSubmission only after observing the order/completion
+    /// or receiving an explicit rejection.
+    /// </summary>
+    internal void EmitIntent()
+    {
+        if (!CanIssue)
+            return;
+
+        MarkSubmitted();
+        try
+        {
+            _emit(new ProductionIntent(
+                Definition.Id, Definition.Target, Definition.Producer, EffectivePriority));
+        }
+        catch
+        {
+            // A callback that throws did not complete the handoff. Permit a later retry.
+            ResolveSubmission();
+            throw;
+        }
+    }
 }
 
 public sealed record ProductionIntent(string StepId, string Target, string Producer, int Priority);

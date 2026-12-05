@@ -61,8 +61,8 @@ internal static class Sc2ProductionBudgetSimulator
             inputs.Add(new EconomyResourceQuantity(Vespene, vespeneCost));
 
         var capacity = foodCost > 0
-            ? new[] { new ProductionResourceQuantity(FreeFood, foodCost) }
-            : Array.Empty<ProductionResourceQuantity>();
+            ? new[] { new EconomyResourceQuantity(FreeFood, foodCost) }
+            : Array.Empty<EconomyResourceQuantity>();
 
         var recipe = new EconomyRecipe(
             $"sc2.training.{target.UnitId.ToString(CultureInfo.InvariantCulture)}",
@@ -71,18 +71,18 @@ internal static class Sc2ProductionBudgetSimulator
             capacity,
             new[]
             {
-                new ProductionResourceQuantity(
+                new EconomyResourceQuantity(
                     new EconomyResourceId($"sc2.unit.{target.UnitId.ToString(CultureInfo.InvariantCulture)}"),
                     profile.UnitsPerOrder)
             });
 
-        var openingStock = new List<ProductionResourceQuantity>();
+        var openingStock = new List<EconomyResourceQuantity>();
         if (availableMinerals > 0)
-            openingStock.Add(new ProductionResourceQuantity(Minerals, availableMinerals));
+            openingStock.Add(new EconomyResourceQuantity(Minerals, availableMinerals));
         if (availableVespene > 0)
-            openingStock.Add(new ProductionResourceQuantity(Vespene, availableVespene));
+            openingStock.Add(new EconomyResourceQuantity(Vespene, availableVespene));
         if (foodStock > 0)
-            openingStock.Add(new ProductionResourceQuantity(FreeFood, foodStock));
+            openingStock.Add(new EconomyResourceQuantity(FreeFood, foodStock));
 
         // Binary-search the largest batch that fits. Each candidate gets a
         // fresh process-local inventory, so a failed preview cannot affect the next.

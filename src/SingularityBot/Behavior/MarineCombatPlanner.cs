@@ -13,6 +13,8 @@ public enum MarineTacticalAction
     Withdraw
 }
 
+public sealed record CombatWeaponBand(float Range, float DamagePerSecond);
+
 public sealed record CombatWeaponProfile(
     float Range,
     float DamagePerSecond,
@@ -23,11 +25,24 @@ public sealed record CombatWeaponProfile(
     public float GroundDamagePerSecond { get; init; } = DamagePerSecond;
     public float AirRange { get; init; } = Range;
     public float AirDamagePerSecond { get; init; } = DamagePerSecond;
+    public IReadOnlyList<CombatWeaponBand> GroundWeaponBands { get; init; } = Array.Empty<CombatWeaponBand>();
+    public IReadOnlyList<CombatWeaponBand> AirWeaponBands { get; init; } = Array.Empty<CombatWeaponBand>();
 
     public bool CanHit(bool targetIsFlying) => targetIsFlying ? TargetsAir : TargetsGround;
     public float GetRange(bool targetIsFlying) => targetIsFlying ? AirRange : GroundRange;
     public float GetDamagePerSecond(bool targetIsFlying) =>
         targetIsFlying ? AirDamagePerSecond : GroundDamagePerSecond;
+
+    public float GetDamagePerSecond(bool targetIsFlying, float targetDistance)
+    {
+        var bands = targetIsFlying ? AirWeaponBands : GroundWeaponBands;
+        if (bands.Count == 0)
+            return GetDamagePerSecond(targetIsFlying);
+
+        return bands.Where(band => float.IsFinite(band.Range) && band.Range >= targetDistance &&
+                                   float.IsFinite(band.DamagePerSecond) && band.DamagePerSecond > 0)
+            .Sum(band => band.DamagePerSecond);
+    }
 
     public static IReadOnlyDictionary<uint, CombatWeaponProfile> FromCatalog(Sc2GameDataCatalog catalog)
     {
@@ -36,9 +51,11 @@ public sealed record CombatWeaponProfile(
         foreach (var entry in catalog.WeaponsByUnitType)
         {
             var ground = entry.Value.Where(weapon =>
-                weapon.TargetType is SC2APIProtocol.Weapon.Types.TargetType.Ground or SC2APIProtocol.Weapon.Types.TargetType.Any).ToArray();
+                weapon.TargetType is SC2APIProtocol.Weapon.Types.TargetType.Ground or SC2APIProtocol.Weapon.Types.TargetType.Any)
+                .Select(weapon => new CombatWeaponBand(weapon.Range, weapon.DamagePerSecond)).ToArray();
             var air = entry.Value.Where(weapon =>
-                weapon.TargetType is SC2APIProtocol.Weapon.Types.TargetType.Air or SC2APIProtocol.Weapon.Types.TargetType.Any).ToArray();
+                weapon.TargetType is SC2APIProtocol.Weapon.Types.TargetType.Air or SC2APIProtocol.Weapon.Types.TargetType.Any)
+                .Select(weapon => new CombatWeaponBand(weapon.Range, weapon.DamagePerSecond)).ToArray();
             var groundRange = ground.Length == 0 ? 0 : ground.Max(weapon => weapon.Range);
             var airRange = air.Length == 0 ? 0 : air.Max(weapon => weapon.Range);
             var groundDps = ground.Sum(weapon => weapon.DamagePerSecond);
@@ -52,7 +69,9 @@ public sealed record CombatWeaponProfile(
                 GroundRange = groundRange,
                 GroundDamagePerSecond = groundDps,
                 AirRange = airRange,
-                AirDamagePerSecond = airDps
+                AirDamagePerSecond = airDps,
+                GroundWeaponBands = ground,
+                AirWeaponBands = air
             };
         }
         return result;
@@ -129,7 +148,10 @@ public static class MarineCombatPlanner
             .ThenByDescending(candidate =>
                 weaponsByUnitType.TryGetValue(candidate.UnitTypeId, out var threatProfile) &&
                 threatProfile.IsUsableFor(false)
-                    ? threatProfile.GetDamagePerSecond(false) / MathF.Max(1f, candidate.Health + candidate.Shield)
+                    ? threatProfile.GetDamagePerSecond(false, combatMarines
+                        .Where(marine => marine.HasPosition)
+                        .Select(marine => MathF.Sqrt((float)DistanceSquared(candidate, marine)))
+                        .DefaultIfEmpty(float.PositiveInfinity).Min()) / MathF.Max(1f, candidate.Health + candidate.Shield)
                     : 0f)
             .ThenBy(candidate =>
             {
@@ -137,7 +159,8 @@ public static class MarineCombatPlanner
                     .Where(ally => weaponsByUnitType.TryGetValue(ally.UnitTypeId, out var profile) &&
                         profile.IsUsableFor(candidate.IsFlying) &&
                         DistanceSquared(ally, candidate) <= profile.GetRange(candidate.IsFlying) * profile.GetRange(candidate.IsFlying))
-                    .Sum(ally => weaponsByUnitType[ally.UnitTypeId].GetDamagePerSecond(candidate.IsFlying));
+                    .Sum(ally => weaponsByUnitType[ally.UnitTypeId].GetDamagePerSecond(
+                        candidate.IsFlying, MathF.Sqrt((float)DistanceSquared(ally, candidate))));
                 return (candidate.Health + candidate.Shield) / MathF.Max(0.1f, availableDps);
             })
             .ThenBy(candidate => anchorMarine is null ? 0 : DistanceSquared(candidate, anchorMarine))
@@ -178,14 +201,16 @@ public static class MarineCombatPlanner
                 .Where(ally => weaponsByUnitType.TryGetValue(ally.UnitTypeId, out var profile) &&
                     profile.IsUsableFor(target.IsFlying) &&
                     DistanceSquared(ally, target) <= profile.GetRange(target.IsFlying) * profile.GetRange(target.IsFlying))
-                .Sum(ally => weaponsByUnitType[ally.UnitTypeId].GetDamagePerSecond(target.IsFlying));
+                .Sum(ally => weaponsByUnitType[ally.UnitTypeId].GetDamagePerSecond(
+                    target.IsFlying, MathF.Sqrt((float)DistanceSquared(ally, target))));
 
             var threatDps = live
                 .Where(enemy => enemy.Alliance == UnitAlliance.Enemy &&
                     weaponsByUnitType.TryGetValue(enemy.UnitTypeId, out var profile) &&
                     profile.IsUsableFor(marine.IsFlying) &&
                     DistanceSquared(enemy, marine) <= profile.GetRange(marine.IsFlying) * profile.GetRange(marine.IsFlying))
-                .Sum(enemy => weaponsByUnitType[enemy.UnitTypeId].GetDamagePerSecond(marine.IsFlying));
+                .Sum(enemy => weaponsByUnitType[enemy.UnitTypeId].GetDamagePerSecond(
+                    marine.IsFlying, MathF.Sqrt((float)DistanceSquared(enemy, marine))));
 
             var distance = MathF.Sqrt((float)DistanceSquared(marine, target));
             MarineTacticalAction action;

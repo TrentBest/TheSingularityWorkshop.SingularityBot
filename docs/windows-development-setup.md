@@ -175,7 +175,7 @@ If either standalone GUI restore fails, capture its first underlying error; the 
 1. Open the repository folder after cloning and switching to `development`.
 2. Double-click `TheSingularityWorkshop.SingularityBot.sln` in the repository root, or use **File → Open → Project/Solution** in Visual Studio.
 3. In Solution Explorer, right-click **SingularityBot.LocalHost** and choose **Set as Startup Project**. The bot project is a class library; LocalHost is the .NET 10 executable entry point. The protected upstream Runner and optional patched-only ObserverHost remain in the repository but are intentionally outside the solution.
-4. Select **Debug** or **Release** and build the solution. The solution builds the protocol, API adapter, bot, LocalHost and Studio. The protected Runner and optional ObserverHost are outside the solution because they target incompatible or patched-only host contracts.
+4. Select **Debug** or **Release** and build the solution. The solution builds the protocol, API adapter, bot, LocalHost, Studio and optional StudioBridge. The protected Runner and optional ObserverHost are outside the solution because they target incompatible or patched-only host contracts.
 
 ## 6. Build without launching the game
 

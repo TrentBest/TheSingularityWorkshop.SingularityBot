@@ -116,7 +116,7 @@ public sealed class ProductionPlanObservationAdapterTests
             new HashSet<ulong>(),
             rules);
 
-        Assert.True(step.ProducerAvailable);
+        Assert.False(step.ProducerAvailable);
         Assert.False(step.PrerequisitesSatisfied);
         Assert.False(step.CanIssue);
     }

@@ -102,7 +102,7 @@ The bot project uses Workshop source dependencies. A nested dependency is its ow
 Run the regression suite before launching the game:
 
 ```powershell
-dotnet test .\\tests\\SingularityBot.Tests\\SingularityBot.Tests.csproj --configuration Release
+dotnet test .\tests\SingularityBot.Tests\SingularityBot.Tests.csproj --configuration Release
 if ($LASTEXITCODE -ne 0) { throw 'SingularityBot regression tests failed; do not launch a match.' }
 ```
 

@@ -83,6 +83,26 @@ public sealed class MarineCombatPlannerTests
     }
 
     [Fact]
+    public void RanksTargetsUsingEachAttackersObservedWeaponReadiness()
+    {
+        var longRangeMarine = Marine(1, 0, 0, 22.4f);
+        var shortRangeMarine = Fact(4, 49, "Marine", UnitAlliance.Self, 0, 0, 0);
+        var distantTarget = Enemy(2, 4, 0);
+        var nearbyTarget = Enemy(3, 1, 0);
+        var weapons = new Dictionary<uint, CombatWeaponProfile>
+        {
+            [48] = new(5, 6),
+            [49] = new(2, 6),
+            [EnemyType] = new(6, 0)
+        };
+
+        var decisions = MarineCombatPlanner.Plan(
+            Snapshot(longRangeMarine, shortRangeMarine, distantTarget, nearbyTarget), weapons);
+
+        Assert.All(decisions, decision => Assert.Equal(3UL, decision.TargetTag));
+    }
+
+    [Fact]
     public void FiresImmediatelyWhenReadyAndInsideAuthoritativeRange()
     {
         var result = Plan(Marine(1, 0, 0, 0), Enemy(2, 4, 0));

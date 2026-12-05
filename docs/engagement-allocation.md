@@ -4,7 +4,9 @@
 
 This document defines how the bot should represent possible engagements, estimate the force needed to achieve an effect, allocate attackers across targets, and choose among matchup-specific plans. It extends [movement doctrine](movement-doctrine.md): movement decides how forces reach and occupy useful space; engagement allocation decides how their weapons are applied once opportunities arise.
 
-This is a design contract, not a claim that these capabilities are implemented. The first playable Terran economy remains the immediate runtime gate. The persistent operational picture, evidence ledger, durable objectives, expiring opportunities and Zerg scouting example are specified in [Engagement service and operational picture](engagement-service.md).
+The full engagement-allocation system described here remains a design contract, not a claim that every capability is implemented. An initial runtime slice now ranks the shared focus target using a deterministic time-to-neutralize estimate: observed target health and shields, the range-banded DPS that can reach the target, and each attacker's observed weapon cooldown. Cooldown is converted from SC2 game loops to seconds (22.4 loops per second), and the estimate solves for when the available attackers' damage would exhaust the observed durability.
+
+This initial estimate is deliberately not a damage-commitment ledger. It does not yet infer projectile launch/impact, count queued attacks as guaranteed damage, model armor-adjusted per-hit outcomes, or allocate different attackers to different targets. Marines still share one focus target. The first playable Terran economy remains the immediate runtime gate. The persistent operational picture, evidence ledger, durable objectives, expiring opportunities and Zerg scouting example are specified in [Engagement service and operational picture](engagement-service.md).
 
 ## 1. An engagement is a candidate operation
 

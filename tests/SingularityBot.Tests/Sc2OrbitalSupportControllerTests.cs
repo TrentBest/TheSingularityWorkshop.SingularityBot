@@ -361,6 +361,31 @@ public sealed class Sc2OrbitalSupportControllerTests
     }
 
     [Fact]
+    public void DoesNotRetryRejectedMuleCommandAgainWithinTheSameGameLoop()
+    {
+        var controller = new Sc2OrbitalSupportController();
+        var data = GameData();
+        var orbital = Fact(1, "OrbitalCommand") with { Energy = 75 };
+        var mineral = Fact(10, "MineralField750", 12, 10) with
+        {
+            Alliance = UnitAlliance.Neutral
+        };
+        var sameLoop = Snapshot(0, new[] { orbital, mineral }, 100);
+
+        Assert.NotNull(controller.TryCreateAction(sameLoop, data));
+        controller.OnActionResult(ActionResult.NotSupported);
+
+        Assert.Null(controller.TryCreateAction(sameLoop, data));
+        Assert.Equal("retry-backoff-after-rejected-command", controller.LastMuleDecision);
+
+        var nextLoop = Snapshot(0, new[] { orbital, mineral }, 101);
+        var retry = controller.TryCreateAction(nextLoop, data);
+
+        Assert.NotNull(retry);
+        Assert.Equal(168, retry.ActionRaw.UnitCommand.AbilityId);
+    }
+
+    [Fact]
     public void SpendsTheSecondFiftyEnergyImmediatelyAfterTheFirstMuleCostIsObserved()
     {
         var controller = new Sc2OrbitalSupportController();

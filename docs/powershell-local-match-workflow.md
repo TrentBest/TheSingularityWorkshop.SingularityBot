@@ -1,6 +1,6 @@
 # PowerShell local match and evidence workflow
 
-**Purpose:** make a repeatable Windows operator path for updating the checkout, running one private local SC2 match with diagnostic logging, and syncing the resulting evidence to `development` for review.
+**Purpose:** make a repeatable Windows operator path for updating the checkout, running one private local SC2 match through a .NET 10 development host, and syncing the resulting evidence to `development` for review.
 
 This is a local development workflow, not a deployment to Battle.net, ladder, tournament, or a hosted server. The Runner's no-argument mode launches its local bot-vs-built-in-computer path. Do not add ladder arguments.
 
@@ -95,7 +95,7 @@ git log -1 --format='Pulled commit: %H%nSubject: %s'
 
 If this is a fresh checkout or other required dependency checkouts are not initialized, follow [Windows development setup](windows-development-setup.md), section 4. That setup describes all source dependencies and their development branches. This recorded operator layout confirms only the nested DataWarehouse checkout; do not infer that the other dependency checkouts are present.
 
-The Runner uses Workshop source dependencies. A nested dependency is its own repository with its own branch and working tree; updating the parent repository does not update that dependency. Update dependencies only through their documented safe procedure, after inspecting each checkout.
+The bot project uses Workshop source dependencies. A nested dependency is its own repository with its own branch and working tree; updating the parent repository does not update that dependency. Update dependencies only through their documented safe procedure, after inspecting each checkout. The protected `src/SingularityBot.Runner` project remains unchanged; its original .NET 8 target is incompatible with the bot's .NET 10 target, so use the separate `src/SingularityBot.LocalHost` project for local development runs.
 
 ## 3. Run one local match and capture logs
 
@@ -118,7 +118,7 @@ try {
     Write-Host "Structured diagnostics: $diagnosticsDir"
     Write-Host "PowerShell console log: $consoleLog"
 
-    & dotnet run --project .\src\SingularityBot.Runner\SingularityBot.Runner.csproj --configuration Release 2>&1 |
+    & dotnet run --project .\src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj --configuration Release 2>&1 |
         Tee-Object -FilePath $consoleLog
 
     if ($LASTEXITCODE -ne 0) {
@@ -135,7 +135,7 @@ finally {
 }
 ```
 
-The Runner's default no-argument mode is the local single-player bot-vs-computer path. Let the match reach its useful end state, then close the game normally. The command captures Runner stdout/stderr in a timestamped PowerShell log; the Runner also writes its own timestamped `singularitybot-session-*.log` and structured diagnostic files.
+The LocalHost's default no-argument mode is the local single-player bot-vs-computer path. Let the match reach its useful end state, then close the game normally. The command captures LocalHost stdout/stderr in a timestamped PowerShell log; the bot also writes its own timestamped `singularitybot-session-*.log` and structured diagnostic files.
 
 Expected evidence under `data\diagnostics\` includes:
 
@@ -219,4 +219,4 @@ For a normal successful run, the commit SHA plus the committed captures is the h
 
 ## LLM/operator instruction
 
-When continuing work on SingularityBot, treat this document and [Development Diagnostics](diagnostics.md) as the authoritative local-match procedure. The operator uses **Windows PowerShell** to update the checkout, launch the local Runner with diagnostic capture, inspect the generated files, and commit/push evidence to `development`. Do not substitute an assumed Bash workflow, claim to have run the user's local SC2 client, or infer match success from CI. After the operator supplies the pushed evidence commit, inspect the actual files before proposing behavior changes.
+When continuing work on SingularityBot, treat this document and [Development Diagnostics](diagnostics.md) as the authoritative local-match procedure. The operator uses **Windows PowerShell** to update the checkout, launch `SingularityBot.LocalHost` with diagnostic capture, inspect the generated files, and commit/push evidence to `development`. Do not substitute an assumed Bash workflow, claim to have run the user's local SC2 client, or infer match success from CI. After the operator supplies the pushed evidence commit, inspect the actual files before proposing behavior changes.

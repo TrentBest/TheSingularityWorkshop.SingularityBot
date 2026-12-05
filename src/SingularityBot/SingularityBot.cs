@@ -2912,6 +2912,33 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
 
     public void OnEnd(ResponseObservation observation, Result result)
     {
+        if (observation is not null && _playerId > 0)
+        {
+            try
+            {
+                var resolvedResult = Sc2PlayerResultResolver.GetRequiredResult(observation, _playerId);
+                if (resolvedResult != result)
+                {
+                    _studioEvents.Publish(
+                        "lifecycle",
+                        "match.result-corrected",
+                        "warning",
+                        _lastGameLoop,
+                        $"playerId={_playerId};adapterResult={result};playerResult={resolvedResult}");
+                    result = resolvedResult;
+                }
+            }
+            catch (InvalidOperationException exception)
+            {
+                _studioEvents.Publish(
+                    "lifecycle",
+                    "match.result-unresolved",
+                    "warning",
+                    _lastGameLoop,
+                    $"playerId={_playerId};adapterResult={result};reason={exception.Message}");
+            }
+        }
+
         if (_writeDiagnostics)
             _binaryTrace.RecordDecision(_lastGameLoop, "MatchEnded",
                 $"result={result};observationPresent={observation is not null};observationGameLoop={observation?.Observation?.GameLoop ?? 0};playerResultCount={observation?.PlayerResult?.Count ?? 0}");

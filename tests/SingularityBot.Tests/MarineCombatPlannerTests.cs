@@ -172,6 +172,23 @@ public sealed class MarineCombatPlannerTests
     }
 
     [Fact]
+    public void ExcludedScoutsDoNotInflateSquadDamageWhenRankingTargets()
+    {
+        var observation = Snapshot(
+            Marine(1, 10, 0, 0),
+            Marine(2, 11, 0, 0),
+            Marine(4, 0, 0, 0),
+            Enemy(3, 9, 0),
+            Enemy(5, 4, 0));
+        var decisions = MarineCombatPlanner.Plan(
+            observation, Weapons, excludedUnitTags: new HashSet<ulong> { 1, 2 });
+
+        var squadDecision = Assert.Single(decisions.Where(decision => decision.MarineTag == 4));
+        Assert.Equal(5UL, squadDecision.TargetTag);
+        Assert.Equal(MarineTacticalAction.Fire, squadDecision.Action);
+    }
+
+    [Fact]
     public void TranslatorEmitsAttackAgainstCurrentVisibleTarget()
     {
         var catalog = CombatCatalog();

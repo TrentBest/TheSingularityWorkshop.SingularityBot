@@ -1099,6 +1099,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
         uint orbitalMineralReservation = 0;
         ulong? orbitalReservedCommandCenter = null;
         uint reservedStrategicMinerals = 0;
+        uint reservedExpansionMinerals = 0;
         uint depotTwoReservedMinerals = 0;
         uint depotThreeReservedMinerals = 0;
 
@@ -1135,23 +1136,33 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             var expansionCommandCenterPending = expansionProductionEnabledForBudget &&
                 (!_expansionCommandCenter.IsStarted || _expansionCommandCenter.IsComplete);
 
+            var economyAdvisorFrame = new EconomyAdvisorFrame(
+                expansionCommandCenterPending,
+                _secondBarracks.RequiresSupplyDepot || secondBarracksUnderConstruction,
+                !_openingBuilder.IsCompleted && _openingBuilder.BuilderTag is null,
+                _openingBuilder.IsBuildSubmitted && !_openingMarine.IsBuildSubmitted,
+                _openingMarine.BarracksComplete && normalized.Units.Any(unit =>
+                    unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                    unit.UnitKind.Equals("Barracks", StringComparison.OrdinalIgnoreCase) &&
+                    !unit.HasOrders && !normalized.DeadUnitTags.Contains(unit.Tag)),
+                !_openingBuilder.IsBuildSubmitted && !_openingBuilder.IsCompleted);
+            var economyAdvisorCosts = new EconomyAdvisorCosts(
+                _gameData.CommandCenterMineralCost,
+                _gameData.SupplyDepotMineralCost,
+                _gameData.ScvMineralCost,
+                _gameData.BarracksMineralCost,
+                _gameData.MarineMineralCost);
+
             reservedProductionMinerals = Terran.Economy.GetReservedMinerals(
-                new EconomyAdvisorFrame(
-                    expansionCommandCenterPending,
-                    _secondBarracks.RequiresSupplyDepot || secondBarracksUnderConstruction,
-                    !_openingBuilder.IsCompleted && _openingBuilder.BuilderTag is null,
-                    _openingBuilder.IsBuildSubmitted && !_openingMarine.IsBuildSubmitted,
-                    _openingMarine.BarracksComplete && normalized.Units.Any(unit =>
-                        unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
-                        unit.UnitKind.Equals("Barracks", StringComparison.OrdinalIgnoreCase) &&
-                        !unit.HasOrders && !normalized.DeadUnitTags.Contains(unit.Tag)),
-                    !_openingBuilder.IsBuildSubmitted && !_openingBuilder.IsCompleted),
-                new EconomyAdvisorCosts(
-                    _gameData.CommandCenterMineralCost,
-                    _gameData.SupplyDepotMineralCost,
-                    _gameData.ScvMineralCost,
-                    _gameData.BarracksMineralCost,
-                    _gameData.MarineMineralCost));
+                economyAdvisorFrame, economyAdvisorCosts);
+
+            // The expansion's own 400-mineral commitment must not be included
+            // in its remaining-reserve calculation. Re-evaluate the same
+            // observed opening facts with only that self-reservation removed,
+            // so higher-priority Depot/SCV/Barracks commitments remain protected.
+            reservedExpansionMinerals = Terran.Economy.GetReservedMinerals(
+                economyAdvisorFrame with { ExpansionCommandCenterPending = false },
+                economyAdvisorCosts);
 
             // Keep the active follow-up Depot affordable before refilling SCVs
             // or optional Marine queues. The third Depot is not represented by
@@ -1159,8 +1170,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             // as Depot two is complete and until Depot three is observed complete.
             var followupDepotPending = _secondBarracks.RequiresSupplyDepot && !_thirdSupplyDepot.IsCompleted;
             if (followupDepotPending)
+            {
                 reservedProductionMinerals = Math.Max(
                     reservedProductionMinerals, _gameData.SupplyDepotMineralCost);
+                reservedExpansionMinerals = Math.Max(
+                    reservedExpansionMinerals, _gameData.SupplyDepotMineralCost);
+            }
 
             // The Orbital and the first Refinery are strategic commitments, not
             // optional spending capacity. Include both before any follow-on build
@@ -1260,6 +1275,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             reservedStrategicMinerals = (uint)Math.Min(
                 uint.MaxValue,
                 (ulong)orbitalMineralReservation + firstRefineryMineralReservation);
+            reservedExpansionMinerals = (uint)Math.Min(
+                uint.MaxValue,
+                (ulong)reservedExpansionMinerals + reservedStrategicMinerals);
             reservedInfrastructureMinerals = (uint)Math.Min(
                 uint.MaxValue,
                 (ulong)reservedProductionMinerals + reservedStrategicMinerals);
@@ -1545,7 +1563,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                         _buildJobs, _secondBarracks.PreferredBuilderTag,
                         _buildings.DesignatedCommandCenterConstructionAreaCenter,
                         _buildings.DesignatedCommandCenterConstructionAreaRadius,
-                        reservedStrategicMinerals);
+                        reservedExpansionMinerals);
                     _expansionCommandCenterActionSubmitted = expansionCommandCenterAction is not null;
                     if (expansionCommandCenterAction is not null) RegisterActionResultRoute(expansionCommandCenterAction, result => _expansionCommandCenter.OnActionResult(result, _lastGameLoop));
                     if (_expansionCommandCenter.IsStarted)

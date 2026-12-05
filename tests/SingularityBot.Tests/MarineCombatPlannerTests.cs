@@ -350,6 +350,77 @@ public sealed class MarineCombatPlannerTests
     }
 
     [Fact]
+    public void CatalogWeaponBandsExcludeOutOfRangeDamageAtActualEngagementDistance()
+    {
+        var data = new SC2APIProtocol.ResponseData();
+        data.Units.Add(new SC2APIProtocol.UnitTypeData
+        {
+            UnitId = 48,
+            Name = "Marine",
+            Weapons =
+            {
+                new SC2APIProtocol.Weapon
+                {
+                    Type = SC2APIProtocol.Weapon.Types.TargetType.Ground,
+                    Range = 5,
+                    Damage = 6,
+                    Attacks = 1,
+                    Speed = 1
+                },
+                new SC2APIProtocol.Weapon
+                {
+                    Type = SC2APIProtocol.Weapon.Types.TargetType.Ground,
+                    Range = 2,
+                    Damage = 12,
+                    Attacks = 1,
+                    Speed = 1
+                }
+            }
+        });
+        var profile = CombatWeaponProfile.FromCatalog(Sc2GameDataCatalog.Create(data))[48];
+
+        Assert.Equal(18f, profile.GetDamagePerSecond(targetIsFlying: false));
+        Assert.Equal(6f, profile.GetDamagePerSecond(targetIsFlying: false, targetDistance: 4));
+        Assert.Equal(18f, profile.GetDamagePerSecond(targetIsFlying: false, targetDistance: 1));
+        Assert.Equal(5f, profile.GetRange(targetIsFlying: false));
+    }
+
+    [Fact]
+    public void PlannerReportsOnlyWeaponDamageThatCanReachTheCurrentTarget()
+    {
+        var data = new SC2APIProtocol.ResponseData();
+        data.Units.Add(new SC2APIProtocol.UnitTypeData
+        {
+            UnitId = 48,
+            Name = "Marine",
+            Weapons =
+            {
+                new SC2APIProtocol.Weapon
+                {
+                    Type = SC2APIProtocol.Weapon.Types.TargetType.Ground,
+                    Range = 5,
+                    Damage = 6,
+                    Attacks = 1,
+                    Speed = 1
+                },
+                new SC2APIProtocol.Weapon
+                {
+                    Type = SC2APIProtocol.Weapon.Types.TargetType.Ground,
+                    Range = 2,
+                    Damage = 12,
+                    Attacks = 1,
+                    Speed = 1
+                }
+            }
+        });
+        var profiles = CombatWeaponProfile.FromCatalog(Sc2GameDataCatalog.Create(data));
+        var decision = Assert.Single(MarineCombatPlanner.Plan(
+            Snapshot(Marine(1, 0, 0, 0), Enemy(2, 4, 0)), profiles));
+
+        Assert.Equal(6f, decision.FriendlyDps);
+    }
+
+    [Fact]
     public void CatalogRetainsAuthoritativeWeaponEnvelopeAndAttackAbility()
     {
         var catalog = CombatCatalog();

@@ -66,6 +66,7 @@ New-Item -ItemType Directory -Force .\\dependencies | Out-Null
 $repositories = @(
     @{ Name = "CommandAi"; Url = "https://github.com/TrentBest/TheSingularityWorkshop.CommandAi.git"; Project = ".\\dependencies\\CommandAi\\TheSingularityWorkshop.CommandAi.csproj" },
     @{ Name = "DataWarehouse"; Url = "https://github.com/TrentBest/TheSingularityWorkshop.DataWarehouse.git"; Project = ".\\dependencies\\DataWarehouse\\src\\TheSingularityWorkshop.DataWarehouse\\TheSingularityWorkshop.DataWarehouse.csproj" },
+    @{ Name = "Economy"; Url = "https://github.com/TrentBest/TheSingularityWorkshop.Economy.git"; Project = ".\\dependencies\\Economy\\src\\TheSingularityWorkshop.Economy\\TheSingularityWorkshop.Economy.csproj" },
     @{ Name = "FSM_API"; Url = "https://github.com/TrentBest/FSM_API.git"; Project = ".\\dependencies\\FSM_API\\FSM_API\\FSM_API.csproj" },
     @{ Name = "FSM_COS"; Url = "https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS.git"; Project = ".\\dependencies\\FSM_COS\\src\\FSM_COS\\FSM_COS.csproj" },
     @{ Name = "FSM_UserIO"; Url = "https://github.com/TrentBest/FSM_UserIO.git"; Project = ".\\dependencies\\FSM_UserIO\\TheSingularityWorkshop.FSM_UserIO.csproj" },
@@ -90,7 +91,7 @@ foreach ($repository in $repositories) {
 }
 ```
 
-This checks out the following repositories from `development`: CommandAi, DataWarehouse, FSM_API, FSM_COS, FSM_UserIO, FSM_Serialization, HeadlessAi, and TheSingularityWorkshop.MicroBundleDomain. Existing checkouts are switched to `development` and fast-forwarded; inspect local changes first if Git refuses.
+This checks out the following repositories from `development`: CommandAi, DataWarehouse, Economy, FSM_API, FSM_COS, FSM_UserIO, FSM_Serialization, HeadlessAi, and TheSingularityWorkshop.MicroBundleDomain. Existing checkouts are switched to `development` and fast-forwarded; inspect local changes first if Git refuses.
 
 Verify all project files:
 
@@ -116,6 +117,7 @@ SingularityBot can resolve these sibling repositories:
 - `..\\FSM_API`
 - `..\\TheSingularityWorkshop.FSM_COS`
 - `..\\TheSingularityWorkshop.DataWarehouse`
+- `..\\TheSingularityWorkshop.Economy`
 - `..\\FSM_UserIO`
 - `..\\TheSingularityWorkshop.MicroBundleDomain`
 - `..\\TheSingularityWorkshop.CommandAi`
@@ -130,6 +132,7 @@ $siblingRepositories = @(
     "..\\FSM_API",
     "..\\TheSingularityWorkshop.FSM_COS",
     "..\\TheSingularityWorkshop.DataWarehouse",
+    "..\\TheSingularityWorkshop.Economy",
     "..\\FSM_UserIO",
     "..\\TheSingularityWorkshop.MicroBundleDomain",
     "..\\TheSingularityWorkshop.CommandAi",

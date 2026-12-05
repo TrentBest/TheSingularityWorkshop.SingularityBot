@@ -85,8 +85,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-      - name: Publish Windows Runner payload
-        run: dotnet publish src/SingularityBot.Runner/SingularityBot.Runner.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/runner
+      - name: Publish Windows .NET 10 LocalHost payload
+        run: dotnet publish src/SingularityBot.LocalHost/SingularityBot.LocalHost.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/runner
       - name: Create immutable package
         shell: pwsh
         env:
@@ -94,7 +94,7 @@ jobs:
           BUILD_ID: ${{ inputs.build_id }}
           DEFINITION_PATH: ${{ inputs.definition_path }}
         run: |
-          python tools/package_bot_build.py --bot-identity-id "$env:BOT_IDENTITY_ID" --build-id "$env:BUILD_ID" --runner-publish-dir "artifacts/runner" --runner-executable-path "SingularityBot.Runner.exe" --definition "$env:DEFINITION_PATH" --output-store "artifacts/packages"
+          python tools/package_bot_build.py --bot-identity-id "$env:BOT_IDENTITY_ID" --build-id "$env:BUILD_ID" --runner-publish-dir "artifacts/runner" --runner-executable-path "SingularityBot.LocalHost.exe" --definition "$env:DEFINITION_PATH" --output-store "artifacts/packages"
       - name: Upload immutable package artifact
         uses: actions/upload-artifact@v4
         with:

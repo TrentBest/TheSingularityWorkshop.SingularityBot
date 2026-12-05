@@ -79,6 +79,12 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.DataWarehouse
           ref: development
           path: dependencies/DataWarehouse
+      - name: Check out Economy development source
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Economy
+          ref: development
+          path: dependencies/Economy
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x

@@ -2,11 +2,11 @@
 
 The ServerSC2 host does not accept an executable or definition path from a browser or bot entrant. It resolves the admitted ServerApp BotBuildReference from a host-owned package store. This tool creates the package consumed by ServerSC2's FileSystemSc2BotRunnerResolver.
 
-## Publish the Runner payload
+## Publish the .NET 10 LocalHost payload
 
-Build the Windows runner payload for the host environment:
+Build the Windows .NET 10 LocalHost payload for the host environment:
 
-    dotnet publish src/SingularityBot.Runner/SingularityBot.Runner.csproj ^
+    dotnet publish src/SingularityBot.LocalHost/SingularityBot.LocalHost.csproj ^
       --configuration Release ^
       --runtime win-x64 ^
       --self-contained true ^
@@ -20,7 +20,7 @@ Use the exact BotDefinition JSON exported from Studio. The checked-in Terran exa
       --bot-identity-id <registered-bot-identity-id> ^
       --build-id <immutable-build-id> ^
       --runner-publish-dir artifacts/runner ^
-      --runner-executable-path SingularityBot.Runner.exe ^
+      --runner-executable-path SingularityBot.LocalHost.exe ^
       --definition path/to/studio-export.json ^
       --output-store C:/Workshop/BotPackages
 
@@ -37,7 +37,7 @@ The emitted contentSha256 is the value to register as ServerApp BotBuildReferenc
 
 ## GitHub Actions packaging workflow
 
-The manual **Package immutable bot build** workflow publishes a self-contained Windows Runner, packages the selected definition, and uploads the resulting package tree as a 30-day workflow artifact. Dispatch it from the development branch and provide:
+The manual **Package immutable bot build** workflow publishes a self-contained Windows LocalHost, packages the selected definition, and uploads the resulting package tree as a 30-day workflow artifact. Dispatch it from the development branch and provide:
 
 - The already registered ServerApp BotIdentityId.
 - A new immutable BuildId.

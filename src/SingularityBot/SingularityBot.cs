@@ -19,7 +19,7 @@ namespace SingularityBot;
 /// Protocol-facing bot shell. Strategic decisions belong to FSM behavior
 /// definitions; this class owns the game-loop boundary.
 /// </summary>
-public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.QueryAwareBot
+public sealed class SingularityBot : SC2API_CSharp.Bot
 {
     private readonly BotManifest _manifest;
     private readonly BotDefinition _definition;

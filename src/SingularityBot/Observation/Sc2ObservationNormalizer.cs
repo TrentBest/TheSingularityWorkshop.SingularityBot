@@ -8,7 +8,15 @@ namespace SingularityBot.Observation;
 /// </summary>
 public static class Sc2ObservationNormalizer
 {
-    /// <summary>Compatibility overload: captures every optional field.</summary>
+    /// <summary>
+    /// Optional fields exposed by the pinned SC2APIProtocol Unit message.
+    /// Timed-life duration is not present in this protocol revision; BuffIds alone
+    /// cannot establish remaining or maximum duration.
+    /// </summary>
+    public const ObservationFields SupportedFields =
+        ObservationFields.All & ~ObservationFields.TimedLife;
+
+    /// <summary>Compatibility overload: captures every optional field supported by the pinned protocol.</summary>
     public static NormalizedObservation Normalize(
         ResponseObservation response,
         uint playerId,
@@ -27,7 +35,7 @@ public static class Sc2ObservationNormalizer
         ArgumentNullException.ThrowIfNull(unitNames);
         ArgumentNullException.ThrowIfNull(buffNames);
 
-        var fields = requirements.Fields;
+        var fields = requirements.Fields & SupportedFields;
         bool Has(ObservationFields value) => (fields & value) == value;
 
         var observation = response.Observation

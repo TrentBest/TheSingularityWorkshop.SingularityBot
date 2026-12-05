@@ -15,6 +15,7 @@ public sealed class Sc2OrbitalSupportController
     private uint _pendingAbilityId;
     private uint _pendingGameLoop;
     private float? _pendingEnergyAtSubmission;
+    private uint _retryNotBeforeGameLoop;
 
     public string LastOrbitalUpgradeDecision { get; private set; } = "not-evaluated";
 
@@ -106,6 +107,13 @@ public sealed class Sc2OrbitalSupportController
         ArgumentNullException.ThrowIfNull(gameData);
         LastOrbitalUpgradeDecision = "not-evaluated";
         LastMuleDecision = "not-evaluated";
+
+        if (observation.GameLoop < _retryNotBeforeGameLoop)
+        {
+            LastOrbitalUpgradeDecision = "retry-backoff-after-rejected-command";
+            LastMuleDecision = "retry-backoff-after-rejected-command";
+            return null;
+        }
 
         var townHalls = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
@@ -329,7 +337,12 @@ public sealed class Sc2OrbitalSupportController
     public void OnActionResult(ActionResult? result)
     {
         if (result is null || result != ActionResult.Success)
+        {
+            _retryNotBeforeGameLoop = _pendingGameLoop == uint.MaxValue
+                ? uint.MaxValue
+                : _pendingGameLoop + 1;
             ClearPending();
+        }
     }
 
     private SC2APIProtocol.Action Submit(

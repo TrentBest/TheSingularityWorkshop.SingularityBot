@@ -1,4 +1,5 @@
 using SC2APIProtocol;
+using SingularityBot.Behavior;
 using Xunit;
 
 namespace SingularityBot.Tests;

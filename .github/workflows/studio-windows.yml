@@ -76,6 +76,12 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.DataWarehouse
           ref: development
           path: dependencies/DataWarehouse
+      - name: Check out Economy development source
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Economy
+          ref: development
+          path: dependencies/Economy
       - name: Check out Workshop GUI development source
         uses: actions/checkout@v4
         with:

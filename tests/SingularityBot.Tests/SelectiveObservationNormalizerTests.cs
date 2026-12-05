@@ -206,23 +206,7 @@ public sealed class SelectiveObservationNormalizerTests
         Assert.False(unit.IsPowered);
     }
     [Fact]
-    public void RawUnitRoundTripsTimedLifeFields()
-    {
-        var source = new Unit
-        {
-            Tag = 88,
-            BuffDurationRemain = 720,
-            BuffDurationMax = 1433
-        };
-
-        var parsed = Unit.Parser.ParseFrom(source.ToByteArray());
-
-        Assert.Equal(720, parsed.BuffDurationRemain);
-        Assert.Equal(1433, parsed.BuffDurationMax);
-    }
-
-    [Fact]
-    public void Normalizer_CapturesTimedLifeOnlyWhenRequested()
+    public void Normalizer_DoesNotClaimTimedLifeWhenPinnedProtocolDoesNotExposeDurations()
     {
         var raw = new ObservationRaw();
         raw.Units.Add(new Unit
@@ -232,30 +216,25 @@ public sealed class SelectiveObservationNormalizerTests
             Owner = 1,
             Alliance = Alliance.Self,
             DisplayType = DisplayType.Visible,
-            BuffDurationRemain = 720,
-            BuffDurationMax = 1433
+            BuffIds = { 123 }
         });
         var response = new ResponseObservation
         {
             Observation = new SC2APIProtocol.Observation { RawData = raw }
         };
 
-        var captured = Sc2ObservationNormalizer.Normalize(
+        var normalized = Sc2ObservationNormalizer.Normalize(
             response, 1, new Dictionary<uint, string> { [268] = "MULE" },
             new Dictionary<uint, string>(),
             new ObservationRequirements(ObservationFields.TimedLife));
-        var unit = Assert.Single(captured.Units);
-        Assert.Equal(720, unit.TimedLifeRemainingGameLoops);
-        Assert.Equal(1433, unit.TimedLifeMaximumGameLoops);
+        var unit = Assert.Single(normalized.Units);
 
-        var omitted = Sc2ObservationNormalizer.Normalize(
-            response, 1, new Dictionary<uint, string>(), new Dictionary<uint, string>(),
-            ObservationRequirements.None);
-        unit = Assert.Single(omitted.Units);
         Assert.Equal(0, unit.TimedLifeRemainingGameLoops);
         Assert.Equal(0, unit.TimedLifeMaximumGameLoops);
         Assert.False(unit.CapturedFields.HasFlag(ObservationFields.TimedLife));
+        Assert.False(Sc2ObservationNormalizer.SupportedFields.HasFlag(ObservationFields.TimedLife));
     }
+
     [Fact]
     public void Normalizer_CapturesAuthoritativeIdleWorkerCountOnlyWhenEconomyRequested()
     {

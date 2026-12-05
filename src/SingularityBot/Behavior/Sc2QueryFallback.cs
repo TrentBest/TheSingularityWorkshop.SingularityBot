@@ -57,6 +57,9 @@ internal static class Sc2QueryFallback
             !float.IsFinite(ability.FootprintRadius) || ability.FootprintRadius <= 0)
             return false;
 
+        if (!float.IsFinite(placement.TargetPos.X) || !float.IsFinite(placement.TargetPos.Y))
+            return false;
+
         var target = new MapPoint(placement.TargetPos.X, placement.TargetPos.Y);
 
         // Refinery placement is the one unit-targeted Terran structure: the
@@ -83,7 +86,10 @@ internal static class Sc2QueryFallback
 
             var dx = unit.PositionX - target.X;
             var dy = unit.PositionY - target.Y;
-            var combinedRadius = footprintRadius + Math.Max(0, unit.CollisionRadius);
+            var unitRadius = float.IsFinite(unit.CollisionRadius)
+                ? Math.Max(0, unit.CollisionRadius)
+                : 0;
+            var combinedRadius = footprintRadius + unitRadius;
             var combinedRadiusSquared = combinedRadius * combinedRadius;
             if ((dx * dx) + (dy * dy) < combinedRadiusSquared)
                 return false;
@@ -124,8 +130,11 @@ internal static class Sc2QueryFallback
             unit.HasPosition &&
             !observation.DeadUnitTags.Contains(unit.Tag) &&
             unit.UnitKind.Contains("Refinery", StringComparison.OrdinalIgnoreCase) &&
+            float.IsFinite(unit.PositionX) && float.IsFinite(unit.PositionY) &&
             DistanceSquared(unit.PositionX, unit.PositionY, target.X, target.Y) <
-                MathF.Pow(footprintRadius + Math.Max(0, unit.CollisionRadius), 2));
+                MathF.Pow(footprintRadius + (float.IsFinite(unit.CollisionRadius)
+                    ? Math.Max(0, unit.CollisionRadius)
+                    : 0), 2));
     }
 
     private static float DistanceSquared(float x1, float y1, float x2, float y2)

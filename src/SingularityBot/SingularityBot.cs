@@ -1837,11 +1837,27 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
 
         if (!UseHostQueryTransport)
         {
-            var localQuery = _activeOpener is not null
-                ? _activeOpener.TakeQueryRequest()
-                : _pendingQuery;
-            if (localQuery is not null)
+            if (_activeOpener is not null)
             {
+                var openerQuery = _activeOpener.TakeQueryRequest();
+                if (openerQuery is not null)
+                {
+                    var openerResponse = Sc2QueryFallback.Resolve(
+                        openerQuery, _gameData, SpatialTerrain, normalized);
+                    if (_writeDiagnostics)
+                    {
+                        _openingTrace.RecordEvent(
+                            "QueryFallback",
+                            normalized.GameLoop,
+                            $"source=bot-local;consumer=active-opener;pathing={openerQuery.Pathing.Count};abilities={openerQuery.Abilities.Count};placements={openerQuery.Placements.Count};placementSuccess={openerResponse.Placements.Count(item => item.Result == ActionResult.Success)}");
+                    }
+                    OnQueryResult(openerResponse);
+                }
+            }
+
+            if (_pendingQuery is not null)
+            {
+                var localQuery = _pendingQuery;
                 _pendingQuery = null;
                 var localResponse = Sc2QueryFallback.Resolve(
                     localQuery, _gameData, SpatialTerrain, normalized);
@@ -1850,9 +1866,13 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                     _openingTrace.RecordEvent(
                         "QueryFallback",
                         normalized.GameLoop,
-                        $"source=bot-local;pathing={localQuery.Pathing.Count};abilities={localQuery.Abilities.Count};placements={localQuery.Placements.Count};placementSuccess={localResponse.Placements.Count(item => item.Result == ActionResult.Success)}");
+                        $"source=bot-local;consumer=main-loop;pathing={localQuery.Pathing.Count};abilities={localQuery.Abilities.Count};placements={localQuery.Placements.Count};placementSuccess={localResponse.Placements.Count(item => item.Result == ActionResult.Success)}");
                 }
-                OnQueryResult(localResponse);
+
+                if (_activeOpener is null)
+                    OnQueryResult(localResponse);
+                else
+                    _workerAssignments.OnInitialPathingQueryResult(localResponse);
             }
         }
 

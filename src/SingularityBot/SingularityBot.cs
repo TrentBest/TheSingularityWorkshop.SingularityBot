@@ -2365,7 +2365,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             .Where(distance => float.IsFinite(distance) && distance > 0)
             .ToArray() ?? Array.Empty<float>();
         if (_writeDiagnostics)
-            _openingTrace.RecordEvent("QueryResult", 0,
+            _openingTrace.RecordEvent("QueryResult", _lastGameLoop,
                 response is null
                     ? "response=null"
                     : $"pathingCount={response.Pathing.Count};pathingValidCount={validPathingDistances.Length};pathingMin={validPathingDistances.DefaultIfEmpty().Min():F2};pathingMax={validPathingDistances.DefaultIfEmpty().Max():F2};abilityCount={response.Abilities.Count};placementCount={response.Placements.Count};results={string.Join("|", response.Placements.Select(item => item.Result))}");

@@ -1,0 +1,84 @@
+name: Build host-owned SC2 observer worker package
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - "src/SingularityBot.ObserverHost/**"
+      - "src/SC2APIProtocol/**"
+      - ".github/workflows/observer-host-package.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  observer-host:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish self-contained Windows x64 observer worker
+        run: >
+          dotnet publish
+          src/SingularityBot.ObserverHost/SingularityBot.ObserverHost.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          --output artifacts/publish
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+
+      - name: Create immutable host package and manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $publishDirectory = Join-Path $PWD 'artifacts/publish'
+          $packageDirectory = Join-Path $PWD 'artifacts/observer-host-package'
+          $executableName = 'SingularityBot.ObserverHost.exe'
+          $publishedExecutable = Join-Path $publishDirectory $executableName
+          if (-not (Test-Path -LiteralPath $publishedExecutable -PathType Leaf)) {
+            throw "Publish did not produce $executableName."
+          }
+
+          New-Item -ItemType Directory -Path $packageDirectory -Force | Out-Null
+          Copy-Item -LiteralPath $publishedExecutable -Destination (Join-Path $packageDirectory $executableName)
+
+          $executable = Get-Item -LiteralPath (Join-Path $packageDirectory $executableName)
+          $sha256 = (Get-FileHash -LiteralPath $executable.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $manifest = [ordered]@{
+            schema = 'singularitybot.observer-host-package.v1'
+            sourceCommit = (git rev-parse HEAD).Trim()
+            runtime = 'win-x64'
+            executable = $executableName
+            sizeBytes = [long]$executable.Length
+            sha256 = $sha256
+          }
+          $manifestJson = $manifest | ConvertTo-Json -Depth 4
+          $manifestPath = Join-Path $packageDirectory 'observer-host-package.json'
+          [System.IO.File]::WriteAllText(
+            $manifestPath,
+            $manifestJson,
+            [System.Text.UTF8Encoding]::new($false))
+
+          if ((Get-ChildItem -LiteralPath $packageDirectory -File).Count -ne 2) {
+            throw 'Observer package must contain exactly the executable and manifest.'
+          }
+
+          "Source commit: $($manifest.sourceCommit)" >> $env:GITHUB_STEP_SUMMARY
+          "Executable bytes: $($manifest.sizeBytes)" >> $env:GITHUB_STEP_SUMMARY
+          "Executable SHA-256: $sha256" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload immutable observer worker artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: singularitybot-observer-host-win-x64
+          path: artifacts/observer-host-package/*
+          if-no-files-found: error
+          retention-days: 30

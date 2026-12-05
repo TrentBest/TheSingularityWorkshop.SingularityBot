@@ -87,7 +87,7 @@ internal static class Sc2ProductionBudgetSimulator
         var high = desiredOrders;
         while (low < high)
         {
-            var candidate = low + ((high - low + 1) / 2);
+            var candidate = low + (int)(((long)high - low + 1L) / 2L);
             var inventory = new ProductionInventory(openingStock);
             try
             {

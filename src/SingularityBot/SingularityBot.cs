@@ -2844,8 +2844,31 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
         Volatile.Write(ref _latestStudioSnapshot, snapshot);
     }
 
+    public void RecordHostFailure(Exception exception)
+    {
+        if (exception is null)
+            return;
+
+        var details = $"exceptionType={exception.GetType().FullName};message={exception.Message}";
+        _studioEvents.Publish("lifecycle", "match.host-failed", "error", _lastGameLoop, details);
+        if (!_writeDiagnostics)
+            return;
+
+        _binaryTrace.RecordDecision(_lastGameLoop, "HostFailure", details);
+        _openingTrace.RecordEvent("HostFailure", _lastGameLoop, details);
+        _baselineRecorder.Write(
+            Sc2Diagnostics.OutputDirectory,
+            _passiveBaseline ? "passive-baseline" : "active-run");
+        _openingTrace.Dispose();
+        _workerRouteTrace.Dispose();
+        _binaryTrace.Dispose();
+    }
+
     public void OnEnd(ResponseObservation observation, Result result)
     {
+        if (_writeDiagnostics)
+            _binaryTrace.RecordDecision(_lastGameLoop, "MatchEnded",
+                $"result={result};observationPresent={observation is not null};observationGameLoop={observation?.Observation?.GameLoop ?? 0};playerResultCount={observation?.PlayerResult?.Count ?? 0}");
         _studioEvents.Publish("lifecycle", "match.ended", "info", _lastGameLoop, $"result={result}");
         var previous = LatestStudioSnapshot;
         if (previous is not null)

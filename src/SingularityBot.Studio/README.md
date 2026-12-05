@@ -14,7 +14,7 @@ The Bot Definition tab is now an editable versioned JSON authoring surface:
 - The production-plan race is displayed as a parent-definition constraint; the builder cannot silently change the bot's race independently of its mode and runtime manifest.
 - **Save / Save As** writes the validated, normalized JSON artifact to disk.
 - **Launch Local Match** saves and validates the current definition, then starts the .NET 10 LocalHost with the selected map.
-- If a Studio-launched Runner is still active, launching again asks permission to stop that session and start a clean match. This is the map-change restart boundary; it does not mutate the live match.
+- If a Studio-launched LocalHost is still active, launching again asks permission to stop that session and start a clean match. This is the map-change restart boundary; it does not mutate the live match.
 - The document includes race and mode selection, opening production steps, default goals, advisor composition, strategy transitions, and bounded AI consultation policy. The guided plan builder is the first structured authoring workflow; the complete JSON source remains available for the rest of the schema.
 - Invalid documents are not saved or passed to LocalHost.
 

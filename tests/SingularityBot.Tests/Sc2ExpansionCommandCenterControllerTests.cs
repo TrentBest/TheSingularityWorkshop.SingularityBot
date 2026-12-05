@@ -192,6 +192,18 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
         Assert.Null(controller.TryCreateAction(Snapshot(400,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", 10, 10) }.Concat(minerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 }, reservedMinerals: 100));
+        Assert.Null(controller.BuilderTag);
+        Assert.False(assignments.IsReserved(20));
+        Assert.Null(controller.TakePlacementQuery(data));
+
+        // The builder is not reserved until 400 minerals are available above
+        // the 100-mineral higher-priority commitment.
+        Assert.Null(controller.TryCreateAction(Snapshot(500,
+            new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", 10, 10) }.Concat(minerals).ToArray()),
+            map, data, assignments, new HashSet<ulong> { 20 }, reservedMinerals: 100));
+        Assert.Equal(20UL, controller.BuilderTag);
+        Assert.True(assignments.IsReserved(20));
+
         var query = controller.TakePlacementQuery(data);
         Assert.NotNull(query);
         var placement = new ResponseQuery();

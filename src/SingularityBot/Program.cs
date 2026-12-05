@@ -221,6 +221,12 @@ public static class Program
             else
                 connection.RunLadder(bot, requestedRace, connectionArgs).GetAwaiter().GetResult();
         }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine($"[LaunchDiagnostics] SC2 host loop failed: {exception}");
+            bot.RecordHostFailure(exception);
+            throw;
+        }
         finally
         {
             try

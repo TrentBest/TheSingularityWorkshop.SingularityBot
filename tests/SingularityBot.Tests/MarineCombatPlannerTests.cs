@@ -421,6 +421,30 @@ public sealed class MarineCombatPlannerTests
     }
 
     [Fact]
+    public void ThreatAssessmentExcludesEnemyWeaponsOutsideTheirRangeBand()
+    {
+        var profiles = new Dictionary<uint, CombatWeaponProfile>
+        {
+            [48] = new(5, 9),
+            [ArmedEnemyType] = new CombatWeaponProfile(5, 18)
+            {
+                GroundRange = 5,
+                GroundDamagePerSecond = 18,
+                GroundWeaponBands = new[]
+                {
+                    new CombatWeaponBand(5, 6),
+                    new CombatWeaponBand(2, 12)
+                }
+            }
+        };
+
+        var decision = Assert.Single(MarineCombatPlanner.Plan(
+            Snapshot(Marine(1, 0, 0, 0), ArmedEnemy(2, 4, 0)), profiles));
+
+        Assert.Equal(6f, decision.ThreatDps);
+    }
+
+    [Fact]
     public void CatalogRetainsAuthoritativeWeaponEnvelopeAndAttackAbility()
     {
         var catalog = CombatCatalog();

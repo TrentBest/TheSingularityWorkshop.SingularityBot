@@ -6,7 +6,7 @@
 ## 1. Install the development prerequisites
 
 1. Finish installing StarCraft II through the official Battle.net client.
-2. Install the **.NET 10 SDK** (not only the runtime). The bot and runner target `.NET 10`; Studio targets `.NET 10 for Windows`.
+2. Install the **.NET 10 SDK** (not only the runtime). The bot and `SingularityBot.LocalHost` target `.NET 10`; Studio targets `.NET 10 for Windows`. The protected upstream `SingularityBot.Runner` remains at its original .NET 8 target and is not used or modified by this development workflow.
 3. Install Git for Windows.
 4. Visual Studio Community 2026 with the **.NET desktop development** workload.
 
@@ -168,25 +168,25 @@ dotnet restore ..\\TheSingularityWorkshop.GUI\\src\\Core\\TheSingularityWorkshop
 dotnet restore ..\\TheSingularityWorkshop.GUI\\src\\WPF\\TheSingularityWorkshop.GUI.WPF.csproj
 ```
 
-If either standalone GUI restore fails, capture its first underlying error; the `NU1105` messages in Studio may be secondary to that project-level restore failure. The command-line Runner does not require the GUI repository.
+If either standalone GUI restore fails, capture its first underlying error; the `NU1105` messages in Studio may be secondary to that project-level restore failure. The command-line LocalHost does not require the GUI repository.
 
 ## 5. Open the solution in Visual Studio Community
 
 1. Open the repository folder after cloning and switching to `development`.
 2. Double-click `TheSingularityWorkshop.SingularityBot.sln` in the repository root, or use **File → Open → Project/Solution** in Visual Studio.
-3. In Solution Explorer, right-click **SingularityBot.Runner** and choose **Set as Startup Project**. The bot project is a class library; the Runner is the executable entry point, just as `DotnetCoreRunner` is the executable entry point in Simon Prins' ExampleBot solution.
-4. Select **Debug** or **Release** and build the solution. The solution contains the protocol, API adapter, bot and runner projects.
+3. In Solution Explorer, right-click **SingularityBot.LocalHost** and choose **Set as Startup Project**. The bot project is a class library; LocalHost is the .NET 10 executable entry point. The protected upstream Runner remains visible for reference but is excluded from solution builds.
+4. Select **Debug** or **Release** and build the solution. The solution builds the protocol, API adapter, bot, LocalHost and Studio. The protected Runner and optional ObserverHost are not built by the solution because they target incompatible or patched-only host contracts.
 
 ## 6. Build without launching the game
 
 From the repository root:
 
 ```powershell
-dotnet restore .\src\SingularityBot.Runner\SingularityBot.Runner.csproj
+dotnet restore .\src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj
 dotnet build .\src\SingularityBot.Runner\SingularityBot.Runner.csproj --configuration Release
 ```
 
-This builds the .NET 10 runner, bot, protocol adapter and referenced projects. It does not start StarCraft II.
+This builds the .NET 10 LocalHost, bot, protocol adapter and referenced projects. It does not start StarCraft II.
 
 ## 7. Check the configured local map
 
@@ -206,7 +206,7 @@ From the repository root:
 dotnet run --project .\src\SingularityBot.Runner\SingularityBot.Runner.csproj --configuration Release
 ```
 
-With no arguments, the runner selects the local single-player path. Do not pass ladder arguments. Close the game normally when the match ends; if startup fails, preserve the full console exception and the contents of `ExecuteInfo.txt` with personal paths redacted.
+With no arguments, LocalHost selects the local single-player path. Do not pass ladder arguments. Close the game normally when the match ends; if startup fails, preserve the full console exception and the contents of `ExecuteInfo.txt` with personal paths redacted.
 
 ## 9. What to verify in the next Terran match
 

@@ -81,6 +81,8 @@ internal static class Sc2QueryFallback
             if (unit.Tag == placement.PlacingUnitTag ||
                 !unit.IsLiveVisible ||
                 !unit.HasPosition ||
+                !float.IsFinite(unit.PositionX) ||
+                !float.IsFinite(unit.PositionY) ||
                 observation.DeadUnitTags.Contains(unit.Tag))
                 continue;
 
@@ -106,6 +108,7 @@ internal static class Sc2QueryFallback
         var geyser = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Neutral &&
                 unit.IsLiveVisible && unit.HasPosition &&
+                float.IsFinite(unit.PositionX) && float.IsFinite(unit.PositionY) &&
                 !observation.DeadUnitTags.Contains(unit.Tag) &&
                 unit.UnitKind.Contains("Geyser", StringComparison.OrdinalIgnoreCase))
             .OrderBy(unit =>
@@ -125,11 +128,13 @@ internal static class Sc2QueryFallback
             return false;
 
         return !observation.Units.Any(unit =>
-            unit.Alliance == UnitAlliance.Self &&
             unit.IsLiveVisible &&
             unit.HasPosition &&
+            float.IsFinite(unit.PositionX) && float.IsFinite(unit.PositionY) &&
             !observation.DeadUnitTags.Contains(unit.Tag) &&
-            unit.UnitKind.Contains("Refinery", StringComparison.OrdinalIgnoreCase) &&
+            (unit.UnitKind.Contains("Refinery", StringComparison.OrdinalIgnoreCase) ||
+             unit.UnitKind.Contains("Assimilator", StringComparison.OrdinalIgnoreCase) ||
+             unit.UnitKind.Contains("Extractor", StringComparison.OrdinalIgnoreCase)) &&
             float.IsFinite(unit.PositionX) && float.IsFinite(unit.PositionY) &&
             DistanceSquared(unit.PositionX, unit.PositionY, target.X, target.Y) <
                 MathF.Pow(footprintRadius + (float.IsFinite(unit.CollisionRadius)

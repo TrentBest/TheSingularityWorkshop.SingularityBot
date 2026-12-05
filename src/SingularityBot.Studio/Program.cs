@@ -62,7 +62,7 @@ internal static class StudioWindow
         };
         _status = new TextBlock
         {
-            Text = "Ready · edit the BotDefinition document, validate it, then save it for the Runner.",
+            Text = "Ready · edit the BotDefinition document, validate it, then save it for the LocalHost.",
             Margin = new Thickness(10, 6, 10, 6),
             TextWrapping = TextWrapping.Wrap
         };
@@ -241,7 +241,7 @@ internal static class StudioWindow
                 {
                     const string message = "The local host did not exit within five seconds. Studio has left the process handle intact; no replacement match was started.";
                     UpdateStatus("Local host shutdown timed out · existing process may still be active.");
-                    MessageBox.Show(message, "Runner shutdown timed out",
+                    MessageBox.Show(message, "LocalHost shutdown timed out",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
@@ -289,7 +289,7 @@ internal static class StudioWindow
             startInfo.ArgumentList.Add($"--map={_mapEditor.Text.Trim()}");
 
             _runnerProcess = Process.Start(startInfo)
-                ?? throw new InvalidOperationException("The .NET host did not return a Runner process.");
+                ?? throw new InvalidOperationException("The .NET host did not return a LocalHost process.");
             UpdateStatus($"TRAINING SESSION STARTED · map={_mapEditor.Text.Trim()} · Local host PID {_runnerProcess.Id}. A map change requires a fresh session.");
         }
         catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception or
@@ -812,7 +812,7 @@ internal static class StudioWindow
             File.WriteAllText(path!, definition.Serialize());
             _currentPath = Path.GetFullPath(path!);
             _isDirty = false;
-            UpdateStatus($"SAVED · {_currentPath} · ready for Runner --definition");
+            UpdateStatus($"SAVED · {_currentPath} · ready for LocalHost --definition");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -826,7 +826,7 @@ internal static class StudioWindow
         var root = GuiBuilder.Create("Column", "studio.root")
             .Child("Text", "studio.title", node => node.Text("SINGULARITYBOT STUDIO"))
             .Child("Text", "studio.subtitle", node =>
-                node.Text("Bot authoring · validate and save the exact artifact executed by the Runner"));
+                node.Text("Bot authoring · validate and save the exact artifact executed by the LocalHost"));
 
         var navigation = GuiBuilder.Create("Row", "studio.navigation");
         foreach (var tab in Tabs)
@@ -843,11 +843,11 @@ internal static class StudioWindow
             case "Bot Definition":
                 AddHeading(body, "Bot Definition · editable JSON source");
                 AddLine(body, "bot.editor.instructions",
-                    "Edit the complete versioned BotDefinition below. Validate uses the same authoritative parser and semantic validator as the Runner. Save writes a portable JSON artifact; the Runner loads it with --definition=<path>.");
+                    "Edit the complete versioned BotDefinition below. Validate uses the same authoritative parser and semantic validator as the LocalHost. Save writes a portable JSON artifact; the LocalHost loads it with --definition=<path>.");
                 AddLine(body, "bot.editor.features",
                     "The document contains race and mode selection, opening production steps, default goals, advisor composition, strategy transitions, and bounded AI consultation policy.");
                 AddLine(body, "bot.editor.safety",
-                    "Changes are authoring-only. Saving never mutates a live match. Load a saved artifact into a fresh Runner session to execute it.");
+                    "Changes are authoring-only. Saving never mutates a live match. Load a saved artifact into a fresh LocalHost session to execute it.");
                 break;
             case "CommandAi":
                 AddCommandAi(body);

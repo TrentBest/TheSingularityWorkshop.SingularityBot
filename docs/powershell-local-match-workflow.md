@@ -99,6 +99,13 @@ The bot project uses Workshop source dependencies. A nested dependency is its ow
 
 ## 3. Run one local match and capture logs
 
+Run the regression suite before launching the game:
+
+```powershell
+dotnet test .\\tests\\SingularityBot.Tests\\SingularityBot.Tests.csproj --configuration Release
+if ($LASTEXITCODE -ne 0) { throw 'SingularityBot regression tests failed; do not launch a match.' }
+```
+
 Confirm StarCraft II has been installed and launched at least once through Battle.net, and that `%USERPROFILE%\Documents\StarCraft II\ExecuteInfo.txt` exists. Confirm the configured local map is installed (currently `AcolyteLE.SC2Map`).
 
 Run from the repository root:
@@ -122,7 +129,7 @@ try {
         Tee-Object -FilePath $consoleLog
 
     if ($LASTEXITCODE -ne 0) {
-        throw "The local Runner exited with code $LASTEXITCODE. Preserve the logs and report the failure; do not describe this as a completed match."
+        throw "The LocalHost exited with code $LASTEXITCODE. Preserve the logs and report the failure; do not describe this as a completed match."
     }
 }
 finally {

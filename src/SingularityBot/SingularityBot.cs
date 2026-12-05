@@ -917,6 +917,28 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             Console.WriteLine($"[SC2 API] Action error: unit={actionError.UnitTag}, ability={actionError.AbilityId}, result={actionError.Result}.");
             _studioEvents.Publish("diagnostic", "action.error", "warning", normalized.GameLoop,
                 $"unit={actionError.UnitTag};ability={actionError.AbilityId};result={actionError.Result}");
+
+            // The immutable ladder adapter does not call Bot.OnActionResult.
+            // Correlate observation-level errors with the prior frame's actions
+            // before the route list is cleared later in this frame.
+            var route = _actionResultRoutes.FirstOrDefault(candidate =>
+            {
+                var command = candidate.Action.ActionRaw?.UnitCommand;
+                return command is not null &&
+                    command.AbilityId == actionError.AbilityId &&
+                    command.UnitTags.Contains(actionError.UnitTag);
+            });
+            if (route.Resolve is not null)
+            {
+                route.Resolve(actionError.Result);
+                _actionResultRoutes.Remove(route);
+                _studioEvents.Publish(
+                    "action",
+                    "action.error-correlated",
+                    "warning",
+                    normalized.GameLoop,
+                    $"unitTag={actionError.UnitTag};ability={actionError.AbilityId};result={actionError.Result}");
+            }
         }
 
         var scvTrainingOrderObserved = _gameData.ScvTrainAbilityId is > 0 && normalized.Units.Any(unit =>

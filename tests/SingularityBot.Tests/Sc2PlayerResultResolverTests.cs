@@ -1,4 +1,3 @@
-using SC2API_CSharp;
 using SC2APIProtocol;
 using Xunit;
 

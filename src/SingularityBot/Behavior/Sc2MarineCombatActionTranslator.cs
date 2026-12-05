@@ -27,9 +27,18 @@ public static class Sc2MarineCombatActionTranslator
             .Where(unit => unit.IsLiveVisible && unit.HasPosition &&
                            !observation.DeadUnitTags.Contains(unit.Tag))
             .ToDictionary(unit => unit.Tag);
+        // Retreat regrouping must use the active combat group, not every
+        // visible Marine. Dedicated scouts are represented by Hold decisions
+        // with no target and must not pull a fighting unit off its retreat line.
+        var combatMarineTags = decisions
+            .Where(decision => decision.Action != MarineTacticalAction.Hold &&
+                decision.TargetTag.HasValue)
+            .Select(decision => decision.MarineTag)
+            .ToHashSet();
         var marines = units.Values
             .Where(unit => unit.Alliance == UnitAlliance.Self &&
-                unit.UnitKind.Equals("Marine", StringComparison.OrdinalIgnoreCase))
+                unit.UnitKind.Equals("Marine", StringComparison.OrdinalIgnoreCase) &&
+                combatMarineTags.Contains(unit.Tag))
             .ToArray();
         var actions = new List<SC2APIProtocol.Action>();
 

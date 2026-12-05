@@ -131,7 +131,12 @@ public sealed class ProductionPlanObservationAdapter
             var orderOutput = checked(matchingOrders * unitsPerOrder);
             var inProgressCount = Math.Max(observedAndJobProgress, orderOutput);
 
+            // An unfinished structure is not an executable production facility.
+            // Keep producer readiness distinct from prerequisite evidence so a
+            // plan cannot train from a partially constructed producer even if
+            // its author omits that producer from the prerequisite list.
             var producers = liveSelf.Where(unit =>
+                unit.BuildProgress >= 1f &&
                 unit.UnitKind.Equals(definition.Producer, StringComparison.OrdinalIgnoreCase)).ToArray();
             var producerAvailable = definition.Lane == ProductionLane.Buildings
                 ? producers.Any(unit => !unit.HasCargo && !unavailableProducerTags.Contains(unit.Tag))

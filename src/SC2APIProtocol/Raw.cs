@@ -1645,8 +1645,6 @@ namespace SC2APIProtocol {
       idealHarvesters_ = other.idealHarvesters_;
       weaponCooldown_ = other.weaponCooldown_;
       engagedTargetTag_ = other.engagedTargetTag_;
-      buffDurationRemain_ = other.buffDurationRemain_;
-      buffDurationMax_ = other.buffDurationMax_;
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -2096,26 +2094,6 @@ namespace SC2APIProtocol {
       }
     }
 
-    /// <summary>Field number for the "buff_duration_remain" field.</summary>
-    public const int BuffDurationRemainFieldNumber = 43;
-    private int buffDurationRemain_;
-    /// <summary>How long a buff or temporary unit is still around, in game loops.</summary>
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    public int BuffDurationRemain {
-      get { return buffDurationRemain_; }
-      set { buffDurationRemain_ = value; }
-    }
-
-    /// <summary>Field number for the "buff_duration_max" field.</summary>
-    public const int BuffDurationMaxFieldNumber = 44;
-    private int buffDurationMax_;
-    /// <summary>Maximum duration of a buff or temporary unit, in game loops.</summary>
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    public int BuffDurationMax {
-      get { return buffDurationMax_; }
-      set { buffDurationMax_ = value; }
-    }
-
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     public override bool Equals(object other) {
       return Equals(other as Unit);
@@ -2167,8 +2145,6 @@ namespace SC2APIProtocol {
       if (IdealHarvesters != other.IdealHarvesters) return false;
       if (WeaponCooldown != other.WeaponCooldown) return false;
       if (EngagedTargetTag != other.EngagedTargetTag) return false;
-      if (BuffDurationRemain != other.BuffDurationRemain) return false;
-      if (BuffDurationMax != other.BuffDurationMax) return false;
       return true;
     }
 
@@ -2213,8 +2189,6 @@ namespace SC2APIProtocol {
       if (IdealHarvesters != 0) hash ^= IdealHarvesters.GetHashCode();
       if (WeaponCooldown != 0F) hash ^= WeaponCooldown.GetHashCode();
       if (EngagedTargetTag != 0UL) hash ^= EngagedTargetTag.GetHashCode();
-      if (BuffDurationRemain != 0) hash ^= BuffDurationRemain.GetHashCode();
-      if (BuffDurationMax != 0) hash ^= BuffDurationMax.GetHashCode();
       return hash;
     }
 
@@ -2368,14 +2342,6 @@ namespace SC2APIProtocol {
         output.WriteRawTag(184, 2);
         output.WriteBool(IsActive);
       }
-      if (BuffDurationRemain != 0) {
-        output.WriteRawTag(216, 2);
-        output.WriteInt32(BuffDurationRemain);
-      }
-      if (BuffDurationMax != 0) {
-        output.WriteRawTag(224, 2);
-        output.WriteInt32(BuffDurationMax);
-      }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -2488,12 +2454,6 @@ namespace SC2APIProtocol {
       }
       if (EngagedTargetTag != 0UL) {
         size += 2 + pb::CodedOutputStream.ComputeUInt64Size(EngagedTargetTag);
-      }
-      if (BuffDurationRemain != 0) {
-        size += 2 + pb::CodedOutputStream.ComputeInt32Size(BuffDurationRemain);
-      }
-      if (BuffDurationMax != 0) {
-        size += 2 + pb::CodedOutputStream.ComputeInt32Size(BuffDurationMax);
       }
       return size;
     }
@@ -2613,12 +2573,6 @@ namespace SC2APIProtocol {
       }
       if (other.EngagedTargetTag != 0UL) {
         EngagedTargetTag = other.EngagedTargetTag;
-      }
-      if (other.BuffDurationRemain != 0) {
-        BuffDurationRemain = other.BuffDurationRemain;
-      }
-      if (other.BuffDurationMax != 0) {
-        BuffDurationMax = other.BuffDurationMax;
       }
     }
 
@@ -2784,14 +2738,6 @@ namespace SC2APIProtocol {
           }
           case 312: {
             IsActive = input.ReadBool();
-            break;
-          }
-          case 344: {
-            BuffDurationRemain = input.ReadInt32();
-            break;
-          }
-          case 352: {
-            BuffDurationMax = input.ReadInt32();
             break;
           }
         }

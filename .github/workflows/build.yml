@@ -211,12 +211,16 @@ jobs:
           PY
       - name: Check Forge browser script syntax
         run: node --check docs/forge/forge.js
-      - name: Restore
+      - name: Restore bot
         run: dotnet restore src/SingularityBot/SingularityBot.csproj
+      - name: Restore local development host
+        run: dotnet restore src/SingularityBot.LocalHost/SingularityBot.LocalHost.csproj
       - name: Build Debug (Visual Studio configuration)
         run: dotnet build src/SingularityBot/SingularityBot.csproj --configuration Debug --no-restore
       - name: Build Release
         run: dotnet build src/SingularityBot/SingularityBot.csproj --configuration Release --no-restore
+      - name: Build local development host
+        run: dotnet build src/SingularityBot.LocalHost/SingularityBot.LocalHost.csproj --configuration Release --no-restore
       - name: Test
         if: hashFiles('tests/SingularityBot.Tests/SingularityBot.Tests.csproj') != ''
         run: dotnet test tests/SingularityBot.Tests/SingularityBot.Tests.csproj --configuration Release

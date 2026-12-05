@@ -125,7 +125,7 @@ public static class MarineCombatPlanner
                     : 0f)
             .ThenBy(candidate =>
             {
-                var availableDps = marines
+                var availableDps = combatMarines
                     .Where(ally => weaponsByUnitType.TryGetValue(ally.UnitTypeId, out var profile) &&
                         profile.IsUsable && profile.CanHit(candidate.IsFlying) &&
                         DistanceSquared(ally, candidate) <= profile.GetRange(candidate.IsFlying) * profile.GetRange(candidate.IsFlying))

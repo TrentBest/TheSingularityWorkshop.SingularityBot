@@ -10,7 +10,7 @@ public sealed class Sc2ActionErrorCorrelatorTests
     public void DispatchesMatchingErrorAndRemovesTheConsumedRoute()
     {
         ActionResult? received = null;
-        var routes = new List<(SC2APIProtocol.Action Action, Action<ActionResult?> Resolve)>
+        var routes = new List<(SC2APIProtocol.Action Action, System.Action<ActionResult?> Resolve)>
         {
             (BuildAction(319, 7), result => received = result)
         };
@@ -27,7 +27,7 @@ public sealed class Sc2ActionErrorCorrelatorTests
     public void LeavesUnrelatedRoutesAvailable()
     {
         ActionResult? received = null;
-        var routes = new List<(SC2APIProtocol.Action Action, Action<ActionResult?> Resolve)>
+        var routes = new List<(SC2APIProtocol.Action Action, System.Action<ActionResult?> Resolve)>
         {
             (BuildAction(319, 7), result => received = result)
         };

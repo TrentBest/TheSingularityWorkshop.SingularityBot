@@ -72,17 +72,8 @@ namespace SC2API_CSharp
                     left = receiveBuf.Length - curPos;
                 }
                 WebSocketReceiveResult result = await clientSocket.ReceiveAsync(new ArraySegment<byte>(receiveBuf, curPos, left), token);
-                if (result.MessageType == WebSocketMessageType.Close)
-                {
-                    var closeStatus = result.CloseStatus?.ToString() ?? "none";
-                    var closeDescription = result.CloseStatusDescription ?? "none";
-                    throw new WebSocketException(
-                        $"SC2 WebSocket sent a close frame; status={closeStatus}; description={closeDescription}; state={clientSocket.State}.");
-                }
-
                 if (result.MessageType != WebSocketMessageType.Binary)
-                    throw new WebSocketException(
-                        $"SC2 WebSocket returned {result.MessageType} instead of Binary; state={clientSocket.State}; closeStatus={clientSocket.CloseStatus?.ToString() ?? "none"}; closeDescription={clientSocket.CloseStatusDescription ?? "none"}.");
+                    throw new Exception("Expected Binary message type.");
 
                 curPos += result.Count;
                 finished = result.EndOfMessage;

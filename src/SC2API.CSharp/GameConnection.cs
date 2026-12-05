@@ -16,31 +16,6 @@ namespace SC2API_CSharp
 
         string starcraftExe;
         string starcraftDir;
-        bool realtime;
-        Process sc2Process;
-
-        private string DescribeSC2Process()
-        {
-            if (sc2Process == null)
-                return "SC2 process is not owned by this runner";
-
-            try
-            {
-                return sc2Process.HasExited
-                    ? $"SC2 process exited; pid={sc2Process.Id}; exitCode={sc2Process.ExitCode}"
-                    : $"SC2 process is running; pid={sc2Process.Id}";
-            }
-            catch (Exception exception)
-            {
-                return $"SC2 process state unavailable: {exception.Message}";
-            }
-        }
-
-        private void LogRunFailure(string stage, uint lastGameLoop, Exception exception)
-        {
-            Console.Error.WriteLine(
-                $"[SC2 Run Failure] stage={stage}; lastGameLoop={lastGameLoop}; {DescribeSC2Process()}; exception={exception}");
-        }
 
         public GameConnection()
         { }
@@ -50,24 +25,7 @@ namespace SC2API_CSharp
             ProcessStartInfo processStartInfo = new ProcessStartInfo(starcraftExe);
             processStartInfo.Arguments = String.Format("-listen {0} -port {1} -displayMode 0", address, port);
             processStartInfo.WorkingDirectory = Path.Combine(starcraftDir, "Support64");
-            sc2Process = Process.Start(processStartInfo);
-            if (sc2Process == null)
-                throw new InvalidOperationException("Windows did not return a process handle for the StarCraft II instance.");
-
-            sc2Process.Exited += (_, _) =>
-            {
-                try
-                {
-                    Console.Error.WriteLine(
-                        $"[SC2 Process] Exited; pid={sc2Process.Id}; exitCode={sc2Process.ExitCode}.");
-                }
-                catch (Exception exception)
-                {
-                    Console.Error.WriteLine($"[SC2 Process] Exit notification could not read the exit code: {exception.Message}");
-                }
-            };
-            sc2Process.EnableRaisingEvents = true;
-            Console.WriteLine($"[SC2 Process] Started; pid={sc2Process.Id}; executable={starcraftExe}.");
+            Process.Start(processStartInfo);
         }
 
         public async Task Connect(int port)
@@ -89,33 +47,11 @@ namespace SC2API_CSharp
         public async Task CreateGame(String mapName, Race opponentRace, Difficulty opponentDifficulty)
         {
             RequestCreateGame createGame = new RequestCreateGame();
-            // Keep local sessions observable at normal game speed. Ladder sessions retain stepped simulation.
-            realtime = true;
-            createGame.Realtime = realtime;
+            createGame.Realtime = false;
 
-            string mapsDirectory = Path.Combine(starcraftDir, "Maps");
-            string mapPath = Path.Combine(mapsDirectory, mapName);
-
+            string mapPath = Path.Combine(starcraftDir, "Maps", mapName);
             if (!File.Exists(mapPath))
-            {
-                string mapFileName = Path.GetFileName(mapName);
-                string[] matches = Directory.Exists(mapsDirectory)
-                    ? Directory.GetFiles(mapsDirectory, mapFileName, SearchOption.AllDirectories)
-                    : Array.Empty<string>();
-
-                if (matches.Length == 1)
-                    mapPath = matches[0];
-                else if (matches.Length > 1)
-                    throw new Exception(
-                        "Found more than one map named " + mapFileName + " under " + mapsDirectory
-                        + ". Set MapName to a relative path to select one: "
-                        + string.Join("; ", matches));
-                else
-                    throw new Exception(
-                        "Could not find map " + mapName + " under " + mapsDirectory
-                        + ". Keep the Maps subfolders intact; set MapName to a relative path if the map is in a subfolder.");
-            }
-
+                throw new Exception("Could not find map at " + mapPath);
             createGame.LocalMap = new LocalMap();
             createGame.LocalMap.MapPath = mapPath;
 
@@ -153,40 +89,6 @@ namespace SC2API_CSharp
             }
             else
                 throw new Exception("Unable to find ExecuteInfo.txt at " + executeInfo);
-        }
-
-        /// <summary>Creates the multiplayer game on the designated host SC2 instance.</summary>
-        public async Task CreateLadderGame(string mapPath)
-        {
-            if (String.IsNullOrWhiteSpace(mapPath))
-                throw new ArgumentException("A trusted multiplayer map path is required.", nameof(mapPath));
-            if (!File.Exists(mapPath))
-                throw new FileNotFoundException("The configured multiplayer map was not found.", mapPath);
-
-            RequestCreateGame createGame = new RequestCreateGame();
-            createGame.LocalMap = new LocalMap();
-            createGame.LocalMap.MapPath = Path.GetFullPath(mapPath);
-
-            // The host must advertise two human-controlled participants. Each bot runner
-            // joins from its own SC2 process after this request succeeds.
-            PlayerSetup player1 = new PlayerSetup();
-            player1.Type = PlayerType.Participant;
-            player1.Race = Race.Terran;
-            createGame.PlayerSetup.Add(player1);
-
-            PlayerSetup player2 = new PlayerSetup();
-            player2.Type = PlayerType.Participant;
-            player2.Race = Race.Terran;
-            createGame.PlayerSetup.Add(player2);
-
-            Request request = new Request();
-            request.CreateGame = createGame;
-            Response response = await proxy.SendRequest(request);
-            if (response == null || response.CreateGame == null)
-                throw new InvalidOperationException("The SC2 host did not acknowledge multiplayer game creation.");
-            if (response.CreateGame.Error != ResponseCreateGame.Types.Error.Unset)
-                throw new InvalidOperationException(
-                    $"The SC2 host rejected multiplayer game creation: {response.CreateGame.Error} {response.CreateGame.ErrorDetails}".Trim());
         }
 
         public async Task<uint> JoinGame(Race race)
@@ -227,8 +129,6 @@ namespace SC2API_CSharp
             request.JoinGame = joinGame;
 
             Response response = await proxy.SendRequest(request);
-            if (response?.JoinGame == null || response.JoinGame.PlayerId == 0)
-                throw new InvalidOperationException("The SC2 client did not return a valid multiplayer player ID.");
             return response.JoinGame.PlayerId;
         }
 
@@ -260,71 +160,6 @@ namespace SC2API_CSharp
             return response.Query;
         }
 
-        /// <summary>
-        /// Joins this already-running SC2 process as an observer. The host must
-        /// supply an explicit observed-player perspective and a port block unique
-        /// to this SC2 process. This method does not launch or own the process.
-        /// </summary>
-        public async Task<ResponseJoinGame> JoinObserver(uint observedPlayerId, int startPort)
-        {
-            RequestJoinGame joinGame = new RequestJoinGame();
-            joinGame.ObservedPlayerId = observedPlayerId;
-            joinGame.SharedPort = startPort + 1;
-            joinGame.ServerPorts = new PortSet();
-            joinGame.ServerPorts.GamePort = startPort + 2;
-            joinGame.ServerPorts.BasePort = startPort + 3;
-            joinGame.ClientPorts.Add(new PortSet());
-            joinGame.ClientPorts[0].GamePort = startPort + 4;
-            joinGame.ClientPorts[0].BasePort = startPort + 5;
-            joinGame.Options = new InterfaceOptions();
-            joinGame.Options.Raw = true;
-            joinGame.Options.Score = true;
-
-            Request request = new Request();
-            request.JoinGame = joinGame;
-            Response response = await proxy.SendRequest(request);
-            if (response?.JoinGame == null)
-                throw new InvalidOperationException("The SC2 observer client did not acknowledge JoinGame.");
-            return response.JoinGame;
-        }
-
-        /// <summary>Gets one raw SC2 observation/status response from this session.</summary>
-        public async Task<Response> Observe()
-        {
-            Request request = new Request();
-            request.Observation = new RequestObservation();
-            return await proxy.SendRequest(request);
-        }
-
-        /// <summary>Requests replay bytes from this SC2 session after terminal status.</summary>
-        public async Task<Google.Protobuf.ByteString> SaveReplay()
-        {
-            Request request = new Request();
-            request.SaveReplay = new RequestSaveReplay();
-            Response response = await proxy.SendRequest(request);
-            if (response?.SaveReplay == null || response.SaveReplay.Data == null || response.SaveReplay.Data.Length == 0)
-                throw new InvalidOperationException("SC2 did not return replay bytes.");
-            return response.SaveReplay.Data;
-        }
-
-        /// <summary>Requests metadata for replay bytes using the pinned SC2 protocol.</summary>
-        public async Task<ResponseReplayInfo> GetReplayInfo(Google.Protobuf.ByteString replayData)
-        {
-            if (replayData == null || replayData.Length == 0)
-                throw new ArgumentException("Non-empty replay bytes are required.", nameof(replayData));
-
-            Request request = new Request();
-            request.ReplayInfo = new RequestReplayInfo();
-            request.ReplayInfo.ReplayData = replayData;
-            Response response = await proxy.SendRequest(request);
-            if (response?.ReplayInfo == null)
-                throw new InvalidOperationException("SC2 did not return replay metadata.");
-            if (response.ReplayInfo.Error != ResponseReplayInfo.Types.Error.Unset)
-                throw new InvalidOperationException(
-                    $"SC2 rejected replay metadata inspection: {response.ReplayInfo.Error} {response.ReplayInfo.ErrorDetails}".Trim());
-            return response.ReplayInfo;
-        }
-
         public async Task Run(Bot bot, uint playerId, string opponentID)
         {
             Request gameInfoReq = new Request();
@@ -345,29 +180,14 @@ namespace SC2API_CSharp
             ResponsePing pingResponse = await Ping();
 
             bool start = true;
-            uint lastGameLoop = 0;
 
             while (true)
             {
                 Request observationRequest = new Request();
                 observationRequest.Observation = new RequestObservation();
-                Response response;
-                try
-                {
-                    response = await proxy.SendRequest(observationRequest);
-                }
-                catch (Exception exception)
-                {
-                    LogRunFailure("observation request", lastGameLoop, exception);
-                    throw;
-                }
-
-                if (response == null)
-                    throw new InvalidOperationException($"SC2 returned a null protocol response at game loop {lastGameLoop}.");
+                Response response = await proxy.SendRequest(observationRequest);
 
                 ResponseObservation observation = response.Observation;
-                if (observation?.Observation != null)
-                    lastGameLoop = observation.Observation.GameLoop;
 
                 if (observation == null)
                 {
@@ -376,83 +196,28 @@ namespace SC2API_CSharp
                 }
                 if (response.Status == Status.Ended || response.Status == Status.Quit)
                 {
-                    var finalResult = Sc2PlayerResultResolver.GetRequiredResult(observation, playerId);
-                    Console.WriteLine($"SC2_RESULT playerId={playerId} result={finalResult}");
-                    bot.OnEnd(observation, finalResult);
+                    bot.OnEnd(observation, observation.PlayerResult[(int)playerId - 1].Result);
                     break;
                 }
 
                 if (start)
                 {
                     start = false;
-                    try
-                    {
-                        bot.OnStart(gameInfoResponse.GameInfo, dataResponse.Data, pingResponse, observation, playerId, opponentID);
-                    }
-                    catch (Exception exception)
-                    {
-                        LogRunFailure("Bot.OnStart", lastGameLoop, exception);
-                        throw;
-                    }
+                    bot.OnStart(gameInfoResponse.GameInfo, dataResponse.Data, pingResponse, observation, playerId, opponentID);
                 }
 
-                IEnumerable<SC2APIProtocol.Action> actions;
-                try
-                {
-                    actions = bot.OnFrame(observation);
-                }
-                catch (Exception exception)
-                {
-                    LogRunFailure("Bot.OnFrame", lastGameLoop, exception);
-                    throw;
-                }
+                IEnumerable<SC2APIProtocol.Action> actions = bot.OnFrame(observation);
 
                 Request actionRequest = new Request();
                 actionRequest.Action = new RequestAction();
                 actionRequest.Action.Actions.AddRange(actions);
                 if (actionRequest.Action.Actions.Count > 0)
-                {
-                    var submittedActions = new List<SC2APIProtocol.Action>(actionRequest.Action.Actions);
-                    Console.WriteLine($"[SC2 API] Submitting {submittedActions.Count} raw action(s).");
-                    try
-                    {
-                        Response actionResponse = await proxy.SendRequest(actionRequest);
-                        bot.OnActionResult(submittedActions, actionResponse?.Action);
-                    }
-                    catch (Exception exception)
-                    {
-                        LogRunFailure("action request/result", lastGameLoop, exception);
-                        throw;
-                    }
-                }
+                    await proxy.SendRequest(actionRequest);
 
-                if (bot is QueryAwareBot queryBot)
-                {
-                    RequestQuery query = queryBot.TakeQueryRequest();
-                    if (query != null)
-                    {
-                        Request queryRequest = new Request();
-                        queryRequest.Query = query;
-                        try
-                        {
-                            Response queryResponse = await proxy.SendRequest(queryRequest);
-                            queryBot.OnQueryResult(queryResponse?.Query);
-                        }
-                        catch (Exception exception)
-                        {
-                            LogRunFailure("query request/result", lastGameLoop, exception);
-                            throw;
-                        }
-                    }
-                }
-
-                if (!realtime)
-                {
-                    Request stepRequest = new Request();
-                    stepRequest.Step = new RequestStep();
-                    stepRequest.Step.Count = 1;
-                    await proxy.SendRequest(stepRequest);
-                }
+                Request stepRequest = new Request();
+                stepRequest.Step = new RequestStep();
+                stepRequest.Step.Count = 1;
+                await proxy.SendRequest(stepRequest);
             }
         }
 
@@ -476,20 +241,7 @@ namespace SC2API_CSharp
         public async Task RunLadder(Bot bot, Race myRace, string[] args)
         {
             CLArgs clargs = new CLArgs(args);
-            if (clargs.CreateGame)
-            {
-                await Connect(clargs.GamePort);
-                await CreateLadderGame(clargs.MapPath);
-                uint hostPlayerId = await JoinGameLadder(myRace, clargs.StartPort);
-                Console.WriteLine($"SC2_JOINED playerId={hostPlayerId}");
-                await Run(bot, hostPlayerId, clargs.OpponentID);
-                return;
-            }
-
-            await Connect(clargs.GamePort);
-            uint playerId = await JoinGameLadder(myRace, clargs.StartPort);
-            Console.WriteLine($"SC2_JOINED playerId={playerId}");
-            await Run(bot, playerId, clargs.OpponentID);
+            await RunLadder(bot, myRace, clargs.GamePort, clargs.StartPort, clargs.OpponentID);
         }
     }
 }

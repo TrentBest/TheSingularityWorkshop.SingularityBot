@@ -70,7 +70,6 @@ internal static class Sc2QueryFallback
             return false;
 
         var footprintRadius = ability.FootprintRadius;
-        var footprintRadiusSquared = footprintRadius * footprintRadius;
         foreach (var unit in observation.Units)
         {
             if (unit.Tag == placement.PlacingUnitTag ||

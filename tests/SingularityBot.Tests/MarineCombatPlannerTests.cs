@@ -20,6 +20,34 @@ public sealed class MarineCombatPlannerTests
     private const uint ArmedEnemyType = 101;
 
     [Fact]
+    public void WeaponUsabilityIsValidatedForTheRequestedTargetDomain()
+    {
+        var profile = new CombatWeaponProfile(5, 9)
+        {
+            AirRange = float.NaN,
+            AirDamagePerSecond = 0
+        };
+
+        Assert.True(profile.IsUsable);
+        Assert.True(profile.IsUsableFor(targetIsFlying: false));
+        Assert.False(profile.IsUsableFor(targetIsFlying: true));
+    }
+
+    [Fact]
+    public void AirOnlyWeaponRemainsUsableWithoutGroundCapability()
+    {
+        var profile = new CombatWeaponProfile(0, 0, TargetsGround: false, TargetsAir: true)
+        {
+            AirRange = 6,
+            AirDamagePerSecond = 12
+        };
+
+        Assert.True(profile.IsUsable);
+        Assert.False(profile.IsUsableFor(targetIsFlying: false));
+        Assert.True(profile.IsUsableFor(targetIsFlying: true));
+    }
+
+    [Fact]
     public void PrioritizesWorkerConstructingAnIncompleteProductionBuilding()
     {
         var marine = Marine(1, 0, 0, 0);

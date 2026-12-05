@@ -103,6 +103,45 @@ public sealed class SpatialTerrain
     public bool TryIsBuildable(MapPoint point, out bool buildable) =>
         TryReadBoolean(Placement, point, out buildable);
 
+    /// <summary>
+    /// Checks every placement-grid cell whose center intersects the building's
+    /// authoritative SC2 footprint radius. A missing grid is unavailable, not
+    /// implicitly buildable.
+    /// </summary>
+    public bool TryIsBuildable(MapPoint point, float footprintRadius, out bool buildable)
+    {
+        buildable = false;
+        var grid = Placement;
+        if (grid is null || !float.IsFinite(footprintRadius) || footprintRadius <= 0)
+            return false;
+
+        var cellWidth = grid.WorldWidth / grid.Width;
+        var cellHeight = grid.WorldHeight / grid.Height;
+        var minX = (int)Math.Ceiling((point.X - footprintRadius - grid.WorldOriginX) / cellWidth - 0.5f);
+        var maxX = (int)Math.Floor((point.X + footprintRadius - grid.WorldOriginX) / cellWidth - 0.5f);
+        var minY = (int)Math.Ceiling((point.Y - footprintRadius - grid.WorldOriginY) / cellHeight - 0.5f);
+        var maxY = (int)Math.Floor((point.Y + footprintRadius - grid.WorldOriginY) / cellHeight - 0.5f);
+
+        if (minX > maxX || minY > maxY ||
+            minX < 0 || minY < 0 || maxX >= grid.Width || maxY >= grid.Height)
+            return true;
+
+        for (var y = minY; y <= maxY; y++)
+        for (var x = minX; x <= maxX; x++)
+        {
+            var cellCenter = new MapPoint(
+                grid.WorldOriginX + (x + 0.5f) * cellWidth,
+                grid.WorldOriginY + (y + 0.5f) * cellHeight);
+            if (!grid.TryGetValue(cellCenter, out var cell))
+                return false;
+            if (cell == 0)
+                return true;
+        }
+
+        buildable = true;
+        return true;
+    }
+
     public bool TryGetTerrainHeight(MapPoint point, out byte height)
     {
         height = 0;

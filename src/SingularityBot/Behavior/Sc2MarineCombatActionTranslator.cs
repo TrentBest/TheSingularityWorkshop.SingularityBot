@@ -51,8 +51,7 @@ public static class Sc2MarineCombatActionTranslator
                 !units.TryGetValue(decision.TargetTag.Value, out var target) ||
                 target.Alliance is UnitAlliance.Self or UnitAlliance.Ally ||
                 !weapons.TryGetValue(marine.UnitTypeId, out var ownWeapon) ||
-                !ownWeapon.IsUsable ||
-                !ownWeapon.CanHit(target.IsFlying))
+                !ownWeapon.IsUsableFor(target.IsFlying))
                 continue;
 
             var weaponRange = ownWeapon.GetRange(target.IsFlying);
@@ -123,7 +122,7 @@ public static class Sc2MarineCombatActionTranslator
         var (dx, dy, distance) = Direction(marine, target);
         if (target.Alliance == UnitAlliance.Enemy &&
             weapons.TryGetValue(target.UnitTypeId, out var enemyWeapon) &&
-            enemyWeapon.IsUsable && enemyWeapon.GetRange(marine.IsFlying) >= ownWeaponRange)
+            enemyWeapon.IsUsableFor(marine.IsFlying) && enemyWeapon.GetRange(marine.IsFlying) >= ownWeaponRange)
         {
             // Step beyond the enemy envelope. On the next observation the
             // approach decision naturally brings the Marine back to firing range.

@@ -155,7 +155,7 @@ public static class MarineCombatPlanner
             }
 
             if (!weaponsByUnitType.TryGetValue(marine.UnitTypeId, out var ownWeapon) ||
-                !ownWeapon.IsUsableFor(false))
+                !ownWeapon.IsUsable)
             {
                 decisions.Add(new(marine.Tag, null, MarineTacticalAction.Hold, 0, 0,
                     "Marine weapon profile unavailable; refusing to guess range or damage"));
@@ -164,7 +164,7 @@ public static class MarineCombatPlanner
 
             // All Marines share one focus target. This prevents split fire and
             // makes the kill-time estimate meaningful for the whole local force.
-            var target = focusTarget is not null && ownWeapon.CanHit(focusTarget.IsFlying)
+            var target = focusTarget is not null && ownWeapon.IsUsableFor(focusTarget.IsFlying)
                 ? focusTarget
                 : null;
             if (target is null)

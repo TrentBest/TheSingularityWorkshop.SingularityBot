@@ -11,7 +11,7 @@ internal static class Sc2ActionErrorCorrelator
     public static bool TryResolve(
         IList<(SC2APIProtocol.Action Action, System.Action<ActionResult?> Resolve)> routes,
         ulong unitTag,
-        int abilityId,
+        ulong abilityId,
         ActionResult result)
     {
         ArgumentNullException.ThrowIfNull(routes);
@@ -21,7 +21,7 @@ internal static class Sc2ActionErrorCorrelator
             var route = routes[index];
             var command = route.Action?.ActionRaw?.UnitCommand;
             if (command is null ||
-                command.AbilityId != abilityId ||
+                unchecked((ulong)command.AbilityId) != abilityId ||
                 !command.UnitTags.Contains(unitTag))
                 continue;
 

@@ -224,7 +224,14 @@ public static class Program
         catch (Exception exception)
         {
             Console.Error.WriteLine($"[LaunchDiagnostics] SC2 host loop failed: {exception}");
-            bot.RecordHostFailure(exception);
+            try
+            {
+                bot.RecordHostFailure(exception);
+            }
+            catch (Exception diagnosticsException)
+            {
+                Console.Error.WriteLine($"[LaunchDiagnostics] Could not persist host-failure evidence: {diagnosticsException}");
+            }
             throw;
         }
         finally

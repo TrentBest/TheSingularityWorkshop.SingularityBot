@@ -1,5 +1,5 @@
 using SingularityBot.Behavior;
-using SingularityBot.Runner;
+using SingularityBot.LocalHost;
 using Xunit;
 
 namespace SingularityBot.Tests;

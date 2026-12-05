@@ -2,7 +2,7 @@
 
 Local development matches capture diagnostics by default. The intent is to preserve a causal timeline while the strategy is still changing; do not optimize away observability before we can explain both wins and losses.
 
-For the complete Windows operator sequence—fast-forwarding `development`, running the local Runner with captured console output, reviewing evidence, and committing/pushing the captures—follow [PowerShell local match and evidence workflow](powershell-local-match-workflow.md). This is a local development procedure, not a ladder or hosted deployment.
+For the complete Windows operator sequence—fast-forwarding `development`, running `SingularityBot.LocalHost` with captured console output, reviewing evidence, and committing/pushing the captures—follow [PowerShell local match and evidence workflow](powershell-local-match-workflow.md). This is a local development procedure, not a ladder or hosted deployment.
 
 ## Output
 
@@ -16,7 +16,7 @@ Get-ChildItem .\\data\\diagnostics -Force -File |
     Select-Object LastWriteTime, Length, Name
 ```
 
-The timestamped `singularitybot-session-*.log` mirrors runner stdout/stderr. It is useful for recovering the exact diagnostics path and any writer errors. Match traces are timestamped and written into the diagnostics directory.
+The timestamped `singularitybot-session-*.log` mirrors LocalHost stdout/stderr. It is useful for recovering the exact diagnostics path and any writer errors. Match traces are timestamped and written into the diagnostics directory.
 
 - `on-start-*.json` preserves the protocol inputs supplied at match start: game info, game data, ping response, and initial observation.
 - `terrain-calibration-*` preserves raw terrain-height data and a separate candidate conversion for analysis.

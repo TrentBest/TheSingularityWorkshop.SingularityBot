@@ -58,8 +58,16 @@ public sealed record CombatWeaponProfile(
         return result;
     }
 
-    public bool IsUsable => float.IsFinite(Range) && Range > 0 &&
-                            float.IsFinite(DamagePerSecond) && DamagePerSecond > 0;
+    public bool IsUsableFor(bool targetIsFlying)
+    {
+        var range = GetRange(targetIsFlying);
+        var damagePerSecond = GetDamagePerSecond(targetIsFlying);
+        return CanHit(targetIsFlying) &&
+               float.IsFinite(range) && range > 0 &&
+               float.IsFinite(damagePerSecond) && damagePerSecond > 0;
+    }
+
+    public bool IsUsable => IsUsableFor(false) || IsUsableFor(true);
 }
 public sealed record MarineTacticalDecision(
     ulong MarineTag,
@@ -115,19 +123,19 @@ public static class MarineCombatPlanner
         var focusTarget = targets
             .Where(candidate => combatMarines.Any(marine =>
                 weaponsByUnitType.TryGetValue(marine.UnitTypeId, out var profile) &&
-                profile.IsUsable && profile.CanHit(candidate.IsFlying)))
+                profile.IsUsableFor(candidate.IsFlying)))
             .OrderByDescending(candidate => Sc2EngagementTargetPriority.Score(
                 candidate, enemyTargets, constructionAbilityIds ?? EmptyConstructionAbilityIds))
             .ThenByDescending(candidate =>
                 weaponsByUnitType.TryGetValue(candidate.UnitTypeId, out var threatProfile) &&
-                threatProfile.IsUsable && threatProfile.CanHit(false)
+                threatProfile.IsUsableFor(false)
                     ? threatProfile.GetDamagePerSecond(false) / MathF.Max(1f, candidate.Health + candidate.Shield)
                     : 0f)
             .ThenBy(candidate =>
             {
                 var availableDps = combatMarines
                     .Where(ally => weaponsByUnitType.TryGetValue(ally.UnitTypeId, out var profile) &&
-                        profile.IsUsable && profile.CanHit(candidate.IsFlying) &&
+                        profile.IsUsableFor(candidate.IsFlying) &&
                         DistanceSquared(ally, candidate) <= profile.GetRange(candidate.IsFlying) * profile.GetRange(candidate.IsFlying))
                     .Sum(ally => weaponsByUnitType[ally.UnitTypeId].GetDamagePerSecond(candidate.IsFlying));
                 return (candidate.Health + candidate.Shield) / MathF.Max(0.1f, availableDps);
@@ -147,7 +155,7 @@ public static class MarineCombatPlanner
             }
 
             if (!weaponsByUnitType.TryGetValue(marine.UnitTypeId, out var ownWeapon) ||
-                !ownWeapon.IsUsable)
+                !ownWeapon.IsUsableFor(false))
             {
                 decisions.Add(new(marine.Tag, null, MarineTacticalAction.Hold, 0, 0,
                     "Marine weapon profile unavailable; refusing to guess range or damage"));
@@ -168,14 +176,14 @@ public static class MarineCombatPlanner
 
             var friendlyDps = combatMarines
                 .Where(ally => weaponsByUnitType.TryGetValue(ally.UnitTypeId, out var profile) &&
-                    profile.IsUsable && profile.CanHit(target.IsFlying) &&
+                    profile.IsUsableFor(target.IsFlying) &&
                     DistanceSquared(ally, target) <= profile.GetRange(target.IsFlying) * profile.GetRange(target.IsFlying))
                 .Sum(ally => weaponsByUnitType[ally.UnitTypeId].GetDamagePerSecond(target.IsFlying));
 
             var threatDps = live
                 .Where(enemy => enemy.Alliance == UnitAlliance.Enemy &&
                     weaponsByUnitType.TryGetValue(enemy.UnitTypeId, out var profile) &&
-                    profile.IsUsable && profile.CanHit(marine.IsFlying) &&
+                    profile.IsUsableFor(marine.IsFlying) &&
                     DistanceSquared(enemy, marine) <= profile.GetRange(marine.IsFlying) * profile.GetRange(marine.IsFlying))
                 .Sum(enemy => weaponsByUnitType[enemy.UnitTypeId].GetDamagePerSecond(marine.IsFlying));
 

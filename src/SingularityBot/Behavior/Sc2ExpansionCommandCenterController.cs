@@ -110,7 +110,12 @@ public sealed class Sc2ExpansionCommandCenterController
 
         if (_builderTag is null)
         {
-            if (observation.Minerals < gameData.CommandCenterMineralCost)
+            // Do not reserve a worker or request placement until the
+            // Command Center cost is genuinely available after higher-priority
+            // opening commitments. The expansion's own cost is not part of
+            // reservedMinerals.
+            if (observation.Minerals < gameData.CommandCenterMineralCost ||
+                observation.Minerals - gameData.CommandCenterMineralCost < reservedMinerals)
                 return null;
             _preexistingCommandCenterTags.Clear();
             foreach (var existing in commandCenters) _preexistingCommandCenterTags.Add(existing.Tag);

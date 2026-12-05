@@ -204,6 +204,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
     public SpatialIntelligence SpatialIntelligence { get; private set; }
     /// <summary>Immutable pathing, placement and elevation layers cached from SC2 OnStart data.</summary>
     public SpatialTerrain SpatialTerrain { get; private set; }
+    /// <summary>
+    /// Enables query transport supplied by a companion host patch. Defaults to
+    /// false so the submitted bot remains compatible with the immutable ladder adapter.
+    /// </summary>
+    public bool UseHostQueryTransport { get; set; }
     public SpatialTopology PathingTopology { get; private set; }
     public IReadOnlyList<string> ProcessGroupsThisFrame => _unitBehaviors.ProcessGroupsThisFrame;
     public GamePhase CurrentGamePhase => _gameState.Phase;
@@ -1828,6 +1833,27 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
         {
             _pendingQuery ??= new RequestQuery();
             _pendingQuery.Pathing.Add(initialWorkerPathingQuery.Pathing);
+        }
+
+        if (!UseHostQueryTransport)
+        {
+            var localQuery = _activeOpener is not null
+                ? _activeOpener.TakeQueryRequest()
+                : _pendingQuery;
+            if (localQuery is not null)
+            {
+                _pendingQuery = null;
+                var localResponse = Sc2QueryFallback.Resolve(
+                    localQuery, _gameData, SpatialTerrain, normalized);
+                if (_writeDiagnostics)
+                {
+                    _openingTrace.RecordEvent(
+                        "QueryFallback",
+                        normalized.GameLoop,
+                        $"source=bot-local;pathing={localQuery.Pathing.Count};abilities={localQuery.Abilities.Count};placements={localQuery.Placements.Count};placementSuccess={localResponse.Placements.Count(item => item.Result == ActionResult.Success)}");
+                }
+                OnQueryResult(localResponse);
+            }
         }
 
         var currentWorkerAssignments = assignments.Values

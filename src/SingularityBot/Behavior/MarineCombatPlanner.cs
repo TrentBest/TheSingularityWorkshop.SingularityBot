@@ -153,16 +153,7 @@ public static class MarineCombatPlanner
                         .Select(marine => MathF.Sqrt((float)DistanceSquared(candidate, marine)))
                         .DefaultIfEmpty(float.PositiveInfinity).Min()) / MathF.Max(1f, candidate.Health + candidate.Shield)
                     : 0f)
-            .ThenBy(candidate =>
-            {
-                var availableDps = combatMarines
-                    .Where(ally => weaponsByUnitType.TryGetValue(ally.UnitTypeId, out var profile) &&
-                        profile.IsUsableFor(candidate.IsFlying) &&
-                        DistanceSquared(ally, candidate) <= profile.GetRange(candidate.IsFlying) * profile.GetRange(candidate.IsFlying))
-                    .Sum(ally => weaponsByUnitType[ally.UnitTypeId].GetDamagePerSecond(
-                        candidate.IsFlying, MathF.Sqrt((float)DistanceSquared(ally, candidate))));
-                return (candidate.Health + candidate.Shield) / MathF.Max(0.1f, availableDps);
-            })
+            .ThenBy(candidate => EstimateTimeToKillSeconds(candidate, combatMarines, weaponsByUnitType))
             .ThenBy(candidate => anchorMarine is null ? 0 : DistanceSquared(candidate, anchorMarine))
             .ThenBy(candidate => candidate.Tag)
             .FirstOrDefault();
@@ -265,6 +256,63 @@ public static class MarineCombatPlanner
         }
 
         return decisions;
+    }
+
+    private const float GameLoopsPerSecond = 22.4f;
+
+    /// <summary>
+    /// Estimates time to neutralize a target from the damage that can reach it.
+    /// Each attacker contributes only after its observed weapon cooldown expires.
+    /// This is a deterministic readiness estimate, not a claim that an attack
+    /// projectile is already committed or guaranteed to land.
+    /// </summary>
+    private static float EstimateTimeToKillSeconds(
+        UnitObservationFacts target,
+        IReadOnlyList<UnitObservationFacts> attackers,
+        IReadOnlyDictionary<uint, CombatWeaponProfile> weaponsByUnitType)
+    {
+        var durability = MathF.Max(0f, target.Health + target.Shield);
+        if (durability <= 0f)
+            return 0f;
+
+        var opportunities = attackers
+            .Where(attacker => weaponsByUnitType.TryGetValue(attacker.UnitTypeId, out var profile) &&
+                profile.IsUsableFor(target.IsFlying))
+            .Select(attacker =>
+            {
+                var profile = weaponsByUnitType[attacker.UnitTypeId];
+                var distance = MathF.Sqrt((float)DistanceSquared(attacker, target));
+                var dps = distance <= profile.GetRange(target.IsFlying)
+                    ? profile.GetDamagePerSecond(target.IsFlying, distance)
+                    : 0f;
+                var readyInSeconds = MathF.Max(0f, attacker.WeaponCooldownRemaining) / GameLoopsPerSecond;
+                return (Dps: dps, ReadyInSeconds: readyInSeconds);
+            })
+            .Where(opportunity => float.IsFinite(opportunity.Dps) && opportunity.Dps > 0f)
+            .ToArray();
+
+        if (opportunities.Length == 0)
+            return float.PositiveInfinity;
+
+        float DamageBy(float elapsedSeconds) => opportunities.Sum(opportunity =>
+            MathF.Max(0f, elapsedSeconds - opportunity.ReadyInSeconds) * opportunity.Dps);
+
+        var upperBound = opportunities.Max(opportunity => opportunity.ReadyInSeconds) +
+                         durability / opportunities.Sum(opportunity => opportunity.Dps) + 1f;
+        for (var attempt = 0; attempt < 8 && DamageBy(upperBound) < durability; attempt++)
+            upperBound *= 2f;
+
+        var lowerBound = 0f;
+        for (var iteration = 0; iteration < 32; iteration++)
+        {
+            var midpoint = (lowerBound + upperBound) * 0.5f;
+            if (DamageBy(midpoint) >= durability)
+                upperBound = midpoint;
+            else
+                lowerBound = midpoint;
+        }
+
+        return upperBound;
     }
 
     private static bool IsDestructible(string kind) =>

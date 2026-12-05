@@ -83,7 +83,7 @@ internal static class Sc2QueryFallback
 
             var dx = unit.PositionX - target.X;
             var dy = unit.PositionY - target.Y;
-            var combinedRadius = footprintRadius + Math.Max(0, unit.Radius);
+            var combinedRadius = footprintRadius + Math.Max(0, unit.CollisionRadius);
             var combinedRadiusSquared = combinedRadius * combinedRadius;
             if ((dx * dx) + (dy * dy) < combinedRadiusSquared)
                 return false;
@@ -125,7 +125,7 @@ internal static class Sc2QueryFallback
             !observation.DeadUnitTags.Contains(unit.Tag) &&
             unit.UnitKind.Contains("Refinery", StringComparison.OrdinalIgnoreCase) &&
             DistanceSquared(unit.PositionX, unit.PositionY, target.X, target.Y) <
-                MathF.Pow(footprintRadius + Math.Max(0, unit.Radius), 2));
+                MathF.Pow(footprintRadius + Math.Max(0, unit.CollisionRadius), 2));
     }
 
     private static float DistanceSquared(float x1, float y1, float x2, float y2)

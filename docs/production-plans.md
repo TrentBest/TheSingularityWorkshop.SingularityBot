@@ -47,6 +47,12 @@ The nervous system emits `observation.enemy-force-concern` when the first comple
 
 The first ledger-to-plan projection boundary is now implemented in `ProductionDemandPlanAdapter`. It derives stable objective IDs from authoritative `UnitTypeId` values, verifies that the ledger's unit name matches match-specific game data, requires exactly one trusted race-specific production profile, and resolves target/producer facts from `ResponseData`. Existing objectives are updated in place (including zero-target disable and later reactivation); objectives created by the adapter are disabled if their ledger entries disappear. Unsupported races, ambiguous profiles, mismatched identities, and targets without a trusted profile are rejected. The adapter deliberately excludes building demands until the construction lane has complete placement, worker-reservation, and build-job reconciliation. This is a projection layer only: it does not create actions or connect the runtime to `OnFrame`. The race-profile action translator now accepts explicit mineral, vespene, and food reservations and subtracts them before calculating affordable orders; invalid food reservations fail closed. These reservation parameters are available to callers but the live demand ledger is not yet connected to the SC2 action path. Existing opening controllers remain unchanged.
 
+## Economy-backed affordability preview
+
+The SC2 production translator now uses `TheSingularityWorkshop.Economy.ProductionInventory` for its bounded affordability preview. It maps authoritative match-data costs into typed `sc2.minerals`, `sc2.vespene`, and `sc2.free-food` resources, then simulates the largest affordable batch of the requested unit. Free food is supplied as a consumable capacity snapshot for that preview; the output is the requested SC2 unit type.
+
+This is a second, independent RTS consumer of Economy's production contract. The preview is rebuilt from each observation and is not persistent game inventory, a durable reservation, a production queue, or proof that an SC2 order was accepted. The host still owns producer availability, prerequisite/power evidence, command submission, and observed-progress reconciliation. Economy remains provider-neutral and has no SC2 dependency.
+
 ## FSM_API and FSM_Execution have different jobs
 
 - **FSM_API** owns continuously evaluated state machines: production-step lifecycles, unit FSMs, and per-frame processing groups.

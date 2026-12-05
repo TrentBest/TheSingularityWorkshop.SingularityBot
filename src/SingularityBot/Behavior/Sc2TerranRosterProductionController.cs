@@ -148,8 +148,13 @@ public sealed class Sc2TerranRosterProductionController
         if (command is null || command.UnitTags.Count == 0 || command.AbilityId <= 0)
             return;
         var producerTag = command.UnitTags[0];
-        if (result != ActionResult.Success)
+        var abilityId = checked((uint)command.AbilityId);
+        if (_pending.TryGetValue(producerTag, out var pending) &&
+            pending.AbilityId == abilityId &&
+            result != ActionResult.Success)
+        {
             _pending.Remove(producerTag);
+        }
         Console.WriteLine($"[TerranRoster] ACTION {(result == ActionResult.Success ? "ACCEPTED" : "REJECTED")}: producer={producerTag};ability={command.AbilityId};result={result}.");
     }
 

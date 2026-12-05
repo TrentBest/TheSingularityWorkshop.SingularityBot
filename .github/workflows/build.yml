@@ -212,7 +212,7 @@ jobs:
       - name: Check Forge browser script syntax
         run: node --check docs/forge/forge.js
       - name: Restore
-        run: dotnet restore src/SingularityBot.Runner/SingularityBot.Runner.csproj
+        run: dotnet restore src/SingularityBot/SingularityBot.csproj
       - name: Restore observer capture worker
         run: dotnet restore src/SingularityBot.ObserverHost/SingularityBot.ObserverHost.csproj
       - name: Build observer capture worker (Debug)
@@ -220,9 +220,9 @@ jobs:
       - name: Build observer capture worker (Release)
         run: dotnet build src/SingularityBot.ObserverHost/SingularityBot.ObserverHost.csproj --configuration Release --no-restore
       - name: Build Debug (Visual Studio configuration)
-        run: dotnet build src/SingularityBot.Runner/SingularityBot.Runner.csproj --configuration Debug --no-restore
+        run: dotnet build src/SingularityBot/SingularityBot.csproj --configuration Debug --no-restore
       - name: Build Release
-        run: dotnet build src/SingularityBot.Runner/SingularityBot.Runner.csproj --configuration Release --no-restore
+        run: dotnet build src/SingularityBot/SingularityBot.csproj --configuration Release --no-restore
       - name: Publish host-only observer worker (Windows x64)
         id: publish_observer_host
         run: |

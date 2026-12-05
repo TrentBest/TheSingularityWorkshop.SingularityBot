@@ -101,8 +101,8 @@ $repositories | ForEach-Object { "{0}: {1}" -f $_.Name, (Test-Path $_.Project) }
 Every entry should report `True`. Then restore and build from source:
 
 ```powershell
-dotnet restore .\\src\\SingularityBot.Runner\\SingularityBot.Runner.csproj
-dotnet build .\\src\\SingularityBot.Runner\\SingularityBot.Runner.csproj --configuration Release --no-restore
+dotnet restore .\\src\\SingularityBot.LocalHost\\SingularityBot.LocalHost.csproj
+dotnet build .\\src\\SingularityBot.LocalHost\\SingularityBot.LocalHost.csproj --configuration Release --no-restore
 ```
 
 If any project is still missing, stop and report the exact path rather than substituting a NuGet package. CI performs the same development-branch checkouts.
@@ -183,7 +183,7 @@ From the repository root:
 
 ```powershell
 dotnet restore .\src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj
-dotnet build .\src\SingularityBot.Runner\SingularityBot.Runner.csproj --configuration Release
+dotnet build .\src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj --configuration Release
 ```
 
 This builds the .NET 10 LocalHost, bot, protocol adapter and referenced projects. It does not start StarCraft II.
@@ -203,7 +203,7 @@ The adapter checks the StarCraft II installation's `Maps` directory first, then 
 From the repository root:
 
 ```powershell
-dotnet run --project .\src\SingularityBot.Runner\SingularityBot.Runner.csproj --configuration Release
+dotnet run --project .\src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj --configuration Release
 ```
 
 With no arguments, LocalHost selects the local single-player path. Do not pass ladder arguments. Close the game normally when the match ends; if startup fails, preserve the full console exception and the contents of `ExecuteInfo.txt` with personal paths redacted.

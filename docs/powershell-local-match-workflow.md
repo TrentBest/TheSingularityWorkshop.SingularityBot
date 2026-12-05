@@ -2,7 +2,7 @@
 
 **Purpose:** make a repeatable Windows operator path for updating the checkout, running one private local SC2 match through a .NET 10 development host, and syncing the resulting evidence to `development` for review.
 
-This is a local development workflow, not a deployment to Battle.net, ladder, tournament, or a hosted server. The Runner's no-argument mode launches its local bot-vs-built-in-computer path. Do not add ladder arguments.
+This is a local development workflow, not a deployment to Battle.net, ladder, tournament, or a hosted server. The LocalHost's no-argument mode launches its local bot-vs-built-in-computer path. Do not add ladder arguments.
 
 ## Ground rules
 

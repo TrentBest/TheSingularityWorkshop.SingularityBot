@@ -112,7 +112,8 @@ public sealed class SpatialTerrain
     {
         buildable = false;
         var grid = Placement;
-        if (grid is null || !float.IsFinite(footprintRadius) || footprintRadius <= 0)
+        if (grid is null || !float.IsFinite(point.X) || !float.IsFinite(point.Y) ||
+            !float.IsFinite(footprintRadius) || footprintRadius <= 0)
             return false;
 
         var cellWidth = grid.WorldWidth / grid.Width;

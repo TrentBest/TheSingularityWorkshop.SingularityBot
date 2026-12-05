@@ -213,64 +213,10 @@ jobs:
         run: node --check docs/forge/forge.js
       - name: Restore
         run: dotnet restore src/SingularityBot/SingularityBot.csproj
-      - name: Restore observer capture worker
-        run: dotnet restore src/SingularityBot.ObserverHost/SingularityBot.ObserverHost.csproj
-      - name: Build observer capture worker (Debug)
-        run: dotnet build src/SingularityBot.ObserverHost/SingularityBot.ObserverHost.csproj --configuration Debug --no-restore
-      - name: Build observer capture worker (Release)
-        run: dotnet build src/SingularityBot.ObserverHost/SingularityBot.ObserverHost.csproj --configuration Release --no-restore
       - name: Build Debug (Visual Studio configuration)
         run: dotnet build src/SingularityBot/SingularityBot.csproj --configuration Debug --no-restore
       - name: Build Release
         run: dotnet build src/SingularityBot/SingularityBot.csproj --configuration Release --no-restore
-      - name: Publish host-only observer worker (Windows x64)
-        id: publish_observer_host
-        run: |
-          dotnet publish src/SingularityBot.ObserverHost/SingularityBot.ObserverHost.csproj \
-            --configuration Release \
-            --runtime win-x64 \
-            --self-contained true \
-            -p:PublishSingleFile=true \
-            -p:IncludeNativeLibrariesForSelfExtract=true \
-            --output artifacts/observer-host/win-x64
-          python - <<'PY'
-          import hashlib
-          import json
-          import os
-          from pathlib import Path
-
-          root = Path("artifacts/observer-host/win-x64")
-          executable = root / "SingularityBot.ObserverHost.exe"
-          if not executable.is_file():
-              raise SystemExit("Self-contained observer executable was not produced.")
-          payload = executable.read_bytes()
-          manifest = {
-              "schema": "singularitybot.observer-host-package.v1",
-              "sourceCommit": os.environ["GITHUB_SHA"],
-              "runtime": "win-x64",
-              "executable": executable.name,
-              "sizeBytes": len(payload),
-              "sha256": hashlib.sha256(payload).hexdigest(),
-          }
-          manifest_path = root / "observer-host-package.json"
-          manifest_path.write_text(
-              json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
-          )
-          parsed_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-          if parsed_manifest["sha256"] != hashlib.sha256(executable.read_bytes()).hexdigest():
-              raise SystemExit("Observer package manifest digest did not round-trip.")
-          print(f"Observer executable SHA-256: {manifest['sha256']}")
-          PY
       - name: Test
         if: hashFiles('tests/SingularityBot.Tests/SingularityBot.Tests.csproj') != ''
         run: dotnet test tests/SingularityBot.Tests/SingularityBot.Tests.csproj --configuration Release
-      - name: Upload host-only observer worker package
-        if: always() && steps.publish_observer_host.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: singularitybot-observer-host-win-x64
-          path: |
-            artifacts/observer-host/win-x64/SingularityBot.ObserverHost.exe
-            artifacts/observer-host/win-x64/observer-host-package.json
-          if-no-files-found: error
-          retention-days: 30

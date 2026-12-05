@@ -259,6 +259,35 @@ public sealed class Sc2RaceProductionActionTranslatorTests
     }
 
     [Fact]
+    public void Translation_UsesEconomyInventoryForCombinedMineralGasAndSupplyBudget()
+    {
+        var profile = Sc2RaceProductionProfileCatalog.CreateDefault().Profiles
+            .Single(item => item.ModeId == "protoss.stalker.v1");
+        var observation = Observation(
+            250, 100, 10, 14,
+            Unit(10, "Gateway") with { HasPowerEvidence = true, IsPowered = true },
+            Unit(11, "Gateway") with { HasPowerEvidence = true, IsPowered = true },
+            Unit(12, "Pylon", buildProgress: 1f),
+            Unit(13, "CyberneticsCore", buildProgress: 1f));
+
+        var result = Sc2RaceProductionActionTranslator.Translate(
+            profile,
+            new Sc2UnitFacts(74, "Stalker", 919, 125, 50, 2, 0),
+            new Sc2UnitFacts(62, "Gateway", 0, 0, 0, 0, 0),
+            observation,
+            2,
+            new HashSet<ulong>(),
+            gateway => gateway.HasPowerEvidence && gateway.IsPowered);
+
+        Assert.False(result.IsBlocked);
+        Assert.Equal(2, result.Actions.Count);
+        Assert.Equal(250u, result.ReservedMinerals);
+        Assert.Equal(100u, result.ReservedVespene);
+        Assert.Equal(4f, result.ReservedFood);
+        Assert.Equal(2, result.ExpectedOutputUnits);
+    }
+
+    [Fact]
     public void Translation_RespectsStrategicMineralAndGasReservations()
     {
         var profile = Sc2RaceProductionProfileCatalog.CreateDefault().Profiles

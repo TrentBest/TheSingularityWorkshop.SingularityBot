@@ -20,6 +20,20 @@ The documentation source lives in `docs/`. GitHub Pages is built from that Markd
 
 Do not report the site as live based only on a successful build job. If deployment fails, retain the failure as an explicit blocker and keep the last known published site distinct from the current source.
 
+## Coordinated Experience presentation
+
+SingularityBot's Pages surface has two distinct jobs: provide trustworthy technical documentation and give the project a memorable, source-backed introduction. The current implementation is still the Jekyll documentation site plus the Forge browser workbench; it does not yet contain a cinematic landing sequence or a StoryBuilder-powered narrative runtime.
+
+The intended handoff to [StoryBuilder](https://github.com/TrentBest/StoryBuilder) is content and experience composition, not runtime ownership:
+
+- SingularityBot remains authoritative for its real implementation, build/test evidence, gameplay capability boundaries, and project-specific diagrams.
+- StoryBuilder's build-record model can organize the Experience narrative and its design decisions. Its fictional-canon model must remain separate from claims about implemented bot behavior.
+- The first StoryBuilder host is AnyApp and its browser host is explicitly later work. Therefore this Pages site must not pretend that StoryBuilder is already integrated or make publication depend on an unimplemented StoryBuilder web runtime.
+- A future cinematic opening should be a presentation layer over verified project facts: identify the bot's purpose, reveal its decision/action loop, and transition into immediately useful proof/status surfaces. The documentation and Forge routes must remain directly reachable and accessible when motion, audio, or scripting is unavailable.
+- Any cross-repository StoryBuilder handoff should use explicit, versioned content/evidence references. It must not introduce a dependency from the live SC2 bot runtime to StoryBuilder.
+
+This is a coordination contract, not a claim that the cinematic experience exists. The current publication workflow remains manual-only, and no deployment is performed by a development commit.
+
 ## Site contents
 
 - Architecture, behavior model and implementation boundaries

@@ -90,6 +90,66 @@ public sealed class ProductionPlanObservationAdapterTests
     }
 
     [Fact]
+    public void ZergEggOutputIsAddedToOtherVisibleIncompleteZerglings()
+    {
+        using var runtime = new ProductionPlanRuntime(_ => { });
+        var step = runtime.AddStep(new ProductionStepDefinition(
+            "zergling-core", "Zergling", "Larva", 8, 0, 80));
+        var data = new SC2APIProtocol.ResponseData();
+        data.Units.Add(new SC2APIProtocol.UnitTypeData
+        {
+            UnitId = 100, Name = "Larva", AbilityId = 1343
+        });
+        data.Units.Add(new SC2APIProtocol.UnitTypeData
+        {
+            UnitId = 105, Name = "Zergling", AbilityId = 1343,
+            MineralCost = 25, FoodRequired = 0.5f
+        });
+        data.Units.Add(new SC2APIProtocol.UnitTypeData
+        {
+            UnitId = 89, Name = "SpawningPool", AbilityId = 1344, MineralCost = 200
+        });
+        var observation = new NormalizedObservation(
+            100,
+            1,
+            new[]
+            {
+                new UnitObservationFacts(
+                    1, 1, "Egg", 1, UnitAlliance.Self, UnitVisibility.Visible,
+                    200, 200, 0, 0, 1f, 10, 10, true, false, true,
+                    false, false, false, 100)
+                {
+                    Orders = new[] { new UnitOrderObservationFacts(1343, null, null, null) }
+                },
+                new UnitObservationFacts(
+                    2, 105, "Zergling", 1, UnitAlliance.Self, UnitVisibility.Visible,
+                    10, 35, 0, 0, 0.25f, 11, 10, true, false, false,
+                    false, false, false, 100)
+            },
+            new HashSet<ulong>())
+        {
+            Minerals = 100,
+            FoodCap = 20,
+            FoodUsed = 1
+        };
+        var rules = new Dictionary<string, ProductionObservationRule>(
+            StringComparer.OrdinalIgnoreCase)
+        {
+            ["Zergling"] = new("Zergling", "Larva", new[] { "SpawningPool" })
+        };
+
+        new ProductionPlanObservationAdapter().Apply(
+            runtime,
+            observation,
+            Sc2GameDataCatalog.Create(data),
+            new BuildJobRuntime(),
+            new HashSet<ulong>(),
+            rules);
+
+        Assert.Equal(3, step.InProgressCount);
+    }
+
+    [Fact]
     public void ObservationRulesFailClosedWhenPrerequisiteIsNotComplete()
     {
         using var runtime = new ProductionPlanRuntime(_ => { });

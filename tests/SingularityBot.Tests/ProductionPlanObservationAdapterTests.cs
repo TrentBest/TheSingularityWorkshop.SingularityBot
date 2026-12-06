@@ -152,8 +152,8 @@ public sealed class ProductionPlanObservationAdapterTests
     [Theory]
     [InlineData(49u, 20u, 1u, false)]
     [InlineData(50u, 20u, 1u, true)]
-    [InlineData(50u, 20u, 0u, false)]
-    [InlineData(50u, 20u, 2u, true)]
+    [InlineData(50u, 0u, 0u, false)]
+    [InlineData(50u, 1u, 0u, true)]
     public void ZerglingResourceReadinessUsesTheFullPairedOrderCost(
         uint minerals,
         uint foodCap,

@@ -100,8 +100,9 @@ Do not use published Workshop NuGet packages for this development build. Keep de
 
 ## Development rules
 
-- Exactly two long-lived branches: `master` and `development`.
-- `development` is the sole integration branch; do not create feature branches.
+- Exactly two long-lived branches: `development` and `master`.
+- `development` is the sole active integration branch for current source, dependency integration, builds, tests, and documentation; do not create feature branches.
+- `master` is the release-aligned branch and preserves the last published/released state; it is not the place for ongoing development work.
 - Keep changes small, tested, and continuously integrated into `development`.
 - Fail closed when observations, abilities, targets, prerequisites, or action legality are uncertain.
 - Distinguish source implementation, automated tests, CI evidence and live-match evidence.

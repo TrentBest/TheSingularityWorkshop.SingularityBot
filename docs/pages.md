@@ -22,21 +22,46 @@ Do not report the site as live based only on a successful build job. If deployme
 
 ## Coordinated Experience presentation
 
-The shared direction is now documented in StoryBuilder's [Cinematic Pages Experience Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/CINEMATIC_PAGES_EXPERIENCE_CONTRACT.md), coordinated through [StoryBuilder issue #26](https://github.com/TrentBest/StoryBuilder/issues/26). The contract defines shared narrative beats and visitor handoff semantics while keeping each repository responsible for its own domain explanation, authored scenes/assets, interaction mode, working demonstration, and evidence links.
+The shared direction is coordinated in StoryBuilder's [Cinematic Pages Experience Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/CINEMATIC_PAGES_EXPERIENCE_CONTRACT.md), with the cross-repository work tracked in [StoryBuilder issue #26](https://github.com/TrentBest/StoryBuilder/issues/26). StoryBuilder owns the visitor grammar, continuity, and destination handoff; SingularityBot owns its domain narrative, technical claims, local interaction, and evidence.
 
-For SingularityBot, the appropriate destination is a command-and-control instrument rather than a generic FPS/RPG template. Its opening should explain the SC2 decision/action loop, identify the runtime's ownership boundaries, show one source-backed capability and exact CI evidence, then hand the visitor into an explorable operational picture. The shared opening target is approximately 20–45 seconds, with immediate **Skip / Explore now** and replay controls; the beats are Arrival, Purpose, Composition, Proof, and Handoff.
+The shared opening is a concise five-beat sequence:
 
-The implementation boundary remains explicit:
+1. **Arrival** — establish the place and instrument identity.
+2. **Purpose** — explain the problem and the repository's actual responsibility.
+3. **Composition** — show neighboring capabilities and ownership boundaries.
+4. **Proof** — surface a source-backed capability and exact evidence.
+5. **Handoff** — give the visitor immediate control and enter exploration.
 
-- SingularityBot owns its domain narrative, technical claims, source-derived diagrams, local interaction design, and proof links. StoryBuilder owns shared narrative vocabulary, scene/beat grammar, continuity, and Workshop destination handoff semantics.
-- A destination's claims must be labelled as implemented, verified, illustrative, planned, or fictional framing. A test, static diagram, browser fixture, Pages artifact, and live SC2 match are different kinds of evidence.
-- A cockpit/instrument-panel interaction is a valid domain-specific mode. Do not force a first-person or point-and-click controller where it misrepresents the bot.
-- Audio is optional, user-initiated, rights-declared, captioned where appropriate, and never required to understand the experience. Reduced-motion and silent paths must preserve the information.
-- Renderer, Visualize, GUI, Physics, CreatorNetwork, and StoryBuilder must only be represented as integrated where the owning repository has demonstrated the relevant contract. Shared links or visual language do not create runtime dependencies.
-- StoryBuilder's development branch now contains the shared cinematic contract and a static Pages experience. Its interactive WebDemo remains a separate application surface; this does not make it a hosted StoryBuilder service or a dependency of the SingularityBot runtime.
-- The current SingularityBot Pages site remains Jekyll documentation plus Forge. It does not yet implement the cinematic opening or the shared destination declaration. The Pages workflow remains manual-only; development commits do not deploy.
+The target opening is approximately 20–45 seconds, with immediate **Skip / Explore now** and replay controls. SingularityBot's appropriate interaction mode is a command-and-control instrument / operations cockpit, not a forced first-person game. It should make the observation → normalized world → strategic intent → arbitration → unit behavior → validated SC2 action → next observation loop inspectable, while keeping a live match, browser teaching model, static diagram, and test fixture clearly distinct.
 
-The next concrete Pages slice is to author SingularityBot's own destination declaration and scene sequence against the shared contract, with the current source revision and evidence links supplied by the repository build rather than hand-maintained claims. Only after the artifact is built, inspected, and explicitly authorized should deployment be considered.
+### Shared Jazz Hands visual handshake
+
+StoryBuilder's [Jazz Hands Visual Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/JAZZ_HANDS_VISUAL_CONTRACT.md) is the authority for the shared signature. A conforming published destination must:
+
+- Visibly render the open-hands mark (👐) beside **JAZZ HANDS** on every published HTML page or application route.
+- Link the signature back to the StoryBuilder experience.
+- Preserve the recognizable compact gold-on-dark treatment while adapting placement to the repository's own instrument.
+- Keep the signature visible and usable with `prefers-reduced-motion`; animation is decorative, never required.
+- Validate the marker in every assembled HTML document (or every route/state for a single-page application).
+- Keep source/build provenance separate from the signature and identify the exact source revision represented by the artifact.
+
+The mark is a shared design handshake, not evidence that domain capabilities work. A successful Pages artifact build is not a deployment and does not grant deployment authority.
+
+### Evidence and ownership rules
+
+- Claims are classified as **implemented**, **verified**, **illustrative**, **planned**, or **fictional framing**. A test, static diagram, browser fixture, Pages artifact, and live SC2 match are different evidence types.
+- SingularityBot owns its domain narrative, source-derived diagrams, local interaction design, working demonstrations, and proof links. StoryBuilder owns shared narrative vocabulary, scene/beat grammar, continuity, and Workshop destination handoff semantics.
+- Renderer, Visualize, GUI, Physics, CreatorNetwork, and StoryBuilder are represented as integrated only where the owning repository demonstrates the relevant contract. Shared links or visual language do not create runtime dependencies.
+- Audio is optional, user-initiated, rights-declared, captioned where appropriate, and never required to understand the experience. Reduced-motion and silent paths preserve the information.
+- StoryBuilder's development branch contains the shared cinematic contract and a static Pages experience. Its interactive WebDemo is a separate application surface, not a hosted service or a SingularityBot runtime dependency.
+
+### Current SingularityBot status and next slice
+
+The current SingularityBot Pages site remains Jekyll documentation plus Forge. It does **not** yet implement the cinematic opening, shared Jazz Hands signature, per-page artifact validation, or a StoryBuilder destination declaration. The Pages workflow is manual-only; ordinary development commits build no public deployment.
+
+The next Pages implementation slice is therefore to add a repository-owned destination declaration and cockpit scene sequence against the shared contract, then extend the Pages build to stamp and validate the Jazz Hands signature on every generated HTML page and emit exact source/run provenance. The destination should remain `unverified` until its artifact is inspected and a separately authorized deployment is checked at the public route. The declaration and scene must not claim that the production-plan subsystem is a live SC2 action path: the current source still has an explicit gap between plan intents and the host action lifecycle.
+
+Only after the artifact is built, inspected, and explicitly authorized should deployment be considered.
 
 ## Site contents
 

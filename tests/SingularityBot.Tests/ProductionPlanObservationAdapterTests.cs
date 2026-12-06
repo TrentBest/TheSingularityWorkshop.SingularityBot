@@ -149,6 +149,71 @@ public sealed class ProductionPlanObservationAdapterTests
         Assert.Equal(3, step.InProgressCount);
     }
 
+    [Theory]
+    [InlineData(49u, 20u, 1u, false)]
+    [InlineData(50u, 20u, 1u, true)]
+    [InlineData(50u, 20u, 0u, false)]
+    [InlineData(50u, 20u, 2u, true)]
+    public void ZerglingResourceReadinessUsesTheFullPairedOrderCost(
+        uint minerals,
+        uint foodCap,
+        uint foodUsed,
+        bool expectedReady)
+    {
+        using var runtime = new ProductionPlanRuntime(_ => { });
+        var step = runtime.AddStep(new ProductionStepDefinition(
+            "zergling-core", "Zergling", "Larva", 4, 0, 80));
+        var data = new SC2APIProtocol.ResponseData();
+        data.Units.Add(new SC2APIProtocol.UnitTypeData
+        {
+            UnitId = 100, Name = "Larva", AbilityId = 1343
+        });
+        data.Units.Add(new SC2APIProtocol.UnitTypeData
+        {
+            UnitId = 105, Name = "Zergling", AbilityId = 1343,
+            MineralCost = 25, FoodRequired = 0.5f
+        });
+        data.Units.Add(new SC2APIProtocol.UnitTypeData
+        {
+            UnitId = 89, Name = "SpawningPool", AbilityId = 1344, MineralCost = 200
+        });
+        var observation = new NormalizedObservation(
+            100,
+            1,
+            new[]
+            {
+                new UnitObservationFacts(
+                    1, 100, "Larva", 1, UnitAlliance.Self, UnitVisibility.Visible,
+                    25, 25, 0, 0, 1f, 10, 10, true, false, false,
+                    false, false, false, 100),
+                new UnitObservationFacts(
+                    2, 89, "SpawningPool", 1, UnitAlliance.Self, UnitVisibility.Visible,
+                    200, 200, 0, 0, 1f, 11, 10, true, false, false,
+                    false, false, false, 100)
+            },
+            new HashSet<ulong>())
+        {
+            Minerals = minerals,
+            FoodCap = foodCap,
+            FoodUsed = foodUsed
+        };
+        var rules = new Dictionary<string, ProductionObservationRule>(
+            StringComparer.OrdinalIgnoreCase)
+        {
+            ["Zergling"] = new("Zergling", "Larva", new[] { "SpawningPool" })
+        };
+
+        new ProductionPlanObservationAdapter().Apply(
+            runtime,
+            observation,
+            Sc2GameDataCatalog.Create(data),
+            new BuildJobRuntime(),
+            new HashSet<ulong>(),
+            rules);
+
+        Assert.Equal(expectedReady, step.ResourceRequirementsSatisfied);
+    }
+
     [Fact]
     public void ObservationRulesFailClosedWhenPrerequisiteIsNotComplete()
     {

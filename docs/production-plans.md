@@ -60,6 +60,8 @@ The current development source has a deliberately incomplete final mile between 
 
 The integration acceptance contract is therefore: one authoritative frame scheduler; one action-arbitration/resource-reservation boundary; producer reservations acquired before submission and released only by correlated rejection or observed reconciliation; one result route per submitted action; and a submission latch that remains held when SC2 acceptance is unknown. Multi-producer batches must aggregate per-action outcomes before resolving a single plan step. Until those conditions are tested, the plan runtime remains a reusable planning subsystem rather than a claim of live production execution.
 
+Implementation is tracked in [issue #28: fail-closed production action coordinator](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/28). That work is intentionally sequenced as an isolated coordinator and deterministic batch/result tests first, followed by mode-gated host integration. The issue is a work plan, not evidence that the coordinator or live production path already exists.
+
 ## Economy-backed affordability preview
 
 The SC2 production translator now uses `TheSingularityWorkshop.Economy.ProductionInventory` for its bounded affordability preview. It maps authoritative match-data costs into typed `sc2.minerals`, `sc2.vespene`, and `sc2.free-food` resources, then simulates the largest affordable batch of the requested unit. Free food is supplied as a consumable capacity snapshot for that preview; the output is the requested SC2 unit type.

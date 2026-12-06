@@ -122,14 +122,23 @@ public sealed class ProductionPlanObservationAdapter
                 ? configuredUnitsPerOrder
                 : 1;
 
-            var matchingOrders = liveSelf
-                .Where(unit =>
-                    (unit.UnitKind.Equals(definition.Producer, StringComparison.OrdinalIgnoreCase) ||
-                     unit.UnitKind.Equals("Egg", StringComparison.OrdinalIgnoreCase)) &&
-                    unit.Orders is not null)
+            var producerOrders = liveSelf
+                .Where(unit => unit.UnitKind.Equals(definition.Producer, StringComparison.OrdinalIgnoreCase))
                 .Sum(unit => unit.Orders.Count(order => order.AbilityId == target.AbilityId));
-            var orderOutput = checked(matchingOrders * unitsPerOrder);
-            var inProgressCount = Math.Max(observedAndJobProgress, orderOutput);
+            var eggOrders = string.Equals(definition.Producer, "Egg", StringComparison.OrdinalIgnoreCase)
+                ? 0
+                : liveSelf
+                    .Where(unit => unit.UnitKind.Equals("Egg", StringComparison.OrdinalIgnoreCase))
+                    .Sum(unit => unit.Orders.Count(order => order.AbilityId == target.AbilityId));
+
+            // Producer orders and visible target units describe the same output
+            // lane, so take their maximum. Each Egg, however, is a separate Zerg
+            // morph container: add its paired output to that lane rather than
+            // allowing one Egg to hide another already-visible incomplete unit.
+            var producerOrderOutput = checked(producerOrders * unitsPerOrder);
+            var eggOrderOutput = checked(eggOrders * unitsPerOrder);
+            var inProgressCount = checked(
+                eggOrderOutput + Math.Max(observedAndJobProgress, producerOrderOutput));
 
             // An unfinished structure is not an executable production facility.
             // Keep producer readiness distinct from prerequisite evidence so a

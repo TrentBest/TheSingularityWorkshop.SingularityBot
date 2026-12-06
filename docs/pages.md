@@ -22,17 +22,21 @@ Do not report the site as live based only on a successful build job. If deployme
 
 ## Coordinated Experience presentation
 
-SingularityBot's Pages surface has two distinct jobs: provide trustworthy technical documentation and give the project a memorable, source-backed introduction. The current implementation is still the Jekyll documentation site plus the Forge browser workbench; it does not yet contain a cinematic landing sequence or a StoryBuilder-powered narrative runtime.
+The shared direction is now documented in StoryBuilder's [Cinematic Pages Experience Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/CINEMATIC_PAGES_EXPERIENCE_CONTRACT.md), coordinated through [StoryBuilder issue #26](https://github.com/TrentBest/StoryBuilder/issues/26). The contract defines shared narrative beats and visitor handoff semantics while keeping each repository responsible for its own domain explanation, authored scenes/assets, interaction mode, working demonstration, and evidence links.
 
-The intended handoff to [StoryBuilder](https://github.com/TrentBest/StoryBuilder) is content and experience composition, not runtime ownership:
+For SingularityBot, the appropriate destination is a command-and-control instrument rather than a generic FPS/RPG template. Its opening should explain the SC2 decision/action loop, identify the runtime's ownership boundaries, show one source-backed capability and exact CI evidence, then hand the visitor into an explorable operational picture. The shared opening target is approximately 20–45 seconds, with immediate **Skip / Explore now** and replay controls; the beats are Arrival, Purpose, Composition, Proof, and Handoff.
 
-- SingularityBot remains authoritative for its real implementation, build/test evidence, gameplay capability boundaries, and project-specific diagrams.
-- StoryBuilder's build-record model can organize the Experience narrative and its design decisions. Its fictional-canon model must remain separate from claims about implemented bot behavior.
-- The first StoryBuilder host is AnyApp and its browser host is explicitly later work. Therefore this Pages site must not pretend that StoryBuilder is already integrated or make publication depend on an unimplemented StoryBuilder web runtime.
-- A future cinematic opening should be a presentation layer over verified project facts: identify the bot's purpose, reveal its decision/action loop, and transition into immediately useful proof/status surfaces. The documentation and Forge routes must remain directly reachable and accessible when motion, audio, or scripting is unavailable.
-- Any cross-repository StoryBuilder handoff should use explicit, versioned content/evidence references. It must not introduce a dependency from the live SC2 bot runtime to StoryBuilder.
+The implementation boundary remains explicit:
 
-This is a coordination contract, not a claim that the cinematic experience exists. The current publication workflow remains manual-only, and no deployment is performed by a development commit.
+- SingularityBot owns its domain narrative, technical claims, source-derived diagrams, local interaction design, and proof links. StoryBuilder owns shared narrative vocabulary, scene/beat grammar, continuity, and Workshop destination handoff semantics.
+- A destination's claims must be labelled as implemented, verified, illustrative, planned, or fictional framing. A test, static diagram, browser fixture, Pages artifact, and live SC2 match are different kinds of evidence.
+- A cockpit/instrument-panel interaction is a valid domain-specific mode. Do not force a first-person or point-and-click controller where it misrepresents the bot.
+- Audio is optional, user-initiated, rights-declared, captioned where appropriate, and never required to understand the experience. Reduced-motion and silent paths must preserve the information.
+- Renderer, Visualize, GUI, Physics, CreatorNetwork, and StoryBuilder must only be represented as integrated where the owning repository has demonstrated the relevant contract. Shared links or visual language do not create runtime dependencies.
+- StoryBuilder's development branch now contains the shared cinematic contract and a static Pages experience. Its interactive WebDemo remains a separate application surface; this does not make it a hosted StoryBuilder service or a dependency of the SingularityBot runtime.
+- The current SingularityBot Pages site remains Jekyll documentation plus Forge. It does not yet implement the cinematic opening or the shared destination declaration. The Pages workflow remains manual-only; development commits do not deploy.
+
+The next concrete Pages slice is to author SingularityBot's own destination declaration and scene sequence against the shared contract, with the current source revision and evidence links supplied by the repository build rather than hand-maintained claims. Only after the artifact is built, inspected, and explicitly authorized should deployment be considered.
 
 ## Site contents
 

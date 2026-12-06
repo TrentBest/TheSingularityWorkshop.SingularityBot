@@ -158,10 +158,17 @@ public sealed class ProductionPlanObservationAdapter
                         unit.UnitKind.Equals(prerequisite, StringComparison.OrdinalIgnoreCase) &&
                         unit.BuildProgress >= 1f));
 
-            var availableMinerals = observation.Minerals >= (ulong)target.MineralCost + reservedMinerals;
-            var availableVespene = observation.Vespene >= (ulong)target.VespeneCost + reservedVespene;
-            var availableFood = observation.FoodCap >= observation.FoodUsed &&
-                observation.FoodCap - observation.FoodUsed + 0.0001f >= target.FoodRequired + reservedFood;
+            // Resource readiness must use the cost of one complete production
+            // order. Zergling game data reports per-unit cost, while one Larva
+            // order creates two units and therefore consumes the paired cost.
+            var mineralCostPerOrder = checked((ulong)target.MineralCost * (uint)unitsPerOrder);
+            var vespeneCostPerOrder = checked((ulong)target.VespeneCost * (uint)unitsPerOrder);
+            var foodRequiredPerOrder = target.FoodRequired * unitsPerOrder;
+            var availableMinerals = observation.Minerals >= mineralCostPerOrder + reservedMinerals;
+            var availableVespene = observation.Vespene >= vespeneCostPerOrder + reservedVespene;
+            var availableFood = float.IsFinite(foodRequiredPerOrder) &&
+                observation.FoodCap >= observation.FoodUsed &&
+                observation.FoodCap - observation.FoodUsed + 0.0001f >= foodRequiredPerOrder + reservedFood;
 
             step.ApplyObservation(
                 observation.GameLoop,

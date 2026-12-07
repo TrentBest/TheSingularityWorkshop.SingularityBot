@@ -89,31 +89,31 @@ public sealed class ProductionActionCoordinator
         if (string.IsNullOrWhiteSpace(intent.StepId) ||
             string.IsNullOrWhiteSpace(intent.Target) ||
             string.IsNullOrWhiteSpace(intent.Producer))
-            return Block(intent.StepId, modeId, "Intent identity is incomplete.", out blockReason);
+            return Block(intent.StepId, modeId, "Intent identity is incomplete.", out translation, out blockReason);
         if (_active.ContainsKey(intent.StepId))
-            return Block(intent.StepId, modeId, "This production step already owns an unresolved action batch.", out blockReason);
+            return Block(intent.StepId, modeId, "This production step already owns an unresolved action batch.", out translation, out blockReason);
         if (activeOpener)
-            return Block(intent.StepId, modeId, "The active opener owns this mode; production-plan coordination is disabled until an explicit handoff.", out blockReason);
+            return Block(intent.StepId, modeId, "The active opener owns this mode; production-plan coordination is disabled until an explicit handoff.", out translation, out blockReason);
         if (intent.DesiredRemainingUnits <= 0)
-            return Block(intent.StepId, modeId, "Intent has no remaining production deficit.", out blockReason);
+            return Block(intent.StepId, modeId, "Intent has no remaining production deficit.", out translation, out blockReason);
         if (intent.Lane != ProductionLane.Units)
-            return Block(intent.StepId, modeId, "Building-lane production remains blocked until construction owns placement, worker reservation, job identity, and completion reconciliation.", out blockReason);
+            return Block(intent.StepId, modeId, "Building-lane production remains blocked until construction owns placement, worker reservation, job identity, and completion reconciliation.", out translation, out blockReason);
 
         if (!_profiles.TryResolveGameData(modeId, actualRace, gameData,
                 out var profile, out var target, out var producer, out blockReason))
         {
             var profileError = blockReason;
-            return Block(intent.StepId, modeId, profileError, out blockReason);
+            return Block(intent.StepId, modeId, profileError, out translation, out blockReason);
         }
         if (!string.Equals(intent.Target, profile.TargetUnit, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(intent.Producer, profile.ProducerUnit, StringComparison.OrdinalIgnoreCase))
-            return Block(intent.StepId, modeId, "Intent target/producer does not match the uniquely selected race profile.", out blockReason);
+            return Block(intent.StepId, modeId, "Intent target/producer does not match the uniquely selected race profile.", out translation, out blockReason);
         if (!gameData.TryGetAbility(target.AbilityId, out _))
-            return Block(intent.StepId, modeId, "Target training ability is absent from authoritative ResponseData.", out blockReason);
+            return Block(intent.StepId, modeId, "Target training ability is absent from authoritative ResponseData.", out translation, out blockReason);
 
         // A profile marked as pending is descriptive, not authorization to execute.
         if (profile.Status.Contains("adapter pending", StringComparison.OrdinalIgnoreCase))
-            return Block(intent.StepId, modeId, "The selected race profile is documented as pending adapter support.", out blockReason);
+            return Block(intent.StepId, modeId, "The selected race profile is documented as pending adapter support.", out translation, out blockReason);
 
         var unavailable = unavailableProducerTags
             .Concat(_producerReservations.SnapshotReservedProducerTags())
@@ -131,13 +131,13 @@ public sealed class ProductionActionCoordinator
             ReservedFood);
 
         if (translation.IsBlocked)
-            return Block(intent.StepId, modeId, translation.BlockReason, out blockReason);
+            return Block(intent.StepId, modeId, translation.BlockReason, out translation, out blockReason);
         if (translation.Actions.Count == 0 ||
             translation.Actions.Count != translation.ProducerTags.Count ||
             translation.ProducerTags.Distinct().Count() != translation.ProducerTags.Count)
-            return Block(intent.StepId, modeId, "Translator returned an invalid action/producer batch.", out blockReason);
+            return Block(intent.StepId, modeId, "Translator returned an invalid action/producer batch.", out translation, out blockReason);
         if (!_producerReservations.TryReserveMany(intent.StepId, translation.ProducerTags))
-            return Block(intent.StepId, modeId, "One or more translated producers were reserved by another production step.", out blockReason);
+            return Block(intent.StepId, modeId, "One or more translated producers were reserved by another production step.", out translation, out blockReason);
 
         var count = translation.Actions.Count;
         var batch = new PendingBatch(
@@ -266,11 +266,17 @@ public sealed class ProductionActionCoordinator
             batch.ReservedFood,
             batch.Diagnostic);
 
-    private bool Block(string stepId, string modeId, string reason, out string blockReason)
+    private bool Block(
+        string stepId,
+        string modeId,
+        string reason,
+        out Sc2RaceProductionTranslation translation,
+        out string blockReason)
     {
         blockReason = string.IsNullOrWhiteSpace(reason)
             ? "Production intent was rejected without a diagnostic reason."
             : reason;
+        translation = Sc2RaceProductionTranslation.Blocked(blockReason);
         _history.Add(new ProductionActionBatchSnapshot(
             stepId ?? string.Empty,
             modeId ?? string.Empty,

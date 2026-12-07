@@ -108,6 +108,8 @@ public sealed class ProductionActionCoordinator
         if (!string.Equals(intent.Target, profile.TargetUnit, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(intent.Producer, profile.ProducerUnit, StringComparison.OrdinalIgnoreCase))
             return Block(intent.StepId, modeId, "Intent target/producer does not match the uniquely selected race profile.", out blockReason);
+        if (!gameData.TryGetAbility(target.AbilityId, out _))
+            return Block(intent.StepId, modeId, "Target training ability is absent from authoritative ResponseData.", out blockReason);
 
         // A profile marked as pending is descriptive, not authorization to execute.
         if (profile.Status.Contains("adapter pending", StringComparison.OrdinalIgnoreCase))
@@ -237,16 +239,18 @@ public sealed class ProductionActionCoordinator
             action.Result == ProductionActionResultDisposition.Accepted);
         var rejected = batch.ActionsByProducer.Values.Count(action =>
             action.Result == ProductionActionResultDisposition.Rejected);
-        batch.Status = rejected > 0 || accepted > 0
-            ? ProductionActionBatchStatus.PartiallyResolved
-            : batch.Status == ProductionActionBatchStatus.Reserved
-                ? ProductionActionBatchStatus.Reserved
-                : ProductionActionBatchStatus.AwaitingObservation;
+        batch.Status = accepted == batch.ActionsByProducer.Count && rejected == 0
+            ? ProductionActionBatchStatus.AwaitingObservation
+            : accepted > 0 || rejected > 0
+                ? ProductionActionBatchStatus.PartiallyResolved
+                : ProductionActionBatchStatus.Submitted;
         batch.Diagnostic = rejected > 0
             ? "Partial batch outcome: rejected producers were released; accepted/unknown work remains reserved."
-            : accepted > 0
-                ? "Correlated acceptance received; producer/resource reservations remain until observation confirms execution."
-                : "Awaiting correlated action results; unknown acceptance retains all reservations.";
+            : accepted == batch.ActionsByProducer.Count
+                ? "Every action was accepted; producer/resource reservations remain until observation confirms execution."
+                : accepted > 0
+                    ? "Some actions were accepted; unresolved producers/resources remain reserved pending results or observation."
+                    : "Awaiting correlated action results; unknown acceptance retains all reservations.";
     }
 
     private static ProductionActionBatchSnapshot CreateSnapshot(PendingBatch batch) =>

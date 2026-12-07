@@ -105,11 +105,12 @@ public sealed class ProductionProducerReservationLedger
     public bool Release(string stepId, ulong producerTag)
     {
         if (!_producersByStep.TryGetValue(stepId, out var producerTags) ||
-            !producerTags.Remove(producerTag) ||
+            !producerTags.Contains(producerTag) ||
             !_stepByProducer.TryGetValue(producerTag, out var currentOwner) ||
             !string.Equals(currentOwner, stepId, StringComparison.Ordinal))
             return false;
 
+        producerTags.Remove(producerTag);
         _stepByProducer.Remove(producerTag);
         if (producerTags.Count == 0)
             _producersByStep.Remove(stepId);

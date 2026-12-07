@@ -7,7 +7,8 @@ public enum ProductionActionResultDisposition
 {
     Unknown,
     Accepted,
-    Rejected
+    Rejected,
+    Blocked
 }
 
 public enum ProductionActionBatchStatus
@@ -88,26 +89,26 @@ public sealed class ProductionActionCoordinator
         if (string.IsNullOrWhiteSpace(intent.StepId) ||
             string.IsNullOrWhiteSpace(intent.Target) ||
             string.IsNullOrWhiteSpace(intent.Producer))
-            return Block("Intent identity is incomplete.", out blockReason);
+            return Block(intent.StepId, modeId, "Intent identity is incomplete.", out blockReason);
         if (_active.ContainsKey(intent.StepId))
-            return Block("This production step already owns an unresolved action batch.", out blockReason);
+            return Block(intent.StepId, modeId, "This production step already owns an unresolved action batch.", out blockReason);
         if (activeOpener)
-            return Block("The active opener owns this mode; production-plan coordination is disabled until an explicit handoff.", out blockReason);
+            return Block(intent.StepId, modeId, "The active opener owns this mode; production-plan coordination is disabled until an explicit handoff.", out blockReason);
         if (intent.DesiredRemainingUnits <= 0)
-            return Block("Intent has no remaining production deficit.", out blockReason);
+            return Block(intent.StepId, modeId, "Intent has no remaining production deficit.", out blockReason);
         if (intent.Lane != ProductionLane.Units)
-            return Block("Building-lane production remains blocked until construction owns placement, worker reservation, job identity, and completion reconciliation.", out blockReason);
+            return Block(intent.StepId, modeId, "Building-lane production remains blocked until construction owns placement, worker reservation, job identity, and completion reconciliation.", out blockReason);
 
         if (!_profiles.TryResolveGameData(modeId, actualRace, gameData,
                 out var profile, out var target, out var producer, out blockReason))
-            return false;
+            return Block(intent.StepId, modeId, blockReason, out blockReason);
         if (!string.Equals(intent.Target, profile.TargetUnit, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(intent.Producer, profile.ProducerUnit, StringComparison.OrdinalIgnoreCase))
-            return Block("Intent target/producer does not match the uniquely selected race profile.", out blockReason);
+            return Block(intent.StepId, modeId, "Intent target/producer does not match the uniquely selected race profile.", out blockReason);
 
         // A profile marked as pending is descriptive, not authorization to execute.
         if (profile.Status.Contains("adapter pending", StringComparison.OrdinalIgnoreCase))
-            return Block("The selected race profile is documented as pending adapter support.", out blockReason);
+            return Block(intent.StepId, modeId, "The selected race profile is documented as pending adapter support.", out blockReason);
 
         var unavailable = unavailableProducerTags
             .Concat(_producerReservations.SnapshotReservedProducerTags())
@@ -125,16 +126,13 @@ public sealed class ProductionActionCoordinator
             ReservedFood);
 
         if (translation.IsBlocked)
-        {
-            blockReason = translation.BlockReason;
-            return false;
-        }
+            return Block(intent.StepId, modeId, translation.BlockReason, out blockReason);
         if (translation.Actions.Count == 0 ||
             translation.Actions.Count != translation.ProducerTags.Count ||
             translation.ProducerTags.Distinct().Count() != translation.ProducerTags.Count)
-            return Block("Translator returned an invalid action/producer batch.", out blockReason);
+            return Block(intent.StepId, modeId, "Translator returned an invalid action/producer batch.", out blockReason);
         if (!_producerReservations.TryReserveMany(intent.StepId, translation.ProducerTags))
-            return Block("One or more translated producers were reserved by another production step.", out blockReason);
+            return Block(intent.StepId, modeId, "One or more translated producers were reserved by another production step.", out blockReason);
 
         var count = translation.Actions.Count;
         var batch = new PendingBatch(
@@ -173,6 +171,7 @@ public sealed class ProductionActionCoordinator
         ProductionActionResultDisposition disposition)
     {
         if (!_active.TryGetValue(stepId, out var batch) ||
+            batch.Status == ProductionActionBatchStatus.Reserved ||
             disposition == ProductionActionResultDisposition.Unknown ||
             !batch.ActionsByProducer.TryGetValue(producerTag, out var action) ||
             action.Result != ProductionActionResultDisposition.Unknown ||
@@ -193,6 +192,7 @@ public sealed class ProductionActionCoordinator
     public bool ReconcileObservedProducerOrder(string stepId, ulong producerTag)
     {
         if (!_active.TryGetValue(stepId, out var batch) ||
+            batch.Status == ProductionActionBatchStatus.Reserved ||
             !batch.ActionsByProducer.TryGetValue(producerTag, out var action) ||
             action.Observed || action.Result == ProductionActionResultDisposition.Rejected)
             return false;
@@ -259,9 +259,20 @@ public sealed class ProductionActionCoordinator
             batch.ReservedFood,
             batch.Diagnostic);
 
-    private static bool Block(string reason, out string blockReason)
+    private bool Block(string stepId, string modeId, string reason, out string blockReason)
     {
-        blockReason = reason;
+        blockReason = string.IsNullOrWhiteSpace(reason)
+            ? "Production intent was rejected without a diagnostic reason."
+            : reason;
+        _history.Add(new ProductionActionBatchSnapshot(
+            stepId ?? string.Empty,
+            modeId ?? string.Empty,
+            ProductionActionBatchStatus.Blocked,
+            Array.Empty<ProductionActionItemSnapshot>(),
+            0,
+            0,
+            0,
+            blockReason));
         return false;
     }
 

@@ -111,4 +111,4 @@ public sealed class ProductionStepContext : IStateContext
     }
 }
 
-public sealed record ProductionIntent(string StepId, string Target, string Producer, int Priority);
+public sealed record ProductionIntent(\n    string StepId,\n    string Target,\n    string Producer,\n    int Priority,\n    int DesiredRemainingUnits = 1,\n    ProductionLane Lane = ProductionLane.Units);

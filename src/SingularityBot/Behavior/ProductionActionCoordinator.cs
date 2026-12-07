@@ -294,7 +294,7 @@ public sealed class ProductionActionCoordinator
 
         public string StepId { get; }
         public string ModeId { get; }
-        public IReadOnlyList<Action> Actions { get; }
+        public IReadOnlyList<SC2APIProtocol.Action> Actions { get; }
         public Dictionary<ulong, PendingAction> ActionsByProducer { get; }
         public uint MineralsPerAction { get; }
         public uint VespenePerAction { get; }

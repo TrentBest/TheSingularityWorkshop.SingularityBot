@@ -1,4 +1,5 @@
 using SingularityBot.Behavior;
+using TheSingularityWorkshop.FSM_API;
 using FsmApi = SingularityBot.Behavior.BotFsmApi;
 using Xunit;
 
@@ -6,6 +7,18 @@ namespace SingularityBot.Tests;
 
 public sealed class ProductionPlanFsmTests
 {
+    [Fact]
+    public void ProductionStep_ImplementsTheCurrentCallerOwnedContextContract()
+    {
+        var step = new ProductionStepContext(
+            new ProductionStepDefinition("marine", "Marine", "Barracks", 1, 0, 50),
+            _ => { });
+
+        var context = Assert.IsAssignableFrom<IStateContext>(step);
+        Assert.Equal("Production:marine", context.Name);
+        Assert.True(context.IsValid);
+    }
+
     [Fact]
     public void ProductionStep_EmitsOnlyWhenAllCallerOwnedGatesAreSatisfied()
     {

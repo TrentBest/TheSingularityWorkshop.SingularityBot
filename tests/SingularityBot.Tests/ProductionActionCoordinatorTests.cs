@@ -1,0 +1,154 @@
+using SC2APIProtocol;
+using SingularityBot.Behavior;
+using SingularityBot.Observation;
+using Xunit;
+
+namespace SingularityBot.Tests;
+
+public sealed class ProductionActionCoordinatorTests
+{
+    [Fact]
+    public void Prepare_ReservesWholeMultiProducerBatchAndAggregatesPartialResults()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+        var intent = new ProductionIntent(
+            "zerglings", "Zergling", "Larva", 80, 4);
+        var prepared = coordinator.TryPrepare(
+            intent,
+            "zerg.zergling.v1",
+            Race.Zerg,
+            GameData(),
+            Observation(100, 10, 20, 1, 2, 3),
+            new HashSet<ulong>(),
+            activeOpener: false,
+            hasPositivePowerEvidence: null,
+            out var translation,
+            out var reason);
+
+        Assert.True(prepared, reason);
+        Assert.Empty(reason);
+        Assert.Equal(2, translation.Actions.Count);
+        Assert.Equal(100u, coordinator.ReservedMinerals);
+        Assert.Equal(2f, coordinator.ReservedFood);
+        Assert.True(ledger.IsReserved(1));
+        Assert.True(ledger.IsReserved(2));
+        Assert.True(coordinator.MarkSubmitted("zerglings"));
+
+        Assert.False(coordinator.ResolveActionResult(
+            "zerglings", 1, ProductionActionResultDisposition.Unknown));
+        Assert.Equal(100u, coordinator.ReservedMinerals);
+
+        Assert.True(coordinator.ResolveActionResult(
+            "zerglings", 1, ProductionActionResultDisposition.Accepted));
+        Assert.True(coordinator.ResolveActionResult(
+            "zerglings", 2, ProductionActionResultDisposition.Rejected));
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+        Assert.Equal(1f, coordinator.ReservedFood);
+        Assert.True(ledger.IsReserved(1));
+        Assert.False(ledger.IsReserved(2));
+        Assert.Equal(
+            ProductionActionBatchStatus.PartiallyResolved,
+            Assert.Single(coordinator.Diagnostics).Status);
+
+        Assert.True(coordinator.ReconcileObservedProducerOrder("zerglings", 1));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.Equal(0f, coordinator.ReservedFood);
+        Assert.False(ledger.IsReserved(1));
+        Assert.Equal(
+            ProductionActionBatchStatus.Observed,
+            Assert.Single(coordinator.Diagnostics).Status);
+    }
+
+    [Fact]
+    public void Prepare_SubtractsEarlierBatchReservationsFromSameFrameBudget()
+    {
+        var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(),
+            new ProductionProducerReservationLedger());
+        var observation = Observation(150, 10, 20, 1, 2, 3, 4);
+        var first = new ProductionIntent("first", "Zergling", "Larva", 80, 4);
+        var second = new ProductionIntent("second", "Zergling", "Larva", 70, 2);
+
+        Assert.True(coordinator.TryPrepare(
+            first, "zerg.zergling.v1", Race.Zerg, GameData(), observation,
+            new HashSet<ulong>(), false, null, out var firstTranslation, out var firstReason), firstReason);
+        Assert.Equal(2, firstTranslation.Actions.Count);
+        Assert.True(coordinator.TryPrepare(
+            second, "zerg.zergling.v1", Race.Zerg, GameData(), observation,
+            new HashSet<ulong>(), false, null, out var secondTranslation, out var secondReason), secondReason);
+
+        Assert.Single(secondTranslation.Actions);
+        Assert.Equal(new ulong[] { 3 }, secondTranslation.ProducerTags);
+        Assert.Equal(150u, coordinator.ReservedMinerals);
+        Assert.Equal(3f, coordinator.ReservedFood);
+    }
+
+    [Fact]
+    public void Prepare_FailsClosedForActiveOpenerWrongRaceAndBuildingLane()
+    {
+        var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(),
+            new ProductionProducerReservationLedger());
+        var observation = Observation(100, 10, 20, 1, 2, 3);
+
+        Assert.False(coordinator.TryPrepare(
+            new ProductionIntent("opener", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(), observation,
+            new HashSet<ulong>(), true, null, out _, out var openerReason));
+        Assert.Contains("active opener", openerReason);
+
+        Assert.False(coordinator.TryPrepare(
+            new ProductionIntent("wrong-race", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Terran, GameData(), observation,
+            new HashSet<ulong>(), false, null, out _, out var raceReason));
+        Assert.Contains("requires race", raceReason);
+
+        Assert.False(coordinator.TryPrepare(
+            new ProductionIntent("building", "Zergling", "Larva", 80, 2, ProductionLane: ProductionLane.Buildings),
+            "zerg.zergling.v1", Race.Zerg, GameData(), observation,
+            new HashSet<ulong>(), false, null, out _, out var buildingReason));
+        Assert.Contains("Building-lane", buildingReason);
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+    }
+
+    private static Sc2GameDataCatalog GameData()
+    {
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData
+        {
+            UnitId = 151, Name = "Larva"
+        });
+        data.Units.Add(new UnitTypeData
+        {
+            UnitId = 105, Name = "Zergling", AbilityId = 1343,
+            MineralCost = 25, FoodRequired = 0.5f
+        });
+        data.Units.Add(new UnitTypeData
+        {
+            UnitId = 89, Name = "SpawningPool", AbilityId = 1344,
+            MineralCost = 200
+        });
+        return Sc2GameDataCatalog.Create(data);
+    }
+
+    private static NormalizedObservation Observation(
+        uint minerals, uint foodUsed, uint foodCap, params ulong[] larvaTags)
+    {
+        var units = larvaTags.Select(tag => new UnitObservationFacts(
+            tag, 151, "Larva", 1, UnitAlliance.Self, UnitVisibility.Visible,
+            25, 25, 0, 0, 1f, 10, 10, true, false, false,
+            false, false, false, 100)).ToList();
+        units.Add(new UnitObservationFacts(
+            100, 89, "SpawningPool", 1, UnitAlliance.Self, UnitVisibility.Visible,
+            200, 200, 0, 0, 1f, 11, 10, true, false, false,
+            false, false, false, 100));
+        return new NormalizedObservation(100, 1, units, new HashSet<ulong>())
+        {
+            Minerals = minerals,
+            FoodUsed = foodUsed,
+            FoodCap = foodCap
+        };
+    }
+}

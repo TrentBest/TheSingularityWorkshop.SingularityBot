@@ -34,6 +34,9 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(2f, coordinator.ReservedFood);
         Assert.True(ledger.IsReserved(1));
         Assert.True(ledger.IsReserved(2));
+        Assert.False(coordinator.ResolveActionResult(
+            "zerglings", 1, ProductionActionResultDisposition.Accepted));
+        Assert.Equal(100u, coordinator.ReservedMinerals);
         Assert.True(coordinator.MarkSubmitted("zerglings"));
 
         Assert.False(coordinator.ResolveActionResult(
@@ -110,6 +113,8 @@ public sealed class ProductionActionCoordinatorTests
             "zerg.zergling.v1", Race.Zerg, GameData(), observation,
             new HashSet<ulong>(), false, null, out _, out var buildingReason));
         Assert.Contains("Building-lane", buildingReason);
+        Assert.Equal(ProductionActionBatchStatus.Blocked, coordinator.Diagnostics.Last().Status);
+        Assert.Contains("Building-lane", coordinator.Diagnostics.Last().Diagnostic);
         Assert.Equal(0u, coordinator.ReservedMinerals);
     }
 

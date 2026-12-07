@@ -93,6 +93,8 @@ public sealed class ProductionActionCoordinator
             return Block("This production step already owns an unresolved action batch.", out blockReason);
         if (activeOpener)
             return Block("The active opener owns this mode; production-plan coordination is disabled until an explicit handoff.", out blockReason);
+        if (intent.DesiredRemainingUnits <= 0)
+            return Block("Intent has no remaining production deficit.", out blockReason);
         if (intent.Lane != ProductionLane.Units)
             return Block("Building-lane production remains blocked until construction owns placement, worker reservation, job identity, and completion reconciliation.", out blockReason);
 
@@ -115,7 +117,7 @@ public sealed class ProductionActionCoordinator
             target,
             producer,
             observation,
-            Math.Max(1, ProductionDemandLedger.MaximumDesiredCount),
+            intent.DesiredRemainingUnits,
             unavailable,
             hasPositivePowerEvidence,
             ReservedMinerals,
@@ -192,7 +194,7 @@ public sealed class ProductionActionCoordinator
     {
         if (!_active.TryGetValue(stepId, out var batch) ||
             !batch.ActionsByProducer.TryGetValue(producerTag, out var action) ||
-            action.Observed)
+            action.Observed || action.Result == ProductionActionResultDisposition.Rejected)
             return false;
 
         action.Observed = true;
@@ -268,7 +270,7 @@ public sealed class ProductionActionCoordinator
         public PendingBatch(
             string stepId,
             string modeId,
-            IReadOnlyList<Action> actions,
+            IReadOnlyList<SC2APIProtocol.Action> actions,
             IReadOnlyList<ulong> producerTags,
             uint mineralsPerAction,
             uint vespenePerAction,

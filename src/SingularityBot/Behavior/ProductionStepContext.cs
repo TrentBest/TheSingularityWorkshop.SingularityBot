@@ -100,7 +100,9 @@ public sealed class ProductionStepContext : IStateContext
         try
         {
             _emit(new ProductionIntent(
-                Definition.Id, Definition.Target, Definition.Producer, EffectivePriority));
+                Definition.Id, Definition.Target, Definition.Producer, EffectivePriority,
+                Math.Max(0, EffectiveDesiredCount - CurrentCount - InProgressCount),
+                Definition.Lane));
         }
         catch
         {
@@ -111,4 +113,10 @@ public sealed class ProductionStepContext : IStateContext
     }
 }
 
-public sealed record ProductionIntent(\n    string StepId,\n    string Target,\n    string Producer,\n    int Priority,\n    int DesiredRemainingUnits = 1,\n    ProductionLane Lane = ProductionLane.Units);
+public sealed record ProductionIntent(
+    string StepId,
+    string Target,
+    string Producer,
+    int Priority,
+    int DesiredRemainingUnits = 1,
+    ProductionLane Lane = ProductionLane.Units);

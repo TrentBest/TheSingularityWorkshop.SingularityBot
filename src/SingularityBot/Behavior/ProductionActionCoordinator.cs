@@ -7,8 +7,7 @@ public enum ProductionActionResultDisposition
 {
     Unknown,
     Accepted,
-    Rejected,
-    Blocked
+    Rejected
 }
 
 public enum ProductionActionBatchStatus
@@ -18,7 +17,8 @@ public enum ProductionActionBatchStatus
     PartiallyResolved,
     AwaitingObservation,
     Observed,
-    Rejected
+    Rejected,
+    Blocked
 }
 
 public sealed record ProductionActionItemSnapshot(
@@ -101,7 +101,10 @@ public sealed class ProductionActionCoordinator
 
         if (!_profiles.TryResolveGameData(modeId, actualRace, gameData,
                 out var profile, out var target, out var producer, out blockReason))
-            return Block(intent.StepId, modeId, blockReason, out blockReason);
+        {
+            var profileError = blockReason;
+            return Block(intent.StepId, modeId, profileError, out blockReason);
+        }
         if (!string.Equals(intent.Target, profile.TargetUnit, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(intent.Producer, profile.ProducerUnit, StringComparison.OrdinalIgnoreCase))
             return Block(intent.StepId, modeId, "Intent target/producer does not match the uniquely selected race profile.", out blockReason);

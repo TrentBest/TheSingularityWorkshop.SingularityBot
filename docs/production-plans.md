@@ -79,3 +79,17 @@ FSM_Execution does not replace FSM_API's per-frame state machines, and neither e
 ## Why plans compile to FSM_API
 
 The runtime registers one reusable graph and creates independent FSM_API instances for each configured step. The user's plan determines data and composition; the runtime owns observation, context facts, and handle lifecycle. FSM_API owns the state-machine definition and registered instances. No second state-machine engine or user-supplied executable code is introduced.
+### Isolated action-coordinator slice
+
+`ProductionActionCoordinator` now exists as an isolated match-local component. A `ProductionIntent` carries the remaining unit deficit and production lane, so translation cannot silently expand one FSM request into more output than the objective still needs. The coordinator:
+
+- rejects active-opener use and all building-lane intents;
+- resolves the selected mode/race profile and target/producer/prerequisite facts against the match's `ResponseData` catalog;
+- rejects intent/profile identity mismatches and profiles explicitly marked as pending adapter support;
+- subtracts all still-held mineral, vespene, and food reservations before translating another intent in the same frame;
+- atomically reserves every producer in a translated multi-action batch;
+- records one result slot per producer/action, retains unknown and accepted work, and releases only an explicitly rejected action's producer/resource share;
+- releases accepted work only after the host supplies authoritative producer-order observation evidence; and
+- exposes detached batch diagnostics distinguishing reserved, submitted, partially resolved, awaiting observation, observed, and rejected states.
+
+This is the first isolated coordinator/result-aggregation slice, **not live host integration**. `TryPrepare` returns the translated actions to its caller; it does not submit them, register callbacks with `SingularityBot`'s action-result router, or invoke `OnFrame`. The host must later register each action through the existing exact-instance/copied-command correlation path and feed correlated outcomes and ability-matched observation evidence back to the coordinator. The active opener remains excluded, the construction lane remains blocked, and no live production claim is made until the host lifecycle and controlled SC2 match tests pass.

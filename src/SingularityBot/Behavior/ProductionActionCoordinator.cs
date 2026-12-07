@@ -131,7 +131,10 @@ public sealed class ProductionActionCoordinator
             ReservedFood);
 
         if (translation.IsBlocked)
-            return Block(intent.StepId, modeId, translation.BlockReason, out translation, out blockReason);
+        {
+            var translationError = translation.BlockReason;
+            return Block(intent.StepId, modeId, translationError, out translation, out blockReason);
+        }
         if (translation.Actions.Count == 0 ||
             translation.Actions.Count != translation.ProducerTags.Count ||
             translation.ProducerTags.Distinct().Count() != translation.ProducerTags.Count)

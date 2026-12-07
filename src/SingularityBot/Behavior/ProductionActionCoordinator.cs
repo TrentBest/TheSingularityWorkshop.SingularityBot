@@ -59,7 +59,7 @@ public sealed class ProductionActionCoordinator
 
     public uint ReservedMinerals => checked((uint)_active.Values.Sum(batch => (ulong)batch.ReservedMinerals));
     public uint ReservedVespene => checked((uint)_active.Values.Sum(batch => (ulong)batch.ReservedVespene));
-    public float ReservedFood => _active.Values.Sum(batch => batch.ReservedFood);
+    public float ReservedFood => _active.Values.Aggregate(0f, (total, batch) => total + batch.ReservedFood);
 
     public IReadOnlyList<ProductionActionBatchSnapshot> Diagnostics =>
         _history.Concat(_active.Values.Select(CreateSnapshot)).ToArray();

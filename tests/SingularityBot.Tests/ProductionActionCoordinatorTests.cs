@@ -135,6 +135,11 @@ public sealed class ProductionActionCoordinatorTests
             UnitId = 89, Name = "SpawningPool", AbilityId = 1344,
             MineralCost = 200
         });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 1343,
+            LinkName = "TrainZergling"
+        });
         return Sc2GameDataCatalog.Create(data);
     }
 

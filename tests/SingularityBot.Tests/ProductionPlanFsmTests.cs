@@ -259,4 +259,55 @@ public sealed class ProductionPlanFsmTests
 
         Assert.Contains(ProductionPlanValidator.Validate(plan), error => error.Contains("cycle"));
     }
+
+    [Fact]
+    public void ProductionProducerReservationLedger_ReservesMultiProducerBatchesAtomically()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+
+        Assert.True(ledger.TryReserveMany("marine-wave", new ulong[] { 20, 10 }));
+        Assert.True(ledger.TryGetProducers("marine-wave", out var reserved));
+        Assert.Equal(new ulong[] { 10, 20 }, reserved);
+        Assert.True(ledger.IsReserved(10));
+        Assert.True(ledger.IsReserved(20));
+
+        // A conflict rejects the whole replacement batch; tag 30 is not
+        // partially reserved and the original batch remains intact.
+        Assert.False(ledger.TryReserveMany("stalker-wave", new ulong[] { 20, 30 }));
+        Assert.False(ledger.IsReserved(30));
+        Assert.True(ledger.TryGetProducers("marine-wave", out reserved));
+        Assert.Equal(new ulong[] { 10, 20 }, reserved);
+        Assert.False(ledger.TryGetProducers("stalker-wave", out _));
+    }
+
+    [Fact]
+    public void ProductionProducerReservationLedger_ReleasesOneBatchMemberWithoutReleasingTheOthers()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        Assert.True(ledger.TryReserveMany("zergling-wave", new ulong[] { 31, 32 }));
+
+        Assert.True(ledger.Release("zergling-wave", 31));
+        Assert.False(ledger.IsReserved(31));
+        Assert.True(ledger.IsReserved(32));
+        Assert.True(ledger.TryGetProducers("zergling-wave", out var remaining));
+        Assert.Equal(new ulong[] { 32 }, remaining);
+
+        Assert.True(ledger.Release("zergling-wave"));
+        Assert.False(ledger.IsReserved(32));
+        Assert.False(ledger.Release("zergling-wave"));
+    }
+
+    [Fact]
+    public void ProductionProducerReservationLedger_SingleProducerApiRetainsReplacementSemantics()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        Assert.True(ledger.TryReserve("single", 41));
+        Assert.True(ledger.TryReserve("single", 42));
+
+        Assert.False(ledger.IsReserved(41));
+        Assert.True(ledger.IsReserved(42));
+        Assert.True(ledger.TryGetProducer("single", out var producer));
+        Assert.Equal((ulong)42, producer);
+    }
+
 }

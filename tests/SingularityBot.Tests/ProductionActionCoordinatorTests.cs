@@ -106,7 +106,7 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Contains("requires race", raceReason);
 
         Assert.False(coordinator.TryPrepare(
-            new ProductionIntent("building", "Zergling", "Larva", 80, 2, ProductionLane: ProductionLane.Buildings),
+            new ProductionIntent("building", "Zergling", "Larva", 80, 2, Lane: ProductionLane.Buildings),
             "zerg.zergling.v1", Race.Zerg, GameData(), observation,
             new HashSet<ulong>(), false, null, out _, out var buildingReason));
         Assert.Contains("Building-lane", buildingReason);

@@ -1,0 +1,83 @@
+# StoryBuilder experience brief — SingularityBot Operations Cockpit
+
+**Status:** candidate experience brief; implementation and exact-head verification in progress  
+**Owner:** SingularityBot owns strategy/runtime truth and this repository's scene implementation  
+**Narrative coordination:** [StoryBuilder issue #21](https://github.com/TrentBest/StoryBuilder/issues/21)  
+**Shared experience contract:** [Cinematic Pages Experience Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/CINEMATIC_PAGES_EXPERIENCE_CONTRACT.md)  
+**Related runtime boundary:** [ServerSC2 integration checklist](../server-sc2-integration-todo.md)
+
+## One-sentence role in the Workshop
+
+SingularityBot is the adaptive StarCraft II competitor: it turns authoritative match observations into strategic decisions, coordinated unit behavior, and evidence-gated action requests; it does not own match hosting or process supervision.
+
+## Destination identity
+
+- **Proposed destination:** SingularityBot Operations Cockpit
+- **Place:** Match Strategy Operations Deck
+- **Primary interaction mode:** domain-specific cockpit / instrument panel, with an inspectable map-and-match decision timeline
+- **Canonical public route:** `null` — no deployment or public-route observation is claimed
+- **Source revision represented:** `d5a8ca7bed977009f5dd392564cd2f85dd377f17`
+- **Readiness:** partial; exact-head CI is queued, and live-match evidence is not established
+
+The cockpit is a better fit than forcing a generic FPS or RPG controller onto a competitive agent runtime. Visitors should be able to inspect the decision system as an instrument: select an observation frame, follow the executive control cycle, inspect proposed jobs and reservations, and see why an action is accepted, rejected, or held pending authoritative evidence.
+
+## Visitor opening — five beats
+
+Target a concise 20–45 second silent-first arrival, with immediate Skip / Explore now and Replay controls.
+
+1. **Arrival — The Match Signal.** A map view resolves from fog into the bot's observed battlefield. The visitor is told that the display is an authored/replay fixture unless it is explicitly connected to a verified live match.
+2. **Purpose — Command the decision, not the protocol.** Introduce SingularityBot as the participant that owns strategy and runtime decisions, while ServerSC2 owns SC2-specific hosting and match evidence.
+3. **Composition — The chain of command.** Reveal the ordered cycle: Chief reaction → race-specific Commander policy → Chief review/arbitration → per-unit FSM behavior → the single validated action pipeline.
+4. **Proof — Intent under evidence.** Inspect a source-backed production/action example: desired demand becomes a plan intent, the selected race profile resolves against authoritative game data, producer/resource reservations are acquired, and unresolved outcomes remain reserved until rejection or observation. Label the current production coordinator as isolated/preparation-only; it is not connected to live `OnFrame` / `OnActionResult` submission.
+5. **Handoff — Take the operations chair.** Let the visitor inspect the Forge authoring workbench, a deterministic match snapshot, the decision timeline, and the evidence ledger. Provide direct paths to architecture, race support, production plans, and the ServerSC2 handoff.
+
+## What the visitor can actually inspect
+
+- The executive control ordering and ownership boundaries in [Architecture](../architecture.md).
+- Current race capability boundaries in [Race support](../race-support.md): Terran Marine is the established regression baseline; Zerg and Protoss openers are experimental and incomplete.
+- Production plan lifecycle, demand projection, action coordination, per-action reservations, and the explicit live-host integration gap in [Production plans](../production-plans.md).
+- Portable bot authoring and map/match preview in [Forge](../forge/).
+- The source and CI evidence for the exact revision represented by this brief.
+
+## Domain and ecosystem ownership
+
+| Concern | Authority |
+|---|---|
+| Strategy, race/mode selection, executive decisions, unit behavior, intent arbitration, bot runtime | SingularityBot |
+| SC2 connection, match process hosting/supervision, participant/observer lifecycle, authoritative match and replay evidence | ServerSC2 |
+| Persistent contexts and hierarchical FSM mechanics | FSM_API |
+| Ordered host workflows; not per-frame unit execution | FSM_Execution |
+| Shared capability composition | FSM_COS |
+| Spatial mathematics and path reasoning | Physics |
+| Authoring/inspection presentation | GUI, Renderer, Visualize |
+| Durable match history and experience | DataWarehouse |
+| Build/test/policy evidence and governed deployment | CiAi and repository workflows |
+| Shared narrative, visitor continuity, destination registry | StoryBuilder |
+
+A cross-link, map fixture, static cockpit, or common visual does not establish a runtime dependency or live integration.
+
+## Evidence and claim classification
+
+| Claim | Classification | Boundary |
+|---|---|---|
+| Executive control cycle is implemented in the runtime | Implemented | See architecture and exact source revision |
+| Terran Marine baseline has extensive regression coverage | Implemented / previously verified | Does not prove a complete live opening |
+| Zergling and Protoss first-tier openers exist | Implemented, experimental | Not complete race compositions or Random parity |
+| Production coordinator reserves producers and per-action resource shares | Implemented, isolated | Does not submit host actions or integrate with live callbacks |
+| Forge browser preview and static match fixtures | Implemented, illustrative | Not a live SC2 session |
+| Exact-head build and tests for this brief's source revision | Pending | Current runs are queued; do not infer success |
+| Complete opening, terminal result, replay agreement, ladder readiness | Planned / unverified | Requires controlled live SC2 evidence |
+| Public Pages deployment and route | Not deployed / unverified | Workflow is manual-only; no deployment is authorized here |
+
+## Accessibility and trust
+
+- Skip / Explore now is immediately available; Replay remains available after entry.
+- Respect reduced motion; provide a static/instant-entry path.
+- No audible autoplay; any future audio is optional, user-initiated, attributed, and rights-declared.
+- Keep controls keyboard reachable and provide a visible pause/return path.
+- Mark fixture, conceptual, source-derived, CI-verified, and live-observed content distinctly.
+- Never present a successful build as a deployed page, a synthetic snapshot as a live match, or a submitted intent as an accepted SC2 action.
+
+## Next handoff
+
+StoryBuilder owns the shared destination register, narrative continuity, and return-to-Archive semantics. SingularityBot owns this cockpit, its technical claims, its scene assets, and its exact evidence. The next implementation gate is exact-head CI; the next gameplay gate is controlled SC2 observation/replay proof. No merge, release, package publication, Pages deployment, branch deletion, or `master` update is part of this brief.

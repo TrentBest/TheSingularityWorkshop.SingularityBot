@@ -285,9 +285,9 @@ public sealed class ProductionActionCoordinator
             batch.StepId,
             batch.ModeId,
             batch.Status,
-            batch.ActionsByProducer.OrderBy(pair => pair.Key)
+            Array.AsReadOnly(batch.ActionsByProducer.OrderBy(pair => pair.Key)
                 .Select(pair => new ProductionActionItemSnapshot(
-                    pair.Key, pair.Value.Result, pair.Value.Observed)).ToArray(),
+                    pair.Key, pair.Value.Result, pair.Value.Observed)).ToArray()),
             batch.ReservedMinerals,
             batch.ReservedVespene,
             batch.ReservedFood,

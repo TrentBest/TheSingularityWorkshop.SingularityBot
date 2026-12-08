@@ -33,6 +33,8 @@ The loop above describes the runtime boundary. It is not a live telemetry displa
 
 **Want to make one?** [Open Forge](forge/) to edit a portable BotDefinition, inspect its JSON, run browser-side checks, and import or export the artifact. The trusted Runner and runtime remain authoritative for validation and execution. The Test Arena remains disabled until ServerSC2's hosted match, observer, media, completion and replay contracts are proven end to end.
 
+**Want the cinematic visitor experience?** Review the [Operations Cockpit experience brief](coordination/StoryBuilderExperienceBrief.md). It is a StoryBuilder-coordinated design candidate, not a deployed Pages destination or live match console.
+
 **Want to watch it play?** The long-term Workshop experience is a hosted SC2 game view, followed by an evidence-backed match report and replay. That experience is not enabled yet: ServerSC2's independent observer topology, browser media delivery, remote input, authoritative completion and replay capture still require integration and live proof.
 
 ## Project state

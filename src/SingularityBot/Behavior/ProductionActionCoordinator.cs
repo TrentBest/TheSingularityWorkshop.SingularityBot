@@ -62,7 +62,7 @@ public sealed class ProductionActionCoordinator
     public float ReservedFood => _active.Values.Aggregate(0f, (total, batch) => total + batch.ReservedFood);
 
     public IReadOnlyList<ProductionActionBatchSnapshot> Diagnostics =>
-        _history.Concat(_active.Values.Select(CreateSnapshot)).ToArray();
+        Array.AsReadOnly(_history.Concat(_active.Values.Select(CreateSnapshot)).ToArray());
 
     /// <summary>
     /// Resolves and translates one semantic intent. No mutation occurs until the
@@ -142,15 +142,14 @@ public sealed class ProductionActionCoordinator
         if (!_producerReservations.TryReserveMany(intent.StepId, translation.ProducerTags))
             return Block(intent.StepId, modeId, "One or more translated producers were reserved by another production step.", out translation, out blockReason);
 
-        var count = translation.Actions.Count;
         var batch = new PendingBatch(
             intent.StepId,
             modeId,
             translation.Actions.ToArray(),
             translation.ProducerTags.ToArray(),
-            translation.ReservedMinerals / (uint)count,
-            translation.ReservedVespene / (uint)count,
-            translation.ReservedFood / count,
+            AllocateShares(translation.ReservedMinerals, translation.Actions.Count),
+            AllocateShares(translation.ReservedVespene, translation.Actions.Count),
+            AllocateShares(translation.ReservedFood, translation.Actions.Count),
             translation.ReservedMinerals,
             translation.ReservedVespene,
             translation.ReservedFood);
@@ -214,9 +213,34 @@ public sealed class ProductionActionCoordinator
     private void ReleaseAction(PendingBatch batch, ulong producerTag)
     {
         _producerReservations.Release(batch.StepId, producerTag);
-        batch.ReservedMinerals = checked(batch.ReservedMinerals - batch.MineralsPerAction);
-        batch.ReservedVespene = checked(batch.ReservedVespene - batch.VespenePerAction);
-        batch.ReservedFood = Math.Max(0, batch.ReservedFood - batch.FoodPerAction);
+        var action = batch.ActionsByProducer[producerTag];
+        batch.ReservedMinerals = checked(batch.ReservedMinerals - action.ReservedMinerals);
+        batch.ReservedVespene = checked(batch.ReservedVespene - action.ReservedVespene);
+        batch.ReservedFood = Math.Max(0, batch.ReservedFood - action.ReservedFood);
+    }
+
+    private static uint[] AllocateShares(uint total, int count)
+    {
+        var shares = new uint[count];
+        var quotient = total / (uint)count;
+        var remainder = total % (uint)count;
+        for (var i = 0; i < count; i++)
+            shares[i] = quotient + (i < remainder ? 1u : 0u);
+        return shares;
+    }
+
+    private static float[] AllocateShares(float total, int count)
+    {
+        var shares = new float[count];
+        var share = total / count;
+        var allocated = 0f;
+        for (var i = 0; i < count - 1; i++)
+        {
+            shares[i] = share;
+            allocated += share;
+        }
+        shares[count - 1] = total - allocated;
+        return shares;
     }
 
     private void RefreshBatch(PendingBatch batch)
@@ -299,20 +323,23 @@ public sealed class ProductionActionCoordinator
             string modeId,
             IReadOnlyList<SC2APIProtocol.Action> actions,
             IReadOnlyList<ulong> producerTags,
-            uint mineralsPerAction,
-            uint vespenePerAction,
-            float foodPerAction,
+            IReadOnlyList<uint> mineralsByAction,
+            IReadOnlyList<uint> vespeneByAction,
+            IReadOnlyList<float> foodByAction,
             uint reservedMinerals,
             uint reservedVespene,
             float reservedFood)
         {
             StepId = stepId;
             ModeId = modeId;
-            Actions = actions;
-            ActionsByProducer = producerTags.ToDictionary(tag => tag, _ => new PendingAction());
-            MineralsPerAction = mineralsPerAction;
-            VespenePerAction = vespenePerAction;
-            FoodPerAction = foodPerAction;
+            Actions = Array.AsReadOnly(actions.ToArray());
+            ActionsByProducer = producerTags.Select((tag, index) => (tag, index))
+                .ToDictionary(
+                    item => item.tag,
+                    item => new PendingAction(
+                        mineralsByAction[item.index],
+                        vespeneByAction[item.index],
+                        foodByAction[item.index]));
             ReservedMinerals = reservedMinerals;
             ReservedVespene = reservedVespene;
             ReservedFood = reservedFood;
@@ -323,9 +350,6 @@ public sealed class ProductionActionCoordinator
         public string ModeId { get; }
         public IReadOnlyList<SC2APIProtocol.Action> Actions { get; }
         public Dictionary<ulong, PendingAction> ActionsByProducer { get; }
-        public uint MineralsPerAction { get; }
-        public uint VespenePerAction { get; }
-        public float FoodPerAction { get; }
         public uint ReservedMinerals { get; set; }
         public uint ReservedVespene { get; set; }
         public float ReservedFood { get; set; }
@@ -335,6 +359,16 @@ public sealed class ProductionActionCoordinator
 
     private sealed class PendingAction
     {
+        public PendingAction(uint reservedMinerals, uint reservedVespene, float reservedFood)
+        {
+            ReservedMinerals = reservedMinerals;
+            ReservedVespene = reservedVespene;
+            ReservedFood = reservedFood;
+        }
+
+        public uint ReservedMinerals { get; }
+        public uint ReservedVespene { get; }
+        public float ReservedFood { get; }
         public ProductionActionResultDisposition Result { get; set; }
         public bool Observed { get; set; }
     }

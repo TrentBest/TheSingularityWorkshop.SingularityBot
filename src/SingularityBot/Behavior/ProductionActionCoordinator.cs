@@ -47,7 +47,7 @@ public sealed class ProductionActionCoordinator
     private readonly Sc2RaceProductionProfileCatalog _profiles;
     private readonly ProductionProducerReservationLedger _producerReservations;
     private readonly Dictionary<string, PendingBatch> _active = new(StringComparer.Ordinal);
-    private readonly List<ProductionActionBatchSnapshot> _history = new();
+    private readonly List<DiagnosticEntry> _diagnostics = new();
 
     public ProductionActionCoordinator(
         Sc2RaceProductionProfileCatalog profiles,
@@ -62,7 +62,7 @@ public sealed class ProductionActionCoordinator
     public float ReservedFood => _active.Values.Aggregate(0f, (total, batch) => total + batch.ReservedFood);
 
     public IReadOnlyList<ProductionActionBatchSnapshot> Diagnostics =>
-        Array.AsReadOnly(_history.Concat(_active.Values.Select(CreateSnapshot)).ToArray());
+        Array.AsReadOnly(_diagnostics.Select(entry => entry.CreateSnapshot()).ToArray());
 
     /// <summary>
     /// Resolves and translates one semantic intent. No mutation occurs until the
@@ -154,6 +154,7 @@ public sealed class ProductionActionCoordinator
             translation.ReservedVespene,
             translation.ReservedFood);
         _active.Add(intent.StepId, batch);
+        _diagnostics.Add(new DiagnosticEntry(batch));
         blockReason = string.Empty;
         return true;
     }
@@ -257,7 +258,7 @@ public sealed class ProductionActionCoordinator
                 ? "Every action in the batch is authoritatively observed or explicitly rejected."
                 : "Every action in the batch was explicitly rejected.";
             _producerReservations.Release(batch.StepId);
-            _history.Add(CreateSnapshot(batch));
+            _diagnostics.Single(entry => entry.References(batch)).Complete(CreateSnapshot(batch));
             _active.Remove(batch.StepId);
             return;
         }
@@ -304,7 +305,7 @@ public sealed class ProductionActionCoordinator
             ? "Production intent was rejected without a diagnostic reason."
             : reason;
         translation = Sc2RaceProductionTranslation.Blocked(blockReason);
-        _history.Add(new ProductionActionBatchSnapshot(
+        _diagnostics.Add(new DiagnosticEntry(new ProductionActionBatchSnapshot(
             stepId ?? string.Empty,
             modeId ?? string.Empty,
             ProductionActionBatchStatus.Blocked,
@@ -312,8 +313,29 @@ public sealed class ProductionActionCoordinator
             0,
             0,
             0,
-            blockReason));
+            blockReason)));
         return false;
+    }
+
+    private sealed class DiagnosticEntry
+    {
+        private PendingBatch? _activeBatch;
+        private ProductionActionBatchSnapshot? _snapshot;
+
+        public DiagnosticEntry(PendingBatch activeBatch) => _activeBatch = activeBatch;
+        public DiagnosticEntry(ProductionActionBatchSnapshot snapshot) => _snapshot = snapshot;
+
+        public bool References(PendingBatch batch) => ReferenceEquals(_activeBatch, batch);
+
+        public ProductionActionBatchSnapshot CreateSnapshot() =>
+            _activeBatch is not null ? ProductionActionCoordinator.CreateSnapshot(_activeBatch) :
+            _snapshot ?? throw new InvalidOperationException("Diagnostic entry has no active batch or snapshot.");
+
+        public void Complete(ProductionActionBatchSnapshot snapshot)
+        {
+            _snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
+            _activeBatch = null;
+        }
     }
 
     private sealed class PendingBatch

@@ -57,8 +57,8 @@ public sealed class ProductionActionCoordinator
         _producerReservations = producerReservations ?? throw new ArgumentNullException(nameof(producerReservations));
     }
 
-    public uint ReservedMinerals => checked((uint)_active.Values.Sum(batch => (ulong)batch.ReservedMinerals));
-    public uint ReservedVespene => checked((uint)_active.Values.Sum(batch => (ulong)batch.ReservedVespene));
+    public uint ReservedMinerals => checked((uint)_active.Values.Aggregate(0UL, (total, batch) => checked(total + batch.ReservedMinerals)));
+    public uint ReservedVespene => checked((uint)_active.Values.Aggregate(0UL, (total, batch) => checked(total + batch.ReservedVespene)));
     public float ReservedFood => _active.Values.Aggregate(0f, (total, batch) => total + batch.ReservedFood);
 
     public IReadOnlyList<ProductionActionBatchSnapshot> Diagnostics =>

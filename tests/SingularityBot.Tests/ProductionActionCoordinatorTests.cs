@@ -157,6 +157,64 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(0u, coordinator.ReservedMinerals);
     }
 
+
+    [Fact]
+    public void ReconcileObservedOrder_ResolvesUnknownAcceptanceWithoutReleasingEarly()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("observed-ling", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 7),
+            new HashSet<ulong>(), false, null,
+            out _, out var reason), reason);
+        Assert.True(coordinator.MarkSubmitted("observed-ling"));
+
+        Assert.False(coordinator.ResolveActionResult(
+            "observed-ling", 7, ProductionActionResultDisposition.Unknown));
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+        Assert.True(ledger.IsReserved(7));
+
+        Assert.True(coordinator.ReconcileObservedProducerOrder("observed-ling", 7));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.False(ledger.IsReserved(7));
+        Assert.False(coordinator.ReconcileObservedProducerOrder("observed-ling", 7));
+        Assert.False(coordinator.ResolveActionResult(
+            "observed-ling", 7, ProductionActionResultDisposition.Accepted));
+        Assert.Equal(ProductionActionBatchStatus.Observed,
+            Assert.Single(coordinator.Diagnostics).Status);
+    }
+
+    [Fact]
+    public void Diagnostics_AndNestedActionSnapshotsAreReadOnly()
+    {
+        var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(),
+            new ProductionProducerReservationLedger());
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("snapshot-ling", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 9),
+            new HashSet<ulong>(), false, null,
+            out _, out var reason), reason);
+
+        var diagnostics = coordinator.Diagnostics;
+        var snapshot = Assert.Single(diagnostics);
+        Assert.Throws<NotSupportedException>(() =>
+            ((IList<ProductionActionBatchSnapshot>)diagnostics).Add(snapshot));
+        Assert.Throws<NotSupportedException>(() =>
+            ((IList<ProductionActionItemSnapshot>)snapshot.Actions).Add(
+                new ProductionActionItemSnapshot(99,
+                    ProductionActionResultDisposition.Unknown, false)));
+
+        Assert.Equal(1, coordinator.Diagnostics.Count);
+        Assert.Single(coordinator.Diagnostics[0].Actions);
+    }
+
     private static Sc2GameDataCatalog GameData()
     {
         var data = new ResponseData();

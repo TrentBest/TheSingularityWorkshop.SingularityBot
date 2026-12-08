@@ -65,6 +65,45 @@ public sealed class ProductionActionCoordinatorTests
     }
 
     [Fact]
+    public void ResolveActionResult_ReleasesEveryShareInThreeProducerBatch()
+    {
+        var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(),
+            new ProductionProducerReservationLedger());
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("three-lings", "Zergling", "Larva", 80, 6),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(150, 10, 20, 1, 2, 3),
+            new HashSet<ulong>(), false, null,
+            out var translation, out var reason), reason);
+
+        Assert.Equal(3, translation.Actions.Count);
+        Assert.Equal(150u, coordinator.ReservedMinerals);
+        Assert.Equal(3f, coordinator.ReservedFood);
+        Assert.True(coordinator.MarkSubmitted("three-lings"));
+
+        Assert.True(coordinator.ResolveActionResult(
+            "three-lings", 1, ProductionActionResultDisposition.Rejected));
+        Assert.Equal(100u, coordinator.ReservedMinerals);
+        Assert.Equal(2f, coordinator.ReservedFood);
+
+        Assert.True(coordinator.ResolveActionResult(
+            "three-lings", 2, ProductionActionResultDisposition.Rejected));
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+        Assert.Equal(1f, coordinator.ReservedFood);
+
+        Assert.True(coordinator.ResolveActionResult(
+            "three-lings", 3, ProductionActionResultDisposition.Rejected));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.Equal(0u, coordinator.ReservedVespene);
+        Assert.Equal(0f, coordinator.ReservedFood);
+        Assert.Equal(
+            ProductionActionBatchStatus.Rejected,
+            Assert.Single(coordinator.Diagnostics).Status);
+    }
+
+    [Fact]
     public void Prepare_SubtractsEarlierBatchReservationsFromSameFrameBudget()
     {
         var coordinator = new ProductionActionCoordinator(

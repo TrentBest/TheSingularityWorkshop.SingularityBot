@@ -65,7 +65,7 @@ A cross-link, map fixture, static cockpit, or common visual does not establish a
 | Zergling and Protoss first-tier openers exist | Implemented, experimental | Not complete race compositions or Random parity |
 | Production coordinator reserves producers and per-action resource shares | Implemented, isolated | Does not submit host actions or integrate with live callbacks |
 | Forge browser preview and static match fixtures | Implemented, illustrative | Not a live SC2 session |
-| Exact-head build and tests for this brief's source revision | Pending | Current runs are queued; do not infer success |
+| Exact-head build and tests for the latest documentation/evidence checkpoint | CI-verified | Build #2760 passed on `147af2a9f6bd76732b5e9ed358b17eb41dbc538e`; this verifies the current source tree, not a live match |
 | Complete opening, terminal result, replay agreement, ladder readiness | Planned / unverified | Requires controlled live SC2 evidence |
 | Public Pages deployment and route | Not deployed / unverified | Workflow is manual-only; no deployment is authorized here |
 
@@ -80,4 +80,4 @@ A cross-link, map fixture, static cockpit, or common visual does not establish a
 
 ## Next handoff
 
-StoryBuilder owns the shared destination register, narrative continuity, and return-to-Archive semantics. SingularityBot owns this cockpit, its technical claims, its scene assets, and its exact evidence. The next implementation gate is exact-head CI; the next gameplay gate is controlled SC2 observation/replay proof. No merge, release, package publication, Pages deployment, branch deletion, or `master` update is part of this brief.
+StoryBuilder owns the shared destination register, narrative continuity, and return-to-Archive semantics. SingularityBot owns this cockpit, its technical claims, its scene assets, and its exact evidence. The latest exact-head CI gate is green; the next gameplay gate is controlled SC2 observation/replay proof. No merge, release, package publication, Pages deployment, branch deletion, or `master` update is part of this brief.

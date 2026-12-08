@@ -16,7 +16,7 @@ SingularityBot is the adaptive StarCraft II competitor: it turns authoritative m
 - **Place:** Match Strategy Operations Deck
 - **Primary interaction mode:** domain-specific cockpit / instrument panel, with an inspectable map-and-match decision timeline
 - **Canonical public route:** `null` — no deployment or public-route observation is claimed
-- **Source revision represented:** `d5a8ca7bed977009f5dd392564cd2f85dd377f17`
+- **Source revision represented:** `a2425fa84b2b06355bf41f7091c9e368bb7dfb62`
 - **Readiness:** partial; exact-head CI is queued, and live-match evidence is not established
 
 The cockpit is a better fit than forcing a generic FPS or RPG controller onto a competitive agent runtime. Visitors should be able to inspect the decision system as an instrument: select an observation frame, follow the executive control cycle, inspect proposed jobs and reservations, and see why an action is accepted, rejected, or held pending authoritative evidence.

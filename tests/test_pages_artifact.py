@@ -77,7 +77,8 @@ class PagesArtifactTests(unittest.TestCase):
         for relative in ("experience/index.html", "forge/index.html"):
             content = (self.site / relative).read_text(encoding="utf-8")
             self.assertEqual(1, content.count('data-sw-jazz-hands="v1"'))
-            self.assertIn("https://github.com/TrentBest/StoryBuilder", content)
+            self.assertIn("https://trentbest.github.io/StoryBuilder/", content)
+            self.assertIn('id="singularity-jazz-hands"', content)
             self.assertIn("prefers-reduced-motion:reduce", content)
             self.assertIn(f'name="singularitybot-source-revision" content="{REVISION}"', content)
             self.assertIn('name="singularitybot-pages-run-id" content="4242"', content)
@@ -92,7 +93,7 @@ class PagesArtifactTests(unittest.TestCase):
         self.assertEqual(0, second.returncode, second.stderr)
         content = (self.site / "experience" / "index.html").read_text(encoding="utf-8")
         self.assertEqual(1, content.count('data-sw-jazz-hands="v1"'))
-        self.assertEqual(1, content.count('id="sw-jazz-hands-style"'))
+        self.assertEqual(1, content.count('id="singularity-jazz-hands-style"'))
 
     def test_rejects_manifest_without_five_beats(self) -> None:
         manifest_path = self.site / "experience" / "destination.json"

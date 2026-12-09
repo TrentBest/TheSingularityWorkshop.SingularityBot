@@ -7,11 +7,7 @@
 
 # SingularityBot
 
-<aside>
-
-**[ENTER THE OPERATIONS DECK →](experience/)** — take the command chair for a silent-first, five-beat tour of the bot's decision architecture, evidence boundaries, and source-backed capabilities. The battlefield projection and decision timeline are illustrative; no live SC2 session is connected.
-
-</aside>
+> **[ENTER THE OPERATIONS DECK →](experience/)** — take the command chair for a silent-first, five-beat tour of the bot's decision architecture, evidence boundaries, and source-backed capabilities. The battlefield projection and decision timeline are illustrative; no live SC2 session is connected.
 
 **A living, evidence-driven StarCraft II decision-and-action runtime built on The Singularity Workshop.**
 

@@ -82,7 +82,7 @@
   ],
   "interactionMode": "domain-specific-cockpit",
   "controls": {
-    "opening": ["Skip / Explore now", "Replay opening", "Pause / Resume", "Continue"],
+    "opening": ["Skip / Explore now", "Replay opening", "Next beat", "Pause / Resume"],
     "timeline": ["Arrow keys", "Range slider", "Previous / Next"],
     "keyboard": ["Tab", "Shift+Tab", "Enter", "Space", "ArrowLeft", "ArrowRight"],
     "help": "All controls are labelled; no pointer lock, forced full-screen, or audio playback is used."

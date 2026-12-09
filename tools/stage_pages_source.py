@@ -29,7 +29,7 @@ def main() -> int:
     args = parser.parse_args()
 
     destination = args.destination.resolve()
-    if destination == ROOT or ROOT in destination.parents:
+    if destination == ROOT or destination in ROOT.parents:
         raise SystemExit("Pages staging destination must not be the repository root or a parent of it.")
     if destination.exists():
         shutil.rmtree(destination)

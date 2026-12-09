@@ -169,6 +169,11 @@
       if (typeof revision === "string" && /^[0-9a-f]{40}$/i.test(revision)) {
         sourceLink.textContent = revision.slice(0, 12);
         sourceLink.href = "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/commit/" + revision;
+        document.querySelectorAll("[data-source-path]").forEach(link => {
+          const path = link.dataset.sourcePath;
+          link.href = "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/" +
+            revision + "/" + path;
+        });
       } else {
         sourceLink.textContent = "UNSTAMPED PREVIEW";
       }

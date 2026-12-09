@@ -76,7 +76,7 @@ def stamp_html(path: Path, source_revision: str, run_id: str, run_attempt: str) 
         f'<meta name="singularitybot-pages-run-attempt" content="{run_attempt}">\\n'
     )
     content = re.sub(
-        r"</head\\s*>",
+        r"</head\s*>",
         provenance + "\\n</head>",
         content,
         count=1,
@@ -93,14 +93,14 @@ def stamp_html(path: Path, source_revision: str, run_id: str, run_attempt: str) 
     if marker_count == 0:
         content = re.sub(
             r"</head\\s*>",
-            SIGNATURE_STYLE + "\\n</head>",
+            SIGNATURE_STYLE + "\n</head>",
             content,
             count=1,
             flags=re.IGNORECASE,
         )
         content = re.sub(
-            r"</body\\s*>",
-            SIGNATURE_HTML + "\\n</body>",
+            r"</body\s*>",
+            SIGNATURE_HTML + "\n</body>",
             content,
             count=1,
             flags=re.IGNORECASE,

@@ -133,12 +133,12 @@
     },
     {
       "destinationId": "singularitybot.architecture",
-      "url": "../architecture.md",
+      "url": "../architecture/",
       "relationship": "Technical ownership and runtime evidence"
     },
     {
       "destinationId": "server-sc2.integration",
-      "url": "../server-sc2-integration-todo.md",
+      "url": "../server-sc2-integration-todo/",
       "relationship": "Host and authoritative match-evidence boundary"
     }
   ]

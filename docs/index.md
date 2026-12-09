@@ -7,6 +7,12 @@
 
 # SingularityBot
 
+<aside>
+
+**[ENTER THE OPERATIONS DECK →](experience/)** — take the command chair for a silent-first, five-beat tour of the bot's decision architecture, evidence boundaries, and source-backed capabilities. The battlefield projection and decision timeline are illustrative; no live SC2 session is connected.
+
+</aside>
+
 **A living, evidence-driven StarCraft II decision-and-action runtime built on The Singularity Workshop.**
 
 SingularityBot is not a fixed build-order script. It receives SC2 observations, normalizes the visible world, maintains persistent entity contexts, coordinates strategic intent, arbitrates competing work, updates unit behavior FSMs, validates actions against current facts, and submits commands through the SC2 protocol adapter.
@@ -43,9 +49,10 @@ The loop above describes the runtime boundary. It is not a live telemetry displa
 |---|---|
 | Runtime foundation | Observation normalization, persistent entity contexts, intent buffering, action validation and SC2 protocol integration are implemented. |
 | Terran opening | Worker allocation, construction scheduling, production gates and Marine rendezvous behavior have regression coverage. Full opening success is not yet established by a live match. |
-| Strategy boundary | A statically linked compiled-strategy seam is partially implemented. Objective/transition composition and remaining policy extraction are still open. |
-| Civilization support | The runner requests Random, but the executable strategy remains Terran-specific. Random selection is not multi-race support. |
+| Strategy boundary | The default Runner selects a compiled BotDefinition and uses DefinitionBackedBotStrategy. The ICompiledBotStrategy surface is narrow; the separate AdaptiveMarineStrategy is not selected by the default Runner. Full race-personality extraction remains open. |
+| Civilization support | Terran remains the established runtime; Zerg and Protoss have bounded experimental openers but are not Random/Custom selection-eligible. |
 | ServerSC2 | Runner primitives and a host evidence contract exist. Three-client live topology, authoritative completion, replay validation and production cleanup still need live proof. |
+| Pages experience | Operations Cockpit source, destination declaration and Jazz Hands artifact validation are under implementation; publication remains manual-only and unverified. |
 | Release readiness | Not ladder-ready. No release or deployment is implied by a green build. |
 
 The [roadmap](roadmap.md) is the authoritative checklist. The [CiAi evidence guide](ciai-evidence.md) defines the evidence levels and acceptance boundaries. Both must be read before interpreting a status claim.

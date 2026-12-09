@@ -18,6 +18,7 @@ on:
       - "AgentOnboarding.md"
       - "Directory.Build.props"
       - ".github/workflows/build.yml"
+      - ".github/workflows/pages.yml"
   pull_request:
     branches: [master, development]
   workflow_dispatch:

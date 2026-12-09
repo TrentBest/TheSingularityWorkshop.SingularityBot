@@ -150,6 +150,6 @@ public static class AdvisorWorkScheduler
 public interface IStrategicAdvisor
 {
     AdvisorDomain Domain { get; }
-    GamePhase CurrentPhase { get; }
+    GamePhase CurrentPhase { get; set; }
     int ComputeWeight { get; }
 }

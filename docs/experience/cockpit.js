@@ -120,6 +120,14 @@
     startOpening();
     $("opening-title").focus({ preventScroll: true });
   });
+  $("next-beat").addEventListener("click", () => {
+    if (beatIndex >= beats.length - 1) {
+      enterOperations();
+      return;
+    }
+    renderBeat(beatIndex + 1);
+    scheduleNextBeat();
+  });
   $("pause-opening").addEventListener("click", () => {
     paused = !paused;
     $("pause-opening").textContent = paused ? "Resume sequence" : "Pause sequence";

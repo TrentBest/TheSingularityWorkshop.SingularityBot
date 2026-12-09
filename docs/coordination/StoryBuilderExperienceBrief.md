@@ -16,10 +16,16 @@ SingularityBot is the adaptive StarCraft II competitor: it turns authoritative m
 - **Place:** Match Strategy Operations Deck
 - **Primary interaction mode:** domain-specific cockpit / instrument panel, with an inspectable map-and-match decision timeline
 - **Canonical public route:** `null` — no deployment or public-route observation is claimed
-- **Source revision represented:** `838f61b6450fecb3fca66d81695c774622a2be8c`
-- **Readiness:** partial; current documentation/source-boundary checkpoint awaits exact-head CI, and live-match evidence is not established
+- **Source revision represented:** `4680570be2cfe55b09617ca9f5c6c37bdbb46f48`
+- **Readiness:** candidate Operations Cockpit source is implemented; exact-head build/artifact validation is pending, and live-match evidence is not established
 
 The cockpit is a better fit than forcing a generic FPS or RPG controller onto a competitive agent runtime. Visitors should be able to inspect the decision system as an instrument: select an observation frame, follow the executive control cycle, inspect proposed jobs and reservations, and see why an action is accepted, rejected, or held pending authoritative evidence.
+
+## Pages artifact and shared visual contract
+
+The repository-owned destination is `docs/experience/` and is staged at `/experience/`. It implements the five-beat silent-first opening, skip/replay/pause/manual-step controls, an illustrative battlefield projection, an inspectable decision timeline, and a source-backed evidence ledger. The build stamps the exact source revision into the declaration and page metadata, then rewrites evidence links to that immutable revision.
+
+The shared StoryBuilder JAZZ HANDS signature is injected into every generated HTML page, links back to StoryBuilder, and disables decorative motion under `prefers-reduced-motion`. The main Build workflow assembles and validates the Jekyll artifact without deployment. The Pages publication workflow remains manual-only; this source change does not authorize or trigger publication.
 
 ## Implementation truth for the experience
 
@@ -71,7 +77,9 @@ A cross-link, map fixture, static cockpit, or common visual does not establish a
 | Zergling and Protoss first-tier openers exist | Implemented, experimental | Not complete race compositions or Random parity |
 | Production coordinator reserves producers and per-action resource shares | Implemented, isolated | Does not submit host actions or integrate with live callbacks |
 | Forge browser preview and static match fixtures | Implemented, illustrative | Not a live SC2 session |
-| Exact-head build and policy checks for the source revision represented by this brief | Pending | The latest prior exact-head runs passed on `a1fe470b8d5bfa61c5e15caf9f8115f0146a43d2`; this new documentation checkpoint must be checked separately |
+| Operations Cockpit destination and five-beat opening | Implemented in source; artifact validation pending | Illustrative battlefield/timeline; not a live SC2 session |
+| Jazz Hands stamping and per-page provenance validator | Implemented in build workflows; exact-head CI pending | Build-only validation does not deploy Pages |
+| Exact-head build, Pages artifact validation and policy checks for the source revision represented by this brief | Pending | The current revision adds the build-only Jekyll/stamping path; do not infer success until its exact-head workflows complete |
 | Complete opening, terminal result, replay agreement, ladder readiness | Planned / unverified | Requires controlled live SC2 evidence |
 | Public Pages deployment and route | Not deployed / unverified | Workflow is manual-only; no deployment is authorized here |
 
@@ -86,4 +94,4 @@ A cross-link, map fixture, static cockpit, or common visual does not establish a
 
 ## Next handoff
 
-StoryBuilder owns the shared destination register, narrative continuity, and return-to-Archive semantics. SingularityBot owns this cockpit, its technical claims, its scene assets, and its exact evidence. The latest prior exact-head CI gate is green, but this documentation checkpoint still requires its own exact-head CI; the next gameplay gate is controlled SC2 observation/replay proof. No merge, release, package publication, Pages deployment, branch deletion, or `master` update is part of this brief.
+StoryBuilder owns the shared destination register, narrative continuity, and return-to-Archive semantics. SingularityBot owns this cockpit, its technical claims, its scene assets, and its exact evidence. The exact-head build-only Pages artifact and policy checks are pending for this source revision; the next gameplay gate is controlled SC2 observation/replay proof. No merge, release, package publication, Pages deployment, branch deletion, or `master` update is part of this brief.

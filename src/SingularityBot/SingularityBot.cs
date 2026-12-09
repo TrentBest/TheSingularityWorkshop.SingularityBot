@@ -1974,8 +1974,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                 FsmApi.Interaction.Update(pg);
                 if (pg == UnitBehaviorCatalog.StrategyProcessingGroup)
                 {
+                    Terran.Commander.SetPhase(_gameState.Phase);
                     AdvisorWorkScheduler.Advance(_gameState.Phase);
-                    Terran.Commander.Economy.CurrentPhase = _gameState.Phase;
                 }
             }
             foreach (var buildingEvent in _buildings.DrainEvents())

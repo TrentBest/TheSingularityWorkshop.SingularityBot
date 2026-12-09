@@ -1,0 +1,125 @@
+{
+  "destinationId": "singularitybot.operations-cockpit",
+  "repository": "TrentBest/TheSingularityWorkshop.SingularityBot",
+  "sourceRevision": null,
+  "purpose": "Inspect how SingularityBot turns authoritative StarCraft II observations into strategic decisions, coordinated unit behavior, and evidence-gated action requests.",
+  "status": "candidate-not-deployed",
+  "ownership": {
+    "owns": [
+      "Bot strategy and match-runtime decisions",
+      "Observation normalization and persistent bot-side contexts",
+      "Strategic intent, arbitration, unit behavior, and action translation"
+    ],
+    "doesNotOwn": [
+      "SC2 host process supervision or authoritative match lifecycle",
+      "Independent observer topology, replay authority, or hosted media delivery",
+      "Workshop-wide narrative canon and visitor continuity"
+    ]
+  },
+  "beats": [
+    {
+      "id": "arrival",
+      "title": "The Match Signal",
+      "visitorQuestion": "Where am I?",
+      "claimClass": "illustrative",
+      "description": "An authored battlefield projection establishes the Operations Deck; it is not live SC2 telemetry."
+    },
+    {
+      "id": "purpose",
+      "title": "Command the Decision",
+      "visitorQuestion": "Why does this exist?",
+      "claimClass": "implemented",
+      "description": "SingularityBot owns strategic decisions and bot execution, while ServerSC2 owns match hosting and host-authoritative evidence."
+    },
+    {
+      "id": "composition",
+      "title": "The Executive Cycle",
+      "visitorQuestion": "How does it fit?",
+      "claimClass": "implemented",
+      "description": "The live observation path enforces executive stage ordering; race-specific Commander extraction remains future work."
+    },
+    {
+      "id": "proof",
+      "title": "Intent Under Evidence",
+      "visitorQuestion": "What can it actually do?",
+      "claimClass": "implemented",
+      "description": "The production coordinator has isolated reservation and reconciliation behavior, but is not the live host action-submission path."
+    },
+    {
+      "id": "handoff",
+      "title": "Take the Operations Chair",
+      "visitorQuestion": "What can I do here?",
+      "claimClass": "illustrative",
+      "description": "Explore a static decision trace, inspect source evidence, and open Forge; no live match endpoint is configured."
+    }
+  ],
+  "proof": [
+    {
+      "claim": "The executive cycle enforces a fixed order for each observation.",
+      "classification": "implemented",
+      "source": "src/SingularityBot/Behavior/ExecutiveController.cs"
+    },
+    {
+      "claim": "The default Runner wraps its selected BotDefinition in the compatibility strategy adapter; the richer AdaptiveMarineStrategy is not selected by the default Runner.",
+      "classification": "implemented",
+      "source": "src/SingularityBot/SingularityBot.cs"
+    },
+    {
+      "claim": "ProductionActionCoordinator prepares and reconciles producer reservations in isolation; the live host does not call it.",
+      "classification": "implemented",
+      "source": "src/SingularityBot/Behavior/ProductionActionCoordinator.cs"
+    },
+    {
+      "claim": "The map and decision timeline on this page are authored teaching projections, not a live SC2 session.",
+      "classification": "illustrative",
+      "source": "docs/experience/index.html"
+    },
+    {
+      "claim": "A public Pages deployment and canonical public route have not been verified.",
+      "classification": "planned",
+      "source": "docs/pages.md"
+    }
+  ],
+  "interactionMode": "domain-specific-cockpit",
+  "controls": {
+    "opening": ["Skip / Explore now", "Replay opening", "Pause / Resume", "Continue"],
+    "timeline": ["Arrow keys", "Range slider", "Previous / Next"],
+    "keyboard": ["Tab", "Shift+Tab", "Enter", "Space", "ArrowLeft", "ArrowRight"],
+    "help": "All controls are labelled; no pointer lock, forced full-screen, or audio playback is used."
+  },
+  "audio": {
+    "enabled": false,
+    "reason": "Silent-first experience; no audio asset or playback integration is claimed."
+  },
+  "accessibility": {
+    "skip": true,
+    "replay": true,
+    "pause": true,
+    "reducedMotion": true,
+    "silentEquivalent": true,
+    "keyboardReachable": true,
+    "responsive": true
+  },
+  "handoffs": [
+    {
+      "destinationId": "storybuilder.workshop-coordination",
+      "url": "https://github.com/TrentBest/StoryBuilder/issues/21",
+      "relationship": "Shared narrative continuity and destination coordination"
+    },
+    {
+      "destinationId": "singularitybot.forge",
+      "url": "../forge/",
+      "relationship": "Repository-owned bot authoring workbench"
+    },
+    {
+      "destinationId": "singularitybot.architecture",
+      "url": "../architecture.md",
+      "relationship": "Technical ownership and runtime evidence"
+    },
+    {
+      "destinationId": "server-sc2.integration",
+      "url": "../server-sc2-integration-todo.md",
+      "relationship": "Host and authoritative match-evidence boundary"
+    }
+  ]
+}

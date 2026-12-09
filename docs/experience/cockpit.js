@@ -18,7 +18,7 @@
     {
       phase: "COMPOSITION",
       title: "The Executive Cycle",
-      description: "The live observation path enforces stage order. Race-specific Commander ownership is still being extracted from shared policy controllers."
+      description: "The live observation path enforces stage order. TerranCommander owns Economy, Intelligence and Scouting advisors; opening, macro, production and tactical policies remain in shared controllers."
     },
     {
       phase: "PROOF",

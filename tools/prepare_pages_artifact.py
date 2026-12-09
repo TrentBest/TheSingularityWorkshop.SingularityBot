@@ -92,7 +92,7 @@ def stamp_html(path: Path, source_revision: str, run_id: str, run_attempt: str) 
         raise SystemExit(f"Partial Jazz Hands signature already exists in {path}; refusing to overwrite.")
     if marker_count == 0:
         content = re.sub(
-            r"</head\\s*>",
+            r"</head\s*>",
             SIGNATURE_STYLE + "\n</head>",
             content,
             count=1,

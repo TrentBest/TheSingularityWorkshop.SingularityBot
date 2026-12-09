@@ -16,8 +16,8 @@ SingularityBot is the adaptive StarCraft II competitor: it turns authoritative m
 - **Place:** Match Strategy Operations Deck
 - **Primary interaction mode:** domain-specific cockpit / instrument panel, with an inspectable map-and-match decision timeline
 - **Canonical public route:** `null` — no deployment or public-route observation is claimed
-- **Source revision represented:** `a2425fa84b2b06355bf41f7091c9e368bb7dfb62`
-- **Readiness:** partial; exact-head CI is queued, and live-match evidence is not established
+- **Source revision represented:** `838f61b6450fecb3fca66d81695c774622a2be8c`
+- **Readiness:** partial; current documentation/source-boundary checkpoint awaits exact-head CI, and live-match evidence is not established
 
 The cockpit is a better fit than forcing a generic FPS or RPG controller onto a competitive agent runtime. Visitors should be able to inspect the decision system as an instrument: select an observation frame, follow the executive control cycle, inspect proposed jobs and reservations, and see why an action is accepted, rejected, or held pending authoritative evidence.
 
@@ -65,7 +65,7 @@ A cross-link, map fixture, static cockpit, or common visual does not establish a
 | Zergling and Protoss first-tier openers exist | Implemented, experimental | Not complete race compositions or Random parity |
 | Production coordinator reserves producers and per-action resource shares | Implemented, isolated | Does not submit host actions or integrate with live callbacks |
 | Forge browser preview and static match fixtures | Implemented, illustrative | Not a live SC2 session |
-| Exact-head build and tests for the latest documentation/evidence checkpoint | CI-verified | Build #2760 passed on `147af2a9f6bd76732b5e9ed358b17eb41dbc538e`; this verifies the current source tree, not a live match |
+| Exact-head build and policy checks for the source revision represented by this brief | Pending | The latest prior exact-head runs passed on `a1fe470b8d5bfa61c5e15caf9f8115f0146a43d2`; this new documentation checkpoint must be checked separately |
 | Complete opening, terminal result, replay agreement, ladder readiness | Planned / unverified | Requires controlled live SC2 evidence |
 | Public Pages deployment and route | Not deployed / unverified | Workflow is manual-only; no deployment is authorized here |
 
@@ -80,4 +80,4 @@ A cross-link, map fixture, static cockpit, or common visual does not establish a
 
 ## Next handoff
 
-StoryBuilder owns the shared destination register, narrative continuity, and return-to-Archive semantics. SingularityBot owns this cockpit, its technical claims, its scene assets, and its exact evidence. The latest exact-head CI gate is green; the next gameplay gate is controlled SC2 observation/replay proof. No merge, release, package publication, Pages deployment, branch deletion, or `master` update is part of this brief.
+StoryBuilder owns the shared destination register, narrative continuity, and return-to-Archive semantics. SingularityBot owns this cockpit, its technical claims, its scene assets, and its exact evidence. The latest prior exact-head CI gate is green, but this documentation checkpoint still requires its own exact-head CI; the next gameplay gate is controlled SC2 observation/replay proof. No merge, release, package publication, Pages deployment, branch deletion, or `master` update is part of this brief.

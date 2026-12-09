@@ -45,7 +45,7 @@ The loop above describes the runtime boundary. It is not a live telemetry displa
 |---|---|
 | Runtime foundation | Observation normalization, persistent entity contexts, intent buffering, action validation and SC2 protocol integration are implemented. |
 | Terran opening | Worker allocation, construction scheduling, production gates and Marine rendezvous behavior have regression coverage. Full opening success is not yet established by a live match. |
-| Strategy boundary | The default Runner selects a compiled BotDefinition and uses DefinitionBackedBotStrategy. The ICompiledBotStrategy surface is narrow; the separate AdaptiveMarineStrategy is not selected by the default Runner. Full race-personality extraction remains open. |
+| Strategy boundary | The default Runner selects a compiled BotDefinition and uses DefinitionBackedBotStrategy. TerranCommander now owns the live Economy/Intelligence/Scouting advisor roster; opening, macro, production and tactical policy remain shared. The separate AdaptiveMarineStrategy is not selected by the default Runner. |
 | Civilization support | Terran remains the established runtime; Zerg and Protoss have bounded experimental openers but are not Random/Custom selection-eligible. |
 | ServerSC2 | Runner primitives and a host evidence contract exist. Three-client live topology, authoritative completion, replay validation and production cleanup still need live proof. |
 | Pages experience | Operations Cockpit source, destination declaration and Jazz Hands artifact validation are under implementation; publication remains manual-only and unverified. |

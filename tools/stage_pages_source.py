@@ -29,8 +29,8 @@ def main() -> int:
     args = parser.parse_args()
 
     destination = args.destination.resolve()
-    if destination == ROOT or destination in ROOT.parents:
-        raise SystemExit("Pages staging destination must not be the repository root or a parent of it.")
+    if destination != (ROOT / "_pages"):
+        raise SystemExit("Pages staging destination is fixed to the repository-local _pages directory.")
     if destination.exists():
         shutil.rmtree(destination)
     destination.mkdir(parents=True)

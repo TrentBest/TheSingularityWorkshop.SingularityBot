@@ -122,6 +122,11 @@
   },
   "handoffs": [
     {
+      "destinationId": "storybuilder.pages",
+      "url": "https://trentbest.github.io/StoryBuilder/",
+      "relationship": "Return to the shared StoryBuilder experience and connected Workshop destinations"
+    },
+    {
       "destinationId": "storybuilder.workshop-coordination",
       "url": "https://github.com/TrentBest/StoryBuilder/issues/21",
       "relationship": "Shared narrative continuity and destination coordination"

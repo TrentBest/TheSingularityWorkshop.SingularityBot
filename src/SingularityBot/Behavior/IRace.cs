@@ -17,6 +17,7 @@ public interface IZerg : IRace
 /// <summary>Terran-specific runtime capabilities and policies.</summary>
 public interface ITerran : IRace
 {
+    TerranCommander Commander { get; }
     EconomyAdvisor Economy { get; }
     IntelligenceAdvisor Intelligence { get; }
     ScoutingAdvisor Scouting { get; }

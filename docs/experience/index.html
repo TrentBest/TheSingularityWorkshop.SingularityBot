@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The SingularityBot Operations Cockpit — an evidence-led tour of the StarCraft II decision runtime.">
+  <title>Operations Cockpit · SingularityBot</title>
+  <link rel="stylesheet" href="cockpit.css">
+  <script src="cockpit.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../" aria-label="SingularityBot documentation home">
+      <span class="brand-mark" aria-hidden="true">✳</span>
+      <span>THE SINGULARITY WORKSHOP<small>SINGULARITYBOT / OPERATIONS DECK</small></span>
+    </a>
+    <nav aria-label="Primary navigation">
+      <a href="../">Archive</a>
+      <a href="../forge/">Forge</a>
+      <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot">Source</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="opening" id="opening" aria-labelledby="opening-title">
+      <div class="starfield" aria-hidden="true"></div>
+      <div class="opening-grid" aria-hidden="true"></div>
+      <div class="opening-copy">
+        <div class="eyebrow"><span class="live-indicator"></span> STRATEGY OPERATIONS / ENTRY SEQUENCE</div>
+        <p class="kicker">A decision system in the fog of war.</p>
+        <h1 id="opening-title">THE<br><span>OPERATIONS</span><br>DECK</h1>
+        <p class="opening-lede">A StarCraft II competitor is more than a build order. It is a chain of decisions, evidence, coordination, and validated action.</p>
+        <div class="beat-card" aria-live="polite" aria-atomic="true">
+          <div class="beat-topline"><span id="beat-number">01 / 05</span><span id="beat-phase">ARRIVAL</span></div>
+          <h2 id="beat-title">The Match Signal</h2>
+          <p id="beat-description">An authored battlefield projection resolves from fog. This is the Operations Deck — not a live match feed.</p>
+          <div class="beat-progress" role="progressbar" aria-label="Opening sequence progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1">
+            <span id="beat-progress-fill"></span>
+          </div>
+        </div>
+        <div class="opening-actions">
+          <button class="button button-primary" id="skip-opening" type="button">Skip / Explore now <span aria-hidden="true">↘</span></button>
+          <button class="button button-quiet" id="pause-opening" type="button" aria-pressed="false">Pause sequence</button>
+          <button class="button button-quiet" id="replay-opening" type="button">Replay opening ↺</button>
+        </div>
+      </div>
+
+      <div class="signal-visual" aria-label="Illustrative tactical map projection, not live SC2 telemetry">
+        <div class="signal-label signal-label-top">TACTICAL PROJECTION <span>FIXTURE / ILLUSTRATIVE</span></div>
+        <svg class="battle-map" viewBox="0 0 620 560" role="img" aria-labelledby="map-title map-desc">
+          <title id="map-title">Illustrative battlefield projection</title>
+          <desc id="map-desc">A stylized map with two starting positions, resource fields, a scouting route, and unit markers. This is a teaching illustration, not live game telemetry.</desc>
+          <defs>
+            <pattern id="map-grid" width="31" height="31" patternUnits="userSpaceOnUse">
+              <path d="M31 0H0V31" fill="none" stroke="#4e7582" stroke-opacity=".22" stroke-width="1"/>
+            </pattern>
+            <linearGradient id="map-shade" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#173d48" stop-opacity=".7"/>
+              <stop offset="1" stop-color="#101c2b" stop-opacity=".3"/>
+            </linearGradient>
+            <filter id="map-glow"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <rect x="10" y="10" width="600" height="540" rx="9" fill="#0a151f" stroke="#375767"/>
+          <rect x="10" y="10" width="600" height="540" rx="9" fill="url(#map-grid)"/>
+          <path d="M40 470 155 370 238 390 312 290 412 260 565 105" fill="none" stroke="#284c58" stroke-width="54" stroke-linecap="round" opacity=".45"/>
+          <path d="M40 470 155 370 238 390 312 290 412 260 565 105" fill="none" stroke="#75d9d0" stroke-width="2" stroke-dasharray="6 12" opacity=".65"/>
+          <path d="M68 430 130 365 190 350 240 280 300 240 350 190 420 160 510 90" fill="none" stroke="#e5b56b" stroke-width="2" stroke-dasharray="2 9" opacity=".7"/>
+          <path d="M58 500 130 425 220 430 275 360 355 330 430 265 520 230" fill="none" stroke="#365b66" stroke-width="2"/>
+          <path d="M120 90 190 145 245 130 315 190 380 170 470 225 550 205" fill="none" stroke="#365b66" stroke-width="2"/>
+          <g fill="#75d9d0" opacity=".8">
+            <circle cx="95" cy="460" r="8"/><circle cx="118" cy="438" r="6"/><circle cx="145" cy="420" r="5"/>
+            <circle cx="210" cy="390" r="5"/><circle cx="225" cy="370" r="4"/><circle cx="245" cy="350" r="4"/>
+          </g>
+          <g fill="#e5b56b" opacity=".85">
+            <path d="M475 95l10-17 10 17z"/><path d="M505 120l8-14 8 14z"/><path d="M530 85l9-15 9 15z"/>
+            <circle cx="440" cy="160" r="5"/><circle cx="460" cy="178" r="4"/>
+          </g>
+          <g filter="url(#map-glow)">
+            <circle cx="95" cy="460" r="17" fill="#75d9d0" fill-opacity=".12" stroke="#75d9d0" stroke-width="2"/>
+            <circle cx="95" cy="460" r="5" fill="#b7fff5"/>
+            <circle cx="520" cy="105" r="17" fill="#e5b56b" fill-opacity=".1" stroke="#e5b56b" stroke-width="2" stroke-dasharray="3 4"/>
+            <circle cx="520" cy="105" r="5" fill="#ffe0a1"/>
+          </g>
+          <g fill="#e8edf4" font-family="monospace" font-size="10" letter-spacing="1.5">
+            <text x="62" y="495">FRIENDLY START</text><text x="455" y="72">ENEMY START</text>
+            <text x="290" y="274" fill="#75d9d0">SCOUT ROUTE</text><text x="28" y="36" fill="#8199a8">SECTOR 01</text>
+            <text x="493" y="528" fill="#8199a8">SECTOR 09</text>
+          </g>
+          <g stroke="#75d9d0" fill="none" opacity=".7">
+            <circle cx="292" cy="292" r="9"/><circle cx="292" cy="292" r="17" stroke-dasharray="2 4"/>
+            <circle cx="328" cy="312" r="5"/><circle cx="351" cy="292" r="5"/><circle cx="366" cy="322" r="5"/>
+          </g>
+          <g stroke="#e5b56b" fill="none" opacity=".7">
+            <path d="M390 210h24m-12-12v24"/><circle cx="402" cy="210" r="17" stroke-dasharray="3 5"/>
+          </g>
+        </svg>
+        <div class="signal-legend">
+          <span><i class="legend-friendly"></i> Friendly</span>
+          <span><i class="legend-route"></i> Scouting route</span>
+          <span><i class="legend-opponent"></i> Opponent / inferred</span>
+        </div>
+        <div class="signal-label signal-label-bottom"><span>NO LIVE SESSION CONNECTED</span><span>MAP PROJECTION / NOT AUTHORITATIVE</span></div>
+      </div>
+    </section>
+
+    <section class="operations" id="operations" aria-labelledby="operations-title">
+      <div class="section-intro">
+        <div>
+          <div class="eyebrow">01 / THE INSTRUMENT</div>
+          <h2 id="operations-title">From observation<br>to action.</h2>
+        </div>
+        <p>One match loop. One action authority. Every decision must be explainable from the evidence available at that game loop.</p>
+      </div>
+
+      <div class="runtime-flow" aria-label="Runtime flow">
+        <div class="flow-node"><span>01</span><strong>SC2<br>Observation</strong><small>Host callback</small></div>
+        <div class="flow-link" aria-hidden="true">›</div>
+        <div class="flow-node"><span>02</span><strong>Normalized<br>World</strong><small>Observed facts</small></div>
+        <div class="flow-link" aria-hidden="true">›</div>
+        <div class="flow-node"><span>03</span><strong>Executive<br>Reaction</strong><small>Match context</small></div>
+        <div class="flow-link" aria-hidden="true">›</div>
+        <div class="flow-node flow-node-future"><span>04</span><strong>Policy<br>Specialists</strong><small>Commander extraction pending</small></div>
+        <div class="flow-link" aria-hidden="true">›</div>
+        <div class="flow-node"><span>05</span><strong>Chief<br>Review</strong><small>Intent arbitration</small></div>
+        <div class="flow-link" aria-hidden="true">›</div>
+        <div class="flow-node"><span>06</span><strong>Unit<br>FSMs</strong><small>Local behavior</small></div>
+        <div class="flow-link" aria-hidden="true">›</div>
+        <div class="flow-node"><span>07</span><strong>Validated<br>Action</strong><small>SC2 adapter</small></div>
+      </div>
+      <p class="flow-caption"><span class="status-pill status-implemented">IMPLEMENTED ORDER</span> The executive stage order is enforced in the live observation path. The policy-specialist node is not yet a completed race-specific Commander architecture.</p>
+
+      <div class="cockpit-grid">
+        <section class="panel map-panel" aria-labelledby="map-panel-title">
+          <div class="panel-heading">
+            <div><div class="eyebrow">02 / DECISION REHEARSAL</div><h3 id="map-panel-title">Observation timeline</h3></div>
+            <span class="status-pill status-illustrative">ILLUSTRATIVE</span>
+          </div>
+          <p class="panel-copy">Scrub this authored teaching sequence to see how evidence, policy and action intent relate. It is not a replay, telemetry stream, or match simulation.</p>
+          <div class="timeline-stage">
+            <div class="timeline-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="timeline-center"><span id="timeline-index">01</span><small>GAME LOOP</small></div>
+          </div>
+          <div class="timeline-controls">
+            <button class="icon-button" id="timeline-prev" type="button" aria-label="Previous timeline step">←</button>
+            <input id="timeline-slider" type="range" min="0" max="5" value="0" step="1" aria-label="Illustrative decision timeline">
+            <button class="icon-button" id="timeline-next" type="button" aria-label="Next timeline step">→</button>
+          </div>
+          <div class="timeline-detail" aria-live="polite">
+            <div class="eyebrow" id="timeline-stage-label">OBSERVE</div>
+            <h4 id="timeline-title">A new observation arrives</h4>
+            <p id="timeline-description">The host provides the current observation. The bot reasons from visible facts, current resources and authoritative game data.</p>
+          </div>
+          <div class="timeline-steps" id="timeline-steps" aria-label="Decision stages">
+            <button class="timeline-step is-active" data-step="0" type="button">01 <span>Observe</span></button>
+            <button class="timeline-step" data-step="1" type="button">02 <span>Normalize</span></button>
+            <button class="timeline-step" data-step="2" type="button">03 <span>Assess</span></button>
+            <button class="timeline-step" data-step="3" type="button">04 <span>Propose</span></button>
+            <button class="timeline-step" data-step="4" type="button">05 <span>Validate</span></button>
+            <button class="timeline-step" data-step="5" type="button">06 <span>Reconcile</span></button>
+          </div>
+        </section>
+
+        <section class="panel evidence-panel" aria-labelledby="evidence-title">
+          <div class="panel-heading">
+            <div><div class="eyebrow">03 / EVIDENCE LEDGER</div><h3 id="evidence-title">What is real today?</h3></div>
+            <span class="status-pill status-source">SOURCE-ALIGNED</span>
+          </div>
+          <div class="evidence-list">
+            <article class="evidence-item">
+              <div class="evidence-top"><span class="evidence-index">A</span><span class="status-pill status-implemented">IMPLEMENTED</span></div>
+              <h4>Executive stage ordering</h4>
+              <p>One ordered control cycle is enforced for each active observation.</p>
+              <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/development/src/SingularityBot/Behavior/ExecutiveController.cs">Inspect source ↗</a>
+            </article>
+            <article class="evidence-item">
+              <div class="evidence-top"><span class="evidence-index">B</span><span class="status-pill status-partial">PARTIAL</span></div>
+              <h4>Compiled strategy boundary</h4>
+              <p>The default Runner uses a definition-backed adapter; the richer strategy class is not selected by default.</p>
+              <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/development/src/SingularityBot/Behavior/ICompiledBotStrategy.cs">Inspect source ↗</a>
+            </article>
+            <article class="evidence-item">
+              <div class="evidence-top"><span class="evidence-index">C</span><span class="status-pill status-isolated">ISOLATED</span></div>
+              <h4>Production action coordinator</h4>
+              <p>Reservations and reconciliation are tested in isolation; live host submission integration remains open.</p>
+              <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/development/src/SingularityBot/Behavior/ProductionActionCoordinator.cs">Inspect source ↗</a>
+            </article>
+            <article class="evidence-item">
+              <div class="evidence-top"><span class="evidence-index">D</span><span class="status-pill status-planned">NOT CONNECTED</span></div>
+              <h4>Live SC2 session</h4>
+              <p>No ServerSC2 session endpoint is configured on this static Pages destination.</p>
+              <a href="../server-sc2-integration-todo.md">Inspect host boundary ↗</a>
+            </article>
+          </div>
+        </section>
+      </div>
+
+      <section class="handoff-panel" aria-labelledby="handoff-title">
+        <div class="handoff-copy">
+          <div class="eyebrow">04 / TAKE THE CHAIR</div>
+          <h3 id="handoff-title">The instrument is yours.</h3>
+          <p>Move from the authored tour into the actual repository artifacts. Forge edits portable definitions; the architecture and race-support documents explain what the runtime does and what remains incomplete.</p>
+        </div>
+        <div class="handoff-links">
+          <a class="button button-primary" href="../forge/">Enter Forge ↗</a>
+          <a class="button button-secondary" href="../architecture.md">Runtime architecture</a>
+          <a class="button button-secondary" href="../race-support.md">Race capability matrix</a>
+          <a class="button button-secondary" href="../production-plans.md">Production plans</a>
+          <a class="button button-secondary" href="https://github.com/TrentBest/StoryBuilder/issues/21">Workshop continuity</a>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>THE SINGULARITY WORKSHOP / SINGULARITYBOT</span>
+    <span>STATIC EXPERIENCE · NO LIVE MATCH CLAIM</span>
+    <span class="provenance">SOURCE <a id="source-revision" href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot">UNSTAMPED PREVIEW</a> · PAGES RUN <span id="pages-run">NOT BUILT</span></span>
+  </footer>
+</body>
+</html>

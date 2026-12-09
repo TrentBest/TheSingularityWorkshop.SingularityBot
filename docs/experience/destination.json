@@ -36,7 +36,7 @@
       "title": "The Executive Cycle",
       "visitorQuestion": "How does it fit?",
       "claimClass": "implemented",
-      "description": "The live observation path enforces executive stage ordering; race-specific Commander extraction remains future work."
+      "description": "The live observation path enforces executive stage ordering. TerranCommander owns Economy, Intelligence and Scouting advisors; opening, macro, production and tactical policy remain shared."
     },
     {
       "id": "proof",
@@ -82,6 +82,15 @@
       "claim": "A public Pages deployment and canonical public route have not been verified.",
       "classification": "planned",
       "source": "docs/pages.md"
+    },
+    {
+      "claim": "TerranCommander owns the live Terran Economy, Intelligence and Scouting advisor roster and applies match-phase scheduling.",
+      "classification": "implemented",
+      "source": [
+        "src/SingularityBot/Behavior/TerranCommander.cs",
+        "src/SingularityBot/Behavior/SingularityRaces.cs",
+        "src/SingularityBot/SingularityBot.cs"
+      ]
     }
   ],
   "interactionMode": "domain-specific-cockpit",

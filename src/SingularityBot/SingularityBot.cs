@@ -392,17 +392,17 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
 
     /// <summary>Sets user-authored economy policy before or during a match.</summary>
     public IReadOnlyList<string> ConfigureEconomyAdvisorJson(string json) =>
-        Terran.Economy.ConfigureJson(json);
+        Terran.Commander.Economy.ConfigureJson(json);
 
     /// <summary>Current economy policy exposed to the development GUI.</summary>
-    public EconomyAdvisorSettings EconomySettings => Terran.Economy.Settings;
+    public EconomyAdvisorSettings EconomySettings => Terran.Commander.Economy.Settings;
 
     /// <summary>Sets user-authored intelligence policy before or during a match.</summary>
     public IReadOnlyList<string> ConfigureIntelligenceAdvisorJson(string json) =>
-        Terran.Intelligence.ConfigureJson(json);
+        Terran.Commander.Intelligence.ConfigureJson(json);
 
     /// <summary>Current intelligence policy exposed to the development GUI.</summary>
-    public IntelligenceAdvisorSettings IntelligenceSettings => Terran.Intelligence.Settings;
+    public IntelligenceAdvisorSettings IntelligenceSettings => Terran.Commander.Intelligence.Settings;
 
     /// <summary>Publish or replace an advisor-owned job posting.</summary>
     public StrategicJobPosting PublishAdvisorJob(
@@ -555,7 +555,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             Console.WriteLine($"[BotMode] Selected {_activeMode.Name} ({_activeMode.Id}); primary={_activeMode.PrimaryUnit}; executable={_activeMode.CanIssueGameplayActions}. {_activeMode.Status}");
         if (_actualRace == Race.Terran)
         {
-            Terran.Scouting.Reset(_advisorJobBoard);
+            Terran.Commander.Scouting.Reset(_advisorJobBoard);
             _marineRally.Reset();
         }
         _gameData = Sc2GameDataCatalog.Create(data);
@@ -898,7 +898,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
         if (SpatialMap is not null)
         {
             Sc2SpatialVisionFactory.TryCreate(observation, SpatialMap, out scoutingVisibilityGrid);
-            Terran.Scouting.PublishJobs(
+            Terran.Commander.Scouting.PublishJobs(
                 normalized, SpatialMap, _combatWeapons, _advisorJobBoard,
                 visibilityGrid: scoutingVisibilityGrid,
                 structureUnitTypeIds: _gameData.StructureUnitTypeIds);
@@ -973,13 +973,13 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
 
         var initialWorkerPathingQuery = _workerAssignments.PrepareInitialPathingQuery(normalized);
         var assignments = _workerAssignments.Reconcile(
-            normalized, Terran.Economy.Settings.MineralSaturation);
+            normalized, Terran.Commander.Economy.Settings.MineralSaturation);
         _workerScoutCoordinator.Reconcile(
             normalized, SpatialMap, assignments, _workerAssignments, _advisorJobBoard);
         // Refresh immediately after a scout reservation so the suspended worker's
         // previous mineral assignment cannot be reapplied later in this frame.
         assignments = _workerAssignments.Reconcile(
-            normalized, Terran.Economy.Settings.MineralSaturation);
+            normalized, Terran.Commander.Economy.Settings.MineralSaturation);
         var actions = new List<SC2APIProtocol.Action>();
         _actionResultRoutes.Clear();
         IReadOnlyList<StrategicJobDecision> scoutDecisions = Array.Empty<StrategicJobDecision>();
@@ -1153,14 +1153,14 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                 _gameData.BarracksMineralCost,
                 _gameData.MarineMineralCost);
 
-            reservedProductionMinerals = Terran.Economy.GetReservedMinerals(
+            reservedProductionMinerals = Terran.Commander.Economy.GetReservedMinerals(
                 economyAdvisorFrame, economyAdvisorCosts);
 
             // The expansion's own 400-mineral commitment must not be included
             // in its remaining-reserve calculation. Re-evaluate the same
             // observed opening facts with only that self-reservation removed,
             // so higher-priority Depot/SCV/Barracks commitments remain protected.
-            reservedExpansionMinerals = Terran.Economy.GetReservedMinerals(
+            reservedExpansionMinerals = Terran.Commander.Economy.GetReservedMinerals(
                 economyAdvisorFrame with { ExpansionCommandCenterPending = false },
                 economyAdvisorCosts);
 
@@ -1398,7 +1398,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
 
             // Refresh after a builder reservation so this frame cannot emit a
             // stale gather intent for the worker now committed to construction.
-            assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+            assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Commander.Economy.Settings.AllowLongDistanceMining);
             if (_openingBuilder.IsBuildSubmitted || _openingBuilder.IsCompleted)
             {
                 // Stage a second SCV as soon as the Depot build is submitted.
@@ -1420,7 +1420,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                         ? reservedInfrastructureMinerals - _gameData.BarracksMineralCost
                         : 0u
                     : reservedInfrastructureMinerals;
-                var marineReservedMinerals = Terran.Economy.GetMarineActionReservedMinerals(
+                var marineReservedMinerals = Terran.Commander.Economy.GetMarineActionReservedMinerals(
                     barracksActionReservedMinerals,
                     firstMarineReady: _openingMarine.BarracksComplete && !_openingMarine.MarineTrainingStarted,
                     firstMarineObserved: _openingMarine.MarineObserved,
@@ -1498,7 +1498,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                     reservedMinerals: reservedInfrastructureMinerals);
                 _secondBarracksActionSubmitted = secondBarracksAction is not null;
                 if (secondBarracksAction is not null) RegisterActionResultRoute(secondBarracksAction, result => _secondBarracks.OnActionResult(result));
-                assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+                assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Commander.Economy.Settings.AllowLongDistanceMining);
 
                 // Start Depot two as soon as Barracks two is observed under
                 // construction, then start Depot three only after Depot two is
@@ -1513,7 +1513,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                     if (supplyDepotExpansionAction is not null) RegisterActionResultRoute(supplyDepotExpansionAction, result => _supplyDepotExpansion.OnActionResult(result, _buildJobs));
                     // Keep Barracks three gated until both sequential follow-up Depots are observed complete.
                     _thirdSupplyDepotActionSubmitted = false;
-                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Commander.Economy.Settings.AllowLongDistanceMining);
                 }
                 else if (_secondBarracks.RequiresSupplyDepot && _supplyDepotExpansion.IsCompleted && !_thirdSupplyDepot.IsCompleted)
                 {
@@ -1531,7 +1531,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                     thirdSupplyDepotPendingAction = thirdDepotAction;
                     if (_thirdSupplyDepot.IsCompleted)
                         _secondBarracks.NotifySupplyDepotCompleted(_thirdSupplyDepot.BuilderTag);
-                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Commander.Economy.Settings.AllowLongDistanceMining);
                 }
                 else
                 {
@@ -1568,7 +1568,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                     if (expansionCommandCenterAction is not null) RegisterActionResultRoute(expansionCommandCenterAction, result => _expansionCommandCenter.OnActionResult(result, _lastGameLoop));
                     if (_expansionCommandCenter.IsStarted)
                         _secondBarracks.NotifyCommandCenterStarted();
-                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+                    assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Commander.Economy.Settings.AllowLongDistanceMining);
                 }
                 else
                 {
@@ -1709,7 +1709,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                 normalized, _gameData, _workerAssignments, constructionCrewTags,
                 allowConstruction: refineryConstructionAllowed,
                 reservedMinerals: orbitalMineralReservation);
-            assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Economy.Settings.AllowLongDistanceMining);
+            assignments = _workerAssignments.Reconcile(normalized, allowLongDistanceMining: Terran.Commander.Economy.Settings.AllowLongDistanceMining);
 
             // Secondary Barracks remain idle until the starting Orbital morph is
             // observed; the opening objective is early Orbital energy, not Marines.
@@ -1975,7 +1975,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                 if (pg == UnitBehaviorCatalog.StrategyProcessingGroup)
                 {
                     AdvisorWorkScheduler.Advance(_gameState.Phase);
-                    Terran.Economy.CurrentPhase = _gameState.Phase;
+                    Terran.Commander.Economy.CurrentPhase = _gameState.Phase;
                 }
             }
             foreach (var buildingEvent in _buildings.DrainEvents())

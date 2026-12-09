@@ -17,7 +17,7 @@ SingularityBot is the adaptive StarCraft II competitor: it turns authoritative m
 - **Primary interaction mode:** domain-specific cockpit / instrument panel, with an inspectable map-and-match decision timeline
 - **Canonical public route:** `null` — no deployment or public-route observation is claimed
 - **Source revision represented:** `2e9c695edb2c68be7d13fb1f06b877fc068d12dc`
-- **Readiness:** candidate Operations Cockpit source is implemented; exact-head build/artifact validation is pending, and live-match evidence is not established
+- **Readiness:** candidate Operations Cockpit source is implemented; exact-head build, Pages artifact, Windows Studio and policy gates passed for the represented source revision; live-match evidence is not established
 
 The cockpit is a better fit than forcing a generic FPS or RPG controller onto a competitive agent runtime. Visitors should be able to inspect the decision system as an instrument: select an observation frame, follow the executive control cycle, inspect proposed jobs and reservations, and see why an action is accepted, rejected, or held pending authoritative evidence.
 
@@ -79,7 +79,7 @@ A cross-link, map fixture, static cockpit, or common visual does not establish a
 | Forge browser preview and static match fixtures | Implemented, illustrative | Not a live SC2 session |
 | Operations Cockpit destination and five-beat opening | Implemented in source; artifact validation pending | Illustrative battlefield/timeline; not a live SC2 session |
 | Jazz Hands stamping and per-page provenance validator | Implemented in build workflows; exact-head CI pending | Build-only validation does not deploy Pages |
-| Exact-head build, Pages artifact validation and policy checks for the source revision represented by this brief | Pending | The current revision adds the build-only Jekyll/stamping path; do not infer success until its exact-head workflows complete |
+| Exact-head build, Pages artifact validation, Windows Studio build and Sith Policy | Verified | [Build #2818](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/48211157834), [Studio #557](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/48211157807), and [Sith Policy #3153](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/48211157818) passed on `2e9c695edb2c68be7d13fb1f06b877fc068d12dc` |
 | Complete opening, terminal result, replay agreement, ladder readiness | Planned / unverified | Requires controlled live SC2 evidence |
 | Public Pages deployment and route | Not deployed / unverified | Workflow is manual-only; no deployment is authorized here |
 
@@ -94,4 +94,4 @@ A cross-link, map fixture, static cockpit, or common visual does not establish a
 
 ## Next handoff
 
-StoryBuilder owns the shared destination register, narrative continuity, and return-to-Archive semantics. SingularityBot owns this cockpit, its technical claims, its scene assets, and its exact evidence. The exact-head build-only Pages artifact and policy checks are pending for this source revision; the next gameplay gate is controlled SC2 observation/replay proof. No merge, release, package publication, Pages deployment, branch deletion, or `master` update is part of this brief.
+StoryBuilder owns the shared destination register, narrative continuity, and return-to-Archive semantics. SingularityBot owns this cockpit, its technical claims, its scene assets, and its exact evidence. The represented source revision passed build-only Jekyll assembly, per-page Jazz Hands/provenance validation, Debug/Release/host builds, automated tests, Windows Studio build and Sith Policy. The next gameplay gate is controlled SC2 observation/replay proof. No merge, release, package publication, Pages deployment, branch deletion, or `master` update is part of this brief.

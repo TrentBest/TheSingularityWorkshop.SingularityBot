@@ -10,8 +10,11 @@ namespace SingularityBot.Behavior;
 /// The advisor only reasons from observed map geometry and visible neutral
 /// intelligence objects; it does not issue commands itself.
 /// </summary>
-public sealed class ScoutingAdvisor
+public sealed class ScoutingAdvisor : IStrategicAdvisor
 {
+    public AdvisorDomain Domain => AdvisorDomain.Intelligence;
+    public GamePhase CurrentPhase { get; set; } = GamePhase.Early;
+    public int ComputeWeight => AdvisorWorkScheduler.GetWeights(CurrentPhase)[Domain];
     private const float ArrivalRadius = 4f;
     private readonly Dictionary<ulong, MapPoint> _assignments = new();
     private readonly HashSet<string> _visitedObjectives = new(StringComparer.Ordinal);

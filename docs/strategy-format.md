@@ -8,9 +8,15 @@ The immediate consumer is the first playable Terran proof: a no-gas, four-Barrac
 
 ## Current status
 
-The repository contains a JSON Schema and example strategy document, and CI validates those files. The complete strategy compiler/runtime binding is not yet implemented. Schema validation must not be mistaken for proof that every field is consumed by the bot.
+The repository has several distinct, partially implemented layers that must not be conflated:
 
-Until the runtime consumes a field, treat it as documented configuration intent only. Do not silently imply that an example build order is executable or optimal.
+- The JSON Schema and example strategy document are present, and CI validates the schema/document artifacts. This does not prove that every JSON field is consumed by the live bot.
+- `BotDefinitionCatalog` supplies compiled, typed definitions for the Terran Marine, experimental Zergling and experimental Protoss Zealot modes. These are trusted in-process definitions, not a general JSON-to-executable strategy compiler.
+- `ICompiledBotStrategy` is a live compile-time personality seam. The current built-in `AdaptiveMarineStrategy` supplies an initial goal plan, applies goal policy through the shared planner, and decides whether the assembled Marine force advances to the enemy start. This is a narrow policy boundary; most opening, macro, race-specific and tactical decisions remain in shared controllers.
+- `ProductionPlanRuntime` implements a first executable slice of named production steps and observed-completion dependencies. `ProductionActionCoordinator` has isolated preparation, reservation and reconciliation behavior with unit tests, but it is not integrated into the live `OnFrame` action-submission and result-routing path. Building-lane execution remains blocked pending a complete construction lifecycle.
+- Declarative strategy transitions and the broader adaptive-strategy/formation contracts remain design data and requirements, not a live generalized transition evaluator.
+
+The complete strategy compiler/runtime binding is not yet implemented. Schema validation must not be mistaken for proof that every field is consumed by the bot. Until the runtime consumes a field, treat it as documented configuration intent only; do not imply that an example build order is executable or optimal.
 
 ## Document rules
 

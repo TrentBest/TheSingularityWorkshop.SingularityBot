@@ -71,13 +71,13 @@ def stamp_html(path: Path, source_revision: str, run_id: str, run_attempt: str) 
         )
 
     provenance = (
-        f'<meta name="singularitybot-source-revision" content="{source_revision}">\n'
-        f'<meta name="singularitybot-pages-run-id" content="{run_id}">\n'
-        f'<meta name="singularitybot-pages-run-attempt" content="{run_attempt}">\n'
+        f'<meta name="singularitybot-source-revision" content="{source_revision}">\\n'
+        f'<meta name="singularitybot-pages-run-id" content="{run_id}">\\n'
+        f'<meta name="singularitybot-pages-run-attempt" content="{run_attempt}">\\n'
     )
     content = re.sub(
-        r"</head\s*>",
-        provenance + ("" if STYLE_ID in content else SIGNATURE_STYLE) + "\n</head>",
+        r"</head\\s*>",
+        provenance + "\\n</head>",
         content,
         count=1,
         flags=re.IGNORECASE,
@@ -92,8 +92,15 @@ def stamp_html(path: Path, source_revision: str, run_id: str, run_attempt: str) 
         raise SystemExit(f"Partial Jazz Hands signature already exists in {path}; refusing to overwrite.")
     if marker_count == 0:
         content = re.sub(
-            r"</body\s*>",
-            SIGNATURE_HTML + "\n</body>",
+            r"</head\\s*>",
+            SIGNATURE_STYLE + "\\n</head>",
+            content,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+        content = re.sub(
+            r"</body\\s*>",
+            SIGNATURE_HTML + "\\n</body>",
             content,
             count=1,
             flags=re.IGNORECASE,

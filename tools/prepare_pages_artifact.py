@@ -8,11 +8,12 @@ import os
 import re
 from pathlib import Path
 
-STORYBUILDER_URL = "https://github.com/TrentBest/StoryBuilder"
+STORYBUILDER_URL = "https://trentbest.github.io/StoryBuilder/"
 SIGNATURE_MARKER = 'data-sw-jazz-hands="v1"'
-STYLE_ID = "sw-jazz-hands-style"
+STYLE_ID = "singularity-jazz-hands-style"
+BADGE_ID = "singularity-jazz-hands"
 
-SIGNATURE_STYLE = """<style id="sw-jazz-hands-style">
+SIGNATURE_STYLE = """<style id="singularity-jazz-hands-style">
 .sw-jazz-hands{position:fixed;right:18px;bottom:14px;z-index:2147483000;display:inline-flex;align-items:center;gap:.55rem;padding:.58rem .88rem;border:1px solid #d9b45f;border-radius:999px;background:rgba(8,13,20,.94);color:#f3d78f;text-decoration:none;box-shadow:0 8px 28px rgba(0,0,0,.34),0 0 22px rgba(217,180,95,.12);backdrop-filter:blur(12px);font:600 10px/1.1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.17em;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
 .sw-jazz-hands:hover,.sw-jazz-hands:focus-visible{color:#fff1c8;border-color:#ffe19a;transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.4),0 0 26px rgba(217,180,95,.24)}
 .sw-jazz-hands:focus-visible{outline:2px solid #ffe19a;outline-offset:4px}
@@ -24,7 +25,7 @@ SIGNATURE_STYLE = """<style id="sw-jazz-hands-style">
 </style>"""
 
 SIGNATURE_HTML = (
-    f'<a class="sw-jazz-hands" {SIGNATURE_MARKER} href="{STORYBUILDER_URL}" '
+    f'<a id="{BADGE_ID}" class="sw-jazz-hands" {SIGNATURE_MARKER} href="{STORYBUILDER_URL}" '
     'aria-label="JAZZ HANDS — visit The Singularity Workshop story in StoryBuilder">'
     '<span class="sw-jazz-hands__mark" aria-hidden="true">👐</span>'
     '<span class="sw-jazz-hands__label">JAZZ HANDS</span></a>'
@@ -83,24 +84,30 @@ def stamp_html(path: Path, source_revision: str, run_id: str, run_attempt: str) 
     )
 
     marker_count = content.count(SIGNATURE_MARKER)
+    style_count = content.count(f'id="{STYLE_ID}"')
+    badge_count = content.count(f'id="{BADGE_ID}"')
+    if style_count > 1 or badge_count > 1 or marker_count > 1:
+        raise SystemExit(f"Duplicate Jazz Hands signature markers in {path}.")
+    if bool(style_count) != bool(badge_count) or bool(style_count) != bool(marker_count):
+        raise SystemExit(f"Partial Jazz Hands signature already exists in {path}; refusing to overwrite.")
     if marker_count == 0:
         content = re.sub(
-            r"</body\s*>",
-            SIGNATURE_HTML + "\n</body>",
+            r"</body\\s*>",
+            SIGNATURE_HTML + "\\n</body>",
             content,
             count=1,
             flags=re.IGNORECASE,
         )
-    elif marker_count != 1:
-        raise SystemExit(f"Expected one Jazz Hands signature in {path}; found {marker_count}.")
 
     path.write_text(content, encoding="utf-8")
 
 
 def validate_html(path: Path, source_revision: str, run_id: str, run_attempt: str) -> None:
     content = path.read_text(encoding="utf-8")
-    if content.count(SIGNATURE_MARKER) != 1:
+    if content.count(SIGNATURE_MARKER) != 1 or content.count(f'id="{BADGE_ID}"') != 1:
         raise SystemExit(f"Jazz Hands signature missing or duplicated in {path}.")
+    if content.count(f'id="{STYLE_ID}"') != 1:
+        raise SystemExit(f"Jazz Hands style missing or duplicated in {path}.")
     if STORYBUILDER_URL not in content or "JAZZ HANDS" not in content:
         raise SystemExit(f"Jazz Hands signature is not visibly linked to StoryBuilder in {path}.")
     if STYLE_ID not in content or "prefers-reduced-motion:reduce" not in content:

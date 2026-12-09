@@ -120,7 +120,7 @@
         <div class="flow-link" aria-hidden="true">›</div>
         <div class="flow-node"><span>03</span><strong>Executive<br>Reaction</strong><small>Match context</small></div>
         <div class="flow-link" aria-hidden="true">›</div>
-        <div class="flow-node flow-node-future"><span>04</span><strong>Policy<br>Specialists</strong><small>Commander extraction pending</small></div>
+        <div class="flow-node flow-node-future"><span>04</span><strong>Terran<br>Commander</strong><small>Advisor owner / partial policy</small></div>
         <div class="flow-link" aria-hidden="true">›</div>
         <div class="flow-node"><span>05</span><strong>Chief<br>Review</strong><small>Intent arbitration</small></div>
         <div class="flow-link" aria-hidden="true">›</div>
@@ -128,7 +128,7 @@
         <div class="flow-link" aria-hidden="true">›</div>
         <div class="flow-node"><span>07</span><strong>Validated<br>Action</strong><small>SC2 adapter</small></div>
       </div>
-      <p class="flow-caption"><span class="status-pill status-implemented">IMPLEMENTED ORDER</span> The executive stage order is enforced in the live observation path. The policy-specialist node is not yet a completed race-specific Commander architecture.</p>
+      <p class="flow-caption"><span class="status-pill status-implemented">IMPLEMENTED ORDER</span> The executive stage order is enforced in the live observation path. TerranCommander owns Economy, Intelligence and Scouting advisors; opening, macro, production and tactical policy remain in shared controllers.</p>
 
       <div class="cockpit-grid">
         <section class="panel map-panel" aria-labelledby="map-panel-title">
@@ -174,19 +174,25 @@
               <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/development/src/SingularityBot/Behavior/ExecutiveController.cs" data-source-path="src/SingularityBot/Behavior/ExecutiveController.cs">Inspect source ↗</a>
             </article>
             <article class="evidence-item">
-              <div class="evidence-top"><span class="evidence-index">B</span><span class="status-pill status-partial">PARTIAL</span></div>
+              <div class="evidence-top"><span class="evidence-index">B</span><span class="status-pill status-partial">PARTIAL OWNER</span></div>
+              <h4>Terran Commander</h4>
+              <p>Owns Economy, Intelligence and Scouting advisors with shared phase scheduling; the broader opening, macro and tactical policy is still shared.</p>
+              <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/development/src/SingularityBot/Behavior/TerranCommander.cs" data-source-path="src/SingularityBot/Behavior/TerranCommander.cs">Inspect owner ↗</a>
+            </article>
+            <article class="evidence-item">
+              <div class="evidence-top"><span class="evidence-index">C</span><span class="status-pill status-partial">PARTIAL</span></div>
               <h4>Compiled strategy boundary</h4>
               <p>The default Runner uses a definition-backed adapter; the richer strategy class is not selected by default.</p>
               <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/development/src/SingularityBot/Program.cs" data-source-path="src/SingularityBot/Program.cs">Runner selection ↗</a> · <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/development/src/SingularityBot/Behavior/ICompiledBotStrategy.cs" data-source-path="src/SingularityBot/Behavior/ICompiledBotStrategy.cs">Strategy contract ↗</a>
             </article>
             <article class="evidence-item">
-              <div class="evidence-top"><span class="evidence-index">C</span><span class="status-pill status-isolated">ISOLATED</span></div>
+              <div class="evidence-top"><span class="evidence-index">D</span><span class="status-pill status-isolated">ISOLATED</span></div>
               <h4>Production action coordinator</h4>
               <p>Reservations and reconciliation are tested in isolation; live host submission integration remains open.</p>
               <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/development/src/SingularityBot/Behavior/ProductionActionCoordinator.cs" data-source-path="src/SingularityBot/Behavior/ProductionActionCoordinator.cs">Inspect source ↗</a>
             </article>
             <article class="evidence-item">
-              <div class="evidence-top"><span class="evidence-index">D</span><span class="status-pill status-planned">NOT CONNECTED</span></div>
+              <div class="evidence-top"><span class="evidence-index">E</span><span class="status-pill status-planned">NOT CONNECTED</span></div>
               <h4>Live SC2 session</h4>
               <p>No ServerSC2 session endpoint is configured on this static Pages destination.</p>
               <a href="../server-sc2-integration-todo/">Inspect host boundary ↗</a>

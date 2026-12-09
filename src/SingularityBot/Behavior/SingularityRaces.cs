@@ -2,14 +2,18 @@ using SC2APIProtocol;
 
 namespace SingularityBot.Behavior;
 
-/// <summary>Terran implementation owns Terran economy, intelligence and scouting policy.</summary>
+/// <summary>Terran race composition with an explicit Commander-owned policy roster.</summary>
 public sealed class SingularityTerran : ITerran
 {
     public Race Race => SC2APIProtocol.Race.Terran;
     public string Id => "singularity.race.terran.v1";
-    public EconomyAdvisor Economy { get; } = new();
-    public IntelligenceAdvisor Intelligence { get; } = new();
-    public ScoutingAdvisor Scouting { get; } = new();
+    public TerranCommander Commander { get; } = new();
+
+    // Compatibility views preserve existing consumers while the live runtime
+    // migrates to the explicit Commander ownership boundary.
+    public EconomyAdvisor Economy => Commander.Economy;
+    public IntelligenceAdvisor Intelligence => Commander.Intelligence;
+    public ScoutingAdvisor Scouting => Commander.Scouting;
 }
 
 /// <summary>Zerg race composition. Race-specific behavior is added here, not to the protocol shell.</summary>

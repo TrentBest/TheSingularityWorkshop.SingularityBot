@@ -62,7 +62,11 @@
     {
       "claim": "The default Runner wraps its selected BotDefinition in the compatibility strategy adapter; the richer AdaptiveMarineStrategy is not selected by the default Runner.",
       "classification": "implemented",
-      "source": "src/SingularityBot/SingularityBot.cs"
+      "source": [
+        "src/SingularityBot/Program.cs",
+        "src/SingularityBot/SingularityBot.cs",
+        "src/SingularityBot/Behavior/ICompiledBotStrategy.cs"
+      ]
     },
     {
       "claim": "ProductionActionCoordinator prepares and reconciles producer reservations in isolation; the live host does not call it.",
@@ -82,9 +86,25 @@
   ],
   "interactionMode": "domain-specific-cockpit",
   "controls": {
-    "opening": ["Skip / Explore now", "Replay opening", "Next beat", "Pause / Resume"],
-    "timeline": ["Arrow keys", "Range slider", "Previous / Next"],
-    "keyboard": ["Tab", "Shift+Tab", "Enter", "Space", "ArrowLeft", "ArrowRight"],
+    "opening": [
+      "Skip / Explore now",
+      "Replay opening",
+      "Next beat",
+      "Pause / Resume"
+    ],
+    "timeline": [
+      "Arrow keys",
+      "Range slider",
+      "Previous / Next"
+    ],
+    "keyboard": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "ArrowLeft",
+      "ArrowRight"
+    ],
     "help": "All controls are labelled; no pointer lock, forced full-screen, or audio playback is used."
   },
   "audio": {

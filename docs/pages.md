@@ -57,11 +57,11 @@ The mark is a shared design handshake, not evidence that domain capabilities wor
 
 ### Current SingularityBot status and next slice
 
-The current SingularityBot Pages site remains Jekyll documentation plus Forge. It does **not** yet implement the cinematic opening, shared Jazz Hands signature, per-page artifact validation, or a StoryBuilder destination declaration. The Pages workflow is manual-only; ordinary development commits build no public deployment.
+The repository now has a candidate Operations Cockpit destination at `/experience/`, with a five-beat silent-first opening, skip/replay/pause/manual-step controls, a domain-specific instrument view, an illustrative decision timeline, a source-backed evidence ledger, and a machine-readable StoryBuilder destination declaration. The map and timeline are teaching projections, not live SC2 telemetry.
 
-The next Pages implementation slice is therefore to add a repository-owned destination declaration and cockpit scene sequence against the shared contract, then extend the Pages build to stamp and validate the Jazz Hands signature on every generated HTML page and emit exact source/run provenance. The destination should remain `unverified` until its artifact is inspected and a separately authorized deployment is checked at the public route. The declaration and scene must not claim that the production-plan subsystem is a live SC2 action path: the current source still has an explicit gap between plan intents and the host action lifecycle.
+A shared artifact-preparation script stamps the open-hands **JAZZ HANDS** signature onto every generated HTML page, links it to StoryBuilder, respects reduced motion, and records the exact source SHA plus Pages workflow run/attempt in both page metadata and the destination declaration. A build-only CI path stages the same Pages source, runs Jekyll, stamps the artifact and validates every HTML document; it does not deploy. The manual Pages workflow uses the same staging and stamping scripts before uploading its artifact.
 
-Only after the artifact is built, inspected, and explicitly authorized should deployment be considered.
+**Publication state remains separate:** the Pages workflow is still manual-only, no deployment has been triggered, and no public route is claimed. The candidate destination remains unverified as a published experience until an authorized artifact inspection and separately authorized deployment/public-route check occur. The cockpit explicitly labels the production coordinator as isolated and does not claim it is the live SC2 action path.
 
 ## Site contents
 

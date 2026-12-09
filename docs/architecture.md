@@ -68,7 +68,7 @@ Screen capture is an annotation and reconstruction aid, not an authority that si
 
 ## Composition and execution boundary
 
-The bot is a self-contained compiled DLL. The Runner selects the statically linked `AdaptiveMarineStrategy`, which implements `ICompiledBotStrategy`. The contract supplies a validated `BotDefinition`, executable initial-goal composition, goal-assignment policy and the Marine advance-to-enemy-start decision; `SingularityBot` consumes those decisions while retaining one shared runtime and action pipeline. `GoalActionPlanner` remains a shared engine service invoked through the strategy contract. `BotDefinitionCatalog` remains compiled typed data, not the strategy class itself. The personality boundary is partially implemented: objective/transition composition and most macro/tactical policy still reside in shared controllers and planners. Runtime JSON files, reflection-based discovery and dynamic assembly loading are not used.
+The bot is a self-contained compiled DLL. The host may select the statically linked `AdaptiveMarineStrategy`, which implements `ICompiledBotStrategy`; callers may also supply a validated `BotDefinition` through the compatibility adapter. The current strategy contract supplies the definition, initial goal plan, goal-assignment policy and Marine advance-to-enemy-start decision. `SingularityBot` consumes those hooks while retaining one shared runtime and action pipeline, and `GoalActionPlanner` remains a shared engine service invoked through the strategy contract. This is a real but deliberately narrow compiled-personality seam—not a full extraction of strategy ownership. The legacy Terran macro/opening/tactical controllers and most race-specific policy still reside in the shared bot runtime. `BotDefinitionCatalog` is compiled typed data, not the strategy class itself. Runtime JSON files, reflection-based discovery and dynamic assembly loading are not used.
 
 The SC2 Runner is the host/execution driver: it owns the SC2 connection, callbacks, frame lifecycle and protocol action submission. It invokes the bot; it does not supply a separate strategy engine. SingularityBot owns its runtime lifecycle, state, decisions, intent arbitration and action translation. The bot's compiled personality is the replaceable user-specific portion of the DLL.
 
@@ -84,9 +84,13 @@ SC2 Runner (host)
     v
 SingularityBot.dll
     |  owns match runtime and execution decisions
-    +---- compiled BotDefinition data (current implementation)
+    +---- ICompiledBotStrategy seam (partial implementation)
+    |         initial goal plan / goal policy / Marine advance decision
+    |         current built-in: AdaptiveMarineStrategy
+    |
+    +---- compiled BotDefinition data
     |         selected from BotDefinitionCatalog at startup
-    |         NOT YET the replaceable compiled strategy implementation
+    |         authoring data, not the strategy implementation
     |
     +---- FSM_COS startup composition
     |         BotDefinition + CommandAi vocabulary microbundles
@@ -173,8 +177,10 @@ Supply Depot passage is an explicit event request through the bot API. Movement/
 
 - **SC2 Runner** is the live host and frame driver for this bot; no separate FSM_Execution layer is needed.
 - **FSM_API** supplies reusable context/handle lifecycle and hierarchical behavior mechanics.
-- **FSM_COS** currently composes the compiled BotDefinition and CommandAi vocabulary at startup; this is not yet a compiled strategy implementation and does not drive the live match.
-- **Compiled personality refactor** is in progress: move user-specific strategy behavior behind a statically compiled strategy contract while retaining the shared bot engine and validated action pipeline.
+- **FSM_COS** composes the compiled BotDefinition and CommandAi vocabulary at startup; this is startup composition, not strategy execution and not the live match loop.
+- **ICompiledBotStrategy** is consumed by the live bot for initial goal-plan creation, goal-policy application and the Marine advance decision. This is a working but narrow seam; it does not yet own the full opening, macro, race-Commander or tactical policy surface.
+- **ProductionActionCoordinator** is an isolated, tested preparation/reservation/reconciliation subsystem. It is not wired into the live `OnFrame` submission path or the existing per-action result routes; the legacy opener and controllers remain authoritative.
+- **Race modules** expose the Terran legacy runtime and bounded experimental Zerg/Protoss openers. The non-Terran openers are not complete race implementations or eligible Random/Custom selections.
 - **Physics** is the intended shared owner for spatial mathematics and path reasoning; the current bot still contains its existing spatial implementation.
 - **GrammarAi / ProtocolAi** may provide canonical vocabulary and protocol knowledge; neither replaces the SC2 adapter.
 - **CommandAi** may decompose high-level orders into goals; deterministic FSMs and validators remain authoritative.

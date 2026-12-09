@@ -21,14 +21,20 @@ SingularityBot is the adaptive StarCraft II competitor: it turns authoritative m
 
 The cockpit is a better fit than forcing a generic FPS or RPG controller onto a competitive agent runtime. Visitors should be able to inspect the decision system as an instrument: select an observation frame, follow the executive control cycle, inspect proposed jobs and reservations, and see why an action is accepted, rejected, or held pending authoritative evidence.
 
+## Implementation truth for the experience
+
+The default Runner currently selects a compiled `BotDefinition` and the bot wraps it in `DefinitionBackedBotStrategy`. The separate `AdaptiveMarineStrategy` class is not selected by the default Runner. The live `ICompiledBotStrategy` surface is narrow (initial goal plan, goal-policy application, and Marine advance decision); it does not yet own the full race personality, opening, macro, or tactical policy. The Operations Cockpit must present this as an active extraction boundary, not as a completed plug-in strategy architecture.
+
+The executive cycle is enforced in the live observation path, but the race-specific Commander layer remains only partially extracted. The production coordinator's reservation and reconciliation behavior is independently implemented and tested, but it is not the live action submission path. These distinctions should be visible in the visitor's evidence ledger.
+
 ## Visitor opening — five beats
 
 Target a concise 20–45 second silent-first arrival, with immediate Skip / Explore now and Replay controls.
 
 1. **Arrival — The Match Signal.** A map view resolves from fog into the bot's observed battlefield. The visitor is told that the display is an authored/replay fixture unless it is explicitly connected to a verified live match.
 2. **Purpose — Command the decision, not the protocol.** Introduce SingularityBot as the participant that owns strategy and runtime decisions, while ServerSC2 owns SC2-specific hosting and match evidence.
-3. **Composition — The chain of command.** Reveal the ordered cycle: Chief reaction → race-specific Commander policy → Chief review/arbitration → per-unit FSM behavior → the single validated action pipeline.
-4. **Proof — Intent under evidence.** Inspect a source-backed production/action example: desired demand becomes a plan intent, the selected race profile resolves against authoritative game data, producer/resource reservations are acquired, and unresolved outcomes remain reserved until rejection or observation. Label the current production coordinator as isolated/preparation-only; it is not connected to live `OnFrame` / `OnActionResult` submission.
+3. **Composition — The chain of command.** Reveal the ordered cycle: Chief reaction → policy specialists / partially extracted race-command layer → Chief review/arbitration → per-unit FSM behavior → the single validated action pipeline. Visually distinguish implemented stages from the Commander extraction still in progress.
+4. **Proof — Intent under evidence.** Inspect a source-backed production/action example: desired demand becomes a plan intent, the selected race profile resolves against authoritative game data, producer/resource reservations are acquired, and unresolved outcomes remain reserved until rejection or observation. Label the current production coordinator as isolated/preparation-only; it is not connected to live `OnFrame` submission or per-action result routing.
 5. **Handoff — Take the operations chair.** Let the visitor inspect the Forge authoring workbench, a deterministic match snapshot, the decision timeline, and the evidence ledger. Provide direct paths to architecture, race support, production plans, and the ServerSC2 handoff.
 
 ## What the visitor can actually inspect

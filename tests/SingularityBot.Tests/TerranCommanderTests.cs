@@ -36,6 +36,34 @@ public sealed class RaceCompositionTests
         Assert.NotNull(terran.Intelligence.Settings);
     }
 
+    [Fact]
+    public void TerranRuntime_ComposesItsPolicySpecialistsThroughOneCommander()
+    {
+        var terran = Assert.IsType<SingularityTerran>(RaceRuntimeFactory.Create("Terran"));
+        var commander = terran.Commander;
+
+        Assert.Equal(TerranCommander.StableId, commander.Id);
+        Assert.Same(commander.Economy, terran.Economy);
+        Assert.Same(commander.Intelligence, terran.Intelligence);
+        Assert.Same(commander.Scouting, terran.Scouting);
+        Assert.Equal(3, commander.Advisors.Count);
+        Assert.Contains(commander.Economy, commander.Advisors);
+        Assert.Contains(commander.Intelligence, commander.Advisors);
+        Assert.Contains(commander.Scouting, commander.Advisors);
+        Assert.Equal(AdvisorDomain.Intelligence, commander.Scouting.Domain);
+    }
+
+    [Fact]
+    public void TerranCommander_AppliesMatchPhaseToEveryOwnedAdvisor()
+    {
+        var commander = new TerranCommander();
+
+        commander.SetPhase(GamePhase.Late);
+
+        Assert.All(commander.Advisors, advisor => Assert.Equal(GamePhase.Late, advisor.CurrentPhase));
+        Assert.All(commander.Advisors, advisor => Assert.True(advisor.ComputeWeight > 0));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("Random")]

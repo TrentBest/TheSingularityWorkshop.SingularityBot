@@ -221,8 +221,28 @@ jobs:
               raise SystemExit("AgentOnboarding.md is missing required contract sections: " + ", ".join(missing))
           print(f"Validated {path} ({len(content)} characters) at the checked-out commit")
           PY
-      - name: Check Forge browser script syntax
-        run: node --check docs/forge/forge.js
+      - name: Check browser experience script syntax
+        run: |
+          node --check docs/forge/forge.js
+          node --check docs/experience/cockpit.js
+      - name: Test Pages artifact stamping
+        run: python tests/test_pages_artifact.py
+      - name: Stage Pages source for build-only validation
+        run: python tools/stage_pages_source.py --destination _pages
+      - name: Configure Pages build context
+        uses: actions/configure-pages@v5
+      - name: Build Jekyll site for CI validation (no deployment)
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: _pages
+          destination: ./_site
+      - name: Stamp and validate Jazz Hands signature and source provenance
+        run: >-
+          python tools/prepare_pages_artifact.py
+          --site ./_site
+          --source-revision "$GITHUB_SHA"
+          --run-id "$GITHUB_RUN_ID"
+          --run-attempt "$GITHUB_RUN_ATTEMPT"
       - name: Restore bot
         run: dotnet restore src/SingularityBot/SingularityBot.csproj
       - name: Restore local development host

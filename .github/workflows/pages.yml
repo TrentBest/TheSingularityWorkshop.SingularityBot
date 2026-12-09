@@ -32,6 +32,8 @@ jobs:
           source: _pages
           destination: ./_site
 
+      - name: Make Jekyll output writable for provenance stamping
+        run: sudo chown -R "$USER":"$USER" ./_site
       - name: Stamp and validate Jazz Hands signature and source provenance
         run: >-
           python tools/prepare_pages_artifact.py

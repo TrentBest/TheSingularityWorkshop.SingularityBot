@@ -51,7 +51,7 @@
     {
       label: "PROPOSE",
       title: "Policy produces intents and jobs",
-      description: "Shared policy specialists propose work. The full race-specific Commander layer is a planned extraction, not a completed implementation."
+      description: "TerranCommander owns the Terran advisor roster. The broader opening, macro, production and tactical policy remains in shared controllers."
     },
     {
       label: "VALIDATE",

@@ -25,7 +25,7 @@ The cockpit is a better fit than forcing a generic FPS or RPG controller onto a 
 
 The default Runner currently selects a compiled `BotDefinition` and the bot wraps it in `DefinitionBackedBotStrategy`. The separate `AdaptiveMarineStrategy` class is not selected by the default Runner. The live `ICompiledBotStrategy` surface is narrow (initial goal plan, goal-policy application, and Marine advance decision); it does not yet own the full race personality, opening, macro, or tactical policy. The Operations Cockpit must present this as an active extraction boundary, not as a completed plug-in strategy architecture.
 
-The executive cycle is enforced in the live observation path, but there is no concrete `TerranCommander` implementation owning the current shared advisor/controller policies yet; the race-specific Commander extraction remains future work. The production coordinator's reservation and reconciliation behavior is independently implemented and tested, but it is not the live action submission path. These distinctions should be visible in the visitor's evidence ledger.
+The executive cycle is enforced in the live observation path. `SingularityTerran` is a real race composition owning Economy, Intelligence and Scouting advisors, but it is not yet a full Commander implementation owning the broader strategy, opening, macro and tactical policy. The race-specific Commander extraction remains future work. The production coordinator's reservation and reconciliation behavior is independently implemented and tested, but it is not the live action submission path. These distinctions should be visible in the visitor's evidence ledger.
 
 ## Visitor opening — five beats
 

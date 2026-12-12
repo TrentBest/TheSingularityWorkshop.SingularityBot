@@ -114,6 +114,15 @@ try {
         throw "StarCraft II has not initialized its local API files. Launch it through Battle.net once; expected: $executeInfo"
     }
 
+    $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+    if ([string]::IsNullOrWhiteSpace($programFilesX86)) {
+        throw 'Could not resolve the Program Files (x86) folder for StarCraft II.'
+    }
+    $mapPath = Join-Path $programFilesX86 'StarCraft II\Maps\AcolyteLE.SC2Map'
+    if (-not (Test-Path -LiteralPath $mapPath)) {
+        throw "Required AcolyteLE map is missing: $mapPath. Place AcolyteLE.SC2Map directly in the StarCraft II Maps folder."
+    }
+
     Write-Host '[Sync] Fetching and fast-forwarding SingularityBot development...'
     Invoke-GitChecked -GitArguments @('fetch', 'origin') -FailureMessage 'Git fetch failed.'
     Invoke-GitChecked -GitArguments @('pull', '--ff-only', 'origin', 'development') -FailureMessage 'Fast-forward sync failed. Local changes and history were preserved; inspect Git status.'

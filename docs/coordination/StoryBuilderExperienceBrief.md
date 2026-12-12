@@ -14,6 +14,7 @@ SingularityBot is the adaptive StarCraft II competitor: it turns authoritative m
 
 - **Proposed destination:** SingularityBot Operations Cockpit
 - **Place:** Match Strategy Operations Deck
+- **StoryBuilder destination ID:** `singularitybot.operations-cockpit` — registered on StoryBuilder `development` in [the destination register](https://github.com/TrentBest/StoryBuilder/blob/development/site/destinations.json)
 - **Primary interaction mode:** domain-specific cockpit / instrument panel, with an inspectable map-and-match decision timeline
 - **Canonical public route:** `null` — no deployment or public-route observation is claimed
 - **Source revision represented:** stamped per artifact by the Pages build; use the immutable SHA in that artifact's provenance rather than a mutable branch name

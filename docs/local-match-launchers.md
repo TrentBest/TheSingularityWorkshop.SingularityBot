@@ -4,7 +4,7 @@ Five shortcuts live in the launchers folder. Double-click one; each opens a Powe
 
 | Launcher | Bot race | Purpose |
 |---|---|---|
-| Run-SingularityBot-ForAssistant.cmd | Terran | Assistant's recommended baseline run |
+| Run-SingularityBot-ForAssistant.cmd | Compiled default (currently Terran) | Assistant's recommended baseline run |
 | Run-SingularityBot-Terran.cmd | Terran | Explicit user-selected Terran run |
 | Run-SingularityBot-Zerg.cmd | Zerg | Explicit experimental Zergling opener |
 | Run-SingularityBot-Protoss.cmd | Protoss | Explicit experimental Zealot opener |
@@ -26,7 +26,7 @@ The launchers update only clean development checkouts and do not reset, stash, d
 
 ## Race-selection truth
 
-- Assistant baseline and explicit Terran both currently run the Terran Marine strategy; the first is the assistant's stable reference configuration.
+- Assistant baseline launches the compiled default without a race override (currently the Terran Marine strategy); explicit Terran passes --race=Terran. This keeps the assistant's baseline distinct from an explicit user-selected race.
 - Zerg and Protoss are explicit experimental opener modes. They are not represented as complete, sustainable race strategies.
 - Random loads a BotDefinition with a random policy and allows the trusted host to intersect its declared race list with the race-selection acceptance catalogue. At present, Terran is the only race that has passed that stronger gate, so Random currently resolves to Terran. The Zerg and Protoss launchers remain available for deliberate experimental runs, but they are not silently promoted into the random pool.
 

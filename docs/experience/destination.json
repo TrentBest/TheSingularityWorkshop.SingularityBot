@@ -130,16 +130,16 @@
       "claim": "The Random launcher BotDefinition parses, declares Terran/Protoss/Zerg candidates, and is filtered by the trusted race-selection gate to the currently accepted Terran pool.",
       "classification": "verified",
       "source": [
-        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49013715813",
+        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49014787709",
         "tests/SingularityBot.Tests/BotRaceSelectionTests.cs",
         "examples/bot-definitions/random-race-selection.v1.json"
       ]
     },
     {
-      "claim": "The exact-head Build passed all 813 tests with zero failures and stamped/validated 71 HTML Pages artifact pages at source revision 7894b264.",
+      "claim": "The exact-head Build passed all 813 tests with zero failures and stamped/validated 71 HTML Pages artifact pages at source revision 442f34b0.",
       "classification": "verified",
       "source": [
-        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49014414127",
+        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49014787709",
         "tests/SingularityBot.Tests/Sc2MarineRallyUnresolvedSpawnTests.cs"
       ]
     },
@@ -147,8 +147,8 @@
       "claim": "StoryBuilder registered the SingularityBot Operations Cockpit and validated the destination register plus Archive entry in a build-only Pages artifact; deployment was skipped because its Sith branch-policy gate remains non-compliant.",
       "classification": "verified",
       "source": [
-        "https://github.com/TrentBest/StoryBuilder/actions/runs/49014476219",
-        "https://github.com/TrentBest/StoryBuilder/issues/21#issuecomment-7658085314"
+        "https://github.com/TrentBest/StoryBuilder/actions/runs/49014734923",
+        "https://github.com/TrentBest/StoryBuilder/issues/21#issuecomment-7658121839"
       ]
     }
   ],

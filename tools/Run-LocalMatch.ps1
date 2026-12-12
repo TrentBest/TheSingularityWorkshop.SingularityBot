@@ -188,7 +188,7 @@ try {
     }
 
     $launchArguments = switch ($Mode) {
-        'Assistant' { @('--race=Terran') }
+        'Assistant' { @() }
         'Terran'    { @('--race=Terran') }
         'Zerg'      { @('--race=Zerg') }
         'Protoss'   { @('--race=Protoss') }

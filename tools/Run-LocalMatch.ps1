@@ -66,6 +66,7 @@ try {
     if (-not (Test-Path (Join-Path $repoRoot '.git'))) {
         throw "Not a Git checkout: $repoRoot"
     }
+    Set-Location -LiteralPath $repoRoot
 
     $branch = (& git -C $repoRoot branch --show-current | Out-String).Trim()
     if ($LASTEXITCODE -ne 0) {

@@ -40,6 +40,6 @@ The launchers update only clean development checkouts and do not reset, stash, d
 - If a match crashes, look under %LOCALAPPDATA%\SingularityBot\Runs for the original local capture and data/diagnostics/launcher-runs for the redacted repository copy.
 - If the evidence push fails, do not rerun merely to regenerate the capture. Preserve the reported commit and use git status --short / git log -1 to recover the pending sync.
 
-The Windows Studio workflow parses Run-LocalMatch.ps1 with Windows PowerShell and verifies all five wrapper-to-mode mappings. This validates syntax and wrapper wiring, not an end-to-end local SC2 run.
+The Windows Studio Build #567 parses Run-LocalMatch.ps1 with Windows PowerShell and verifies all five wrapper-to-mode mappings. This validates syntax and wrapper wiring, not an end-to-end local SC2 run.
 
 The script intentionally reports a successful LocalHost exit separately from a match win. Game outcome, replay agreement, and strategy acceptance still require evidence review.

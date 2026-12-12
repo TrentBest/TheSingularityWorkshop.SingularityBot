@@ -1,7 +1,7 @@
 # Windows Development Setup and Local Terran Testing
 
 **Target:** local, private StarCraft II bot-vs-computer development on Windows  
-**Current status:** the local Terran bot has a four-Barracks Marine-production path, observation-driven construction/production job tracking, and a Marine combat planner with focus fire, cooldown repositioning and withdrawal. The latest operator-run AcolyteLE session reached loop 2815 and produced a Marine, then failed when rally logic assumed the enemy start was resolved. A fail-closed guard and regression test are committed; Build #2844 passed 813 tests, and Studio Windows Build #566 passed including Windows PowerShell validation of the local runner and five wrappers. A controlled local rerun is pending; no win or terminal result is claimed.
+**Current status:** the local Terran bot has a four-Barracks Marine-production path, observation-driven construction/production job tracking, and a Marine combat planner with focus fire, cooldown repositioning and withdrawal. The latest operator-run AcolyteLE session reached loop 2815 and produced a Marine, then failed when rally logic assumed the enemy start was resolved. A fail-closed guard and regression test are committed; Build #2848 passed 813 tests, and Studio Windows Build #567 passed including Windows PowerShell validation of the final local runner and five wrappers. A controlled local rerun is pending; no win or terminal result is claimed.
 
 ## 1. Install the development prerequisites
 

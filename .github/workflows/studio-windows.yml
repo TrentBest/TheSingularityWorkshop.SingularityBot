@@ -100,7 +100,7 @@ jobs:
       - name: Parse Windows local match launchers
         shell: powershell
         run: |
-          $scriptPath = Join-Path $env:GITHUB_WORKSPACE "tools/Run-LocalMatch.ps1"
+          $scriptPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Run-LocalMatch.ps1'
           $tokens = $null
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$errors) | Out-Null
@@ -109,20 +109,20 @@ jobs:
             exit 1
           }
           $launchers = @{
-            "Run-SingularityBot-ForAssistant.cmd" = "Assistant"
-            "Run-SingularityBot-Terran.cmd" = "Terran"
-            "Run-SingularityBot-Zerg.cmd" = "Zerg"
-            "Run-SingularityBot-Protoss.cmd" = "Protoss"
-            "Run-SingularityBot-Random.cmd" = "Random"
+            'Run-SingularityBot-ForAssistant.cmd' = 'Assistant'
+            'Run-SingularityBot-Terran.cmd' = 'Terran'
+            'Run-SingularityBot-Zerg.cmd' = 'Zerg'
+            'Run-SingularityBot-Protoss.cmd' = 'Protoss'
+            'Run-SingularityBot-Random.cmd' = 'Random'
           }
           foreach ($launcher in $launchers.GetEnumerator()) {
-            $path = Join-Path $env:GITHUB_WORKSPACE "launchers/$($launcher.Key)"
-            if (-not (Test-Path -LiteralPath $path)) { throw "Missing launcher: $($launcher.Key)" }
-            if ((Get-Content -LiteralPath $path -Raw) -notmatch "-Mode $($launcher.Value)") {
-              throw "Launcher mode mismatch: $($launcher.Key)"
+            $path = Join-Path $env:GITHUB_WORKSPACE ('launchers/' + $launcher.Key)
+            if (-not (Test-Path -LiteralPath $path)) { throw ('Missing launcher: ' + $launcher.Key) }
+            if ((Get-Content -LiteralPath $path -Raw) -notmatch ('-Mode ' + $launcher.Value)) {
+              throw ('Launcher mode mismatch: ' + $launcher.Key)
             }
           }
-          Write-Host "PowerShell parser accepted Run-LocalMatch.ps1 and all five wrappers."
+          Write-Host 'PowerShell parser accepted Run-LocalMatch.ps1 and all five wrappers.'
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x

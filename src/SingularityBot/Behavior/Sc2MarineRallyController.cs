@@ -127,7 +127,9 @@ public sealed class Sc2MarineRallyController
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(decisions);
         ArgumentNullException.ThrowIfNull(gameData);
-        if (map is null || decisions.Count == 0 || gameData.MoveAbilityId is not > 0)
+        // Spawn candidates can remain ambiguous until SC2 reveals the opponent start.
+        // Rally geometry requires a resolved side; fail closed instead of dereferencing null.
+        if (map is null || map.Side is null || decisions.Count == 0 || gameData.MoveAbilityId is not > 0)
             return Array.Empty<SC2APIProtocol.Action>();
 
         var direction = (map.Side.EnemyStart - map.Side.FriendlyStart).Normalize();
@@ -455,6 +457,8 @@ public sealed class Sc2MarineRallyController
         MapPoint? origin = null)
     {
         ArgumentNullException.ThrowIfNull(map);
+        if (map.Side is null)
+            return Array.Empty<MapPoint>();
         var scoutPoint = FindFriendlyObservationSector(map, terrain);
         var candidates = new List<MapPoint>();
 

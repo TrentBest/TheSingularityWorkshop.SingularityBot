@@ -4,6 +4,8 @@
 
 This is a local development workflow, not a deployment to Battle.net, ladder, tournament, or a hosted server. The LocalHost's no-argument mode launches its local bot-vs-built-in-computer path. Do not add ladder arguments.
 
+For the one-click operator path, use the five launchers documented in [Local match launchers](local-match-launchers.md). The manual steps below remain the recovery and inspection procedure.
+
 ## Ground rules
 
 - Run these commands in Windows PowerShell from the SingularityBot checkout.

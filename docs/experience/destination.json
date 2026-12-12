@@ -106,11 +106,18 @@
       ]
     },
     {
-      "claim": "An operator-run AcolyteLE match reached game loop 2815 and produced a Marine before a host failure caused by rally logic assuming an unresolved SpatialMap.Side was available. A fail-closed guard and regression test are implemented; controlled rerun remains pending.",
-      "classification": "live-observed-incomplete",
+      "claim": "Marine rally and patrol planning now fail closed when the map side is unresolved, rather than dereferencing an absent enemy-start geometry.",
+      "classification": "implemented",
       "source": [
-        "operator-supplied local diagnostics from 2026-12-10 (not yet committed)",
         "src/SingularityBot/Behavior/Sc2MarineRallyController.cs",
+        "tests/SingularityBot.Tests/Sc2MarineRallyUnresolvedSpawnTests.cs"
+      ]
+    },
+    {
+      "claim": "The unresolved-spawn regression and full test suite passed in the exact-head Build workflow; 812 tests passed with zero failures and the Pages artifact was stamped.",
+      "classification": "verified",
+      "source": [
+        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49011735314",
         "tests/SingularityBot.Tests/Sc2MarineRallyUnresolvedSpawnTests.cs"
       ]
     }

@@ -50,6 +50,34 @@ public sealed class BotRaceSelectionTests
     }
 
     [Fact]
+    public void RandomLauncherDefinition_IsValidAndUsesTheCurrentAcceptanceGate()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null &&
+               !File.Exists(Path.Combine(directory.FullName, "examples", "bot-definitions", "random-race-selection.v1.json")))
+        {
+            directory = directory.Parent;
+        }
+
+        Assert.NotNull(directory);
+        var path = Path.Combine(directory!.FullName, "examples", "bot-definitions", "random-race-selection.v1.json");
+        var definition = BotDefinition.Parse(File.ReadAllText(path));
+
+        Assert.Equal(BotRaceSelectionPolicy.Random, definition.RaceSelection.Policy);
+        Assert.Equal(new[] { Race.Terran, Race.Protoss, Race.Zerg }, definition.RaceSelection.EligibleRaces);
+
+        var result = new BotRaceSelectionResolver().Resolve(
+            definition.RaceSelection,
+            RaceModuleCatalog.CreateDefault().RaceSelectionEligibleRaces,
+            Context,
+            _ => 0);
+
+        Assert.Equal(Race.Terran, result.SelectedRace);
+        Assert.Equal(new[] { Race.Terran }, result.EligibleExecutableRaces);
+        Assert.Empty(definition.Validate());
+    }
+
+    [Fact]
     public void RandomSelection_UsesOnlyDeclaredRacesWithExecutableAdapters()
     {
         var definition = new BotRaceSelectionDefinition

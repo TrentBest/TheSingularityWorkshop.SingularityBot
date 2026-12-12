@@ -9,6 +9,9 @@ on:
       - "src/SC2API.CSharp/**"
       - "src/SC2APIProtocol/**"
       - "TheSingularityWorkshop.SingularityBot.sln"
+      - "tools/Run-LocalMatch.ps1"
+      - "launchers/**"
+      - "examples/bot-definitions/random-race-selection.v1.json"
       - ".github/workflows/studio-windows.yml"
   pull_request:
     branches: [development]
@@ -94,6 +97,32 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.GUI
           ref: development
           path: dependencies/GUI
+      - name: Parse Windows local match launchers
+        shell: powershell
+        run: |
+          $scriptPath = Join-Path $env:GITHUB_WORKSPACE "tools/Run-LocalMatch.ps1"
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+          $launchers = @{
+            "Run-SingularityBot-ForAssistant.cmd" = "Assistant"
+            "Run-SingularityBot-Terran.cmd" = "Terran"
+            "Run-SingularityBot-Zerg.cmd" = "Zerg"
+            "Run-SingularityBot-Protoss.cmd" = "Protoss"
+            "Run-SingularityBot-Random.cmd" = "Random"
+          }
+          foreach ($launcher in $launchers.GetEnumerator()) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "launchers/$($launcher.Key)"
+            if (-not (Test-Path -LiteralPath $path)) { throw "Missing launcher: $($launcher.Key)" }
+            if ((Get-Content -LiteralPath $path -Raw) -notmatch "-Mode $($launcher.Value)") {
+              throw "Launcher mode mismatch: $($launcher.Key)"
+            }
+          }
+          Write-Host "PowerShell parser accepted Run-LocalMatch.ps1 and all five wrappers."
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x

@@ -87,7 +87,6 @@ A cross-link, map fixture, static cockpit, or common visual does not establish a
 | Operations Cockpit destination and five-beat opening | Implemented; exact-head artifact validated | Illustrative battlefield/timeline; not a live SC2 session |
 | Jazz Hands stamping and per-page provenance validator | Implemented and exact-head validated | Build-only validation does not deploy Pages |
 | Exact-head build, Pages artifact validation, Windows Studio build and Sith Policy | Verified | [Build #2824](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/48212187001) and [Sith Policy #3159](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/48212186967) passed on `c18805739ebcd4aec61f33fd4dcce79c1f62dd66`; [Studio #557](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/48211157807) passed on the C# source revision `2e9c695edb2c68be7d13fb1f06b877fc068d12dc` |
-| Local AcolyteLE smoke test | Live-observed, incomplete | Reached loop 2815 and produced a Marine; host failed on unresolved spawn-side rally dereference. Guard/test committed; controlled rerun pending. Operator capture has not yet been pushed as a diagnostic evidence commit. |
 | Complete opening, terminal result, replay agreement, ladder readiness | Planned / unverified | Requires controlled live SC2 evidence |
 | Public Pages deployment and route | Not deployed / unverified | Workflow is manual-only; no deployment is authorized here |
 

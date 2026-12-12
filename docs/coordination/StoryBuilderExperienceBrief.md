@@ -1,6 +1,6 @@
 # StoryBuilder experience brief — SingularityBot Operations Cockpit
 
-**Status:** candidate experience brief; implementation and exact-head verification in progress  
+**Status:** candidate experience brief; source implementation and local operator workflow are advancing, with controlled live-match rerun pending  
 **Owner:** SingularityBot owns strategy/runtime truth and this repository's scene implementation  
 **Narrative coordination:** [StoryBuilder issue #21](https://github.com/TrentBest/StoryBuilder/issues/21)  
 **Shared experience contract:** [Cinematic Pages Experience Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/CINEMATIC_PAGES_EXPERIENCE_CONTRACT.md)  
@@ -16,8 +16,8 @@ SingularityBot is the adaptive StarCraft II competitor: it turns authoritative m
 - **Place:** Match Strategy Operations Deck
 - **Primary interaction mode:** domain-specific cockpit / instrument panel, with an inspectable map-and-match decision timeline
 - **Canonical public route:** `null` — no deployment or public-route observation is claimed
-- **Source revision represented:** `c18805739ebcd4aec61f33fd4dcce79c1f62dd66`
-- **Readiness:** candidate Operations Cockpit source is implemented; exact-head Build, Pages artifact and Sith Policy passed on the represented revision, and the Windows Studio build passed on the unchanged C# source revision; live-match evidence is not established
+- **Source revision represented:** stamped per artifact by the Pages build; use the immutable SHA in that artifact's provenance rather than a mutable branch name
+- **Readiness:** candidate Operations Cockpit source is implemented. Build-only Pages validation and Sith Policy have passed on the preceding source checkpoint; the latest launcher/dependency-sync changes are undergoing exact-head verification. Windows Studio verification is tracked separately. An operator-supplied local match reached game loop 2815 and produced a Marine, then failed in rally logic because the enemy start was unresolved; the fail-closed guard and regression test are now committed. A controlled rerun is pending.
 
 The cockpit is a better fit than forcing a generic FPS or RPG controller onto a competitive agent runtime. Visitors should be able to inspect the decision system as an instrument: select an observation frame, follow the executive control cycle, inspect proposed jobs and reservations, and see why an action is accepted, rejected, or held pending authoritative evidence.
 
@@ -32,6 +32,12 @@ The shared StoryBuilder JAZZ HANDS signature is injected into every generated HT
 The default Runner currently selects a compiled `BotDefinition` and the bot wraps it in `DefinitionBackedBotStrategy`. The separate `AdaptiveMarineStrategy` class is not selected by the default Runner. The live `ICompiledBotStrategy` surface is narrow (initial goal plan, goal-policy application, and Marine advance decision); it does not yet own the full race personality, opening, macro, or tactical policy. The Operations Cockpit must present this as an active extraction boundary, not as a completed plug-in strategy architecture.
 
 The executive cycle is enforced in the live observation path. `SingularityTerran` now composes a concrete `TerranCommander`, and the live bot reads its Economy, Intelligence and Scouting specialists through that owner. The Commander also applies match-phase scheduling to its advisor roster. This is the first executable race-specific owner, but it does not yet own the opening, macro, production or tactical controller surface. The production coordinator's reservation and reconciliation behavior is independently implemented and tested, but it is not the live action submission path. These distinctions should be visible in the visitor's evidence ledger.
+
+## Local operator workflow and current runtime evidence
+
+The Windows operator path now has five double-click launchers: an assistant baseline, explicit Terran, Zerg, Protoss, and Random. A shared PowerShell runner fast-forwards the SingularityBot checkout and any present, clean, correctly identified Workshop source dependencies on development; runs Release tests and builds the .NET 10 LocalHost; launches the selected local race mode; isolates the match diagnostics; redacts machine-specific paths; and commits/pushes only that run's evidence. It never stages the historical diagnostics tree, changes branches, or touches master. Random uses the trusted race-selection acceptance gate; at this checkpoint only Terran is eligible, while Zerg and Protoss remain explicit experimental openers.
+
+The latest operator-supplied AcolyteLE capture is useful but incomplete live evidence: the match reached game loop 2815, a Marine was produced, and its combat FSMs initialized. The host then failed in Sc2MarineRallyController.TryCreateActions because the map factory had correctly left the enemy start unresolved while multiple start candidates remained, but rally logic dereferenced the optional map side. Commit 054173c adds a fail-closed guard and regression coverage. Build #2827 passed with 812 tests and zero failures. The next gate is a controlled local rerun using the new launcher; no terminal result, win, replay agreement, or ladder readiness is claimed from the earlier capture.
 
 ## Visitor opening — five beats
 
@@ -80,6 +86,7 @@ A cross-link, map fixture, static cockpit, or common visual does not establish a
 | Operations Cockpit destination and five-beat opening | Implemented; exact-head artifact validated | Illustrative battlefield/timeline; not a live SC2 session |
 | Jazz Hands stamping and per-page provenance validator | Implemented and exact-head validated | Build-only validation does not deploy Pages |
 | Exact-head build, Pages artifact validation, Windows Studio build and Sith Policy | Verified | [Build #2824](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/48212187001) and [Sith Policy #3159](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/48212186967) passed on `c18805739ebcd4aec61f33fd4dcce79c1f62dd66`; [Studio #557](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/48211157807) passed on the C# source revision `2e9c695edb2c68be7d13fb1f06b877fc068d12dc` |
+| Local AcolyteLE smoke test | Live-observed, incomplete | Reached loop 2815 and produced a Marine; host failed on unresolved spawn-side rally dereference. Guard/test committed; controlled rerun pending. Operator capture has not yet been pushed as a diagnostic evidence commit. |
 | Complete opening, terminal result, replay agreement, ladder readiness | Planned / unverified | Requires controlled live SC2 evidence |
 | Public Pages deployment and route | Not deployed / unverified | Workflow is manual-only; no deployment is authorized here |
 
@@ -94,4 +101,4 @@ A cross-link, map fixture, static cockpit, or common visual does not establish a
 
 ## Next handoff
 
-StoryBuilder owns the shared destination register, narrative continuity, and return-to-Archive semantics. SingularityBot owns this cockpit, its technical claims, its scene assets, and its exact evidence. The represented source revision passed build-only Jekyll assembly, per-page Jazz Hands/provenance validation, Debug/Release/host builds, automated tests and Sith Policy; the unchanged C# source passed the Windows Studio build. The next gameplay gate is controlled SC2 observation/replay proof. No merge, release, package publication, Pages deployment, branch deletion, or `master` update is part of this brief.
+StoryBuilder owns the shared destination register, narrative continuity, and return-to-Archive semantics. SingularityBot owns this cockpit, its technical claims, its scene assets, and its exact evidence. The cockpit remains a build-only, source-stamped candidate; the Pages publication workflow is manual-only and no deployment or public route is claimed. The next gameplay gate is a controlled local rerun followed by a pushed, redacted evidence commit. No merge, release, package publication, Pages deployment, branch deletion, or `master` update is part of this brief.

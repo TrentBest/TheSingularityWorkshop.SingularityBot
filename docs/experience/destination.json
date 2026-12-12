@@ -91,6 +91,28 @@
         "src/SingularityBot/Behavior/SingularityRaces.cs",
         "src/SingularityBot/SingularityBot.cs"
       ]
+    },
+    {
+      "claim": "Five Windows local-match launchers sync clean development source checkouts, run Release tests and the .NET 10 LocalHost, launch an explicit race mode, and sync only redacted per-run diagnostics.",
+      "classification": "implemented",
+      "source": [
+        "launchers/Run-SingularityBot-ForAssistant.cmd",
+        "launchers/Run-SingularityBot-Terran.cmd",
+        "launchers/Run-SingularityBot-Zerg.cmd",
+        "launchers/Run-SingularityBot-Protoss.cmd",
+        "launchers/Run-SingularityBot-Random.cmd",
+        "tools/Run-LocalMatch.ps1",
+        "docs/local-match-launchers.md"
+      ]
+    },
+    {
+      "claim": "An operator-run AcolyteLE match reached game loop 2815 and produced a Marine before a host failure caused by rally logic assuming an unresolved SpatialMap.Side was available. A fail-closed guard and regression test are implemented; controlled rerun remains pending.",
+      "classification": "live-observed-incomplete",
+      "source": [
+        "operator-supplied local diagnostics from 2026-12-10 (not yet committed)",
+        "src/SingularityBot/Behavior/Sc2MarineRallyController.cs",
+        "tests/SingularityBot.Tests/Sc2MarineRallyUnresolvedSpawnTests.cs"
+      ]
     }
   ],
   "interactionMode": "domain-specific-cockpit",

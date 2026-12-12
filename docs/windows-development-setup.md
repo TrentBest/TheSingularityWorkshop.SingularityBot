@@ -1,7 +1,7 @@
 # Windows Development Setup and Local Terran Testing
 
 **Target:** local, private StarCraft II bot-vs-computer development on Windows  
-**Current status:** the local Terran bot has a four-Barracks Marine-production path, observation-driven construction/production job tracking, and a Marine combat planner with focus fire, cooldown repositioning and withdrawal. Automated tests pass; live-match performance against the intended opponent is not yet established. A successful launch is not evidence of a win.
+**Current status:** the local Terran bot has a four-Barracks Marine-production path, observation-driven construction/production job tracking, and a Marine combat planner with focus fire, cooldown repositioning and withdrawal. The latest operator-run AcolyteLE session reached loop 2815 and produced a Marine, then failed when rally logic assumed the enemy start was resolved. A fail-closed guard and regression test are committed; Build #2827 passed 812 tests. A controlled local rerun is pending; no win or terminal result is claimed.
 
 ## 1. Install the development prerequisites
 
@@ -202,6 +202,17 @@ AcolyteLE.SC2Map
 The adapter checks the StarCraft II installation's `Maps` directory first, then searches its subfolders for that exact filename. You can keep folders such as `Maps\\Ladder2017Season3\\` intact; do not delete them just to make the map lookup work. If the same filename exists in more than one subfolder, set `MapName` to a relative path (for example, `Ladder2017Season3\\AcolyteLE.SC2Map`) to select the intended copy. The local launcher reports a clear error if no matching map is found.
 
 ## 8. Launch a local session
+
+For the recommended double-click workflow, use one of the five shortcuts in the repository's launchers folder. See [Local match launchers](local-match-launchers.md) for the exact behavior and race boundaries:
+
+- Run-SingularityBot-ForAssistant.cmd — assistant's current Terran baseline
+- Run-SingularityBot-Terran.cmd — explicit Terran
+- Run-SingularityBot-Zerg.cmd — experimental Zergling opener
+- Run-SingularityBot-Protoss.cmd — experimental Protoss Zealot opener
+- Run-SingularityBot-Random.cmd — random selection through the current acceptance gate (Terran only at this checkpoint)
+
+The shared runner syncs the clean development dependency checkouts, tests/builds LocalHost, starts the local match, then redacts and pushes only that run's diagnostics. It preserves failure evidence too.
+
 
 From the repository root:
 

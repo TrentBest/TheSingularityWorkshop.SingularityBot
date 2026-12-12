@@ -128,8 +128,20 @@ public sealed class Sc2MarineRallyController
         ArgumentNullException.ThrowIfNull(decisions);
         ArgumentNullException.ThrowIfNull(gameData);
         // Spawn candidates can remain ambiguous until SC2 reveals the opponent start.
-        // Rally geometry requires a resolved side; fail closed instead of dereferencing null.
-        if (map is null || map.Side is null || decisions.Count == 0 || gameData.MoveAbilityId is not > 0)
+        // Rally geometry requires a resolved side; fail closed and leave an explicit diagnostic.
+        if (map is null)
+        {
+            SetScoutStatus("MapUnavailable", "Rally and patrol planning are deferred because no spatial map is available");
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+        if (map.Side is null)
+        {
+            SetScoutStatus("SpawnUnresolved", "Rally and patrol planning are deferred until the enemy start is resolved");
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+        if (_scoutStatus == "SpawnUnresolved")
+            SetScoutStatus("SpawnResolved", "Enemy start resolved; rally and patrol planning resumed");
+        if (decisions.Count == 0 || gameData.MoveAbilityId is not > 0)
             return Array.Empty<SC2APIProtocol.Action>();
 
         var direction = (map.Side.EnemyStart - map.Side.FriendlyStart).Normalize();

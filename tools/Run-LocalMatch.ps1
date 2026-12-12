@@ -34,6 +34,22 @@ function Invoke-GitChecked {
     }
 }
 
+function Invoke-DependencyGitChecked {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepositoryPath,
+        [Parameter(Mandatory = $true)]
+        [string[]]$GitArguments,
+        [Parameter(Mandatory = $true)]
+        [string]$FailureMessage
+    )
+
+    & git -C $RepositoryPath @GitArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw $FailureMessage
+    }
+}
+
 try {
     New-Item -ItemType Directory -Force -Path $localRunRoot | Out-Null
     New-Item -ItemType Directory -Force -Path $tempRunDirectory | Out-Null
@@ -92,6 +108,64 @@ try {
     $sourceCommit = (& git -C $repoRoot rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'Could not record the synchronized source commit.' }
     Write-Host "[Sync] Source revision: $sourceCommit"
+
+    # Update only the source checkouts actually present in the documented sibling/fallback layout.
+    # Sibling checkouts take precedence because the project files do.
+    $dependencyRevisions = @()
+    $parentRoot = Split-Path -Parent $repoRoot
+    $dependencySpecs = @(
+        [pscustomobject]@{ Name = 'CommandAi'; Sibling = 'TheSingularityWorkshop.CommandAi'; Fallback = 'dependencies\CommandAi' },
+        [pscustomobject]@{ Name = 'DataWarehouse'; Sibling = 'TheSingularityWorkshop.DataWarehouse'; Fallback = 'dependencies\DataWarehouse' },
+        [pscustomobject]@{ Name = 'Economy'; Sibling = 'TheSingularityWorkshop.Economy'; Fallback = 'dependencies\Economy' },
+        [pscustomobject]@{ Name = 'FSM_API'; Sibling = 'FSM_API'; Fallback = 'dependencies\FSM_API' },
+        [pscustomobject]@{ Name = 'FSM_Execution'; Sibling = 'TheSingularityWorkshop.FSM_Execution'; Fallback = 'dependencies\FSM_Execution' },
+        [pscustomobject]@{ Name = 'FSM_COS'; Sibling = 'TheSingularityWorkshop.FSM_COS'; Fallback = 'dependencies\FSM_COS' },
+        [pscustomobject]@{ Name = 'FSM_UserIO'; Sibling = 'FSM_UserIO'; Fallback = 'dependencies\FSM_UserIO' },
+        [pscustomobject]@{ Name = 'FSM_Serialization'; Sibling = 'TheSingularityWorkshop.FSM_Serialization'; Fallback = 'dependencies\FSM_Serialization' },
+        [pscustomobject]@{ Name = 'HeadlessAi'; Sibling = 'TheSingularityWorkshop.HeadlessAi'; Fallback = 'dependencies\HeadlessAi' },
+        [pscustomobject]@{ Name = 'MicroBundleDomain'; Sibling = 'TheSingularityWorkshop.MicroBundleDomain'; Fallback = 'dependencies\TheSingularityWorkshop.MicroBundleDomain' }
+    )
+
+    foreach ($dependency in $dependencySpecs) {
+        $siblingPath = Join-Path $parentRoot $dependency.Sibling
+        $fallbackPath = Join-Path $repoRoot $dependency.Fallback
+        $checkoutPath = $null
+        $checkoutKind = $null
+        if (Test-Path -LiteralPath (Join-Path $siblingPath '.git')) {
+            $checkoutPath = $siblingPath
+            $checkoutKind = 'sibling'
+        }
+        elseif (Test-Path -LiteralPath (Join-Path $fallbackPath '.git')) {
+            $checkoutPath = $fallbackPath
+            $checkoutKind = 'fallback'
+        }
+
+        if ($null -eq $checkoutPath) { continue }
+
+        $dependencyBranch = (& git -C $checkoutPath branch --show-current | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0) { throw "Could not read $($dependency.Name) branch at $checkoutPath." }
+        if ($dependencyBranch -ne 'development') {
+            throw "$($dependency.Name) must use development; found '$dependencyBranch' at $checkoutPath. No branch was changed."
+        }
+
+        $dependencyChanges = @(& git -C $checkoutPath status --porcelain --untracked-files=all)
+        if ($LASTEXITCODE -ne 0) { throw "Could not inspect $($dependency.Name) working tree." }
+        if ($dependencyChanges.Count -gt 0) {
+            $dependencyChanges | ForEach-Object { Write-Host "$($dependency.Name) local change: $_" }
+            throw "$($dependency.Name) has local changes. Preserve/review them before syncing; nothing was reset or stashed."
+        }
+
+        Write-Host "[Sync] Updating $($dependency.Name) ($checkoutKind) on development..."
+        Invoke-DependencyGitChecked -RepositoryPath $checkoutPath -GitArguments @('fetch', 'origin') -FailureMessage "Fetch failed for $($dependency.Name)."
+        Invoke-DependencyGitChecked -RepositoryPath $checkoutPath -GitArguments @('pull', '--ff-only', 'origin', 'development') -FailureMessage "Fast-forward failed for $($dependency.Name)."
+        $dependencyCommit = (& git -C $checkoutPath rev-parse HEAD).Trim()
+        if ($LASTEXITCODE -ne 0) { throw "Could not record $($dependency.Name) commit." }
+        $dependencyRevisions += [pscustomobject]@{
+            name = $dependency.Name
+            checkout = $checkoutKind
+            commit = $dependencyCommit
+        }
+    }
 
     $testProject = Join-Path $repoRoot 'tests\SingularityBot.Tests\SingularityBot.Tests.csproj'
     $hostProject = Join-Path $repoRoot 'src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj'
@@ -152,6 +226,7 @@ try {
         runId = $runId
         mode = $Mode
         sourceCommit = $sourceCommit
+        dependencyCommits = $dependencyRevisions
         startedAtUtc = $matchStartedAtUtc.ToString('o')
         finishedAtUtc = [DateTime]::UtcNow.ToString('o')
         localHostExitCode = $matchExitCode
@@ -173,6 +248,8 @@ try {
         foreach ($redaction in $redactions) {
             if (-not [string]::IsNullOrWhiteSpace($redaction.Value)) {
                 $content = $content.Replace($redaction.Value, $redaction.Replacement)
+                $escapedPath = $redaction.Value.Replace('\', '\\')
+                $content = $content.Replace($escapedPath, $redaction.Replacement)
             }
         }
         [System.IO.File]::WriteAllText($_.FullName, $content, [System.Text.UTF8Encoding]::new($false))

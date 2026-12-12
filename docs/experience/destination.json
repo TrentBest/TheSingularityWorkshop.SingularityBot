@@ -136,10 +136,10 @@
       ]
     },
     {
-      "claim": "The exact-head Build passed all 813 tests with zero failures and stamped/validated 71 HTML Pages artifact pages at source revision 4f4477bb.",
+      "claim": "The exact-head Build passed all 813 tests with zero failures and stamped/validated 71 HTML Pages artifact pages at source revision 7894b264.",
       "classification": "verified",
       "source": [
-        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49014087329",
+        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49014414127",
         "tests/SingularityBot.Tests/Sc2MarineRallyUnresolvedSpawnTests.cs"
       ]
     },
@@ -147,8 +147,8 @@
       "claim": "StoryBuilder registered the SingularityBot Operations Cockpit and validated the destination register plus Archive entry in a build-only Pages artifact; deployment was skipped because its Sith branch-policy gate remains non-compliant.",
       "classification": "verified",
       "source": [
-        "https://github.com/TrentBest/StoryBuilder/actions/runs/49014252556",
-        "https://github.com/TrentBest/StoryBuilder/issues/21#issuecomment-7658048880"
+        "https://github.com/TrentBest/StoryBuilder/actions/runs/49014476219",
+        "https://github.com/TrentBest/StoryBuilder/issues/21#issuecomment-7658085314"
       ]
     }
   ],

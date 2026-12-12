@@ -57,7 +57,7 @@ try {
 
     Write-Host ''
     Write-Host '============================================================'
-    Write-Host " SingularityBot local match — $Mode"
+    Write-Host " SingularityBot local match - $Mode"
     Write-Host '============================================================'
     Write-Host "Repository: $repoRoot"
     Write-Host "Local evidence staging: $tempRunDirectory"

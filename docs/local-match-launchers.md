@@ -14,7 +14,7 @@ Five shortcuts live in the launchers folder. Double-click one; each opens a Powe
 
 1. Confirms the checkout is on development; it never switches branches.
 2. Refuses to proceed with staged work or source/unrelated working-tree changes. Existing diagnostic/dependency folders are preserved; a Git sync conflict stops safely.
-3. Fetches and fast-forwards origin/development only.
+3. Fetches and fast-forwards origin/development, then updates any present documented sibling/fallback Workshop source checkouts on their clean development branches. Dependency revisions are recorded with the run.
 4. Requires the .NET 10 SDK and the local StarCraft II ExecuteInfo.txt.
 5. Runs the Release test suite and builds SingularityBot.LocalHost.
 6. Starts one local bot-vs-computer match with the selected race.
@@ -22,7 +22,7 @@ Five shortcuts live in the launchers folder. Double-click one; each opens a Powe
 8. Redacts the local repository/user paths in text evidence, copies only that run into data/diagnostics/launcher-runs/<run-id>, fast-forwards development again, and stages only that exact run directory.
 9. Commits and pushes the run evidence to origin/development. A failed match is still synced as failure evidence; the launcher then exits non-zero.
 
-The launchers do not reset, stash, discard, or overwrite local work. They do not touch master, publish packages, run ladder mode, or deploy Pages. If the post-match Git sync or push fails, the local evidence and any local commit remain in place for manual recovery.
+The launchers update only clean development checkouts and do not reset, stash, discard, switch branches, or overwrite local work. A dirty dependency stops the run before build/match. They do not touch master, publish packages, run ladder mode, or deploy Pages. If the post-match Git sync or push fails, the local evidence and any local commit remain in place for manual recovery.
 
 ## Race-selection truth
 

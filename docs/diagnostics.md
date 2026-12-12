@@ -22,7 +22,7 @@ The timestamped `singularitybot-session-*.log` mirrors LocalHost stdout/stderr. 
 
 - `on-start-*.json` preserves the protocol inputs supplied at match start: game info, game data, ping response, and initial observation.
 - `terrain-calibration-*` preserves raw terrain-height data and a separate candidate conversion for analysis.
-- `opening-trace-*.csv` preserves timestamped per-match traces; `opening-trace-latest.csv` is overwritten alongside them and is the stable, tracked repository file to inspect and sync after each match. Both contain the same per-frame rows and named events. The first Depot SCV trigger is measured with a monotonic wall-clock timer from the first match observation; SC2 game-loop counts are diagnostic only for this trigger.
+- `opening-trace-*.csv` preserves timestamped per-match traces; `opening-trace-latest.csv` is overwritten alongside them as a convenience snapshot. Both contain the same per-frame rows and named events. The one-click launcher configures an isolated diagnostics directory and copies that run's entire capture—including its own latest snapshot—into `data/diagnostics/launcher-runs/<run-id>`. It stages and pushes only that run directory; the root latest snapshots are not overwritten by the launcher. The first Depot SCV trigger is measured with a monotonic wall-clock timer from the first match observation; SC2 game-loop counts are diagnostic only for this trigger.
 - `sc2-events-*.bin` is the compact, append-only event timeline written through `FSM_Serialization`.
 - Existing passive-baseline output remains separate.
 

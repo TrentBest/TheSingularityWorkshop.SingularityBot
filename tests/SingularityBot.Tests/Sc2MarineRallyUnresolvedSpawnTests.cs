@@ -54,7 +54,7 @@ public sealed class Sc2MarineRallyUnresolvedSpawnTests
         Assert.Empty(controller.TryCreateActions(observation, map, decisions, gameData));
         Assert.True(controller.TryTakeScoutStatusChange(out var status, out var details));
         Assert.Equal("SpawnUnresolved", status);
-        Assert.Contains("enemy start is resolved", details, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("enemy start is resolved", details.ToLowerInvariant());
         Assert.Empty(Sc2MarineRallyController.GetFriendlyPatrolWaypoints(map));
     }
 }

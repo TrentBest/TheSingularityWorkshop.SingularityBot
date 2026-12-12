@@ -106,7 +106,7 @@
       ]
     },
     {
-      "claim": "Marine rally and patrol planning now fail closed when the map side is unresolved, rather than dereferencing an absent enemy-start geometry.",
+      "claim": "Marine rally and patrol planning now fail closed when the map side is unresolved and emit an explicit MarineScout SpawnUnresolved status until enemy-start geometry resolves.",
       "classification": "implemented",
       "source": [
         "src/SingularityBot/Behavior/Sc2MarineRallyController.cs",
@@ -114,11 +114,33 @@
       ]
     },
     {
-      "claim": "The unresolved-spawn regression and full test suite passed in the exact-head Build workflow; 812 tests passed with zero failures and the Pages artifact was stamped.",
+      "claim": "The exact-head Build passed all 813 tests with zero failures and stamped/validated 71 HTML Pages artifact pages at source revision 44b34fc.",
       "classification": "verified",
       "source": [
-        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49011735314",
+        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49013166818",
         "tests/SingularityBot.Tests/Sc2MarineRallyUnresolvedSpawnTests.cs"
+      ]
+    },
+    {
+      "claim": "Windows CI parsed the shared local-match PowerShell runner and verified that all five double-click wrappers map to their intended modes; the Studio Windows Build also passed.",
+      "classification": "verified",
+      "source": [
+        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49013160370",
+        "tools/Run-LocalMatch.ps1",
+        "launchers/Run-SingularityBot-ForAssistant.cmd",
+        "launchers/Run-SingularityBot-Terran.cmd",
+        "launchers/Run-SingularityBot-Zerg.cmd",
+        "launchers/Run-SingularityBot-Protoss.cmd",
+        "launchers/Run-SingularityBot-Random.cmd"
+      ]
+    },
+    {
+      "claim": "The Random launcher BotDefinition parses, declares Terran/Protoss/Zerg candidates, and is filtered by the trusted race-selection gate to the currently accepted Terran pool.",
+      "classification": "verified",
+      "source": [
+        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49013166818",
+        "tests/SingularityBot.Tests/BotRaceSelectionTests.cs",
+        "examples/bot-definitions/random-race-selection.v1.json"
       ]
     }
   ],

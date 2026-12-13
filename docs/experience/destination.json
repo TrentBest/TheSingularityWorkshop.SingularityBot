@@ -130,7 +130,7 @@
       "claim": "The Random launcher BotDefinition parses, declares Terran/Protoss/Zerg candidates, and is filtered by the trusted race-selection gate to the currently accepted Terran pool.",
       "classification": "verified",
       "source": [
-        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49015082393",
+        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49014787709",
         "tests/SingularityBot.Tests/BotRaceSelectionTests.cs",
         "examples/bot-definitions/random-race-selection.v1.json"
       ]

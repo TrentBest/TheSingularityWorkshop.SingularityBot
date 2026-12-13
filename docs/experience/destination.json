@@ -139,7 +139,7 @@
       "claim": "The exact-head Build #2853 passed all 813 tests with zero failures and stamped/validated 71 HTML Pages artifact pages at source revision 0fc8a3c78b5dc4bf6a9734d4703594da0173aa28.",
       "classification": "verified",
       "source": [
-        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49014787709",
+        "https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/49015082393",
         "tests/SingularityBot.Tests/Sc2MarineRallyUnresolvedSpawnTests.cs"
       ]
     },

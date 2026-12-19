@@ -110,6 +110,17 @@ public sealed class UnitObservationMemoryStore : IDisposable
     public void Synchronize(NormalizedObservation observation)
     {
         ArgumentNullException.ThrowIfNull(observation);
+
+        // A record omitted from this frame is no longer currently visible.
+        // Retain its last-known payload, but never leave the previous frame's
+        // LiveVisible bit asserted merely because the unit is absent now.
+        foreach (var handle in _handles.Values)
+        {
+            ref var record = ref _shelf.GetRef(handle);
+            record.Flags &= ~LiveVisible;
+            _shelf.MarkClean(handle);
+        }
+
         foreach (var facts in observation.Units)
             Upsert(facts);
         foreach (var tag in observation.DeadUnitTags)

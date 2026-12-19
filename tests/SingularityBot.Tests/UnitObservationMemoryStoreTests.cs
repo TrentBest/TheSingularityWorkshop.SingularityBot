@@ -44,6 +44,29 @@ public sealed class UnitObservationMemoryStoreTests
         Assert.False(store.TryRead(2, out _));
     }
 
+    [Fact]
+    public void Synchronize_GrowsCapacityAndRetiresOnlyAuthoritativelyDeadUnits()
+    {
+        using var store = new UnitObservationMemoryStore(capacity: 1, pageSize: 4096);
+        var first = Facts(1, 100, 45, 0, 0);
+        var second = Facts(2, 100, 45, 1, 1);
+
+        store.Synchronize(new NormalizedObservation(
+            100, 1, new[] { first, second }, new HashSet<ulong>()));
+
+        Assert.Equal(2, store.Count);
+        Assert.True(store.Capacity >= 2);
+        Assert.True(store.TryRead(2, out _));
+
+        store.Synchronize(new NormalizedObservation(
+            101, 1, new[] { first with { GameLoop = 101 } }, new HashSet<ulong> { 2 }));
+
+        Assert.Equal(1, store.Count);
+        Assert.False(store.TryRead(2, out _));
+        Assert.True(store.TryRead(1, out var retained));
+        Assert.Equal(101u, retained.GameLoop);
+    }
+
     private static UnitObservationFacts Facts(ulong tag, uint loop, float health, float x, float y) =>
         new(tag, 7, "SCV", 1, UnitAlliance.Self, UnitVisibility.Visible,
             health, 45, 0, 0, 1, x, y, true, false, false,

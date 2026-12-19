@@ -47,6 +47,7 @@ The first worker, construction and production stages have progressed beyond the 
 | Distances, routes and spatial queries | Physics |
 | Authoring, inspection and map presentation | GUI / Renderer / Visualize |
 | Match history and durable experience | DataWarehouse |
+| Ephemeral production recipe/inventory affordability previews | Economy source project (not SC2 state or action authority) |
 | Build, tests, replay evaluation and CI evidence | CiAi / HeadlessAi |
 
 The runtime is authoritative. GUI is an authoring and inspection client; it does not contain a second bot engine. SC2 protocol types stay at the adapter boundary. FSM_API remains game-independent. CiAi observes and verifies CI-provider evidence; GitHub Actions remains the build/test executor. Neither a passing CI run nor an LLM assessment authorizes publication, deployment or release.

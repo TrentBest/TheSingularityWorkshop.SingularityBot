@@ -10,7 +10,8 @@ on:
       - "src/SC2APIProtocol/**"
       - "TheSingularityWorkshop.SingularityBot.sln"
       - "tools/Run-LocalMatch.ps1"
-      - "tools/Sync-LocalMatchResults.ps1"\n      - "tools/Update-WorkshopDevelopmentBranches.ps1"
+      - "tools/Sync-LocalMatchResults.ps1"
+      - "tools/Update-WorkshopDevelopmentBranches.ps1"
       - "launchers/**"
       - "examples/bot-definitions/random-race-selection.v1.json"
       - ".github/workflows/studio-windows.yml"
@@ -123,8 +124,23 @@ jobs:
               throw ('Launcher mode mismatch: ' + $launcher.Key)
             }
           }
-          $syncPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Sync-LocalMatchResults.ps1'\n          $syncTokens = $null; $syncErrors = $null\n          [System.Management.Automation.Language.Parser]::ParseFile($syncPath, [ref]$syncTokens, [ref]$syncErrors) | Out-Null\n          if ($syncErrors.Count -gt 0) { $syncErrors | ForEach-Object { Write-Error ('Sync line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }\n          Write-Host 'PowerShell parser accepted Run-LocalMatch.ps1, Sync-LocalMatchResults.ps1, and all five match wrappers.'
-      - name: Parse Workshop-wide development updater\n        shell: powershell\n        run: |\n          $scriptPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Update-WorkshopDevelopmentBranches.ps1'\n          $tokens = $null; $errors = $null\n          [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$errors) | Out-Null\n          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error ('Line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }\n          $launcherPath = Join-Path $env:GITHUB_WORKSPACE 'launchers/Update-Workshop-Development.cmd'\n          if (-not (Test-Path -LiteralPath $launcherPath)) { throw 'Missing Workshop development updater wrapper.' }\n          if ((Get-Content -LiteralPath $launcherPath -Raw) -notmatch 'Update-WorkshopDevelopmentBranches.ps1') { throw 'Workshop updater wrapper does not invoke its script.' }\n          Write-Host 'PowerShell parser accepted the Workshop updater and its double-click wrapper.'\n      - name: Parse Windows match-results sync launcher
+          $syncPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Sync-LocalMatchResults.ps1'
+          $syncTokens = $null; $syncErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($syncPath, [ref]$syncTokens, [ref]$syncErrors) | Out-Null
+          if ($syncErrors.Count -gt 0) { $syncErrors | ForEach-Object { Write-Error ('Sync line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }
+          Write-Host 'PowerShell parser accepted Run-LocalMatch.ps1, Sync-LocalMatchResults.ps1, and all five match wrappers.'
+      - name: Parse Workshop-wide development updater
+        shell: powershell
+        run: |
+          $scriptPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Update-WorkshopDevelopmentBranches.ps1'
+          $tokens = $null; $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error ('Line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }
+          $launcherPath = Join-Path $env:GITHUB_WORKSPACE 'launchers/Update-Workshop-Development.cmd'
+          if (-not (Test-Path -LiteralPath $launcherPath)) { throw 'Missing Workshop development updater wrapper.' }
+          if ((Get-Content -LiteralPath $launcherPath -Raw) -notmatch 'Update-WorkshopDevelopmentBranches.ps1') { throw 'Workshop updater wrapper does not invoke its script.' }
+          Write-Host 'PowerShell parser accepted the Workshop updater and its double-click wrapper.'
+      - name: Parse Windows match-results sync launcher
         shell: powershell
         run: |
           $scriptPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Sync-LocalMatchResults.ps1'

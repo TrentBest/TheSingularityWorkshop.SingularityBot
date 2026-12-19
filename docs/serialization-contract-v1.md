@@ -45,6 +45,12 @@ Canonical array ordering is enforced by the codec: map starts/layers by ordinal 
 
 V1 is immutable. Incompatible shape or semantic changes require a new schema/version rather than silently changing the meaning of an existing field. Readers must reject unsupported schema versions and unknown enum values; optional fields may be absent, never guessed.
 
+## Serialization and memory ownership
+
+The binary diagnostic event trace is a separate format from these Forge JSON documents. `Sc2BinaryEventRecord` implements `IBinarySerializable` from FSM_Serialization and defines its own fixed-field layout, little-endian numeric representation, UTF-8 detail payload, and bounded detail length. `Sc2BinaryEventRecorder` writes those records through the package's `StreamBinaryStream` adapter.
+
+DataWarehouse is used separately for match-scoped in-process unit working memory through `UnitObservationMemoryStore`; it does not serialize or persist that memory. ServerSC2 remains the authority for match/replay lifecycle and durable match evidence. The Forge JSON snapshots are versioned interchange/projection documents, not a substitute for that authoritative evidence path.
+
 ## Fixtures and current scope
 
 - `examples/map-documents/translated-two-start.map.v1.json`: non-square full bounds, translated playable bounds, two starts, one payload-backed layer and one explicitly unavailable layer.

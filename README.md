@@ -47,7 +47,8 @@ The first worker, construction and production stages have progressed beyond the 
 | Distances, routes and spatial queries | Physics |
 | Authoring, inspection and map presentation | GUI / Renderer / Visualize |
 | Match-scoped in-process unit working memory | DataWarehouse (`UnitObservationMemoryStore`) |
-| Explicit binary representation contracts | FSM_Serialization (domain-owned formats only) |
+| Compact binary SC2 diagnostic event records | FSM_Serialization (`IBinarySerializable` / `IBinaryStream`) |
+| Versioned Forge map and match interchange | SingularityBot-owned deterministic JSON v1 codec |
 | Authoritative match/replay lifecycle and durable evidence | ServerSC2; bot diagnostics and Forge JSON fixtures remain separate |
 | Ephemeral production recipe/inventory affordability previews | Economy source project (not SC2 state or action authority) |
 | Build, tests, replay evaluation and CI evidence | CiAi / HeadlessAi |

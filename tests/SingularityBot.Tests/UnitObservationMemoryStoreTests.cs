@@ -62,7 +62,7 @@ public sealed class UnitObservationMemoryStoreTests
         store.Synchronize(new NormalizedObservation(
             101, 1, new[] { first with { GameLoop = 101 } }, new HashSet<ulong> { 2 }));
 
-        Assert.Equal(1, store.Count);
+        Assert.Equal(2, store.Count); // One visible record plus one retained last-known record.
         Assert.False(store.TryRead(2, out _));
         Assert.True(store.TryRead(1, out var retained));
         Assert.Equal(101u, retained.GameLoop);

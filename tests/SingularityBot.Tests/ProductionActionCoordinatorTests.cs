@@ -258,4 +258,77 @@ public sealed class ProductionActionCoordinatorTests
             FoodCap = foodCap
         };
     }
+
+    [Fact]
+    public void AcceptedBatchRetainsEveryReservationUntilEachProducerIsObserved()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("accepted-pair", "Zergling", "Larva", 80, 4),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(100, 10, 20, 11, 12),
+            new HashSet<ulong>(), false, null,
+            out var translation, out var reason), reason);
+        Assert.Equal(2, translation.Actions.Count);
+        Assert.True(coordinator.MarkSubmitted("accepted-pair"));
+
+        Assert.True(coordinator.ResolveActionResult(
+            "accepted-pair", 11, ProductionActionResultDisposition.Accepted));
+        Assert.True(coordinator.ResolveActionResult(
+            "accepted-pair", 12, ProductionActionResultDisposition.Accepted));
+        var awaitingObservation = Assert.Single(coordinator.Diagnostics);
+        Assert.Equal(ProductionActionBatchStatus.AwaitingObservation, awaitingObservation.Status);
+        Assert.Equal(100u, coordinator.ReservedMinerals);
+        Assert.Equal(2f, coordinator.ReservedFood);
+        Assert.True(ledger.IsReserved(11));
+        Assert.True(ledger.IsReserved(12));
+
+        Assert.True(coordinator.ReconcileObservedProducerOrder("accepted-pair", 11));
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+        Assert.Equal(1f, coordinator.ReservedFood);
+        Assert.False(ledger.IsReserved(11));
+        Assert.True(ledger.IsReserved(12));
+
+        Assert.True(coordinator.ReconcileObservedProducerOrder("accepted-pair", 12));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.Equal(0f, coordinator.ReservedFood);
+        Assert.False(ledger.IsReserved(12));
+        Assert.Equal(ProductionActionBatchStatus.Observed,
+            Assert.Single(coordinator.Diagnostics).Status);
+    }
+
+    [Fact]
+    public void ActionResultsRequireSubmissionAndAreIdempotentPerProducer()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("result-order", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 21),
+            new HashSet<ulong>(), false, null,
+            out _, out var reason), reason);
+
+        Assert.False(coordinator.ResolveActionResult(
+            "result-order", 21, ProductionActionResultDisposition.Accepted));
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+        Assert.True(ledger.IsReserved(21));
+
+        Assert.True(coordinator.MarkSubmitted("result-order"));
+        Assert.True(coordinator.ResolveActionResult(
+            "result-order", 21, ProductionActionResultDisposition.Rejected));
+        Assert.False(coordinator.ResolveActionResult(
+            "result-order", 21, ProductionActionResultDisposition.Rejected));
+        Assert.False(coordinator.ResolveActionResult(
+            "result-order", 21, ProductionActionResultDisposition.Accepted));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.False(ledger.IsReserved(21));
+        Assert.Equal(ProductionActionBatchStatus.Rejected,
+            Assert.Single(coordinator.Diagnostics).Status);
+    }
 }

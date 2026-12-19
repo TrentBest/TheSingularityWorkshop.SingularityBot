@@ -62,7 +62,7 @@ New-Item -ItemType Directory -Force .\\dependencies | Out-Null
 $repositories = @(
     @{ Name = "CommandAi"; Url = "https://github.com/TrentBest/TheSingularityWorkshop.CommandAi.git"; Project = ".\\dependencies\\CommandAi\\TheSingularityWorkshop.CommandAi.csproj" },
     @{ Name = "DataWarehouse"; Url = "https://github.com/TrentBest/TheSingularityWorkshop.DataWarehouse.git"; Project = ".\\dependencies\\DataWarehouse\\src\\TheSingularityWorkshop.DataWarehouse\\TheSingularityWorkshop.DataWarehouse.csproj" },
-    @{ Name = "Economy"; Url = "https://github.com/TrentBest/TheSingularityWorkshop.Economy.git"; Project = ".\\dependencies\\Economy\\src\\TheSingularityWorkshop.Economy\\TheSingularityWorkshop.Economy.csproj" },
+    @{ Name = "Economy"; Url = "https://github.com/TrentBest/TheSingularityWorkshop.Economy.git"; Project = ".\\dependencies\\Economy\\TheSingularityWorkshop.Economy.csproj" },
     @{ Name = "FSM_API"; Url = "https://github.com/TrentBest/FSM_API.git"; Project = ".\\dependencies\\FSM_API\\FSM_API\\FSM_API.csproj" },
     @{ Name = "FSM_COS"; Url = "https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS.git"; Project = ".\\dependencies\\FSM_COS\\src\\FSM_COS\\FSM_COS.csproj" },
     @{ Name = "FSM_UserIO"; Url = "https://github.com/TrentBest/FSM_UserIO.git"; Project = ".\\dependencies\\FSM_UserIO\\TheSingularityWorkshop.FSM_UserIO.csproj" },

@@ -110,10 +110,30 @@ try {
         throw 'The .NET 10 SDK is required. Install it and retry.'
     }
 
-    $executeInfo = Join-Path $env:USERPROFILE 'Documents\StarCraft II\ExecuteInfo.txt'
-    if (-not (Test-Path -LiteralPath $executeInfo)) {
-        throw "StarCraft II has not initialized its local API files. Launch it through Battle.net once; expected: $executeInfo"
+    # Windows may redirect Documents into OneDrive (Known Folder Move). Ask
+    # Windows for the active Known Folder first, then check conventional fallbacks.
+    $executeInfoCandidates = @()
+    $documentsDirectory = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
+    if (-not [string]::IsNullOrWhiteSpace($documentsDirectory)) {
+        $executeInfoCandidates += Join-Path $documentsDirectory 'StarCraft II\ExecuteInfo.txt'
     }
+
+    $profileDocuments = Join-Path $env:USERPROFILE 'Documents'
+    $executeInfoCandidates += Join-Path $profileDocuments 'StarCraft II\ExecuteInfo.txt'
+
+    foreach ($oneDriveRoot in @($env:OneDrive, $env:OneDriveCommercial, $env:OneDriveConsumer)) {
+        if (-not [string]::IsNullOrWhiteSpace($oneDriveRoot)) {
+            $executeInfoCandidates += Join-Path $oneDriveRoot 'Documents\StarCraft II\ExecuteInfo.txt'
+        }
+    }
+
+    $executeInfoCandidates = @($executeInfoCandidates | Select-Object -Unique)
+    $executeInfo = $executeInfoCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if ([string]::IsNullOrWhiteSpace($executeInfo)) {
+        $checkedLocations = $executeInfoCandidates -join [Environment]::NewLine
+        throw ('StarCraft II has not initialized its local API files, or ExecuteInfo.txt is outside the known Documents locations. Launch StarCraft II through Battle.net once, reach the main menu, then retry. Checked:' + [Environment]::NewLine + $checkedLocations)
+    }
+    Write-Host "[Preflight] StarCraft II API configuration: $executeInfo"
 
     $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
     if ([string]::IsNullOrWhiteSpace($programFilesX86)) {

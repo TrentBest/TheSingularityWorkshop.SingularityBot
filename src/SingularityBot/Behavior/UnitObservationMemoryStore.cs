@@ -67,7 +67,11 @@ public sealed class UnitObservationMemoryStore : IDisposable
         if (!_handles.TryGetValue(facts.Tag, out var handle))
         {
             if (!_shelf.TryAllocate(out handle))
-                throw new InvalidOperationException($"Unit observation memory capacity ({Capacity}) was exhausted.");
+            {
+                _shelf.EnsureCapacity(checked(Math.Max(Capacity, 1) * 2));
+                if (!_shelf.TryAllocate(out handle))
+                    throw new InvalidOperationException("DataWarehouse could not allocate a slot after capacity growth.");
+            }
             _handles.Add(facts.Tag, handle);
         }
 
@@ -96,6 +100,20 @@ public sealed class UnitObservationMemoryStore : IDisposable
         record.WeaponCooldownRemaining = facts.WeaponCooldownRemaining;
         record.Energy = facts.Energy;
         _shelf.MarkClean(handle);
+    }
+
+    /// <summary>
+    /// Reconciles one authoritative normalized frame into the match-scoped working
+    /// memory. Omitted units remain available as last-known records; only explicit
+    /// dead-unit evidence retires a record.
+    /// </summary>
+    public void Synchronize(NormalizedObservation observation)
+    {
+        ArgumentNullException.ThrowIfNull(observation);
+        foreach (var facts in observation.Units)
+            Upsert(facts);
+        foreach (var tag in observation.DeadUnitTags)
+            Remove(tag);
     }
 
     public bool TryRead(ulong unitTag, out UnitObservationMemoryRecord record)

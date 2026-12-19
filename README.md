@@ -46,7 +46,9 @@ The first worker, construction and production stages have progressed beyond the 
 | Persistent contexts and hierarchical behavior mechanics | FSM_API |
 | Distances, routes and spatial queries | Physics |
 | Authoring, inspection and map presentation | GUI / Renderer / Visualize |
-| Match history and durable experience | DataWarehouse |
+| Match-scoped in-process unit working memory | DataWarehouse (`UnitObservationMemoryStore`) |
+| Explicit binary representation contracts | FSM_Serialization (domain-owned formats only) |
+| Authoritative match/replay lifecycle and durable evidence | ServerSC2; bot diagnostics and Forge JSON fixtures remain separate |
 | Ephemeral production recipe/inventory affordability previews | Economy source project (not SC2 state or action authority) |
 | Build, tests, replay evaluation and CI evidence | CiAi / HeadlessAi |
 

@@ -1,6 +1,6 @@
 # One-click Windows local match launchers
 
-Five shortcuts live in the `launchers` folder. Double-click the one you want; it opens a PowerShell window and keeps it open so startup output and any error remain visible.
+Five match launchers and one results-sync shortcut live in the `launchers` folder. Double-click the one you want; it opens a PowerShell window and keeps it open so output and any error remain visible. Double-click a match launcher to start a local game. Afterward, double-click the results-sync shortcut to return its evidence to `development`.
 
 | Launcher | Bot race | Purpose |
 |---|---|---|
@@ -9,6 +9,7 @@ Five shortcuts live in the `launchers` folder. Double-click the one you want; it
 | Run-SingularityBot-Zerg.cmd | Zerg | Experimental Zergling opener |
 | Run-SingularityBot-Protoss.cmd | Protoss | Experimental Protoss Zealot opener |
 | Run-SingularityBot-Random.cmd | Random accepted race | Uses the host's race-selection acceptance gate |
+| Sync-SingularityBot-Results.cmd | N/A | Packages one selected local run, redacts machine paths, commits only that run's evidence, and pushes `development` |
 
 ## What the launcher does
 
@@ -22,7 +23,26 @@ Five shortcuts live in the `launchers` folder. Double-click the one you want; it
 
 **Most important reliability change:** this is now a launch workflow, not a Git maintenance workflow. It does not fetch, pull, switch branches, require clean working trees, or update sibling dependencies. It builds the exact local source tree that MSBuild resolves. A local change or untracked folder in `FSM_API` (including `SingularityWarehouse\`) is not, by itself, a reason to block startup. If that source is actually incompatible, restore/build will report the real compiler or project-reference error.
 
-It never resets, stashes, discards, stages, commits, or pushes any source or diagnostic files. It does not touch `master`, publish packages, run ladder mode, or deploy Pages. Updating source checkouts and reviewing/pushing match evidence are deliberately separate operator actions; neither is allowed to prevent a local match from starting.
+The match launcher never resets, stashes, discards, stages, commits, or pushes anything. It does not touch `master`, publish packages, run ladder mode, or deploy Pages. Source updates and results synchronization are separate actions; neither can prevent a local match from starting.
+
+## Return match evidence with one double-click
+
+After a match (including an interrupted or failed attempt), double-click:
+
+`launchers\\Sync-SingularityBot-Results.cmd`
+
+The sync program:
+
+1. Lists local run folders under `%LOCALAPPDATA%\\SingularityBot\\Runs`, newest first; press Enter to choose the newest or enter another run number.
+2. Copies supported JSON, CSV, binary timeline, text, and log files into `data/diagnostics/launcher-runs/<run-id>`.
+3. Redacts known machine-specific repository/profile/OneDrive paths from text evidence. Binary SC2 timeline files are copied unchanged.
+4. Lets you paste multi-line operator notes; finish with `.done` on its own line. These notes are stored with the selected run.
+5. Fetches `origin/development`; it fast-forwards this SingularityBot checkout only when that is safe, commits only the selected run folder, and pushes `development`.
+6. Prints the evidence commit SHA and repository path. Send that SHA in the conversation so the exact capture can be inspected.
+
+It does not stage or commit unrelated changes, even if other files are already staged. It never changes sibling repositories, resets/stashes/discards local work, touches `master`, publishes NuGet, or deploys Pages. If a push fails after the local evidence commit, the commit and copied evidence remain intact; rerun the sync command after fixing connectivity/authentication. An existing package is not overwritten on retry.
+
+The sync command requires Git, an `origin` remote, and configured `user.name` / `user.email`. Git authentication may prompt normally. Review operator notes before syncing; do not paste credentials, tokens, or private personal information.
 
 ## Race-selection truth
 
@@ -41,4 +61,4 @@ It never resets, stashes, discards, stages, commits, or pushes any source or dia
 - A restore/build error is a real source/dependency issue; the launcher does not hide it by switching to NuGet packages or changing project references.
 - A successful LocalHost exit is not proof of a match win. Review game outcome, replay agreement, and strategy behavior separately.
 
-The Windows Studio Build parses `Run-LocalMatch.ps1` with Windows PowerShell and verifies all five wrapper-to-mode mappings. This validates syntax and wrapper wiring, not an end-to-end local SC2 run. A live operator run is still required to verify this machine's SC2 installation, API configuration, and map.
+The Windows Studio Build parses both PowerShell scripts and verifies the match-wrapper mode mappings plus the results-sync wrapper. This validates syntax and wrapper wiring, not an end-to-end local SC2 match or authenticated Git push. A live operator run is still required to verify this machine's SC2 installation, API configuration, and map.

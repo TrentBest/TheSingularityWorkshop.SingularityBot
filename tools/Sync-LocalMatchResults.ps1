@@ -137,7 +137,128 @@ try {
     }
 
     $runId = $selectedRun.Name
-    if ($runId -notmatch '^[A-Za-z0-9._-]+$') { throw "Run folder name is not safe to publish: $runId" }
+    if ($runId -notmatch '^[A-Za-z0-9._-]+    $relativeDestination = "data/diagnostics/launcher-runs/$runId"
+    $destination = Join-Path $destinationRoot $runId
+
+    $stage = 'evidence packaging'
+    if (Test-Path -LiteralPath $destination) {
+        if (-not (Test-Path -LiteralPath (Join-Path $destination 'sync-manifest.json'))) {
+            throw "Destination already exists without a sync manifest: $destination. Inspect it; the sync command will not overwrite it."
+        }
+        Write-Host "[Evidence] Existing package found; retrying its commit/push without overwriting: $relativeDestination"
+    }
+    else {
+        $allowedExtensions = @('.json', '.csv', '.bin', '.log', '.txt', '.md')
+        $excludedNames = @('ExecuteInfo.txt', '.env')
+        $files = @(Get-ChildItem -LiteralPath $selectedRun.FullName -File -Recurse | Where-Object {
+            $allowedExtensions -contains $_.Extension.ToLowerInvariant() -and
+            $excludedNames -notcontains $_.Name -and
+            $_.Name -notmatch '\.(pfx|p12|pem|key|dmp|zip|user)$'
+        })
+        if ($files.Count -eq 0) { throw "No supported diagnostic files were found in $($selectedRun.FullName)" }
+
+        $oversized = @($files | Where-Object { $_.Length -gt 100MB })
+        if ($oversized.Count -gt 0) {
+            throw ('Evidence file(s) exceed the 100 MB safety limit: ' + (($oversized | ForEach-Object { $_.FullName }) -join '; '))
+        }
+
+        New-Item -ItemType Directory -Force -Path $destination | Out-Null
+        $copied = [System.Collections.Generic.List[string]]::new()
+        $utf8 = New-Object System.Text.UTF8Encoding($false)
+        foreach ($file in $files) {
+            $relative = $file.FullName.Substring($selectedRun.FullName.Length).TrimStart('\')
+            $target = Join-Path $destination $relative
+            $targetDirectory = Split-Path -Parent $target
+            New-Item -ItemType Directory -Force -Path $targetDirectory | Out-Null
+            $extension = $file.Extension.ToLowerInvariant()
+            if ($extension -in @('.json', '.csv', '.log', '.txt', '.md')) {
+                $content = [System.IO.File]::ReadAllText($file.FullName)
+                $content = Protect-TextEvidence -Content $content
+                [System.IO.File]::WriteAllText($target, $content, $utf8)
+            }
+            else {
+                Copy-Item -LiteralPath $file.FullName -Destination $target
+            }
+            $copied.Add(($relative -replace '\\', '/'))
+        }
+
+        Write-Host ''
+        Write-Host 'Optional operator notes: paste observations one line at a time.'
+        Write-Host 'Enter .done on its own line when finished; press Enter then .done to skip.'
+        $noteLines = [System.Collections.Generic.List[string]]::new()
+        while ($true) {
+            $line = Read-Host
+            if ($line -eq '.done') { break }
+            $noteLines.Add($line)
+        }
+        if ($noteLines.Count -gt 0 -and ($noteLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count -gt 0) {
+            $notes = Protect-TextEvidence -Content ($noteLines -join [Environment]::NewLine)
+            [System.IO.File]::WriteAllText((Join-Path $destination 'operator-notes.md'), $notes, $utf8)
+            $copied.Add('operator-notes.md')
+        }
+
+        $manifest = [ordered]@{
+            runId = $runId
+            mode = $runRecord?.mode
+            outcome = $runRecord?.outcome
+            launcherStage = $runRecord?.stage
+            sourceCommit = $runRecord?.sourceCommit
+            sourceBranch = $runRecord?.sourceBranch
+            sourceRunFolder = '<LOCAL_RUN_FOLDER>'
+            syncedAtUtc = [DateTime]::UtcNow.ToString('o')
+            fileCount = $copied.Count + 1
+            files = @($copied)
+            localPathsRedacted = $true
+            binaryCapturesCopiedWithoutModification = $true
+        }
+        $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $destination 'sync-manifest.json') -Encoding UTF8
+        Write-Host "[Evidence] Packaged $($copied.Count) files."
+    }
+
+    $stage = 'stage selected evidence'
+    Invoke-GitChecked -Arguments @('add', '-f', '--', $relativeDestination) -FailureMessage 'Could not stage the selected run evidence.'
+    & git -C $repoRoot diff --cached --quiet -- $relativeDestination
+    $hasStagedEvidence = ($LASTEXITCODE -ne 0)
+    if ($hasStagedEvidence) {
+        $stage = 'commit selected evidence'
+        Write-Host ''
+        Write-Host '[Git] Staged paths (only this run will be committed):'
+        & git -C $repoRoot diff --cached --name-only -- $relativeDestination
+        Invoke-GitChecked -Arguments @('commit', '--only', '-m', "Capture local SC2 match $runId", '--', $relativeDestination) -FailureMessage 'Could not commit the selected run evidence.'
+    }
+    else {
+        Write-Host '[Git] This run already has a commit; no duplicate evidence commit is needed.'
+    }
+
+    $stage = 'push evidence'
+    Invoke-GitChecked -Arguments @('push', 'origin', 'development') -FailureMessage 'Evidence is committed locally, but push failed. Preserve the commit and retry this sync command after resolving connectivity/authentication.'
+    $commit = Get-GitText -Arguments @('rev-parse', 'HEAD')
+    Write-Host ''
+    Write-Host '============================================================'
+    Write-Host '[SYNC COMPLETE] Selected match evidence is on origin/development.'
+    Write-Host "Run: $runId"
+    Write-Host "Commit: $commit"
+    Write-Host "Repository path: $relativeDestination"
+    Write-Host 'Only this run folder was included in the evidence commit.'
+    Write-Host 'No source files, sibling repositories, master branch, NuGet package, or Pages deployment were changed.'
+    exit 0
+}
+catch {
+    Write-Host ''
+    Write-Host '============================================================'
+    Write-Host '[SYNC STOPPED] Match evidence was not fully synchronized.'
+    Write-Host "Stage: $stage"
+    Write-Host $_.Exception.Message
+    Write-Host 'Any copied evidence and local commits are preserved. Nothing was reset, stashed, discarded, or deleted.'
+    exit 1
+}
+) { throw "Run folder name is not safe to publish: $runId" }
+    $runRecord = $null
+    $runRecordPath = Join-Path $selectedRun.FullName 'launcher-run.json'
+    if (Test-Path -LiteralPath $runRecordPath -PathType Leaf) {
+        try { $runRecord = Get-Content -LiteralPath $runRecordPath -Raw | ConvertFrom-Json }
+        catch { Write-Host '[Evidence] Launcher run record is unreadable; raw captures will still be packaged.' }
+    }
     $relativeDestination = "data/diagnostics/launcher-runs/$runId"
     $destination = Join-Path $destinationRoot $runId
 

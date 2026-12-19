@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $localRunRoot = Join-Path $env:LOCALAPPDATA 'SingularityBot\Runs'
-$stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')
+$stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')
 $runId = "$stamp-$($Mode.ToLowerInvariant())"
 $runDirectory = Join-Path $localRunRoot $runId
 $consoleLog = Join-Path $runDirectory "powershell-match-$runId.log"

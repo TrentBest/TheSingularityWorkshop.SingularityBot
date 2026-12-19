@@ -27,6 +27,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
     public IRace RaceRuntime => _raceRuntime;
     private readonly BotRuntimeComposition _runtimeComposition;
     private readonly UnitBehaviorRuntime _unitBehaviors = new();
+    private readonly UnitObservationMemoryStore _unitObservationMemory = new();
     private readonly BuildingBehaviorRuntime _buildings = new();
     private readonly ICompiledBotStrategy _compiledStrategy;
     private readonly BotDoctrineDefinition _doctrineDefinition;
@@ -714,6 +715,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
                 _playerId,
                 _gameData.UnitNames,
                 _gameData.BuffNames);
+            _unitObservationMemory.Synchronize(baselineObservation);
             _baselineRecorder.Record(baselineObservation);
             PublishStudioSnapshot(baselineObservation, "running");
             return Array.Empty<SC2APIProtocol.Action>();
@@ -739,6 +741,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             {
                 var unsupportedObservation = Sc2ObservationNormalizer.Normalize(
                     observation, _playerId, _gameData.UnitNames, _gameData.BuffNames);
+                _unitObservationMemory.Synchronize(unsupportedObservation);
                 _lastGameLoop = unsupportedObservation.GameLoop;
                 RecordIdleWorkerEvidence(unsupportedObservation);
                 PublishStudioSnapshot(unsupportedObservation, "running");
@@ -763,6 +766,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             _gameData.UnitNames,
             _gameData.BuffNames,
             observationRequirements);
+        _unitObservationMemory.Synchronize(normalized);
         _lastGameLoop = normalized.GameLoop;
         if (_doctrineEventDispatcher is not null)
         {
@@ -2995,6 +2999,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             _baselineRecorder.Write(
                 Sc2Diagnostics.OutputDirectory,
                 _passiveBaseline ? "passive-baseline" : "active-run");
+        _unitObservationMemory.Clear();
         _unitBehaviors.RemoveAll();
         _strategyEvidenceCollector.Reset();
         _constructionSiteSafety.Reset();

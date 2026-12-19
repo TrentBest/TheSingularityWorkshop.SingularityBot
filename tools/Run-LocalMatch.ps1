@@ -20,6 +20,8 @@ $testProject = Join-Path $repoRoot 'tests\SingularityBot.Tests\SingularityBot.Te
 $hostProject = Join-Path $repoRoot 'src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj'
 $startedAtUtc = [DateTime]::UtcNow
 $localHostExitCode = $null
+$sourceCommit = $null
+$sourceBranch = $null
 $stage = 'initialization'
 
 function Write-Stage {
@@ -38,6 +40,8 @@ function Write-RunRecord {
         stage = $stage
         detail = $Detail
         repository = $repoRoot
+        sourceCommit = $sourceCommit
+        sourceBranch = $sourceBranch
         startedAtUtc = $startedAtUtc.ToString('o')
         finishedAtUtc = [DateTime]::UtcNow.ToString('o')
         localHostExitCode = $localHostExitCode
@@ -114,6 +118,16 @@ try {
     # Map and executable resolution belong to the SC2 host, which reads ExecuteInfo.txt.
     # Avoid a launcher-side assumption about the installation directory or map subfolder.
     Write-Host '[OK] StarCraft II API configuration found; LocalHost will resolve its executable and map.'
+
+    # Record the exact local source revision when Git is available; this is optional and never blocks launch.
+    try {
+        $candidateCommit = (& git -C $repoRoot rev-parse HEAD 2>$null | Out-String).Trim()
+        if ($LASTEXITCODE -eq 0 -and $candidateCommit) { $sourceCommit = $candidateCommit }
+        $candidateBranch = (& git -C $repoRoot branch --show-current 2>$null | Out-String).Trim()
+        if ($LASTEXITCODE -eq 0 -and $candidateBranch) { $sourceBranch = $candidateBranch }
+    }
+    catch { Write-Host '[Source] Git revision metadata unavailable; continuing without it.' }
+    if ($sourceCommit) { Write-Host "[Source] Local source commit: $sourceCommit ($sourceBranch)" }
 
     Write-Host '[Source] No dependency checkout is fetched, pulled, switched, stashed, reset, or overwritten.'
     Write-Host '[Source] Existing sibling and dependencies project references are resolved by MSBuild.'

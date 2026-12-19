@@ -1,10 +1,10 @@
 # PowerShell local match and evidence workflow
 
-**Purpose:** make a repeatable Windows operator path for updating the checkout, running one private local SC2 match through a .NET 10 development host, and syncing the resulting evidence to `development` for review.
+**Purpose:** document the separate Windows operator tasks of updating source checkouts, launching one private local SC2 match through a .NET 10 development host, and optionally reviewing/syncing evidence to `development`. The double-click launcher is intentionally limited to restoring, testing, building, and starting the local match; it never performs Git synchronization or evidence publication.
 
 This is a local development workflow, not a deployment to Battle.net, ladder, tournament, or a hosted server. The LocalHost's no-argument mode launches its local bot-vs-built-in-computer path. Do not add ladder arguments.
 
-For the one-click operator path, use the five launchers documented in [Local match launchers](local-match-launchers.md). The manual steps below remain the recovery and inspection procedure.
+For the one-click operator path, use the five launchers documented in [Local match launchers](local-match-launchers.md). They build the source checkouts already present, tolerate dirty/untracked dependency folders, and keep all run evidence local. The manual steps below remain separate source-update, recovery, inspection, and optional evidence-publication procedures.
 
 ## Ground rules
 
@@ -228,4 +228,4 @@ For a normal successful run, the commit SHA plus the committed captures is the h
 
 ## LLM/operator instruction
 
-When continuing work on SingularityBot, treat this document and [Development Diagnostics](diagnostics.md) as the authoritative local-match procedure. The operator uses **Windows PowerShell** to update the checkout, launch `SingularityBot.LocalHost` with diagnostic capture, inspect the generated files, and commit/push evidence to `development`. Do not substitute an assumed Bash workflow, claim to have run the user's local SC2 client, or infer match success from CI. After the operator supplies the pushed evidence commit, inspect the actual files before proposing behavior changes.
+When continuing work on SingularityBot, treat this document and [Development Diagnostics](diagnostics.md) as the manual source-update, evidence-inspection, and optional evidence-publication procedure. The operator uses the **double-click launcher** for the normal local start path; it must not require clean Git trees, update dependencies, or push evidence. Use Windows PowerShell for deliberate source updates and post-match evidence review when requested. Do not substitute an assumed Bash workflow, claim to have run the user's local SC2 client, or infer match success from CI. After the operator supplies the pushed evidence commit, inspect the actual files before proposing behavior changes.

@@ -23,7 +23,7 @@ The SDK list should include a `10.0.x` SDK.
 
 1. Let Battle.net finish the game installation and any updates.
 2. Launch StarCraft II normally at least once, allow it to reach the main menu, then exit the game.
-3. Confirm that `StarCraft II\\ExecuteInfo.txt` exists under your active Windows Documents known folder. If Documents is redirected by OneDrive Known Folder Move, that may be under your OneDrive directory rather than directly under `%USERPROFILE%`. The local launcher asks Windows for the configured Documents location first, then checks conventional profile and OneDrive fallbacks. It reports all checked paths if the file is not found.
+3. Confirm that `StarCraft II\ExecuteInfo.txt` exists under your active Windows Documents known folder. If Documents is redirected by OneDrive Known Folder Move, that may be under your OneDrive directory rather than directly under `%USERPROFILE%`. The local launcher asks Windows for the configured Documents location first, then checks conventional profile and OneDrive fallbacks. It reports all checked paths if the file is not found.
 
 The current local launcher reads the executable path from this file. It does not assume a fixed StarCraft II install directory.
 

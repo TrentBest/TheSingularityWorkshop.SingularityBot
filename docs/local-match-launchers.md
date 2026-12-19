@@ -13,7 +13,7 @@ Five shortcuts live in the `launchers` folder. Double-click the one you want; it
 ## What the launcher does
 
 1. Locates the repository relative to the clicked `.cmd` file. It does not depend on the current PowerShell directory.
-2. Checks the .NET 10 SDK, StarCraft II's local `ExecuteInfo.txt`, and `AcolyteLE.SC2Map` (including map subfolders).
+2. Checks the .NET 10 SDK and StarCraft II's local `ExecuteInfo.txt`; the LocalHost resolves the executable and configured map using the game installation data.
 3. Restores the test and LocalHost projects from the source checkouts already present on this machine.
 4. Runs the Release regression suite.
 5. Builds `SingularityBot.LocalHost` in Release.

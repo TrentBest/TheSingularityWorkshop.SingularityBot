@@ -111,24 +111,9 @@ try {
     }
     Write-Host "[OK] StarCraft II local API configuration: $executeInfo"
 
-    # The adapter searches Maps subfolders too; do not impose a narrower root-only check.
-    $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
-    if ([string]::IsNullOrWhiteSpace($programFilesX86)) {
-        throw 'Windows Program Files (x86) location could not be resolved.'
-    }
-    $mapsRoot = Join-Path $programFilesX86 'StarCraft II\Maps'
-    $mapMatches = @()
-    if (Test-Path -LiteralPath $mapsRoot -PathType Container) {
-        $mapMatches = @(Get-ChildItem -LiteralPath $mapsRoot -Filter 'AcolyteLE.SC2Map' -File -Recurse -ErrorAction SilentlyContinue)
-    }
-    if ($mapMatches.Count -eq 0) {
-        throw "AcolyteLE.SC2Map was not found under $mapsRoot, including subfolders. Install the map and retry."
-    }
-    Write-Host "[OK] AcolyteLE map found: $($mapMatches[0].FullName)"
-
-    $head = (& git -C $repoRoot rev-parse HEAD 2>$null | Out-String).Trim()
-    if ($LASTEXITCODE -eq 0 -and $head) { Write-Host "[Source] SingularityBot HEAD: $head" }
-    else { Write-Host '[Source] Git revision unavailable; continuing with the local source tree.' }
+    # Map and executable resolution belong to the SC2 host, which reads ExecuteInfo.txt.
+    # Avoid a launcher-side assumption about the installation directory or map subfolder.
+    Write-Host '[OK] StarCraft II API configuration found; LocalHost will resolve its executable and map.'
 
     Write-Host '[Source] No dependency checkout is fetched, pulled, switched, stashed, reset, or overwritten.'
     Write-Host '[Source] Existing sibling and dependencies project references are resolved by MSBuild.'

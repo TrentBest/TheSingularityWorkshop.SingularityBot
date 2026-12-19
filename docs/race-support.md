@@ -71,6 +71,22 @@ Exact development evidence for this slice:
 
 Do not duplicate the game loop or create a parallel scheduler for each race. Extract reusable policy only where semantics are truly shared; keep worker construction, production mechanics, and unit capabilities explicit in the race composition.
 
+## Zerg strategic doctrine and evidence plan
+
+The current executable Zerg slice remains the Spawning Pool → first Zergling-pair opener. The broader owner-directed Zerg doctrine is tracked in [issue #29 — Zerg doctrine: economy, creep frontier, Nydus expansion, and Overseer operations](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/29), under the three-race acceptance umbrella in [issue #14](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).
+
+The target composition is organized around:
+- Zerg economy and production: Drone lifecycle, Overlord supply, Larva/Egg throughput, Queen production, Inject timing, and Queen energy arbitration.
+- Information control: Ling map coverage, fresh enemy contacts, safe scouting routes, and map-frontier awareness.
+- Creep and forward infrastructure: Queen tumor chains, transport Overlords, forward Queen/Drone deployment, and Nydus-supported distant expansion.
+- Denial and fallback: pressure on opponent-side future income while retaining a viable home-side economy and retreat plan.
+- Mobile defense: Spine/Spore crawler placement and safe leapfrog redeployment along the creep edge.
+- Overseer operations: detection, target valuation, disable/Contaminate, escape, Queen-assisted recovery where legal, energy recovery, and repeat strikes.
+
+These are staged capabilities, not current shipped behavior. Each experiment must record its economic and tactical cost: pool timing, first Ling/Queen/Inject/tumor, Larva and worker counts, resources/supply, structure completion, creep/vision coverage, transport and Nydus travel, enemy-side income denial, static-defense coverage, Overseer ability results/downtime, and losses. The binary race/economy telemetry now includes a wider Zerg census; unit snapshots retain energy and ability-ID orders. Ability durations and legal targets must be confirmed from game data and observed outcomes, not inferred from the strategic description.
+
+The first controlled Zerg match should establish a baseline before changing the opener. Compare earliest-legal Spawning Pool timing with later alternatives; do not optimize for earliest pool if the worker/Queen/Larva opportunity cost outweighs the early vision and pressure benefit. Add Queen task arbitration before attempting to make every Queen inject, spread creep, heal, and defend simultaneously.
+
 ## First-tier pressure acceptance gates
 
 A race is not considered playable merely because it has a mode ID or a valid BotDefinition.

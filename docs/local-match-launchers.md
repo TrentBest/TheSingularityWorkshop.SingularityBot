@@ -33,7 +33,7 @@ The launchers update only clean development checkouts and do not reset, stash, d
 ## Requirements and recovery
 
 - Windows PowerShell, Git for Windows, .NET 10 SDK, and StarCraft II installed through Battle.net.
-- Launch StarCraft II through Battle.net once so %USERPROFILE%\Documents\StarCraft II\ExecuteInfo.txt exists.
+- Launch StarCraft II through Battle.net once so `StarCraft II\ExecuteInfo.txt` exists under your Windows Documents known folder. The launcher resolves the configured Documents location (including OneDrive Known Folder redirection), then checks conventional profile/OneDrive fallbacks.
 - Ensure AcolyteLE.SC2Map is directly under %ProgramFiles(x86)%\StarCraft II\Maps\AcolyteLE.SC2Map; a nested season folder alone is not enough for this LocalHost map setting.
 - Run launchers from the repository's launchers folder or copy a shortcut; each resolves the repository relative to its own location.
 - If a launcher stops before a match, read the error in the PowerShell window.

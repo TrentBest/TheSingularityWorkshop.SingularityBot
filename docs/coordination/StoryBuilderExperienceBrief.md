@@ -69,7 +69,9 @@ Target a concise 20–45 second silent-first arrival, with immediate Skip / Expl
 | Shared capability composition | FSM_COS |
 | Spatial mathematics and path reasoning | Physics |
 | Authoring/inspection presentation | GUI, Renderer, Visualize |
-| Durable match history and experience | DataWarehouse |
+| Match-scoped in-process unit working memory | DataWarehouse (`UnitObservationMemoryStore`) |
+| Explicit binary representation contracts | FSM_Serialization; domain types own binary formats |
+| Authoritative match/replay lifecycle and durable evidence | ServerSC2; Forge's versioned JSON documents are read-only projections |
 | Build/test/policy evidence and governed deployment | CiAi and repository workflows |
 | Shared narrative, visitor continuity, destination registry | StoryBuilder |
 

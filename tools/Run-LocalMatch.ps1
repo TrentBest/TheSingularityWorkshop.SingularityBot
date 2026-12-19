@@ -5,8 +5,8 @@ param(
     [string]$Mode
 )
 
-# Operator launch path only: no Git sync, branch changes, staging, commits, or pushes.
-# Build the exact local source tree in place and preserve all operator work.
+# Operator launch path: builds the exact local source tree and preserves all operator work.
+# On exit, only this run's diagnostic evidence is automatically synced to development.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -93,7 +93,7 @@ try {
     Write-Host '============================================================'
     Write-Host "Repository: $repoRoot"
     Write-Host "Run evidence: $runDirectory"
-    Write-Host 'Local changes are preserved. No Git sync or evidence push is attempted.'
+    Write-Host 'Local source changes are preserved. Only this run evidence is eligible for automatic sync.'
 
     Write-Stage 'Preflight'
     if (-not (Test-Path -LiteralPath $testProject -PathType Leaf)) {
@@ -216,6 +216,6 @@ catch {
         Invoke-ResultSync
         Write-Host "All captured diagnostics remain at: $runDirectory"
     }
-    Write-Host 'No local source changes were reset, stashed, overwritten, committed, or pushed.'
+    Write-Host 'No local source files were reset, stashed, overwritten, committed, or pushed. Evidence sync is separate and scoped to this run.'
     exit 1
 }

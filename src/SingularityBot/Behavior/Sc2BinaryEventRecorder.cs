@@ -192,14 +192,36 @@ internal sealed class Sc2BinaryEventRecorder : IDisposable
             $"stalkers={Count(observation, "Stalker")};nexuses={Count(observation, "Nexus")};" +
             $"larvae={Count(observation, "Larva")};hatcheries={Count(observation, "Hatchery")};" +
             $"spawningPools={Count(observation, "SpawningPool")};zerglings={Count(observation, "Zergling")};" +
-            $"scvs={Count(observation, "SCV")};marines={Count(observation, "Marine")}",
+            $"scvs={Count(observation, "SCV")};marines={Count(observation, "Marine")};" +
+            $"overlordTransports={Count(observation, "OverlordTransport")};overseers={Count(observation, "Overseer")};queens={Count(observation, "Queen")};" +
+            $"banelings={Count(observation, "Baneling")};roaches={Count(observation, "Roach")};ravagers={Count(observation, "Ravager")};" +
+            $"hydralisks={Count(observation, "Hydralisk")};lurkers={Count(observation, "Lurker")};mutalisks={Count(observation, "Mutalisk")};" +
+            $"corruptors={Count(observation, "Corruptor")};broodLords={Count(observation, "BroodLord")};vipers={Count(observation, "Viper")};" +
+            $"infestors={Count(observation, "Infestor")};swarmHosts={Count(observation, "SwarmHost")};ultralisks={Count(observation, "Ultralisk")};eggs={Count(observation, "Egg")};" +
+            $"lairs={Count(observation, "Lair")};hives={Count(observation, "Hive")};extractors={Count(observation, "Extractor")};" +
+            $"evolutionChambers={Count(observation, "EvolutionChamber")};roachWarrens={Count(observation, "RoachWarren")};banelingNests={Count(observation, "BanelingNest")};" +
+            $"hydraliskDens={Count(observation, "HydraliskDen")};infestationPits={Count(observation, "InfestationPit")};spires={Count(observation, "Spire")};" +
+            $"greaterSpires={Count(observation, "GreaterSpire")};ultraliskCaverns={Count(observation, "UltraliskCavern")};" +
+            $"nydusNetworks={Count(observation, "NydusNetwork")};nydusCanals={Count(observation, "NydusCanal")};" +
+            $"spineCrawlers={Count(observation, "SpineCrawler")};sporeCrawlers={Count(observation, "SporeCrawler")};" +
+            $"creepTumors={Count(observation, "CreepTumor") + Count(observation, "CreepTumorBurrowed") + Count(observation, "CreepTumorQueen")}",
             observation.GameLoop);
     }
 
     public void RecordEconomySnapshot(NormalizedObservation observation, int activeBuildJobs)
     {
         Write(EconomySnapshot, 0, observation.Minerals, observation.Vespene,
-            $"foodUsed={observation.FoodUsed};foodCap={observation.FoodCap};scvs={Count(observation, "SCV")};marines={Count(observation, "Marine")};barracks={Count(observation, "Barracks")};depots={Count(observation, "SupplyDepot") + Count(observation, "SupplyDepotLowered")};commandCenters={Count(observation, "CommandCenter")};orbitals={Count(observation, "OrbitalCommand")};refineries={Count(observation, "Refinery")};engineeringBays={Count(observation, "EngineeringBay")};activeBuildJobs={activeBuildJobs}", observation.GameLoop);
+            $"foodUsed={observation.FoodUsed};foodCap={observation.FoodCap};scvs={Count(observation, "SCV")};probes={Count(observation, "Probe")};drones={Count(observation, "Drone")};" +
+            $"marines={Count(observation, "Marine")};barracks={Count(observation, "Barracks")};factories={Count(observation, "Factory")};starports={Count(observation, "Starport")};" +
+            $"engineeringBays={Count(observation, "EngineeringBay")};armories={Count(observation, "Armory")};ghostAcademies={Count(observation, "GhostAcademy")};fusionCores={Count(observation, "FusionCore")};" +
+            $"bunkers={Count(observation, "Bunker")};missileTurrets={Count(observation, "MissileTurret")};depots={Count(observation, "SupplyDepot") + Count(observation, "SupplyDepotLowered")};" +
+            $"commandCenters={Count(observation, "CommandCenter")};orbitals={Count(observation, "OrbitalCommand")};refineries={Count(observation, "Refinery")};" +
+            $"hatcheries={Count(observation, "Hatchery")};lairs={Count(observation, "Lair")};hives={Count(observation, "Hive")};larvae={Count(observation, "Larva")};eggs={Count(observation, "Egg")};" +
+            $"queens={Count(observation, "Queen")};overlords={Count(observation, "Overlord")};overlordTransports={Count(observation, "OverlordTransport")};overseers={Count(observation, "Overseer")};" +
+            $"zerglings={Count(observation, "Zergling")};spawningPools={Count(observation, "SpawningPool")};extractors={Count(observation, "Extractor")};" +
+            $"roachWarrens={Count(observation, "RoachWarren")};hydraliskDens={Count(observation, "HydraliskDen")};nydusNetworks={Count(observation, "NydusNetwork")};nydusCanals={Count(observation, "NydusCanal")};" +
+            $"spineCrawlers={Count(observation, "SpineCrawler")};sporeCrawlers={Count(observation, "SporeCrawler")};" +
+            $"creepTumors={Count(observation, "CreepTumor") + Count(observation, "CreepTumorBurrowed") + Count(observation, "CreepTumorQueen")};activeBuildJobs={activeBuildJobs}", observation.GameLoop);
     }
 
     public void RecordUnitSnapshots(NormalizedObservation observation)

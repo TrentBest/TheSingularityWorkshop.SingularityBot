@@ -186,7 +186,7 @@ Supply Depot passage is an explicit event request through the bot API. Movement/
 - **CommandAi** may decompose high-level orders into goals; deterministic FSMs and validators remain authoritative.
 - **GUI / Renderer / Visualize** provide authoring, inspection and visual presentation over the same runtime contracts.
 - **DataWarehouse** provides the bot's match-scoped, in-process working memory for compact normalized unit records through `UnitObservationMemoryStore`. It is not durable storage, a serializer, or an object database. The store is synchronized from normalized frames and retires records only on authoritative dead-unit evidence.
-- **FSM_Serialization** provides explicit domain-owned binary pack/unpack contracts and stream adapters. It is not a general object-graph serializer or a persistence framework. The current Forge `MapDocument` and `MatchSnapshot` v1 interchange remains deterministic JSON; do not claim that these JSON documents use the binary package.
+- **FSM_Serialization** provides explicit domain-owned binary pack/unpack contracts and stream adapters. SingularityBot already uses it for `Sc2BinaryEventRecord` in the compact SC2 diagnostic event trace. The record owns its field order, widths, UTF-8 detail encoding and byte order. This is distinct from Forge's deterministic JSON `MapDocument` and `MatchSnapshot` v1 interchange, which does not use the binary package. FSM_Serialization is not a general object-graph serializer or a persistence framework.
 - **ServerSC2** owns authoritative match/replay lifecycle and durable match evidence; bot-local diagnostics and JSON fixtures remain distinct from that authority.
 - **CiAi / HeadlessAi** build, test, replay and evaluate the bot.
 

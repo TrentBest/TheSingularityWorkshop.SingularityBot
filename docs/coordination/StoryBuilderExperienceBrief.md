@@ -70,7 +70,8 @@ Target a concise 20–45 second silent-first arrival, with immediate Skip / Expl
 | Spatial mathematics and path reasoning | Physics |
 | Authoring/inspection presentation | GUI, Renderer, Visualize |
 | Match-scoped in-process unit working memory | DataWarehouse (`UnitObservationMemoryStore`) |
-| Explicit binary representation contracts | FSM_Serialization; domain types own binary formats |
+| Compact binary SC2 diagnostic event records | FSM_Serialization; `Sc2BinaryEventRecord` owns its format |
+| Versioned Forge map and match interchange | SingularityBot-owned deterministic JSON v1 codec |
 | Authoritative match/replay lifecycle and durable evidence | ServerSC2; Forge's versioned JSON documents are read-only projections |
 | Build/test/policy evidence and governed deployment | CiAi and repository workflows |
 | Shared narrative, visitor continuity, destination registry | StoryBuilder |

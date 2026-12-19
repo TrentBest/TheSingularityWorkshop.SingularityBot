@@ -23,13 +23,9 @@ The SDK list should include a `10.0.x` SDK.
 
 1. Let Battle.net finish the game installation and any updates.
 2. Launch StarCraft II normally at least once, allow it to reach the main menu, then exit the game.
-3. Confirm this file exists:
+3. Confirm that `StarCraft II\\ExecuteInfo.txt` exists under your active Windows Documents known folder. If Documents is redirected by OneDrive Known Folder Move, that may be under your OneDrive directory rather than directly under `%USERPROFILE%`. The local launcher asks Windows for the configured Documents location first, then checks conventional profile and OneDrive fallbacks. It reports all checked paths if the file is not found.
 
-```text
-%USERPROFILE%\Documents\StarCraft II\ExecuteInfo.txt
-```
-
-The current local launcher reads the executable path from this file. It does not assume a fixed install directory.
+The current local launcher reads the executable path from this file. It does not assume a fixed StarCraft II install directory.
 
 The local launcher starts the executable with `-listen 127.0.0.1` and a local API port, then connects over the local WebSocket. It creates a local game with the bot as one participant and the built-in computer as the opponent. This is not ladder mode.
 
@@ -242,7 +238,7 @@ Run the first match as a systems and behavior smoke test. Compare subsequent mat
 | Symptom | First check |
 |---|---|
 | `dotnet` is not recognized | Install the .NET 10 SDK and open a new PowerShell window |
-| `ExecuteInfo.txt` is missing | Launch StarCraft II once through Battle.net, reach the main menu, then exit |
+| `ExecuteInfo.txt` is missing | Launch StarCraft II once through Battle.net, reach the main menu, then exit; the launcher checks the Windows Documents known folder, including OneDrive redirection, and prints every checked path |
 | Game executable cannot start | Check that the game installation/update completed and inspect the executable path recorded in `ExecuteInfo.txt` |
 | Map not found | Confirm the configured map exists under the installation's `Maps` directory; report the available map names |
 | API connection times out | Ensure no stale SC2 process is holding the configured local port; retry after closing the game |

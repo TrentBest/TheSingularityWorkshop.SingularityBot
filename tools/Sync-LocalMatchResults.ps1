@@ -1,134 +1,84 @@
 [CmdletBinding()]
 param(
-    [Parameter()]
-    [string]$RunId
+    [Parameter()][string]$RunId,
+    [Parameter()][switch]$NonInteractive
 )
 
-# Results handoff only. This script never changes sibling repositories, resets,
-# stashes, discards, or commits anything outside the selected run evidence folder.
+# Packages one selected local run. Only the selected evidence directory is committed.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $runRoot = Join-Path $env:LOCALAPPDATA 'SingularityBot\Runs'
 $destinationRoot = Join-Path $repoRoot 'data\diagnostics\launcher-runs'
 $stage = 'initialization'
 
 function Invoke-GitChecked {
-    param(
-        [Parameter(Mandatory = $true)][string[]]$Arguments,
-        [Parameter(Mandatory = $true)][string]$FailureMessage
-    )
+    param([string[]]$Arguments, [string]$FailureMessage)
     & git -C $repoRoot @Arguments
     $code = $LASTEXITCODE
     if ($code -ne 0) { throw "$FailureMessage (git exit code $code)" }
 }
-
 function Get-GitText {
-    param([Parameter(Mandatory = $true)][string[]]$Arguments)
+    param([string[]]$Arguments)
     $value = & git -C $repoRoot @Arguments
     $code = $LASTEXITCODE
     if ($code -ne 0) { throw "Git command failed: git $($Arguments -join ' ') (exit code $code)" }
     return (($value | Out-String).Trim())
 }
-
 function Protect-TextEvidence {
-    param([Parameter(Mandatory = $true)][string]$Content)
-    $roots = @(
-        $repoRoot,
-        $env:USERPROFILE,
-        $env:LOCALAPPDATA,
-        $env:APPDATA,
-        $env:OneDrive,
-        $env:OneDriveCommercial,
-        $env:OneDriveConsumer
-    ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+    param([string]$Content)
+    $roots = @($repoRoot, $env:USERPROFILE, $env:LOCALAPPDATA, $env:APPDATA,
+        $env:OneDrive, $env:OneDriveCommercial, $env:OneDriveConsumer) |
+        Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
         Sort-Object Length -Descending -Unique
-
     foreach ($root in $roots) {
         $Content = [regex]::Replace($Content, [regex]::Escape($root), '<LOCAL_PATH>', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
         $escapedRoot = $root.Replace('\', '\\')
-        if ($escapedRoot -ne $root) {
-            $Content = $Content.Replace($escapedRoot, '<LOCAL_PATH>')
-        }
+        if ($escapedRoot -ne $root) { $Content = $Content.Replace($escapedRoot, '<LOCAL_PATH>') }
     }
     return $Content
 }
 
 try {
     $stage = 'repository preflight'
-    if (-not (Test-Path -LiteralPath (Join-Path $repoRoot '.git'))) {
-        throw "The launcher checkout is not a Git repository: $repoRoot"
-    }
-    $branch = Get-GitText -Arguments @('branch', '--show-current')
-    if ($branch -ne 'development') {
-        throw "Expected the development branch, found '$branch'. Nothing was staged or committed."
-    }
-    if (-not (Get-GitText -Arguments @('remote', 'get-url', 'origin'))) {
-        throw 'Git remote origin is not configured.'
-    }
-    if (-not (Get-GitText -Arguments @('config', 'user.name'))) {
-        throw 'Git commit identity is missing. Configure user.name before syncing results.'
-    }
-    if (-not (Get-GitText -Arguments @('config', 'user.email'))) {
-        throw 'Git commit email is missing. Configure user.email before syncing results.'
-    }
-    if (-not (Test-Path -LiteralPath $runRoot -PathType Container)) {
-        throw "No local match-run folder exists yet: $runRoot"
-    }
+    if (-not (Test-Path -LiteralPath (Join-Path $repoRoot '.git'))) { throw "Not a Git repository: $repoRoot" }
+    if ((Get-GitText -Arguments @('branch', '--show-current')) -ne 'development') { throw 'Sync is restricted to the checked-out development branch.' }
+    if ([string]::IsNullOrWhiteSpace((Get-GitText -Arguments @('remote', 'get-url', 'origin')))) { throw 'Git remote origin is not configured.' }
+    if ([string]::IsNullOrWhiteSpace((Get-GitText -Arguments @('config', 'user.name')))) { throw 'Git user.name is not configured.' }
+    if ([string]::IsNullOrWhiteSpace((Get-GitText -Arguments @('config', 'user.email')))) { throw 'Git user.email is not configured.' }
+    if (-not (Test-Path -LiteralPath $runRoot -PathType Container)) { throw "No local match-run folder exists: $runRoot" }
 
     $stage = 'remote synchronization'
-    Write-Host '[Git] Checking origin/development. No other repository is touched.'
+    Write-Host '[Git] Fetching only origin/development.'
     Invoke-GitChecked -Arguments @('fetch', 'origin', '+refs/heads/development:refs/remotes/origin/development') -FailureMessage 'Could not fetch origin/development.'
     $localHead = Get-GitText -Arguments @('rev-parse', 'HEAD')
     $remoteHead = Get-GitText -Arguments @('rev-parse', 'refs/remotes/origin/development')
-
     & git -C $repoRoot merge-base --is-ancestor $remoteHead $localHead
-    $remoteIsAncestor = ($LASTEXITCODE -eq 0)
-    if (-not $remoteIsAncestor) {
+    if ($LASTEXITCODE -ne 0) {
         & git -C $repoRoot merge-base --is-ancestor $localHead $remoteHead
-        $localIsAncestor = ($LASTEXITCODE -eq 0)
-        if (-not $localIsAncestor) {
-            throw 'Local development and origin/development have diverged. No files were staged; preserve the checkout and reconcile the branch deliberately.'
-        }
+        if ($LASTEXITCODE -ne 0) { throw 'Local and remote development have diverged. Nothing was overwritten.' }
         & git -C $repoRoot diff --quiet
-        if ($LASTEXITCODE -ne 0) {
-            throw 'Tracked working-tree changes prevent a safe fast-forward. No files were staged or overwritten.'
-        }
+        if ($LASTEXITCODE -ne 0) { throw 'Tracked local changes prevent safe fast-forward.' }
         & git -C $repoRoot diff --cached --quiet
-        if ($LASTEXITCODE -ne 0) {
-            throw 'Staged source changes prevent a safe fast-forward. No files were staged or overwritten.'
-        }
-        Write-Host '[Git] Fast-forwarding this SingularityBot checkout only.'
-        Invoke-GitChecked -Arguments @('merge', '--ff-only', 'origin/development') -FailureMessage 'Safe fast-forward failed. Local work was not reset.'
+        if ($LASTEXITCODE -ne 0) { throw 'Staged changes prevent safe fast-forward.' }
+        Invoke-GitChecked -Arguments @('merge', '--ff-only', 'origin/development') -FailureMessage 'Safe fast-forward failed.'
     }
 
     $stage = 'run selection'
-    $availableRuns = @(Get-ChildItem -LiteralPath $runRoot -Directory | Sort-Object LastWriteTime -Descending)
-    if ($availableRuns.Count -eq 0) { throw "No run folders found under $runRoot" }
-
+    $runs = @(Get-ChildItem -LiteralPath $runRoot -Directory | Sort-Object LastWriteTime -Descending)
+    if ($runs.Count -eq 0) { throw "No run folders found under $runRoot" }
     if ([string]::IsNullOrWhiteSpace($RunId)) {
-        Write-Host ''
-        Write-Host 'Available local runs (newest first):'
-        for ($i = 0; $i -lt $availableRuns.Count; $i++) {
-            $recordPath = Join-Path $availableRuns[$i].FullName 'launcher-run.json'
-            $modeLabel = 'mode/status unavailable'
-            if (Test-Path -LiteralPath $recordPath -PathType Leaf) {
-                try {
-                    $record = Get-Content -LiteralPath $recordPath -Raw | ConvertFrom-Json
-                    $modeLabel = "$($record.mode) / $($record.outcome)"
-                }
-                catch { $modeLabel = 'run record unreadable; raw files can still be synced' }
-            }
-            Write-Host ("  {0}. {1}  [{2}]" -f ($i + 1), $availableRuns[$i].Name, $modeLabel)
+        if ($NonInteractive) { $selectedRun = $runs[0] }
+        else {
+            Write-Host ''
+            Write-Host 'Available runs (newest first):'
+            for ($i = 0; $i -lt $runs.Count; $i++) { Write-Host ("  {0}. {1}" -f ($i + 1), $runs[$i].Name) }
+            $selection = Read-Host 'Run number (Enter = newest)'
+            if ([string]::IsNullOrWhiteSpace($selection)) { $selection = '1' }
+            $number = 0
+            if (-not [int]::TryParse($selection, [ref]$number) -or $number -lt 1 -or $number -gt $runs.Count) { throw "Invalid run selection: $selection" }
+            $selectedRun = $runs[$number - 1]
         }
-        $selection = Read-Host 'Enter a run number, or press Enter for the newest run'
-        if ([string]::IsNullOrWhiteSpace($selection)) { $selection = '1' }
-        $number = 0
-        if (-not [int]::TryParse($selection, [ref]$number) -or $number -lt 1 -or $number -gt $availableRuns.Count) {
-            throw "Invalid run selection: $selection"
-        }
-        $selectedRun = $availableRuns[$number - 1]
     }
     else {
         if ($RunId -notmatch '^[A-Za-z0-9._-]+$') { throw 'RunId contains unsupported path characters.' }
@@ -137,247 +87,114 @@ try {
     }
 
     $runId = $selectedRun.Name
-    if ($runId -notmatch '^[A-Za-z0-9._-]+    $relativeDestination = "data/diagnostics/launcher-runs/$runId"
-    $destination = Join-Path $destinationRoot $runId
-
-    $stage = 'evidence packaging'
-    if (Test-Path -LiteralPath $destination) {
-        if (-not (Test-Path -LiteralPath (Join-Path $destination 'sync-manifest.json'))) {
-            throw "Destination already exists without a sync manifest: $destination. Inspect it; the sync command will not overwrite it."
-        }
-        Write-Host "[Evidence] Existing package found; retrying its commit/push without overwriting: $relativeDestination"
-    }
-    else {
-        $allowedExtensions = @('.json', '.csv', '.bin', '.log', '.txt', '.md')
-        $excludedNames = @('ExecuteInfo.txt', '.env')
-        $files = @(Get-ChildItem -LiteralPath $selectedRun.FullName -File -Recurse | Where-Object {
-            $allowedExtensions -contains $_.Extension.ToLowerInvariant() -and
-            $excludedNames -notcontains $_.Name -and
-            $_.Name -notmatch '\.(pfx|p12|pem|key|dmp|zip|user)$'
-        })
-        if ($files.Count -eq 0) { throw "No supported diagnostic files were found in $($selectedRun.FullName)" }
-
-        $oversized = @($files | Where-Object { $_.Length -gt 100MB })
-        if ($oversized.Count -gt 0) {
-            throw ('Evidence file(s) exceed the 100 MB safety limit: ' + (($oversized | ForEach-Object { $_.FullName }) -join '; '))
-        }
-
-        New-Item -ItemType Directory -Force -Path $destination | Out-Null
-        $copied = [System.Collections.Generic.List[string]]::new()
-        $utf8 = New-Object System.Text.UTF8Encoding($false)
-        foreach ($file in $files) {
-            $relative = $file.FullName.Substring($selectedRun.FullName.Length).TrimStart('\')
-            $target = Join-Path $destination $relative
-            $targetDirectory = Split-Path -Parent $target
-            New-Item -ItemType Directory -Force -Path $targetDirectory | Out-Null
-            $extension = $file.Extension.ToLowerInvariant()
-            if ($extension -in @('.json', '.csv', '.log', '.txt', '.md')) {
-                $content = [System.IO.File]::ReadAllText($file.FullName)
-                $content = Protect-TextEvidence -Content $content
-                [System.IO.File]::WriteAllText($target, $content, $utf8)
-            }
-            else {
-                Copy-Item -LiteralPath $file.FullName -Destination $target
-            }
-            $copied.Add(($relative -replace '\\', '/'))
-        }
-
-        Write-Host ''
-        Write-Host 'Optional operator notes: paste observations one line at a time.'
-        Write-Host 'Enter .done on its own line when finished; press Enter then .done to skip.'
-        $noteLines = [System.Collections.Generic.List[string]]::new()
-        while ($true) {
-            $line = Read-Host
-            if ($line -eq '.done') { break }
-            $noteLines.Add($line)
-        }
-        if ($noteLines.Count -gt 0 -and ($noteLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count -gt 0) {
-            $notes = Protect-TextEvidence -Content ($noteLines -join [Environment]::NewLine)
-            [System.IO.File]::WriteAllText((Join-Path $destination 'operator-notes.md'), $notes, $utf8)
-            $copied.Add('operator-notes.md')
-        }
-
-        $recordMode = $null
-        $recordOutcome = $null
-        $recordStage = $null
-        $recordSourceCommit = $null
-        $recordSourceBranch = $null
-        if ($null -ne $runRecord) {
-            $recordMode = $runRecord.mode
-            $recordOutcome = $runRecord.outcome
-            $recordStage = $runRecord.stage
-            $recordSourceCommit = $runRecord.sourceCommit
-            $recordSourceBranch = $runRecord.sourceBranch
-        }
-        $manifest = [ordered]@{
-            runId = $runId
-            mode = $recordMode
-            outcome = $recordOutcome
-            launcherStage = $recordStage
-            sourceCommit = $recordSourceCommit
-            sourceBranch = $recordSourceBranch
-            sourceRunFolder = '<LOCAL_RUN_FOLDER>'
-            syncedAtUtc = [DateTime]::UtcNow.ToString('o')
-            fileCount = $copied.Count + 1
-            files = @($copied)
-            localPathsRedacted = $true
-            binaryCapturesCopiedWithoutModification = $true
-        }
-        $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $destination 'sync-manifest.json') -Encoding UTF8
-        Write-Host "[Evidence] Packaged $($copied.Count) files."
-    }
-
-    $stage = 'stage selected evidence'
-    Invoke-GitChecked -Arguments @('add', '-f', '--', $relativeDestination) -FailureMessage 'Could not stage the selected run evidence.'
-    & git -C $repoRoot diff --cached --quiet -- $relativeDestination
-    $hasStagedEvidence = ($LASTEXITCODE -ne 0)
-    if ($hasStagedEvidence) {
-        $stage = 'commit selected evidence'
-        Write-Host ''
-        Write-Host '[Git] Staged paths (only this run will be committed):'
-        & git -C $repoRoot diff --cached --name-only -- $relativeDestination
-        Invoke-GitChecked -Arguments @('commit', '--only', '-m', "Capture local SC2 match $runId", '--', $relativeDestination) -FailureMessage 'Could not commit the selected run evidence.'
-    }
-    else {
-        Write-Host '[Git] This run already has a commit; no duplicate evidence commit is needed.'
-    }
-
-    $stage = 'push evidence'
-    Invoke-GitChecked -Arguments @('push', 'origin', 'development') -FailureMessage 'Evidence is committed locally, but push failed. Preserve the commit and retry this sync command after resolving connectivity/authentication.'
-    $commit = Get-GitText -Arguments @('rev-parse', 'HEAD')
-    Write-Host ''
-    Write-Host '============================================================'
-    Write-Host '[SYNC COMPLETE] Selected match evidence is on origin/development.'
-    Write-Host "Run: $runId"
-    Write-Host "Commit: $commit"
-    Write-Host "Repository path: $relativeDestination"
-    Write-Host 'Only this run folder was included in the evidence commit.'
-    Write-Host 'No source files, sibling repositories, master branch, NuGet package, or Pages deployment were changed.'
-    exit 0
-}
-catch {
-    Write-Host ''
-    Write-Host '============================================================'
-    Write-Host '[SYNC STOPPED] Match evidence was not fully synchronized.'
-    Write-Host "Stage: $stage"
-    Write-Host $_.Exception.Message
-    Write-Host 'Any copied evidence and local commits are preserved. Nothing was reset, stashed, discarded, or deleted.'
-    exit 1
-}
-) { throw "Run folder name is not safe to publish: $runId" }
+    if ($runId -notmatch '^[A-Za-z0-9._-]+$') { throw "Run folder name is not safe to publish: $runId" }
     $runRecord = $null
     $runRecordPath = Join-Path $selectedRun.FullName 'launcher-run.json'
     if (Test-Path -LiteralPath $runRecordPath -PathType Leaf) {
         try { $runRecord = Get-Content -LiteralPath $runRecordPath -Raw | ConvertFrom-Json }
-        catch { Write-Host '[Evidence] Launcher run record is unreadable; raw captures will still be packaged.' }
+        catch { Write-Host '[Evidence] Run record unreadable; raw captures will still be packaged.' }
     }
+
     $relativeDestination = "data/diagnostics/launcher-runs/$runId"
     $destination = Join-Path $destinationRoot $runId
-
     $stage = 'evidence packaging'
-    if (Test-Path -LiteralPath $destination) {
-        if (-not (Test-Path -LiteralPath (Join-Path $destination 'sync-manifest.json'))) {
-            throw "Destination already exists without a sync manifest: $destination. Inspect it; the sync command will not overwrite it."
-        }
-        Write-Host "[Evidence] Existing package found; retrying its commit/push without overwriting: $relativeDestination"
-    }
-    else {
-        $allowedExtensions = @('.json', '.csv', '.bin', '.log', '.txt', '.md')
-        $excludedNames = @('ExecuteInfo.txt', '.env')
+    if (-not (Test-Path -LiteralPath (Join-Path $destination 'sync-manifest.json') -PathType Leaf)) {
+        if (Test-Path -LiteralPath $destination) { throw "An incomplete destination already exists; inspect it manually: $destination" }
+        $allowed = @('.json', '.csv', '.bin', '.log', '.txt', '.md')
+        $excluded = @('ExecuteInfo.txt', '.env')
         $files = @(Get-ChildItem -LiteralPath $selectedRun.FullName -File -Recurse | Where-Object {
-            $allowedExtensions -contains $_.Extension.ToLowerInvariant() -and
-            $excludedNames -notcontains $_.Name -and
-            $_.Name -notmatch '\.(pfx|p12|pem|key|dmp|zip|user)$'
+            $allowed -contains $_.Extension.ToLowerInvariant() -and
+            $excluded -notcontains $_.Name -and
+            $_.Name -notmatch '\.(pfx|p12|pem|key|dmp|zip|user|config)$'
         })
-        if ($files.Count -eq 0) { throw "No supported diagnostic files were found in $($selectedRun.FullName)" }
-
+        if ($files.Count -eq 0) { throw "No supported evidence files found in $($selectedRun.FullName)" }
         $oversized = @($files | Where-Object { $_.Length -gt 100MB })
-        if ($oversized.Count -gt 0) {
-            throw ('Evidence file(s) exceed the 100 MB safety limit: ' + (($oversized | ForEach-Object { $_.FullName }) -join '; '))
-        }
+        if ($oversized.Count -gt 0) { throw 'One or more evidence files exceed the 100 MB safety limit.' }
 
-        New-Item -ItemType Directory -Force -Path $destination | Out-Null
-        $copied = [System.Collections.Generic.List[string]]::new()
-        $utf8 = New-Object System.Text.UTF8Encoding($false)
-        foreach ($file in $files) {
-            $relative = $file.FullName.Substring($selectedRun.FullName.Length).TrimStart('\')
-            $target = Join-Path $destination $relative
-            $targetDirectory = Split-Path -Parent $target
-            New-Item -ItemType Directory -Force -Path $targetDirectory | Out-Null
-            $extension = $file.Extension.ToLowerInvariant()
-            if ($extension -in @('.json', '.csv', '.log', '.txt', '.md')) {
-                $content = [System.IO.File]::ReadAllText($file.FullName)
-                $content = Protect-TextEvidence -Content $content
-                [System.IO.File]::WriteAllText($target, $content, $utf8)
+        New-Item -ItemType Directory -Force -Path $destinationRoot | Out-Null
+        $temporary = Join-Path $destinationRoot (".$runId.partial-$([guid]::NewGuid().ToString('N'))")
+        New-Item -ItemType Directory -Path $temporary | Out-Null
+        try {
+            $copied = New-Object 'System.Collections.Generic.List[string]'
+            $utf8 = New-Object System.Text.UTF8Encoding($false)
+            foreach ($file in $files) {
+                $relative = $file.FullName.Substring($selectedRun.FullName.Length).TrimStart([char]92)
+                $target = Join-Path $temporary $relative
+                $targetDirectory = Split-Path -Parent $target
+                New-Item -ItemType Directory -Force -Path $targetDirectory | Out-Null
+                $extension = $file.Extension.ToLowerInvariant()
+                if ($extension -in @('.json', '.csv', '.log', '.txt', '.md')) {
+                    $body = [System.IO.File]::ReadAllText($file.FullName)
+                    $body = Protect-TextEvidence -Content $body
+                    [System.IO.File]::WriteAllText($target, $body, $utf8)
+                } else { Copy-Item -LiteralPath $file.FullName -Destination $target }
+                $copied.Add(($relative.Replace('\', '/')))
             }
-            else {
-                Copy-Item -LiteralPath $file.FullName -Destination $target
+
+            if (-not $NonInteractive) {
+                Write-Host ''
+                Write-Host 'Optional operator notes; enter .done on its own line to finish.'
+                $noteLines = New-Object 'System.Collections.Generic.List[string]'
+                while ($true) {
+                    $line = Read-Host
+                    if ($line -eq '.done') { break }
+                    $noteLines.Add($line)
+                }
+                if (@($noteLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count -gt 0) {
+                    $notes = Protect-TextEvidence -Content ($noteLines -join [Environment]::NewLine)
+                    [System.IO.File]::WriteAllText((Join-Path $temporary 'operator-notes.md'), $notes, $utf8)
+                    $copied.Add('operator-notes.md')
+                }
             }
-            $copied.Add(($relative -replace '\\', '/'))
-        }
 
-        Write-Host ''
-        Write-Host 'Optional operator notes: paste observations one line at a time.'
-        Write-Host 'Enter .done on its own line when finished; press Enter then .done to skip.'
-        $noteLines = [System.Collections.Generic.List[string]]::new()
-        while ($true) {
-            $line = Read-Host
-            if ($line -eq '.done') { break }
-            $noteLines.Add($line)
+            $manifest = [ordered]@{
+                runId = $runId
+                mode = $(if ($null -ne $runRecord) { $runRecord.mode } else { $null })
+                outcome = $(if ($null -ne $runRecord) { $runRecord.outcome } else { $null })
+                launcherStage = $(if ($null -ne $runRecord) { $runRecord.stage } else { $null })
+                sourceCommit = $(if ($null -ne $runRecord) { $runRecord.sourceCommit } else { $null })
+                sourceBranch = $(if ($null -ne $runRecord) { $runRecord.sourceBranch } else { $null })
+                sourceRunFolder = '<LOCAL_RUN_FOLDER>'
+                syncedAtUtc = [DateTime]::UtcNow.ToString('o')
+                fileCount = $copied.Count + 1
+                files = @($copied)
+                localPathsRedacted = $true
+                binaryCapturesCopiedWithoutModification = $true
+            }
+            $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $temporary 'sync-manifest.json') -Encoding UTF8
+            Move-Item -LiteralPath $temporary -Destination $destination
         }
-        if ($noteLines.Count -gt 0 -and ($noteLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count -gt 0) {
-            $notes = Protect-TextEvidence -Content ($noteLines -join [Environment]::NewLine)
-            [System.IO.File]::WriteAllText((Join-Path $destination 'operator-notes.md'), $notes, $utf8)
-            $copied.Add('operator-notes.md')
+        catch {
+            # Keep the temporary package for recovery; never delete evidence automatically.
+            throw
         }
-
-        $manifest = [ordered]@{
-            runId = $runId
-            sourceRunFolder = '<LOCAL_RUN_FOLDER>'
-            syncedAtUtc = [DateTime]::UtcNow.ToString('o')
-            fileCount = $copied.Count + 1
-            files = @($copied)
-            localPathsRedacted = $true
-            binaryCapturesCopiedWithoutModification = $true
-        }
-        $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $destination 'sync-manifest.json') -Encoding UTF8
-        Write-Host "[Evidence] Packaged $($copied.Count) files."
+        Write-Host "[Evidence] Packaged run $runId."
     }
+    else { Write-Host "[Evidence] Existing complete package found: $relativeDestination" }
 
     $stage = 'stage selected evidence'
-    Invoke-GitChecked -Arguments @('add', '-f', '--', $relativeDestination) -FailureMessage 'Could not stage the selected run evidence.'
+    Invoke-GitChecked -Arguments @('add', '-f', '--', $relativeDestination) -FailureMessage 'Could not stage selected evidence.'
     & git -C $repoRoot diff --cached --quiet -- $relativeDestination
-    $hasStagedEvidence = ($LASTEXITCODE -ne 0)
-    if ($hasStagedEvidence) {
+    if ($LASTEXITCODE -ne 0) {
         $stage = 'commit selected evidence'
-        Write-Host ''
-        Write-Host '[Git] Staged paths (only this run will be committed):'
-        & git -C $repoRoot diff --cached --name-only -- $relativeDestination
-        Invoke-GitChecked -Arguments @('commit', '--only', '-m', "Capture local SC2 match $runId", '--', $relativeDestination) -FailureMessage 'Could not commit the selected run evidence.'
-    }
-    else {
-        Write-Host '[Git] This run already has a commit; no duplicate evidence commit is needed.'
-    }
+        Invoke-GitChecked -Arguments @('commit', '--only', '-m', "Capture local SC2 match $runId", '--', $relativeDestination) -FailureMessage 'Could not commit selected evidence.'
+    } else { Write-Host '[Git] Evidence already committed; no duplicate commit created.' }
 
     $stage = 'push evidence'
-    Invoke-GitChecked -Arguments @('push', 'origin', 'development') -FailureMessage 'Evidence is committed locally, but push failed. Preserve the commit and retry this sync command after resolving connectivity/authentication.'
+    Invoke-GitChecked -Arguments @('push', 'origin', 'development') -FailureMessage 'Evidence is committed locally; push failed. Rerun sync after fixing connectivity/authentication.'
     $commit = Get-GitText -Arguments @('rev-parse', 'HEAD')
     Write-Host ''
-    Write-Host '============================================================'
-    Write-Host '[SYNC COMPLETE] Selected match evidence is on origin/development.'
+    Write-Host '[SYNC COMPLETE] Evidence pushed to origin/development.'
     Write-Host "Run: $runId"
     Write-Host "Commit: $commit"
-    Write-Host "Repository path: $relativeDestination"
-    Write-Host 'Only this run folder was included in the evidence commit.'
-    Write-Host 'No source files, sibling repositories, master branch, NuGet package, or Pages deployment were changed.'
+    Write-Host "Path: $relativeDestination"
     exit 0
 }
 catch {
     Write-Host ''
-    Write-Host '============================================================'
-    Write-Host '[SYNC STOPPED] Match evidence was not fully synchronized.'
+    Write-Host '[SYNC STOPPED] Evidence was not fully synchronized.'
     Write-Host "Stage: $stage"
     Write-Host $_.Exception.Message
-    Write-Host 'Any copied evidence and local commits are preserved. Nothing was reset, stashed, discarded, or deleted.'
+    Write-Host 'Copied evidence and local commits are preserved. Nothing was reset, stashed, discarded, or deleted.'
     exit 1
 }

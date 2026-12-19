@@ -188,8 +188,8 @@
             <article class="evidence-item">
               <div class="evidence-top"><span class="evidence-index">D</span><span class="status-pill status-isolated">ISOLATED</span></div>
               <h4>Production action coordinator</h4>
-              <p>Reservations and reconciliation are tested in isolation; live host submission integration remains open.</p>
-              <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/44b34fc33c327f714bbe0fb09eb51063c93a110a/src/SingularityBot/Behavior/ProductionActionCoordinator.cs" data-source-path="src/SingularityBot/Behavior/ProductionActionCoordinator.cs">Inspect source ↗</a>
+              <p>Producer reservations and batch reconciliation are isolated from live submission. The bounded affordability preview delegates recipe/inventory accounting to Economy; neither component is a live SC2 action authority.</p>
+              <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/development/src/SingularityBot/Behavior/ProductionActionCoordinator.cs" data-source-path="src/SingularityBot/Behavior/ProductionActionCoordinator.cs">Coordinator ↗</a> · <a href="https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/blob/development/src/SingularityBot/Behavior/Sc2ProductionBudgetSimulator.cs" data-source-path="src/SingularityBot/Behavior/Sc2ProductionBudgetSimulator.cs">Economy-backed preview ↗</a>
             </article>
             <article class="evidence-item">
               <div class="evidence-top"><span class="evidence-index">E</span><span class="status-pill status-planned">NOT CONNECTED</span></div>

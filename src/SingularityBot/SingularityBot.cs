@@ -2328,7 +2328,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
 
         foreach (var route in _actionResultRoutes)
         {
-            var actionIndex = FindSubmittedActionIndex(submittedActions, route.Action);
+            var actionIndex = Sc2SubmittedActionCorrelator.FindSubmittedActionIndex(submittedActions, route.Action);
             ActionResult? actionResult = actionIndex >= 0 && actionIndex < response.Result.Count
                 ? response.Result[actionIndex]
                 : null;
@@ -2359,52 +2359,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
     {
         if (action is not null && resolve is not null)
             _actionResultRoutes.Add((action, resolve));
-    }
-
-    private static int FindSubmittedActionIndex(
-        IReadOnlyList<SC2APIProtocol.Action> submittedActions,
-        SC2APIProtocol.Action expectedAction)
-    {
-        if (submittedActions is null || expectedAction is null)
-            return -1;
-
-        for (var index = 0; index < submittedActions.Count; index++)
-        {
-            if (ReferenceEquals(submittedActions[index], expectedAction))
-                return index;
-        }
-
-        var expected = expectedAction.ActionRaw?.UnitCommand;
-        if (expected is null)
-            return -1;
-
-        // The transport normally preserves action instances. Fall back to the
-        // complete unit-command identity if a caller supplied a copied list.
-        for (var index = 0; index < submittedActions.Count; index++)
-        {
-            var candidate = submittedActions[index]?.ActionRaw?.UnitCommand;
-            if (candidate is not null &&
-                candidate.AbilityId == expected.AbilityId &&
-                candidate.UnitTags.SequenceEqual(expected.UnitTags) &&
-                candidate.TargetCase == expected.TargetCase &&
-                candidate.TargetUnitTag == expected.TargetUnitTag &&
-                candidate.TargetWorldSpacePos?.X == expected.TargetWorldSpacePos?.X &&
-                candidate.TargetWorldSpacePos?.Y == expected.TargetWorldSpacePos?.Y)
-                return index;
-        }
-
-        return -1;
-    }
-
-    private static ActionResult? FindSubmittedActionResult(
-        IReadOnlyList<SC2APIProtocol.Action> submittedActions,
-        ResponseAction response,
-        SC2APIProtocol.Action expectedAction)
-    {
-        var index = FindSubmittedActionIndex(submittedActions, expectedAction);
-        return index >= 0 && response?.Result is not null && index < response.Result.Count
-            ? response.Result[index]
-            : null;
     }
 
     public RequestQuery TakeQueryRequest()

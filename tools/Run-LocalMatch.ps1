@@ -54,6 +54,21 @@ function Write-RunRecord {
     }
 }
 
+function Invoke-ResultSync {
+    Write-Host ''
+    Write-Host '[Evidence] Automatically syncing this run to origin/development.'
+    $syncScript = Join-Path $repoRoot 'tools\Sync-LocalMatchResults.ps1'
+    if (-not (Test-Path -LiteralPath $syncScript -PathType Leaf)) {
+        Write-Host "[Evidence] Sync script is missing: $syncScript"
+        return
+    }
+    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $syncScript -RunId $runId -NonInteractive
+    $syncExit = $LASTEXITCODE
+    if ($syncExit -ne 0) {
+        Write-Host "[Evidence] Automatic sync did not complete (exit code $syncExit). Run launchers\Sync-SingularityBot-Results.cmd to retry."
+    }
+}
+
 function Invoke-NativeChecked {
     param(
         [Parameter(Mandatory = $true)][string]$Executable,
@@ -182,6 +197,7 @@ try {
     }
 
     Write-RunRecord -Outcome 'LocalHostExitedSuccessfully' -Detail 'Process exited with code 0. This is not proof of a match win.'
+    Invoke-ResultSync
     Write-Host ''
     Write-Host '[COMPLETE] LocalHost exited successfully.'
     Write-Host "[Evidence] $runDirectory"
@@ -197,6 +213,7 @@ catch {
     Write-Host $detail
     if (Test-Path -LiteralPath $runDirectory) {
         Write-RunRecord -Outcome 'StoppedOrFailed' -Detail $detail
+        Invoke-ResultSync
         Write-Host "All captured diagnostics remain at: $runDirectory"
     }
     Write-Host 'No local source changes were reset, stashed, overwritten, committed, or pushed.'

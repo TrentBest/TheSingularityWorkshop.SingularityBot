@@ -5,239 +5,144 @@ param(
     [string]$Mode
 )
 
+# Operator launch path only: no Git sync, branch changes, staging, commits, or pushes.
+# Build the exact local source tree in place and preserve all operator work.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$diagnosticsRoot = Join-Path $repoRoot 'data\diagnostics'
 $localRunRoot = Join-Path $env:LOCALAPPDATA 'SingularityBot\Runs'
 $stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')
 $runId = "$stamp-$($Mode.ToLowerInvariant())"
-$tempRunDirectory = Join-Path $localRunRoot $runId
-$repositoryRunDirectory = Join-Path $diagnosticsRoot (Join-Path 'launcher-runs' $runId)
-$consoleLog = Join-Path $tempRunDirectory "powershell-match-$runId.log"
-$matchExitCode = 1
-$matchStartedAtUtc = [DateTime]::UtcNow
-$sourceCommit = $null
-$dependencyRevisions = @()
+$runDirectory = Join-Path $localRunRoot $runId
+$consoleLog = Join-Path $runDirectory "powershell-match-$runId.log"
+$testProject = Join-Path $repoRoot 'tests\SingularityBot.Tests\SingularityBot.Tests.csproj'
+$hostProject = Join-Path $repoRoot 'src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj'
+$startedAtUtc = [DateTime]::UtcNow
+$localHostExitCode = $null
+$stage = 'initialization'
 
-function Invoke-GitChecked {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string[]]$GitArguments,
-        [Parameter(Mandatory = $true)]
-        [string]$FailureMessage
-    )
+function Write-Stage {
+    param([Parameter(Mandatory = $true)][string]$Message)
+    $script:stage = $Message
+    Write-Host ''
+    Write-Host "[$Message]"
+}
 
-    & git -C $repoRoot @GitArguments
-    if ($LASTEXITCODE -ne 0) {
-        throw $FailureMessage
+function Write-RunRecord {
+    param([string]$Outcome, [string]$Detail)
+    $record = [ordered]@{
+        runId = $runId
+        mode = $Mode
+        outcome = $Outcome
+        stage = $stage
+        detail = $Detail
+        repository = $repoRoot
+        startedAtUtc = $startedAtUtc.ToString('o')
+        finishedAtUtc = [DateTime]::UtcNow.ToString('o')
+        localHostExitCode = $localHostExitCode
+    }
+    try {
+        $record | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $runDirectory 'launcher-run.json') -Encoding UTF8
+    }
+    catch {
+        Write-Host "[Evidence] Could not write launcher-run.json: $($_.Exception.Message)"
     }
 }
 
-function Invoke-DependencyGitChecked {
+function Invoke-NativeChecked {
     param(
-        [Parameter(Mandatory = $true)]
-        [string]$RepositoryPath,
-        [Parameter(Mandatory = $true)]
-        [string[]]$GitArguments,
-        [Parameter(Mandatory = $true)]
-        [string]$FailureMessage
+        [Parameter(Mandatory = $true)][string]$Executable,
+        [Parameter(Mandatory = $true)][string[]]$Arguments,
+        [Parameter(Mandatory = $true)][string]$FailureMessage
     )
-
-    & git -C $RepositoryPath @GitArguments
-    if ($LASTEXITCODE -ne 0) {
-        throw $FailureMessage
+    & $Executable @Arguments
+    $code = $LASTEXITCODE
+    if ($code -ne 0) {
+        throw "$FailureMessage Exit code: $code"
     }
 }
 
 try {
     New-Item -ItemType Directory -Force -Path $localRunRoot | Out-Null
-    New-Item -ItemType Directory -Force -Path $tempRunDirectory | Out-Null
-
-    Write-Host ''
-    Write-Host '============================================================'
-    Write-Host " SingularityBot local match - $Mode"
-    Write-Host '============================================================'
-    Write-Host "Repository: $repoRoot"
-    Write-Host "Local evidence staging: $tempRunDirectory"
-    Write-Host ''
-
-    if (-not (Test-Path (Join-Path $repoRoot '.git'))) {
-        throw "Not a Git checkout: $repoRoot"
-    }
+    New-Item -ItemType Directory -Force -Path $runDirectory | Out-Null
     Set-Location -LiteralPath $repoRoot
 
-    $branch = (& git -C $repoRoot branch --show-current | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Could not determine the current Git branch.'
-    }
-    if ($branch -ne 'development') {
-        throw "Expected branch 'development'; found '$branch'. No branch was changed."
-    }
+    Write-Host ''
+    Write-Host '============================================================'
+    Write-Host " SINGULARITYBOT ONE-CLICK LOCAL MATCH - $Mode"
+    Write-Host '============================================================'
+    Write-Host "Repository: $repoRoot"
+    Write-Host "Run evidence: $runDirectory"
+    Write-Host 'Local changes are preserved. No Git sync or evidence push is attempted.'
 
-    $originUrl = (& git -C $repoRoot remote get-url origin | Out-String).Trim()
-    $expectedMainRemote = 'github\.com[:/]TrentBest/TheSingularityWorkshop\.SingularityBot(\.git)?$'
-    if ($LASTEXITCODE -ne 0 -or $originUrl -notmatch $expectedMainRemote) {
-        throw "The origin remote does not identify TrentBest/TheSingularityWorkshop.SingularityBot: $originUrl"
+    Write-Stage 'Preflight'
+    if (-not (Test-Path -LiteralPath $testProject -PathType Leaf)) {
+        throw "Test project is missing: $testProject"
     }
-
-    $stagedPaths = @(& git -C $repoRoot diff --cached --name-only)
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Could not inspect the Git index.'
-    }
-    if ($stagedPaths.Count -gt 0) {
-        $stagedPaths | ForEach-Object { Write-Host "Already staged: $_" }
-        throw 'The index already contains staged work. Commit or unstage it deliberately before using a launcher.'
-    }
-
-    $workingChanges = @(& git -C $repoRoot status --porcelain --untracked-files=all)
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Could not inspect the working tree.'
-    }
-    foreach ($entry in $workingChanges) {
-        if ($entry.Length -lt 4) { continue }
-        $relativePath = $entry.Substring(3).Trim('"')
-        if ($relativePath -match '^(data[\\/]+diagnostics[\\/]+|dependencies[\\/]+|extracted[\\/]+)') {
-            continue
-        }
-        Write-Host "Unresolved local change: $entry"
-        throw 'Source or unrelated working-tree changes are present. Preserve/review them before syncing; nothing was reset or stashed.'
+    if (-not (Test-Path -LiteralPath $hostProject -PathType Leaf)) {
+        throw "LocalHost project is missing: $hostProject"
     }
 
     $sdkList = @(& dotnet --list-sdks)
     if ($LASTEXITCODE -ne 0 -or -not ($sdkList | Where-Object { $_ -match '^\s*10\.' })) {
-        throw 'The .NET 10 SDK is required. Install it and retry.'
+        throw '.NET 10 SDK is required. Install the SDK, open a new terminal, and retry.'
     }
+    Write-Host '[OK] .NET 10 SDK found.'
 
-    # Windows may redirect Documents into OneDrive (Known Folder Move). Ask
-    # Windows for the active Known Folder first, then check conventional fallbacks.
+    # Windows Known Folder lookup supports Documents redirected into OneDrive.
     $executeInfoCandidates = @()
     $documentsDirectory = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
     if (-not [string]::IsNullOrWhiteSpace($documentsDirectory)) {
         $executeInfoCandidates += Join-Path $documentsDirectory 'StarCraft II\ExecuteInfo.txt'
     }
-
-    $profileDocuments = Join-Path $env:USERPROFILE 'Documents'
-    $executeInfoCandidates += Join-Path $profileDocuments 'StarCraft II\ExecuteInfo.txt'
-
+    $executeInfoCandidates += Join-Path $env:USERPROFILE 'Documents\StarCraft II\ExecuteInfo.txt'
     foreach ($oneDriveRoot in @($env:OneDrive, $env:OneDriveCommercial, $env:OneDriveConsumer)) {
         if (-not [string]::IsNullOrWhiteSpace($oneDriveRoot)) {
             $executeInfoCandidates += Join-Path $oneDriveRoot 'Documents\StarCraft II\ExecuteInfo.txt'
         }
     }
-
     $executeInfoCandidates = @($executeInfoCandidates | Select-Object -Unique)
-    $executeInfo = $executeInfoCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    $executeInfo = $executeInfoCandidates |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+        Select-Object -First 1
     if ([string]::IsNullOrWhiteSpace($executeInfo)) {
-        $checkedLocations = $executeInfoCandidates -join [Environment]::NewLine
-        throw ('StarCraft II has not initialized its local API files, or ExecuteInfo.txt is outside the known Documents locations. Launch StarCraft II through Battle.net once, reach the main menu, then retry. Checked:' + [Environment]::NewLine + $checkedLocations)
+        throw ("StarCraft II has not initialized its local API files. Launch StarCraft II through Battle.net once, reach the main menu, exit, then retry. Checked:" + [Environment]::NewLine + ($executeInfoCandidates -join [Environment]::NewLine))
     }
-    Write-Host "[Preflight] StarCraft II API configuration: $executeInfo"
+    Write-Host "[OK] StarCraft II local API configuration: $executeInfo"
 
+    # The adapter searches Maps subfolders too; do not impose a narrower root-only check.
     $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
     if ([string]::IsNullOrWhiteSpace($programFilesX86)) {
-        throw 'Could not resolve the Program Files (x86) folder for StarCraft II.'
+        throw 'Windows Program Files (x86) location could not be resolved.'
     }
-    $mapPath = Join-Path $programFilesX86 'StarCraft II\Maps\AcolyteLE.SC2Map'
-    if (-not (Test-Path -LiteralPath $mapPath)) {
-        throw "Required AcolyteLE map is missing: $mapPath. Place AcolyteLE.SC2Map directly in the StarCraft II Maps folder."
+    $mapsRoot = Join-Path $programFilesX86 'StarCraft II\Maps'
+    $mapMatches = @()
+    if (Test-Path -LiteralPath $mapsRoot -PathType Container) {
+        $mapMatches = @(Get-ChildItem -LiteralPath $mapsRoot -Filter 'AcolyteLE.SC2Map' -File -Recurse -ErrorAction SilentlyContinue)
     }
-
-    Write-Host '[Sync] Fetching and fast-forwarding SingularityBot development...'
-    Invoke-GitChecked -GitArguments @('fetch', 'origin') -FailureMessage 'Git fetch failed.'
-    Invoke-GitChecked -GitArguments @('pull', '--ff-only', 'origin', 'development') -FailureMessage 'Fast-forward sync failed. Local changes and history were preserved; inspect Git status.'
-    $sourceCommit = (& git -C $repoRoot rev-parse HEAD).Trim()
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Could not record the synchronized source commit.'
+    if ($mapMatches.Count -eq 0) {
+        throw "AcolyteLE.SC2Map was not found under $mapsRoot, including subfolders. Install the map and retry."
     }
-    Write-Host "[Sync] Source revision: $sourceCommit"
+    Write-Host "[OK] AcolyteLE map found: $($mapMatches[0].FullName)"
 
-    # Update only source checkouts present in the documented sibling/fallback layout.
-    # Sibling checkouts take precedence because the project files do.
-    $parentRoot = Split-Path -Parent $repoRoot
-    $dependencySpecs = @(
-        [pscustomobject]@{ Name = 'CommandAi'; RemoteRepo = 'TheSingularityWorkshop.CommandAi'; Sibling = 'TheSingularityWorkshop.CommandAi'; Fallback = 'dependencies\CommandAi' },
-        [pscustomobject]@{ Name = 'DataWarehouse'; RemoteRepo = 'TheSingularityWorkshop.DataWarehouse'; Sibling = 'TheSingularityWorkshop.DataWarehouse'; Fallback = 'dependencies\DataWarehouse' },
-        [pscustomobject]@{ Name = 'Economy'; RemoteRepo = 'TheSingularityWorkshop.Economy'; Sibling = 'TheSingularityWorkshop.Economy'; Fallback = 'dependencies\Economy' },
-        [pscustomobject]@{ Name = 'FSM_API'; RemoteRepo = 'FSM_API'; Sibling = 'FSM_API'; Fallback = 'dependencies\FSM_API' },
-        [pscustomobject]@{ Name = 'FSM_Execution'; RemoteRepo = 'TheSingularityWorkshop.FSM_Execution'; Sibling = 'TheSingularityWorkshop.FSM_Execution'; Fallback = 'dependencies\FSM_Execution' },
-        [pscustomobject]@{ Name = 'FSM_COS'; RemoteRepo = 'TheSingularityWorkshop.FSM_COS'; Sibling = 'TheSingularityWorkshop.FSM_COS'; Fallback = 'dependencies\FSM_COS' },
-        [pscustomobject]@{ Name = 'FSM_UserIO'; RemoteRepo = 'FSM_UserIO'; Sibling = 'FSM_UserIO'; Fallback = 'dependencies\FSM_UserIO' },
-        [pscustomobject]@{ Name = 'FSM_Serialization'; RemoteRepo = 'TheSingularityWorkshop.FSM_Serialization'; Sibling = 'TheSingularityWorkshop.FSM_Serialization'; Fallback = 'dependencies\FSM_Serialization' },
-        [pscustomobject]@{ Name = 'HeadlessAi'; RemoteRepo = 'TheSingularityWorkshop.HeadlessAi'; Sibling = 'TheSingularityWorkshop.HeadlessAi'; Fallback = 'dependencies\HeadlessAi' },
-        [pscustomobject]@{ Name = 'MicroBundleDomain'; RemoteRepo = 'TheSingularityWorkshop.MicroBundleDomain'; Sibling = 'TheSingularityWorkshop.MicroBundleDomain'; Fallback = 'dependencies\TheSingularityWorkshop.MicroBundleDomain' }
-    )
+    $head = (& git -C $repoRoot rev-parse HEAD 2>$null | Out-String).Trim()
+    if ($LASTEXITCODE -eq 0 -and $head) { Write-Host "[Source] SingularityBot HEAD: $head" }
+    else { Write-Host '[Source] Git revision unavailable; continuing with the local source tree.' }
 
-    foreach ($dependency in $dependencySpecs) {
-        $siblingPath = Join-Path $parentRoot $dependency.Sibling
-        $fallbackPath = Join-Path $repoRoot $dependency.Fallback
-        $checkoutPath = $null
-        $checkoutKind = $null
+    Write-Host '[Source] No dependency checkout is fetched, pulled, switched, stashed, reset, or overwritten.'
+    Write-Host '[Source] Existing sibling and dependencies project references are resolved by MSBuild.'
+    Write-Host '[Source] Dirty or untracked dependency files do not independently block startup.'
 
-        if (Test-Path -LiteralPath (Join-Path $siblingPath '.git')) {
-            $checkoutPath = $siblingPath
-            $checkoutKind = 'sibling'
-        }
-        elseif (Test-Path -LiteralPath (Join-Path $fallbackPath '.git')) {
-            $checkoutPath = $fallbackPath
-            $checkoutKind = 'fallback'
-        }
+    Write-Stage 'Restore'
+    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $testProject) -FailureMessage 'Test-project restore failed.'
+    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $hostProject) -FailureMessage 'LocalHost restore failed.'
 
-        if ($null -eq $checkoutPath) { continue }
+    Write-Stage 'Regression tests'
+    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('test', $testProject, '--configuration', 'Release', '--no-restore') -FailureMessage 'Regression tests failed; LocalHost was not launched.'
 
-        $dependencyOrigin = (& git -C $checkoutPath remote get-url origin | Out-String).Trim()
-        $expectedDependencyRemote = '(?i)github\.com[:/]TrentBest/' + [regex]::Escape($dependency.RemoteRepo) + '(\.git)?$'
-        if ($LASTEXITCODE -ne 0 -or $dependencyOrigin -notmatch $expectedDependencyRemote) {
-            throw "$($dependency.Name) origin does not match the expected Workshop repository: $dependencyOrigin"
-        }
-
-        $dependencyBranch = (& git -C $checkoutPath branch --show-current | Out-String).Trim()
-        if ($LASTEXITCODE -ne 0) {
-            throw "Could not read $($dependency.Name) branch at $checkoutPath."
-        }
-        if ($dependencyBranch -ne 'development') {
-            throw "$($dependency.Name) must use development; found '$dependencyBranch' at $checkoutPath. No branch was changed."
-        }
-
-        $dependencyChanges = @(& git -C $checkoutPath status --porcelain --untracked-files=all)
-        if ($LASTEXITCODE -ne 0) {
-            throw "Could not inspect $($dependency.Name) working tree."
-        }
-        if ($dependencyChanges.Count -gt 0) {
-            $dependencyChanges | ForEach-Object { Write-Host "$($dependency.Name) local change: $_" }
-            throw "$($dependency.Name) has local changes. Preserve/review them before syncing; nothing was reset or stashed."
-        }
-
-        Write-Host "[Sync] Updating $($dependency.Name) ($checkoutKind) on development..."
-        Invoke-DependencyGitChecked -RepositoryPath $checkoutPath -GitArguments @('fetch', 'origin') -FailureMessage "Fetch failed for $($dependency.Name)."
-        Invoke-DependencyGitChecked -RepositoryPath $checkoutPath -GitArguments @('pull', '--ff-only', 'origin', 'development') -FailureMessage "Fast-forward failed for $($dependency.Name)."
-        $dependencyCommit = (& git -C $checkoutPath rev-parse HEAD).Trim()
-        if ($LASTEXITCODE -ne 0) {
-            throw "Could not record $($dependency.Name) commit."
-        }
-
-        $dependencyRevisions += [pscustomobject]@{
-            name = $dependency.Name
-            checkout = $checkoutKind
-            commit = $dependencyCommit
-        }
-    }
-
-    $testProject = Join-Path $repoRoot 'tests\SingularityBot.Tests\SingularityBot.Tests.csproj'
-    $hostProject = Join-Path $repoRoot 'src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj'
-
-    Write-Host '[Build] Running Release regression tests...'
-    & dotnet test $testProject --configuration Release
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Regression tests failed. The match was not launched; inspect the test output.'
-    }
-
-    Write-Host '[Build] Building the .NET 10 LocalHost...'
-    & dotnet build $hostProject --configuration Release
-    if ($LASTEXITCODE -ne 0) {
-        throw 'LocalHost build failed. The match was not launched; inspect the first build error.'
-    }
+    Write-Stage 'Build LocalHost'
+    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('build', $hostProject, '--configuration', 'Release', '--no-restore') -FailureMessage 'LocalHost build failed; no match was launched.'
 
     $launchArguments = @()
     switch ($Mode) {
@@ -247,7 +152,7 @@ try {
         'Protoss'   { $launchArguments = @('--race=Protoss') }
         'Random'    {
             $definition = Join-Path $repoRoot 'examples\bot-definitions\random-race-selection.v1.json'
-            if (-not (Test-Path -LiteralPath $definition)) {
+            if (-not (Test-Path -LiteralPath $definition -PathType Leaf)) {
                 throw "Random-race definition is missing: $definition"
             }
             $launchArguments = @("--definition=$definition")
@@ -255,144 +160,46 @@ try {
     }
 
     if ($Mode -eq 'Assistant') {
-        Write-Host '[Mode] Assistant baseline: the compiled default strategy (currently Terran).'
+        Write-Host '[Mode] Compiled default strategy (currently Terran).'
     }
     elseif ($Mode -eq 'Random') {
-        Write-Host '[Mode] Random uses the host race-selection acceptance gate.'
-        Write-Host '[Mode] Current eligible pool is Terran only; Zerg and Protoss remain explicit experimental modes.'
+        Write-Host '[Mode] Random selection uses the host acceptance gate; the currently accepted pool is Terran.'
     }
     elseif ($Mode -in @('Zerg', 'Protoss')) {
-        Write-Host "$Mode is an explicit experimental opener, not a claim of a complete race-wide strategy."
+        Write-Host "[Mode] $Mode is an experimental opener, not a complete race-wide strategy."
     }
 
-    $runArguments = @(
-        'run',
-        '--project', $hostProject,
-        '--configuration', 'Release',
-        '--no-build',
-        '--'
-    ) + $launchArguments + @("--diagnostics-dir=$tempRunDirectory")
+    Write-Stage 'Launch local match'
+    $runArguments = @('run', '--project', $hostProject, '--configuration', 'Release', '--no-build', '--no-restore', '--') +
+        $launchArguments + @("--diagnostics-dir=$runDirectory")
 
-    $matchStartedAtUtc = [DateTime]::UtcNow
-    Write-Host ''
-    Write-Host '[Match] Starting local StarCraft II session. Close the game normally when finished.'
-    Write-Host "[Match] Console capture: $consoleLog"
+    Write-Host '[Match] Starting the local bot-vs-computer session.'
+    Write-Host '[Match] Close StarCraft II normally when the session is complete.'
+    Write-Host "[Match] Console log: $consoleLog"
     & dotnet @runArguments 2>&1 | Tee-Object -FilePath $consoleLog
-    $matchExitCode = $LASTEXITCODE
-    Write-Host "[Match] LocalHost exit code: $matchExitCode"
-
-    if ($matchExitCode -eq 0) {
-        $resultNote = 'LocalHost exited successfully; this is not by itself proof of a match win.'
-    }
-    else {
-        $resultNote = 'LocalHost failed or exited non-zero; preserve this run as failure evidence.'
+    $localHostExitCode = $LASTEXITCODE
+    if ($localHostExitCode -ne 0) {
+        throw "LocalHost exited with code $localHostExitCode. Logs and diagnostics are preserved."
     }
 
-    $metadata = [ordered]@{
-        runId = $runId
-        mode = $Mode
-        sourceCommit = $sourceCommit
-        dependencyCommits = $dependencyRevisions
-        startedAtUtc = $matchStartedAtUtc.ToString('o')
-        finishedAtUtc = [DateTime]::UtcNow.ToString('o')
-        localHostExitCode = $matchExitCode
-        evidenceKind = 'local-sc2-diagnostics'
-        note = $resultNote
-    }
-    $metadata | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $tempRunDirectory 'launcher-run.json') -Encoding UTF8
-
-    # Redact machine-specific paths in text evidence before it enters the repository.
-    $redactions = @(
-        [pscustomobject]@{ Value = $repoRoot; Replacement = '<REPO_ROOT>' },
-        [pscustomobject]@{ Value = $tempRunDirectory; Replacement = '<RUN_DIAGNOSTICS>' },
-        [pscustomobject]@{ Value = $env:USERPROFILE; Replacement = '<USER_HOME>' }
-    )
-    Get-ChildItem -LiteralPath $tempRunDirectory -File -Recurse | Where-Object {
-        $_.Extension -in @('.log', '.csv', '.json', '.txt')
-    } | ForEach-Object {
-        $content = [System.IO.File]::ReadAllText($_.FullName)
-        foreach ($redaction in $redactions) {
-            if (-not [string]::IsNullOrWhiteSpace($redaction.Value)) {
-                $content = $content.Replace($redaction.Value, $redaction.Replacement)
-                $escapedPath = $redaction.Value.Replace('\', '\\')
-                $content = $content.Replace($escapedPath, $redaction.Replacement)
-            }
-        }
-        [System.IO.File]::WriteAllText($_.FullName, $content, [System.Text.UTF8Encoding]::new($false))
-    }
-
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $repositoryRunDirectory) | Out-Null
-    if (Test-Path -LiteralPath $repositoryRunDirectory) {
-        throw "Evidence destination already exists; refusing to overwrite: $repositoryRunDirectory"
-    }
-    New-Item -ItemType Directory -Path $repositoryRunDirectory | Out-Null
-    Get-ChildItem -LiteralPath $tempRunDirectory -Force | Copy-Item -Destination $repositoryRunDirectory -Recurse
-
-    $currentBranch = (& git -C $repoRoot branch --show-current | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or $currentBranch -ne 'development') {
-        throw "The active branch changed during the match; expected development, found '$currentBranch'. Evidence remains local."
-    }
-
-    $relativeEvidencePath = "data/diagnostics/launcher-runs/$runId"
+    Write-RunRecord -Outcome 'LocalHostExitedSuccessfully' -Detail 'Process exited with code 0. This is not proof of a match win.'
     Write-Host ''
-    Write-Host "[Evidence] Preserved this run at $repositoryRunDirectory"
-    Write-Host '[Sync] Refreshing development before committing this run...'
-    Invoke-GitChecked -GitArguments @('fetch', 'origin') -FailureMessage 'Post-match Git fetch failed. Evidence remains in the repository working tree.'
-    Invoke-GitChecked -GitArguments @('pull', '--ff-only', 'origin', 'development') -FailureMessage 'Post-match fast-forward failed. Evidence remains local and was not committed.'
-
-    $currentBranch = (& git -C $repoRoot branch --show-current | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or $currentBranch -ne 'development') {
-        throw "The active branch changed during evidence sync; expected development, found '$currentBranch'."
-    }
-
-    Invoke-GitChecked -GitArguments @('add', '-f', '--', $relativeEvidencePath) -FailureMessage 'Could not stage this run evidence.'
-    $stagedEvidence = @(& git -C $repoRoot diff --cached --name-only)
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Could not verify staged evidence.'
-    }
-    $unexpectedStaged = @($stagedEvidence | Where-Object { $_ -notlike "$relativeEvidencePath/*" })
-    if ($unexpectedStaged.Count -gt 0) {
-        $unexpectedStaged | ForEach-Object { Write-Host "Unexpected staged path: $_" }
-        throw 'The index contains paths outside this run. Nothing was committed.'
-    }
-
-    Invoke-GitChecked -GitArguments @('diff', '--cached', '--check') -FailureMessage 'Staged evidence failed whitespace validation.'
-    Write-Host '[Evidence] Exact staged file list:'
-    $stagedEvidence | ForEach-Object { Write-Host "  $_" }
-    Write-Host '[Evidence] Staged size summary:'
-    & git -C $repoRoot diff --cached --stat
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Could not summarize staged evidence.'
-    }
-
-    Invoke-GitChecked -GitArguments @('commit', '-m', "Capture $Mode local SC2 diagnostics ($stamp)") -FailureMessage 'Evidence commit failed. The staged evidence remains available for review.'
-    Invoke-GitChecked -GitArguments @('push', 'origin', 'development') -FailureMessage 'Evidence push failed. The local commit and diagnostic files are preserved; inspect remote development before retrying.'
-    $evidenceCommit = (& git -C $repoRoot rev-parse HEAD).Trim()
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Evidence was pushed, but its commit SHA could not be read.'
-    }
-
-    Write-Host ''
-    Write-Host '[Complete] Evidence synchronized to origin/development.'
-    Write-Host "Evidence commit: $evidenceCommit"
-    Write-Host "Evidence path: $relativeEvidencePath"
-    if ($matchExitCode -ne 0) {
-        Write-Host '[Result] The match process failed. Its failure evidence was still committed and pushed.'
-        exit 1
-    }
-
-    Write-Host '[Result] LocalHost exited successfully. Match outcome still requires evidence review.'
+    Write-Host '[COMPLETE] LocalHost exited successfully.'
+    Write-Host "[Evidence] $runDirectory"
+    Write-Host '[Important] A successful process exit is not, by itself, proof of a match win.'
     exit 0
 }
 catch {
+    $detail = $_.Exception.Message
     Write-Host ''
-    Write-Host '[STOP] Launcher did not complete successfully.'
-    Write-Host $_.Exception.Message
-    if (Test-Path -LiteralPath $tempRunDirectory) {
-        Write-Host "Local diagnostic staging remains at: $tempRunDirectory"
+    Write-Host '============================================================'
+    Write-Host '[STOP] SingularityBot could not complete this launch.'
+    Write-Host "Stage: $stage"
+    Write-Host $detail
+    if (Test-Path -LiteralPath $runDirectory) {
+        Write-RunRecord -Outcome 'StoppedOrFailed' -Detail $detail
+        Write-Host "All captured diagnostics remain at: $runDirectory"
     }
-    if (Test-Path -LiteralPath $repositoryRunDirectory) {
-        Write-Host "Repository evidence remains at: $repositoryRunDirectory"
-    }
+    Write-Host 'No local source changes were reset, stashed, overwritten, committed, or pushed.'
     exit 1
 }

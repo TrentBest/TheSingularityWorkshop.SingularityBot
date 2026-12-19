@@ -197,13 +197,25 @@ try {
             $copied.Add('operator-notes.md')
         }
 
+        $recordMode = $null
+        $recordOutcome = $null
+        $recordStage = $null
+        $recordSourceCommit = $null
+        $recordSourceBranch = $null
+        if ($null -ne $runRecord) {
+            $recordMode = $runRecord.mode
+            $recordOutcome = $runRecord.outcome
+            $recordStage = $runRecord.stage
+            $recordSourceCommit = $runRecord.sourceCommit
+            $recordSourceBranch = $runRecord.sourceBranch
+        }
         $manifest = [ordered]@{
             runId = $runId
-            mode = $runRecord?.mode
-            outcome = $runRecord?.outcome
-            launcherStage = $runRecord?.stage
-            sourceCommit = $runRecord?.sourceCommit
-            sourceBranch = $runRecord?.sourceBranch
+            mode = $recordMode
+            outcome = $recordOutcome
+            launcherStage = $recordStage
+            sourceCommit = $recordSourceCommit
+            sourceBranch = $recordSourceBranch
             sourceRunFolder = '<LOCAL_RUN_FOLDER>'
             syncedAtUtc = [DateTime]::UtcNow.ToString('o')
             fileCount = $copied.Count + 1

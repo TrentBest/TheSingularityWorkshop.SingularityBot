@@ -50,12 +50,13 @@ public sealed class UnitObservationMemoryStoreTests
         using var store = new UnitObservationMemoryStore(capacity: 1, pageSize: 4096);
         var first = Facts(1, 100, 45, 0, 0);
         var second = Facts(2, 100, 45, 1, 1);
+        var third = Facts(3, 100, 45, 2, 2);
 
         store.Synchronize(new NormalizedObservation(
-            100, 1, new[] { first, second }, new HashSet<ulong>()));
+            100, 1, new[] { first, second, third }, new HashSet<ulong>()));
 
-        Assert.Equal(2, store.Count);
-        Assert.True(store.Capacity >= 2);
+        Assert.Equal(3, store.Count);
+        Assert.True(store.Capacity >= 3);
         Assert.True(store.TryRead(2, out _));
 
         store.Synchronize(new NormalizedObservation(
@@ -65,6 +66,10 @@ public sealed class UnitObservationMemoryStoreTests
         Assert.False(store.TryRead(2, out _));
         Assert.True(store.TryRead(1, out var retained));
         Assert.Equal(101u, retained.GameLoop);
+        Assert.NotEqual(0u, retained.Flags & 1u); // LiveVisible was refreshed by this frame.
+        Assert.True(store.TryRead(3, out var remembered));
+        Assert.Equal(100u, remembered.GameLoop);
+        Assert.Equal(0u, remembered.Flags & 1u); // Omission is not current visibility or destruction.
     }
 
     private static UnitObservationFacts Facts(ulong tag, uint loop, float health, float x, float y) =>

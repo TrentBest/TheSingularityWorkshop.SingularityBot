@@ -95,6 +95,21 @@ try {
         catch { Write-Host '[Evidence] Run record unreadable; raw captures will still be packaged.' }
     }
 
+    $recordMode = $null; $recordOutcome = $null; $recordStage = $null; $recordSourceCommit = $null; $recordSourceBranch = $null
+    if ($null -ne $runRecord) {
+        foreach ($property in @('mode', 'outcome', 'stage', 'sourceCommit', 'sourceBranch')) {
+            if ($null -ne $runRecord.PSObject.Properties[$property]) {
+                switch ($property) {
+                    'mode' { $recordMode = $runRecord.mode }
+                    'outcome' { $recordOutcome = $runRecord.outcome }
+                    'stage' { $recordStage = $runRecord.stage }
+                    'sourceCommit' { $recordSourceCommit = $runRecord.sourceCommit }
+                    'sourceBranch' { $recordSourceBranch = $runRecord.sourceBranch }
+                }
+            }
+        }
+    }
+
     $relativeDestination = "data/diagnostics/launcher-runs/$runId"
     $destination = Join-Path $destinationRoot $runId
     $stage = 'evidence packaging'
@@ -149,11 +164,11 @@ try {
 
             $manifest = [ordered]@{
                 runId = $runId
-                mode = $(if ($null -ne $runRecord) { $runRecord.mode } else { $null })
-                outcome = $(if ($null -ne $runRecord) { $runRecord.outcome } else { $null })
-                launcherStage = $(if ($null -ne $runRecord) { $runRecord.stage } else { $null })
-                sourceCommit = $(if ($null -ne $runRecord) { $runRecord.sourceCommit } else { $null })
-                sourceBranch = $(if ($null -ne $runRecord) { $runRecord.sourceBranch } else { $null })
+                mode = $recordMode
+                outcome = $recordOutcome
+                launcherStage = $recordStage
+                sourceCommit = $recordSourceCommit
+                sourceBranch = $recordSourceBranch
                 sourceRunFolder = '<LOCAL_RUN_FOLDER>'
                 syncedAtUtc = [DateTime]::UtcNow.ToString('o')
                 fileCount = $copied.Count + 1

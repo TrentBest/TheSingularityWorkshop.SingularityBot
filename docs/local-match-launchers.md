@@ -1,6 +1,6 @@
 # One-click Windows local match launchers
 
-Five match launchers and one results-sync shortcut live in the `launchers` folder. Each opens a PowerShell window and keeps it open so output and any error remain visible. Double-click a match launcher to start a local game; afterward, double-click the results-sync shortcut to return its evidence to `development`.
+Five match launchers, a manual results recovery shortcut, and a Workshop-wide development updater live in `launchers`. Match launchers now automatically sync their run evidence when the local process exits; the manual sync shortcut remains available for recovery. The updater is a separate one-click operation.
 
 | Launcher | Bot race | Purpose |
 |---|---|---|
@@ -9,7 +9,7 @@ Five match launchers and one results-sync shortcut live in the `launchers` folde
 | Run-SingularityBot-Zerg.cmd | Zerg | Experimental Zergling opener |
 | Run-SingularityBot-Protoss.cmd | Protoss | Experimental Protoss Zealot opener |
 | Run-SingularityBot-Random.cmd | Random accepted race | Uses the host's race-selection acceptance gate |
-| Sync-SingularityBot-Results.cmd | N/A | Packages one selected local run, redacts machine paths, commits only that run's evidence, and pushes `development` |
+| Sync-SingularityBot-Results.cmd | N/A | Manually retries/packages a selected local run when automatic sync could not complete |\n| Update-Workshop-Development.cmd | N/A | Fetches and safely fast-forwards local `development` branches for immediate child repositories under the shared `Source` folder |
 
 ## What the launcher does
 
@@ -23,7 +23,7 @@ Five match launchers and one results-sync shortcut live in the `launchers` folde
 
 **Most important reliability change:** this is now a launch workflow, not a Git maintenance workflow. It does not fetch, pull, switch branches, require clean working trees, or update sibling dependencies. It builds the exact local source tree that MSBuild resolves. A local change or untracked folder in `FSM_API` (including `SingularityWarehouse\`) is not, by itself, a reason to block startup. If that source is actually incompatible, restore/build will report the real compiler or project-reference error.
 
-The match launcher never resets, stashes, discards, stages, commits, or pushes anything. It does not touch `master`, publish packages, run ladder mode, or deploy Pages. Source updates and results synchronization are separate actions; neither can prevent a local match from starting.
+When LocalHost exits (successfully or with a failure), the launcher automatically invokes the evidence sync in noninteractive mode. It packages that exact run, redacts text paths, commits only its evidence folder, and pushes `development`. If automatic sync fails, the run remains local and the manual sync shortcut can retry it. The launcher never resets, stashes, discards, or commits unrelated source files. It does not touch `master`, publish packages, run ladder mode, or deploy Pages.
 
 ## Return match evidence with one double-click
 
@@ -42,7 +42,7 @@ The sync program:
 
 It does not stage or commit unrelated changes, even if other files are already staged. It never changes sibling repositories, resets/stashes/discards local work, touches `master`, publishes NuGet, or deploys Pages. If a push fails after the local evidence commit, the commit and copied evidence remain intact; rerun the sync command after fixing connectivity/authentication. An existing package is not overwritten on retry.
 
-The sync command requires Git, an `origin` remote, and configured `user.name` / `user.email`. Git authentication may prompt normally. Review operator notes before syncing; do not paste credentials, tokens, or private personal information.
+The sync command requires Git, an `origin` remote, and configured `user.name` / `user.email`. Git authentication may prompt normally. Review operator notes before syncing; do not paste credentials, tokens, or private personal information.\n\n## Update all Workshop development checkouts\n\nFrom any repo containing the launcher, double-click `launchers\\Update-Workshop-Development.cmd`. It scans immediate child directories of the shared `Source` folder and fetches only `origin/development` for Git worktrees with an `origin` remote. It fast-forwards an existing local `development` branch only when the remote is strictly ahead and the update is safe. If `development` is checked out, the worktree must be clean; if another branch is checked out, only the local `development` ref is advanced without checkout. Missing branches can be created without checkout.\n\nDiverged branches, locally-ahead branches, dirty checked-out `development` worktrees, missing remotes, and fetch errors are reported and preserved for manual review. The updater never switches branches, resets, stashes, commits, pushes, changes `master`, publishes NuGet, or deploys Pages. It scans one directory level under `Source`; nested repositories are intentionally not guessed.
 
 ## Race-selection truth
 

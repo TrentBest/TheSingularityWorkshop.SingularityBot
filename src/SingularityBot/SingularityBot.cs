@@ -2946,6 +2946,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
 
         var details = $"exceptionType={exception.GetType().FullName};message={exception.Message}";
         _studioEvents.Publish("lifecycle", "match.host-failed", "error", _lastGameLoop, details);
+        _unitObservationMemory.Dispose();
         if (!_writeDiagnostics)
             return;
 
@@ -2999,7 +3000,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             _baselineRecorder.Write(
                 Sc2Diagnostics.OutputDirectory,
                 _passiveBaseline ? "passive-baseline" : "active-run");
-        _unitObservationMemory.Clear();
+        _unitObservationMemory.Dispose();
         _unitBehaviors.RemoveAll();
         _strategyEvidenceCollector.Reset();
         _constructionSiteSafety.Reset();

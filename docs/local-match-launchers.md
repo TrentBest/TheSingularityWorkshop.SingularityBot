@@ -9,7 +9,8 @@ Five match launchers, a manual results recovery shortcut, and a Workshop-wide de
 | Run-SingularityBot-Zerg.cmd | Zerg | Experimental Zergling opener |
 | Run-SingularityBot-Protoss.cmd | Protoss | Experimental Protoss Zealot opener |
 | Run-SingularityBot-Random.cmd | Random accepted race | Uses the host's race-selection acceptance gate |
-| Sync-SingularityBot-Results.cmd | N/A | Manually retries/packages a selected local run when automatic sync could not complete |\n| Update-Workshop-Development.cmd | N/A | Fetches and safely fast-forwards local `development` branches for immediate child repositories under the shared `Source` folder |
+| Sync-SingularityBot-Results.cmd | N/A | Manually retries/packages a selected local run when automatic sync could not complete |
+| Update-Workshop-Development.cmd | N/A | Fetches and safely fast-forwards local `development` branches for immediate child repositories under the shared `Source` folder |
 
 ## What the launcher does
 
@@ -25,13 +26,9 @@ Five match launchers, a manual results recovery shortcut, and a Workshop-wide de
 
 When LocalHost exits (successfully or with a failure), the launcher automatically invokes the evidence sync in noninteractive mode. It packages that exact run, redacts text paths, commits only its evidence folder, and pushes `development`. If automatic sync fails, the run remains local and the manual sync shortcut can retry it. The launcher never resets, stashes, discards, or commits unrelated source files. It does not touch `master`, publish packages, run ladder mode, or deploy Pages.
 
-## Return match evidence with one double-click
+## Automatic evidence handoff and manual recovery
 
-After a match (including an interrupted or failed attempt), double-click:
-
-`launchers\\Sync-SingularityBot-Results.cmd`
-
-The sync program:
+The normal match launcher syncs its own run automatically when LocalHost exits. If automatic sync fails, or you want to submit an earlier run, double-click `launchers\\Sync-SingularityBot-Results.cmd`. The recovery sync program:
 
 1. Lists local run folders under `%LOCALAPPDATA%\\SingularityBot\\Runs`, newest first; press Enter to choose the newest or enter another run number.
 2. Copies supported JSON, CSV, binary timeline, text, and log files into `data/diagnostics/launcher-runs/<run-id>`.
@@ -42,7 +39,13 @@ The sync program:
 
 It does not stage or commit unrelated changes, even if other files are already staged. It never changes sibling repositories, resets/stashes/discards local work, touches `master`, publishes NuGet, or deploys Pages. If a push fails after the local evidence commit, the commit and copied evidence remain intact; rerun the sync command after fixing connectivity/authentication. An existing package is not overwritten on retry.
 
-The sync command requires Git, an `origin` remote, and configured `user.name` / `user.email`. Git authentication may prompt normally. Review operator notes before syncing; do not paste credentials, tokens, or private personal information.\n\n## Update all Workshop development checkouts\n\nFrom any repo containing the launcher, double-click `launchers\\Update-Workshop-Development.cmd`. It scans immediate child directories of the shared `Source` folder and fetches only `origin/development` for Git worktrees with an `origin` remote. It fast-forwards an existing local `development` branch only when the remote is strictly ahead and the update is safe. If `development` is checked out, the worktree must be clean; if another branch is checked out, only the local `development` ref is advanced without checkout. Missing branches can be created without checkout.\n\nDiverged branches, locally-ahead branches, dirty checked-out `development` worktrees, missing remotes, and fetch errors are reported and preserved for manual review. The updater never switches branches, resets, stashes, commits, pushes, changes `master`, publishes NuGet, or deploys Pages. It scans one directory level under `Source`; nested repositories are intentionally not guessed.
+The sync command requires Git, an `origin` remote, and configured `user.name` / `user.email`. Git authentication may prompt normally. Review operator notes before syncing; do not paste credentials, tokens, or private personal information.
+
+## Update all Workshop development checkouts
+
+From any repo containing the launcher, double-click `launchers\\Update-Workshop-Development.cmd`. It scans immediate child directories of the shared `Source` folder and fetches only `origin/development` for Git worktrees with an `origin` remote. It fast-forwards an existing local `development` branch only when the remote is strictly ahead and the update is safe. If `development` is checked out, the worktree must be clean; if another branch is checked out, only the local `development` ref is advanced without checkout. Missing branches can be created without checkout.
+
+Diverged branches, locally-ahead branches, dirty checked-out `development` worktrees, missing remotes, and fetch errors are reported and preserved for manual review. The updater never switches branches, resets, stashes, commits, pushes, changes `master`, publishes NuGet, or deploys Pages. It scans one directory level under `Source`; nested repositories are intentionally not guessed.
 
 ## Race-selection truth
 
@@ -61,4 +64,4 @@ The sync command requires Git, an `origin` remote, and configured `user.name` / 
 - A restore/build error is a real source/dependency issue; the launcher does not hide it by switching to NuGet packages or changing project references.
 - A successful LocalHost exit is not proof of a match win. Review game outcome, replay agreement, and strategy behavior separately.
 
-The Windows Studio Build parses both PowerShell scripts and verifies the match-wrapper mode mappings plus the results-sync wrapper. This validates syntax and wrapper wiring, not an end-to-end local SC2 match or authenticated Git push. A live operator run is still required to verify this machine's SC2 installation, API configuration, and map.
+The Windows Studio Build parses all three PowerShell scripts and verifies the match-wrapper mode mappings plus both double-click utility wrappers. This validates syntax and wrapper wiring, not an end-to-end local SC2 match or authenticated Git push. A live operator run is still required to verify this machine's SC2 installation, API configuration, and map.

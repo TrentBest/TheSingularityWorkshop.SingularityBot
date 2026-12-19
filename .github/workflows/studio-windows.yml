@@ -10,6 +10,7 @@ on:
       - "src/SC2APIProtocol/**"
       - "TheSingularityWorkshop.SingularityBot.sln"
       - "tools/Run-LocalMatch.ps1"
+      - "tools/Sync-LocalMatchResults.ps1"
       - "launchers/**"
       - "examples/bot-definitions/random-race-selection.v1.json"
       - ".github/workflows/studio-windows.yml"
@@ -123,6 +124,23 @@ jobs:
             }
           }
           Write-Host 'PowerShell parser accepted Run-LocalMatch.ps1 and all five wrappers.'
+      - name: Parse Windows match-results sync launcher
+        shell: powershell
+        run: |
+          $scriptPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Sync-LocalMatchResults.ps1'
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error ('Line ' + $_.Extent.StartLineNumber + ', column ' + $_.Extent.StartColumnNumber + ': ' + $_.Message) }
+            exit 1
+          }
+          $launcherPath = Join-Path $env:GITHUB_WORKSPACE 'launchers/Sync-SingularityBot-Results.cmd'
+          if (-not (Test-Path -LiteralPath $launcherPath)) { throw 'Missing Sync-SingularityBot-Results.cmd' }
+          if ((Get-Content -LiteralPath $launcherPath -Raw) -notmatch 'Sync-LocalMatchResults.ps1') {
+            throw 'Results sync launcher does not invoke Sync-LocalMatchResults.ps1'
+          }
+          Write-Host 'PowerShell parser accepted the results sync script and its double-click wrapper.'
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x

@@ -79,7 +79,7 @@ try {
 
     $stage = 'remote synchronization'
     Write-Host '[Git] Checking origin/development. No other repository is touched.'
-    Invoke-GitChecked -Arguments @('fetch', 'origin', 'development') -FailureMessage 'Could not fetch origin/development.'
+    Invoke-GitChecked -Arguments @('fetch', 'origin', '+refs/heads/development:refs/remotes/origin/development') -FailureMessage 'Could not fetch origin/development.'
     $localHead = Get-GitText -Arguments @('rev-parse', 'HEAD')
     $remoteHead = Get-GitText -Arguments @('rev-parse', 'refs/remotes/origin/development')
 

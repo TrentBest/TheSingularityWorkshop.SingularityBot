@@ -1,6 +1,6 @@
 # One-click Windows local match launchers
 
-Five match launchers and one results-sync shortcut live in the `launchers` folder. Double-click the one you want; it opens a PowerShell window and keeps it open so output and any error remain visible. Double-click a match launcher to start a local game. Afterward, double-click the results-sync shortcut to return its evidence to `development`.
+Five match launchers and one results-sync shortcut live in the `launchers` folder. Each opens a PowerShell window and keeps it open so output and any error remain visible. Double-click a match launcher to start a local game; afterward, double-click the results-sync shortcut to return its evidence to `development`.
 
 | Launcher | Bot race | Purpose |
 |---|---|---|

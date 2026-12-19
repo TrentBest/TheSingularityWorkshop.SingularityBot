@@ -199,18 +199,17 @@ The adapter checks the StarCraft II installation's `Maps` directory first, then 
 
 ## 8. Launch a local session
 
-For the recommended double-click workflow, use one of the five shortcuts in the repository's launchers folder. See [Local match launchers](local-match-launchers.md) for the exact behavior and race boundaries:
+For the recommended double-click workflow, use one of the five shortcuts in the repository's `launchers` folder. See [Local match launchers](local-match-launchers.md) for the exact behavior and race boundaries:
 
-- Run-SingularityBot-ForAssistant.cmd — assistant's current Terran baseline
+- Run-SingularityBot-ForAssistant.cmd — compiled default baseline (currently Terran)
 - Run-SingularityBot-Terran.cmd — explicit Terran
 - Run-SingularityBot-Zerg.cmd — experimental Zergling opener
 - Run-SingularityBot-Protoss.cmd — experimental Protoss Zealot opener
 - Run-SingularityBot-Random.cmd — random selection through the current acceptance gate (Terran only at this checkpoint)
 
-The shared runner syncs the clean development dependency checkouts, tests/builds LocalHost, starts the local match, then redacts and pushes only that run's diagnostics. It preserves failure evidence too.
+The one-click runner restores the already-present source checkouts, runs Release tests, builds LocalHost, and starts the local match. It does **not** fetch/pull/switch Git repositories or commit/push diagnostics. Dirty or untracked local dependency work is preserved and does not independently block launch; actual missing projects, restore errors, test failures, or compiler errors are reported at the stage where they occur. Diagnostics remain under `%LOCALAPPDATA%\SingularityBot\Runs`. Source updates and evidence review/publishing are separate manual workflows.
 
-
-From the repository root:
+From the repository root, the equivalent direct launch command is:
 
 ```powershell
 dotnet run --project .\src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj --configuration Release

@@ -150,6 +150,14 @@
         "https://github.com/TrentBest/StoryBuilder/actions/runs/49014734923",
         "https://github.com/TrentBest/StoryBuilder/issues/21#issuecomment-7658121839"
       ]
+    },
+    {
+      "claim": "The bounded SC2 production affordability preview uses Economy's process-local ProductionInventory and ProductionRecipe contracts; it does not represent persistent game state, reservations, or live action authority.",
+      "classification": "implemented",
+      "source": [
+        "src/SingularityBot/Behavior/Sc2ProductionBudgetSimulator.cs",
+        "src/SingularityBot/SingularityBot.csproj"
+      ]
     }
   ],
   "interactionMode": "domain-specific-cockpit",

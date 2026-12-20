@@ -1,0 +1,440 @@
+{
+    "generatedAtUtc":  "2026-12-20T09:10:46.5815924Z",
+    "targetProject":  "<LOCAL_PATH>\\src\\SingularityBot.LocalHost\\SingularityBot.LocalHost.csproj",
+    "mode":  "read-only",
+    "projects":  [
+                     {
+                         "project":  "<LOCAL_PATH>\\src\\SingularityBot.LocalHost\\SingularityBot.LocalHost.csproj",
+                         "exists":  true,
+                         "references":  [
+                                            "<LOCAL_PATH>\\src\\SingularityBot\\SingularityBot.csproj"
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/SingularityBot",
+                                            "branch":  "development",
+                                            "head":  "ecf8a8d54cb6c485ac445c19261a510312ae73f2",
+                                            "remoteDevelopment":  "ecf8a8d54cb6c485ac445c19261a510312ae73f2",
+                                            "relation":  "same",
+                                            "dirty":  true,
+                                            "status":  [
+                                                           "?? data/diagnostics/active-run-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/active-run-resources-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/active-run-workers-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/on-start-20261210T043124145Z.json",
+                                                           "?? data/diagnostics/opening-trace-20261210T043124239Z.csv",
+                                                           "?? data/diagnostics/sc2-events-20261210T043124702Z.bin",
+                                                           "?? data/diagnostics/terrain-calibration-20261210T043124168Z.csv",
+                                                           "?? data/diagnostics/terrain-calibration-20261210T043124168Z.json",
+                                                           "?? data/diagnostics/worker-route-20261210T043124257Z.csv",
+                                                           "?? dependencies/"
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\src\\SingularityBot\\SingularityBot.csproj",
+                         "exists":  true,
+                         "references":  [
+                                            "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\FSM_API\\FSM_API\\FSM_API.csproj",
+                                            "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\FSM_UserIO\\TheSingularityWorkshop.FSM_UserIO.csproj",
+                                            "<LOCAL_PATH>\\src\\SC2API.CSharp\\SC2API.CSharp.csproj",
+                                            "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.CommandAi\\TheSingularityWorkshop.CommandAi.csproj",
+                                            "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.DataWarehouse\\src\\TheSingularityWorkshop.DataWarehouse\\TheSingularityWorkshop.DataWarehouse.csproj",
+                                            "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.Economy\\TheSingularityWorkshop.Economy.csproj",
+                                            "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.FSM_COS\\src\\FSM_COS\\FSM_COS.csproj",
+                                            "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.FSM_Execution\\src\\Execution.Workflow\\Execution.Workflow.csproj",
+                                            "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.FSM_Serialization\\TheSingularityWorkshop.FSM_Serialization.csproj",
+                                            "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.HeadlessAi\\src\\TheSingularityWorkshop.HeadlessAi\\TheSingularityWorkshop.HeadlessAi.csproj",
+                                            "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.MicroBundleDomain\\TheSingularityWorkshop.MicroBundleDomain.csproj"
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/SingularityBot",
+                                            "branch":  "development",
+                                            "head":  "ecf8a8d54cb6c485ac445c19261a510312ae73f2",
+                                            "remoteDevelopment":  "ecf8a8d54cb6c485ac445c19261a510312ae73f2",
+                                            "relation":  "same",
+                                            "dirty":  true,
+                                            "status":  [
+                                                           "?? data/diagnostics/active-run-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/active-run-resources-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/active-run-workers-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/on-start-20261210T043124145Z.json",
+                                                           "?? data/diagnostics/opening-trace-20261210T043124239Z.csv",
+                                                           "?? data/diagnostics/sc2-events-20261210T043124702Z.bin",
+                                                           "?? data/diagnostics/terrain-calibration-20261210T043124168Z.csv",
+                                                           "?? data/diagnostics/terrain-calibration-20261210T043124168Z.json",
+                                                           "?? data/diagnostics/worker-route-20261210T043124257Z.csv",
+                                                           "?? dependencies/"
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\FSM_API\\FSM_API\\FSM_API.csproj",
+                         "exists":  true,
+                         "references":  [
+
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/FSM_API",
+                                            "branch":  "development",
+                                            "head":  "cee81bdc095edd940334d6e229f01e145a63d905",
+                                            "remoteDevelopment":  "cee81bdc095edd940334d6e229f01e145a63d905",
+                                            "relation":  "same",
+                                            "dirty":  true,
+                                            "status":  [
+                                                           "?? SingularityWarehouse/"
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\FSM_UserIO\\TheSingularityWorkshop.FSM_UserIO.csproj",
+                         "exists":  true,
+                         "references":  [
+
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/FSM_UserIO",
+                                            "branch":  "development",
+                                            "head":  "e006f53ca684db868874d4ed581c0a2763ad3340",
+                                            "remoteDevelopment":  "e006f53ca684db868874d4ed581c0a2763ad3340",
+                                            "relation":  "same",
+                                            "dirty":  false,
+                                            "status":  [
+
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\src\\SC2API.CSharp\\SC2API.CSharp.csproj",
+                         "exists":  true,
+                         "references":  [
+                                            "<LOCAL_PATH>\\src\\SC2APIProtocol\\SC2APIProtocol.csproj"
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/SingularityBot",
+                                            "branch":  "development",
+                                            "head":  "ecf8a8d54cb6c485ac445c19261a510312ae73f2",
+                                            "remoteDevelopment":  "ecf8a8d54cb6c485ac445c19261a510312ae73f2",
+                                            "relation":  "same",
+                                            "dirty":  true,
+                                            "status":  [
+                                                           "?? data/diagnostics/active-run-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/active-run-resources-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/active-run-workers-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/on-start-20261210T043124145Z.json",
+                                                           "?? data/diagnostics/opening-trace-20261210T043124239Z.csv",
+                                                           "?? data/diagnostics/sc2-events-20261210T043124702Z.bin",
+                                                           "?? data/diagnostics/terrain-calibration-20261210T043124168Z.csv",
+                                                           "?? data/diagnostics/terrain-calibration-20261210T043124168Z.json",
+                                                           "?? data/diagnostics/worker-route-20261210T043124257Z.csv",
+                                                           "?? dependencies/"
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.CommandAi\\TheSingularityWorkshop.CommandAi.csproj",
+                         "exists":  true,
+                         "references":  [
+
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.CommandAi",
+                                            "branch":  "development",
+                                            "head":  "4a4fff8fb1dd9ef86f088ae1e1232cc21f067e3e",
+                                            "remoteDevelopment":  "4a4fff8fb1dd9ef86f088ae1e1232cc21f067e3e",
+                                            "relation":  "same",
+                                            "dirty":  false,
+                                            "status":  [
+
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.DataWarehouse\\src\\TheSingularityWorkshop.DataWarehouse\\TheSingularityWorkshop.DataWarehouse.csproj",
+                         "exists":  true,
+                         "references":  [
+
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.DataWarehouse",
+                                            "branch":  "development",
+                                            "head":  "c55e2974f768b0bbe5755c93c40b75ae5d4144a5",
+                                            "remoteDevelopment":  "c55e2974f768b0bbe5755c93c40b75ae5d4144a5",
+                                            "relation":  "same",
+                                            "dirty":  false,
+                                            "status":  [
+
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.Economy\\TheSingularityWorkshop.Economy.csproj",
+                         "exists":  true,
+                         "references":  [
+
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.Economy",
+                                            "branch":  "development",
+                                            "head":  "ba919e5b272e910d03862b15339fe9955b75a843",
+                                            "remoteDevelopment":  "1b9e5a864bb3f66d0a700ab166f5b82d1dbc5b38",
+                                            "relation":  "behind",
+                                            "dirty":  true,
+                                            "status":  [
+                                                           "?? bin/",
+                                                           "?? obj/"
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.FSM_COS\\src\\FSM_COS\\FSM_COS.csproj",
+                         "exists":  true,
+                         "references":  [
+
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.FSM_COS",
+                                            "branch":  "development",
+                                            "head":  "757ca482264f34a9126eef7dabf07a6ae5c0b8c8",
+                                            "remoteDevelopment":  "757ca482264f34a9126eef7dabf07a6ae5c0b8c8",
+                                            "relation":  "same",
+                                            "dirty":  false,
+                                            "status":  [
+
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.FSM_Execution\\src\\Execution.Workflow\\Execution.Workflow.csproj",
+                         "exists":  true,
+                         "references":  [
+                                            "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\FSM_API\\FSM_API\\FSM_API.csproj"
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.FSM_Execution",
+                                            "branch":  "development",
+                                            "head":  "dd41813b6f6550fbef57a86a61b96bff9ed30971",
+                                            "remoteDevelopment":  "dd41813b6f6550fbef57a86a61b96bff9ed30971",
+                                            "relation":  "same",
+                                            "dirty":  false,
+                                            "status":  [
+
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.FSM_Serialization\\TheSingularityWorkshop.FSM_Serialization.csproj",
+                         "exists":  true,
+                         "references":  [
+
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.FSM_Serialization",
+                                            "branch":  "development",
+                                            "head":  "06d6eb89c65ff1fe53009da6b8572a9b87ab3224",
+                                            "remoteDevelopment":  "06d6eb89c65ff1fe53009da6b8572a9b87ab3224",
+                                            "relation":  "same",
+                                            "dirty":  false,
+                                            "status":  [
+
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.HeadlessAi\\src\\TheSingularityWorkshop.HeadlessAi\\TheSingularityWorkshop.HeadlessAi.csproj",
+                         "exists":  true,
+                         "references":  [
+
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.HeadlessAi",
+                                            "branch":  "development",
+                                            "head":  "65b87534bf762411f9c5fda370f9d8f49a9cec41",
+                                            "remoteDevelopment":  "65b87534bf762411f9c5fda370f9d8f49a9cec41",
+                                            "relation":  "same",
+                                            "dirty":  false,
+                                            "status":  [
+
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\Desktop\\Workshop02\\Source\\TheSingularityWorkshop.MicroBundleDomain\\TheSingularityWorkshop.MicroBundleDomain.csproj",
+                         "exists":  true,
+                         "references":  [
+
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.MicroBundleDomain",
+                                            "branch":  "development",
+                                            "head":  "fdd45a1ba460b246b673c18d43534aa5aa4dabb3",
+                                            "remoteDevelopment":  "fdd45a1ba460b246b673c18d43534aa5aa4dabb3",
+                                            "relation":  "same",
+                                            "dirty":  false,
+                                            "status":  [
+
+                                                       ]
+                                        }
+                     },
+                     {
+                         "project":  "<LOCAL_PATH>\\src\\SC2APIProtocol\\SC2APIProtocol.csproj",
+                         "exists":  true,
+                         "references":  [
+
+                                        ],
+                         "repository":  {
+                                            "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/SingularityBot",
+                                            "branch":  "development",
+                                            "head":  "ecf8a8d54cb6c485ac445c19261a510312ae73f2",
+                                            "remoteDevelopment":  "ecf8a8d54cb6c485ac445c19261a510312ae73f2",
+                                            "relation":  "same",
+                                            "dirty":  true,
+                                            "status":  [
+                                                           "?? data/diagnostics/active-run-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/active-run-resources-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/active-run-workers-20261210T043151307Z.csv",
+                                                           "?? data/diagnostics/on-start-20261210T043124145Z.json",
+                                                           "?? data/diagnostics/opening-trace-20261210T043124239Z.csv",
+                                                           "?? data/diagnostics/sc2-events-20261210T043124702Z.bin",
+                                                           "?? data/diagnostics/terrain-calibration-20261210T043124168Z.csv",
+                                                           "?? data/diagnostics/terrain-calibration-20261210T043124168Z.json",
+                                                           "?? data/diagnostics/worker-route-20261210T043124257Z.csv",
+                                                           "?? dependencies/"
+                                                       ]
+                                        }
+                     }
+                 ],
+    "repositories":  [
+                         {
+                             "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.DataWarehouse",
+                             "branch":  "development",
+                             "head":  "c55e2974f768b0bbe5755c93c40b75ae5d4144a5",
+                             "remoteDevelopment":  "c55e2974f768b0bbe5755c93c40b75ae5d4144a5",
+                             "relation":  "same",
+                             "dirty":  false,
+                             "status":  [
+
+                                        ]
+                         },
+                         {
+                             "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.FSM_Execution",
+                             "branch":  "development",
+                             "head":  "dd41813b6f6550fbef57a86a61b96bff9ed30971",
+                             "remoteDevelopment":  "dd41813b6f6550fbef57a86a61b96bff9ed30971",
+                             "relation":  "same",
+                             "dirty":  false,
+                             "status":  [
+
+                                        ]
+                         },
+                         {
+                             "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.Economy",
+                             "branch":  "development",
+                             "head":  "ba919e5b272e910d03862b15339fe9955b75a843",
+                             "remoteDevelopment":  "1b9e5a864bb3f66d0a700ab166f5b82d1dbc5b38",
+                             "relation":  "behind",
+                             "dirty":  true,
+                             "status":  [
+                                            "?? bin/",
+                                            "?? obj/"
+                                        ]
+                         },
+                         {
+                             "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.CommandAi",
+                             "branch":  "development",
+                             "head":  "4a4fff8fb1dd9ef86f088ae1e1232cc21f067e3e",
+                             "remoteDevelopment":  "4a4fff8fb1dd9ef86f088ae1e1232cc21f067e3e",
+                             "relation":  "same",
+                             "dirty":  false,
+                             "status":  [
+
+                                        ]
+                         },
+                         {
+                             "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.FSM_COS",
+                             "branch":  "development",
+                             "head":  "757ca482264f34a9126eef7dabf07a6ae5c0b8c8",
+                             "remoteDevelopment":  "757ca482264f34a9126eef7dabf07a6ae5c0b8c8",
+                             "relation":  "same",
+                             "dirty":  false,
+                             "status":  [
+
+                                        ]
+                         },
+                         {
+                             "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.FSM_Serialization",
+                             "branch":  "development",
+                             "head":  "06d6eb89c65ff1fe53009da6b8572a9b87ab3224",
+                             "remoteDevelopment":  "06d6eb89c65ff1fe53009da6b8572a9b87ab3224",
+                             "relation":  "same",
+                             "dirty":  false,
+                             "status":  [
+
+                                        ]
+                         },
+                         {
+                             "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/SingularityBot",
+                             "branch":  "development",
+                             "head":  "ecf8a8d54cb6c485ac445c19261a510312ae73f2",
+                             "remoteDevelopment":  "ecf8a8d54cb6c485ac445c19261a510312ae73f2",
+                             "relation":  "same",
+                             "dirty":  true,
+                             "status":  [
+                                            "?? data/diagnostics/active-run-20261210T043151307Z.csv",
+                                            "?? data/diagnostics/active-run-resources-20261210T043151307Z.csv",
+                                            "?? data/diagnostics/active-run-workers-20261210T043151307Z.csv",
+                                            "?? data/diagnostics/on-start-20261210T043124145Z.json",
+                                            "?? data/diagnostics/opening-trace-20261210T043124239Z.csv",
+                                            "?? data/diagnostics/sc2-events-20261210T043124702Z.bin",
+                                            "?? data/diagnostics/terrain-calibration-20261210T043124168Z.csv",
+                                            "?? data/diagnostics/terrain-calibration-20261210T043124168Z.json",
+                                            "?? data/diagnostics/worker-route-20261210T043124257Z.csv",
+                                            "?? dependencies/"
+                                        ]
+                         },
+                         {
+                             "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.HeadlessAi",
+                             "branch":  "development",
+                             "head":  "65b87534bf762411f9c5fda370f9d8f49a9cec41",
+                             "remoteDevelopment":  "65b87534bf762411f9c5fda370f9d8f49a9cec41",
+                             "relation":  "same",
+                             "dirty":  false,
+                             "status":  [
+
+                                        ]
+                         },
+                         {
+                             "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/FSM_UserIO",
+                             "branch":  "development",
+                             "head":  "e006f53ca684db868874d4ed581c0a2763ad3340",
+                             "remoteDevelopment":  "e006f53ca684db868874d4ed581c0a2763ad3340",
+                             "relation":  "same",
+                             "dirty":  false,
+                             "status":  [
+
+                                        ]
+                         },
+                         {
+                             "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/FSM_API",
+                             "branch":  "development",
+                             "head":  "cee81bdc095edd940334d6e229f01e145a63d905",
+                             "remoteDevelopment":  "cee81bdc095edd940334d6e229f01e145a63d905",
+                             "relation":  "same",
+                             "dirty":  true,
+                             "status":  [
+                                            "?? SingularityWarehouse/"
+                                        ]
+                         },
+                         {
+                             "root":  "C:/Users/TheSi/OneDrive/Desktop/Workshop02/Source/TheSingularityWorkshop.MicroBundleDomain",
+                             "branch":  "development",
+                             "head":  "fdd45a1ba460b246b673c18d43534aa5aa4dabb3",
+                             "remoteDevelopment":  "fdd45a1ba460b246b673c18d43534aa5aa4dabb3",
+                             "relation":  "same",
+                             "dirty":  false,
+                             "status":  [
+
+                                        ]
+                         }
+                     ],
+    "safety":  "No fetch, checkout, file modification, staging, commit, or push was performed."
+}

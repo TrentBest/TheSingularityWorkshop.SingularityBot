@@ -1,0 +1,17 @@
+﻿{
+    "runId":  "20261220T091012798Z-assistant",
+    "mode":  "Assistant",
+    "outcome":  "StoppedOrFailed",
+    "launcherStage":  "Dependency graph (read-only)",
+    "sourceCommit":  null,
+    "sourceBranch":  null,
+    "sourceRunFolder":  "\u003cLOCAL_RUN_FOLDER\u003e",
+    "syncedAtUtc":  "2026-12-20T09:10:52.2784535Z",
+    "fileCount":  3,
+    "files":  [
+                  "launcher-run.json",
+                  "workshop-project-graph.json"
+              ],
+    "localPathsRedacted":  true,
+    "binaryCapturesCopiedWithoutModification":  true
+}

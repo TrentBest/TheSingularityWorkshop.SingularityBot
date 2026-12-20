@@ -1,7 +1,21 @@
 [CmdletBinding()]
 param(
-    [Parameter()][string]$SourceRoot = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+    [Parameter()][string]$SourceRoot
 )
+
+# Resolve the script location explicitly. $PSScriptRoot can be empty when this
+# file is dot-sourced or invoked through a host that does not populate it.
+if ([string]::IsNullOrWhiteSpace($SourceRoot)) {
+    $scriptPath = $PSCommandPath
+    if ([string]::IsNullOrWhiteSpace($scriptPath)) {
+        $scriptPath = $MyInvocation.MyCommand.Path
+    }
+    if ([string]::IsNullOrWhiteSpace($scriptPath)) {
+        throw 'Cannot determine the updater script path. Run launchers\\Update-Workshop-Development.cmd or pass -SourceRoot explicitly.'
+    }
+    $scriptDirectory = Split-Path -Parent $scriptPath
+    $SourceRoot = Split-Path -Parent $scriptDirectory
+}
 
 # Workshop-wide safe updater:
 # - fetches only origin/development in each immediate child repository

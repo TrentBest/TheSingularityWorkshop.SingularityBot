@@ -119,7 +119,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw 'Dependency graph evaluation failed; restore/test/build/launch were not started.'
     }
-    $readinessScript = Join-Path $repoRoot 'tools\\Assert-WorkshopProjectGraphReady.ps1'
+    $readinessScript = Join-Path $repoRoot 'tools\Assert-WorkshopProjectGraphReady.ps1'
     if (-not (Test-Path -LiteralPath $readinessScript -PathType Leaf)) {
         throw "Dependency readiness gate is missing: $readinessScript"
     }
@@ -165,7 +165,6 @@ try {
 
     Write-Host '[Source] No dependency checkout is fetched, pulled, switched, stashed, reset, or overwritten.'
     Write-Host '[Source] Existing sibling and dependencies project references are resolved by MSBuild.'
-    Write-Host '[Source] Dirty or untracked dependency files do not independently block startup.'
 
     Write-Stage 'Restore'
     Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $testProject) -FailureMessage 'Test-project restore failed.'

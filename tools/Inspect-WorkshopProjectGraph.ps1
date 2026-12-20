@@ -85,7 +85,7 @@ $target = [IO.Path]::GetFullPath($TargetProject)
 if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { throw "Target project does not exist: $target" }
 $queue = New-Object 'System.Collections.Generic.Queue[string]'
 $queue.Enqueue($target)
-$visited = New-Object 'System.Collections.Generic.HashSet[string]([System.StringComparer]::OrdinalIgnoreCase)'
+$visited = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $projects = New-Object 'System.Collections.Generic.List[object]'
 $repositories = @{}
 

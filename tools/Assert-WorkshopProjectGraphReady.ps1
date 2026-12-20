@@ -42,7 +42,7 @@ foreach ($repository in @($report.repositories)) {
         if ($remoteExit -ne 0 -or $remoteLine.Count -eq 0) {
             $failures.Add("$root origin has no readable development branch.")
         } else {
-            $remoteSha = ([string]$remoteLine[0] -split '\\s+')[0]
+            $remoteSha = ([string]$remoteLine[0] -split '\s+')[0]
             if ($remoteSha -ne [string]$repository.remoteDevelopment) {
                 $failures.Add("$root cached origin/development is stale; expected remote $remoteSha but graph observed $($repository.remoteDevelopment).")
             }

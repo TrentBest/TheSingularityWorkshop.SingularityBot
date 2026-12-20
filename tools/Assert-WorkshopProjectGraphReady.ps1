@@ -33,6 +33,21 @@ foreach ($repository in @($report.repositories)) {
     if ($repository.relation -ne 'same') {
         $failures.Add("$root development relation is '$($repository.relation)' (expected same as fetched origin/development).")
     }
+    $origin = & git -C $root remote get-url origin 2>$null
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($origin | Out-String).Trim())) {
+        $failures.Add("$root has no readable origin remote.")
+    } else {
+        $remoteLine = @(& git -C $root ls-remote origin refs/heads/development 2>$null)
+        $remoteExit = $LASTEXITCODE
+        if ($remoteExit -ne 0 -or $remoteLine.Count -eq 0) {
+            $failures.Add("$root origin has no readable development branch.")
+        } else {
+            $remoteSha = ([string]$remoteLine[0] -split '\\s+')[0]
+            if ($remoteSha -ne [string]$repository.remoteDevelopment) {
+                $failures.Add("$root cached origin/development is stale; expected remote $remoteSha but graph observed $($repository.remoteDevelopment).")
+            }
+        }
+    }
     if ($repository.dirty) {
         $paths = @($repository.status | ForEach-Object { [string]$_ }) -join '; '
         $failures.Add("$root has local changes: $paths")

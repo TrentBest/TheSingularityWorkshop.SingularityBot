@@ -96,6 +96,8 @@ try {
     if (-not (Test-Path -LiteralPath (Join-Path $dependencyRepo 'untracked.fixture'))) { throw 'Inspector unexpectedly removed the untracked fixture.' }
     & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $readiness -ReportPath $reportPath
     if ($LASTEXITCODE -eq 0) { throw 'Readiness gate accepted an untracked dirty dependency.' }
+    # The nonzero exit is the expected assertion result, not the test process result.
+    $global:LASTEXITCODE = 0
     Write-Host 'PASS: recursive ProjectReference resolution, nested Git worktree ownership, clean/current readiness, missing-project rejection, and untracked-file preservation/rejection.'
 }
 finally {

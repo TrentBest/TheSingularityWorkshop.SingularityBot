@@ -1,0 +1,17 @@
+﻿{
+    "runId":  "20261220T073048939Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "StoppedOrFailed",
+    "launcherStage":  "Dependency graph (read-only)",
+    "sourceCommit":  null,
+    "sourceBranch":  null,
+    "sourceRunFolder":  "\u003cLOCAL_RUN_FOLDER\u003e",
+    "syncedAtUtc":  "2026-12-20T07:31:29.7287595Z",
+    "fileCount":  3,
+    "files":  [
+                  "launcher-run.json",
+                  "workshop-project-graph.json"
+              ],
+    "localPathsRedacted":  true,
+    "binaryCapturesCopiedWithoutModification":  true
+}

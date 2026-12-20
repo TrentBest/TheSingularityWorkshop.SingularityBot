@@ -26,7 +26,7 @@ The cockpit is a better fit than forcing a generic FPS or RPG controller onto a 
 
 The repository-owned destination is `docs/experience/` and is staged at `/experience/`. It implements the five-beat silent-first opening, skip/replay/pause/manual-step controls, an illustrative battlefield projection, an inspectable decision timeline, and a source-backed evidence ledger. The build stamps the exact source revision into the declaration and page metadata, then rewrites evidence links to that immutable revision.
 
-The shared StoryBuilder JAZZ HANDS signature is injected into every generated HTML page, links back to StoryBuilder, and disables decorative motion under `prefers-reduced-motion`. The main Build workflow assembles and validates the Jekyll artifact without deployment. The Pages publication workflow remains manual-only; this source change does not authorize or trigger publication.
+The shared StoryBuilder JAZZ HANDS signature is injected into every generated HTML page, links back to StoryBuilder, and disables decorative motion under `prefers-reduced-motion`. The main Build workflow assembles and validates the Jekyll artifact without deployment. The Pages workflow also runs on qualifying pushes to `development`, then delegates deployment to the pinned CiAi reusable workflow; manual dispatch remains available. A successful artifact build is not itself proof that the deployment completed or that the cockpit is connected to a live SC2 match.
 
 ## Implementation truth for the experience
 

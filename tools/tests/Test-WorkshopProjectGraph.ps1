@@ -4,7 +4,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $inspector = Join-Path $repoRoot 'tools/Inspect-WorkshopProjectGraph.ps1'
+$readiness = Join-Path $repoRoot 'tools/Assert-WorkshopProjectGraphReady.ps1'
 if (-not (Test-Path -LiteralPath $inspector -PathType Leaf)) { throw "Inspector missing: $inspector" }
+if (-not (Test-Path -LiteralPath $readiness -PathType Leaf)) { throw "Readiness gate missing: $readiness" }
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("workshop-graph-test-" + [guid]::NewGuid().ToString('N'))
 $targetRepo = Join-Path $temp 'Target'
 $dependencyRepo = Join-Path $targetRepo 'Sibling/Dependency'
@@ -63,6 +65,17 @@ try {
     if (@($report.repositories | Where-Object { $_.branch -ne 'development' -or $_.relation -ne 'same' -or $_.dirty }).Count -ne 0) {
         throw 'Clean development fixture repositories were not reported as current.'
     }
+    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $readiness -ReportPath $reportPath
+    if ($LASTEXITCODE -ne 0) { throw 'Readiness gate rejected clean/current dependency fixtures.' }
+
+    # A missing transitive project must block even if the repository statuses are clean.
+    $missingProjectReport = Join-Path $temp 'missing-project.json'
+    $missingProject = $report | ConvertTo-Json -Depth 12 | ConvertFrom-Json
+    $missingProject.projects[1].exists = $false
+    $missingProject.projects[1].project = Join-Path $dependencyRepo 'Missing.csproj'
+    $missingProject | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $missingProjectReport
+    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $readiness -ReportPath $missingProjectReport
+    if ($LASTEXITCODE -eq 0) { throw 'Readiness gate accepted a missing referenced project.' }
     Set-Content -LiteralPath (Join-Path $dependencyRepo 'untracked.fixture') -Value 'preserve me'
     & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $inspector -TargetProject $targetProject -OutputPath $reportPath
     if ($LASTEXITCODE -ne 0) { throw "Inspector failed on dirty fixture with code $LASTEXITCODE" }
@@ -76,7 +89,9 @@ try {
     $dependencyState = $dependencyStates[0]
     if (-not $dependencyState.dirty -or -not ($dependencyState.status -match 'untracked.fixture')) { throw 'Untracked dependency file was not reported.' }
     if (-not (Test-Path -LiteralPath (Join-Path $dependencyRepo 'untracked.fixture'))) { throw 'Inspector unexpectedly removed the untracked fixture.' }
-    Write-Host 'PASS: recursive ProjectReference resolution, nested Git worktree ownership, clean/current status, and untracked-file preservation.'
+    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $readiness -ReportPath $reportPath
+    if ($LASTEXITCODE -eq 0) { throw 'Readiness gate accepted an untracked dirty dependency.' }
+    Write-Host 'PASS: recursive ProjectReference resolution, nested Git worktree ownership, clean/current readiness, missing-project rejection, and untracked-file preservation/rejection.'
 }
 finally {
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }

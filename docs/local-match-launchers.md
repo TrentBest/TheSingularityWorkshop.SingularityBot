@@ -16,11 +16,12 @@ Five match launchers, a manual results recovery shortcut, and a Workshop-wide de
 
 1. Locates the repository relative to the clicked `.cmd` file. It does not depend on the current PowerShell directory.
 2. Checks the .NET 10 SDK and StarCraft II's local `ExecuteInfo.txt`; the LocalHost resolves the executable and configured map using the game installation data.
-3. Restores the test and LocalHost projects from the source checkouts already present on this machine.
-4. Runs the Release regression suite.
-5. Builds `SingularityBot.LocalHost` in Release.
-6. Starts the local bot-vs-computer session with the selected race.
-7. Saves console output, LocalHost diagnostics, and a launcher result record under `%LOCALAPPDATA%\SingularityBot\Runs\<run-id>`.
+3. Evaluates the selected LocalHost project's actual MSBuild `ProjectReference` graph recursively and records repository branch/commit/dirty status in `workshop-project-graph.json`. This is diagnostic-only: it does not fetch, switch, fast-forward, or block on sibling Git status.
+4. Restores the test and LocalHost projects from the source checkouts already present on this machine.
+5. Runs the Release regression suite.
+6. Builds `SingularityBot.LocalHost` in Release.
+7. Starts the local bot-vs-computer session with the selected race.
+8. Saves console output, LocalHost diagnostics, the dependency graph, and a launcher result record under `%LOCALAPPDATA%\SingularityBot\Runs\<run-id>`.
 
 **Most important reliability change:** this is now a launch workflow, not a Git maintenance workflow. It does not fetch, pull, switch branches, require clean working trees, or update sibling dependencies. It builds the exact local source tree that MSBuild resolves. A local change or untracked folder in `FSM_API` (including `SingularityWarehouse\`) is not, by itself, a reason to block startup. If that source is actually incompatible, restore/build will report the real compiler or project-reference error.
 
@@ -64,4 +65,4 @@ Diverged branches, locally-ahead branches, dirty checked-out `development` workt
 - A restore/build error is a real source/dependency issue; the launcher does not hide it by switching to NuGet packages or changing project references.
 - A successful LocalHost exit is not proof of a match win. Review game outcome, replay agreement, and strategy behavior separately.
 
-The Windows Studio Build parses all three PowerShell scripts and verifies the match-wrapper mode mappings plus both double-click utility wrappers. This validates syntax and wrapper wiring, not an end-to-end local SC2 match or authenticated Git push. A live operator run is still required to verify this machine's SC2 installation, API configuration, and map.
+The Windows Studio Build parses the local-match launcher, read-only dependency inspector, results-sync and updater PowerShell scripts, and verifies the match-wrapper mode mappings plus both double-click utility wrappers. This validates syntax and wrapper wiring, not an end-to-end local SC2 match or authenticated Git push. A live operator run is still required to verify this machine's SC2 installation, API configuration, and map.

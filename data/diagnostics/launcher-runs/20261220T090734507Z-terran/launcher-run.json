@@ -1,0 +1,13 @@
+{
+    "runId":  "20261220T090734507Z-terran",
+    "mode":  "Terran",
+    "outcome":  "StoppedOrFailed",
+    "stage":  "Dependency graph (read-only)",
+    "detail":  "Required source dependencies are not ready; restore/test/build/launch were not started. See the dependency preflight report above.",
+    "repository":  "<LOCAL_PATH>",
+    "sourceCommit":  null,
+    "sourceBranch":  null,
+    "startedAtUtc":  "2026-12-20T09:07:34.5150382Z",
+    "finishedAtUtc":  "2026-12-20T09:08:12.1957933Z",
+    "localHostExitCode":  null
+}

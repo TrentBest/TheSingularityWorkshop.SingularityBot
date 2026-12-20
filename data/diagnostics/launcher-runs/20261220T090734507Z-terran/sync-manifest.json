@@ -1,0 +1,17 @@
+﻿{
+    "runId":  "20261220T090734507Z-terran",
+    "mode":  "Terran",
+    "outcome":  "StoppedOrFailed",
+    "launcherStage":  "Dependency graph (read-only)",
+    "sourceCommit":  null,
+    "sourceBranch":  null,
+    "sourceRunFolder":  "\u003cLOCAL_RUN_FOLDER\u003e",
+    "syncedAtUtc":  "2026-12-20T09:08:13.2334745Z",
+    "fileCount":  3,
+    "files":  [
+                  "launcher-run.json",
+                  "workshop-project-graph.json"
+              ],
+    "localPathsRedacted":  true,
+    "binaryCapturesCopiedWithoutModification":  true
+}

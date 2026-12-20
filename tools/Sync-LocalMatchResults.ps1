@@ -187,17 +187,65 @@ try {
     }
     else { Write-Host "[Evidence] Existing complete package found: $relativeDestination" }
 
-    $stage = 'stage selected evidence'
-    Invoke-GitChecked -Arguments @('add', '-f', '--', $relativeDestination) -FailureMessage 'Could not stage selected evidence.'
-    & git -C $repoRoot diff --cached --quiet -- $relativeDestination
-    if ($LASTEXITCODE -ne 0) {
-        $stage = 'commit selected evidence'
-        Invoke-GitChecked -Arguments @('commit', '--only', '-m', "Capture local SC2 match $runId", '--', $relativeDestination) -FailureMessage 'Could not commit selected evidence.'
-    } else { Write-Host '[Git] Evidence already committed; no duplicate commit created.' }
+    # Build an evidence-only commit directly on the fetched remote head. A normal
+    # branch push of local HEAD could accidentally publish unrelated local commits.
+    $stage = 'create isolated evidence commit'
+    $remoteLine = Get-GitText -Arguments @('ls-remote', 'origin', 'refs/heads/development')
+    $remoteHead = ($remoteLine -split '\s+')[0]
+    if ([string]::IsNullOrWhiteSpace($remoteHead) -or $remoteHead -notmatch '^[0-9a-f]{40,64}
+    Write-Host ''
+    Write-Host '[SYNC COMPLETE] Evidence-only commit pushed to origin/development.'
+    Write-Host "Run: $runId"
+    Write-Host "Commit: $commit"
+    Write-Host "Path: $relativeDestination"
+    exit 0
+}
+catch {
+    Write-Host ''
+    Write-Host '[SYNC STOPPED] Evidence was not fully synchronized.'
+    Write-Host "Stage: $stage"
+    Write-Host $_.Exception.Message
+    Write-Host 'Copied evidence and local commits are preserved. Nothing was reset, stashed, discarded, or deleted.'
+    exit 1
+}
+) {
+        throw 'Could not resolve the live origin/development commit.'
+    }
 
-    $stage = 'push evidence'
-    Invoke-GitChecked -Arguments @('push', 'origin', 'development') -FailureMessage 'Evidence is committed locally; push failed. Rerun sync after fixing connectivity/authentication.'
-    $commit = Get-GitText -Arguments @('rev-parse', 'HEAD')
+    $indexPath = Join-Path $env:TEMP ("singularitybot-evidence-index-$([guid]::NewGuid().ToString('N'))")
+    $previousIndex = $env:GIT_INDEX_FILE
+    try {
+        $env:GIT_INDEX_FILE = $indexPath
+        Invoke-GitChecked -Arguments @('read-tree', $remoteHead) -FailureMessage 'Could not initialize isolated evidence index.'
+        Invoke-GitChecked -Arguments @('add', '-f', '--', $relativeDestination) -FailureMessage 'Could not stage selected evidence in isolated index.'
+        $tree = Get-GitText -Arguments @('write-tree')
+        $commit = Get-GitText -Arguments @('commit-tree', $tree, '-p', $remoteHead, '-m', "Capture local SC2 match $runId")
+    }
+    finally {
+        if ($null -eq $previousIndex) { Remove-Item Env:GIT_INDEX_FILE -ErrorAction SilentlyContinue }
+        else { $env:GIT_INDEX_FILE = $previousIndex }
+        if (Test-Path -LiteralPath $indexPath) { Remove-Item -LiteralPath $indexPath -Force }
+        if (Test-Path -LiteralPath ($indexPath + '.lock')) { Remove-Item -LiteralPath ($indexPath + '.lock') -Force }
+    }
+
+    $stage = 'push isolated evidence commit'
+    Invoke-GitChecked -Arguments @('push', 'origin', ($commit + ':refs/heads/development')) -FailureMessage 'Evidence-only push failed (the remote may have advanced). No unrelated local commits were pushed.'
+
+    # Keep a clean checkout aligned when it was exactly at the remote parent.
+    # read-tree updates only the index; update-ref is an expected-parent fast-forward.
+    $localHead = Get-GitText -Arguments @('rev-parse', 'HEAD')
+    if ($localHead -eq $remoteHead) {
+        & git -C $repoRoot diff --quiet
+        $worktreeClean = $LASTEXITCODE -eq 0
+        & git -C $repoRoot diff --cached --quiet
+        $indexClean = $LASTEXITCODE -eq 0
+        if ($worktreeClean -and $indexClean) {
+            Invoke-GitChecked -Arguments @('update-ref', 'refs/heads/development', $commit, $remoteHead) -FailureMessage 'Evidence was pushed, but local development could not be advanced safely.'
+            Invoke-GitChecked -Arguments @('read-tree', $commit) -FailureMessage 'Evidence was pushed and branch advanced; local index refresh needs manual attention.'
+        }
+        else { Write-Host '[Git] Evidence was pushed from the remote parent; local tracked work was left untouched.' }
+    }
+    else { Write-Host '[Git] Evidence-only commit was pushed; local development has unrelated commits and was deliberately left untouched.' }
     Write-Host ''
     Write-Host '[SYNC COMPLETE] Evidence pushed to origin/development.'
     Write-Host "Run: $runId"

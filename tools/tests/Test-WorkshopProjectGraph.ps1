@@ -45,7 +45,7 @@ try {
   <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
 </Project>
 '@ | Set-Content -LiteralPath $dependencyProject
-    Set-Content -LiteralPath (Join-Path $targetRepo '.gitignore') -Value 'Sibling/Dependency/'
+    Set-Content -LiteralPath (Join-Path $targetRepo '.gitignore') -Value 'Sibling/'
     Invoke-Git $targetRepo @('add','App/App.csproj','.gitignore')
     Invoke-Git $targetRepo @('commit','-m','add target project fixture')
     Invoke-Git $dependencyRepo @('add','Dependency.csproj')

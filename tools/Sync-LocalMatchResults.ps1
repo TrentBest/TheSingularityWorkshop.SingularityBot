@@ -191,24 +191,8 @@ try {
     # branch push of local HEAD could accidentally publish unrelated local commits.
     $stage = 'create isolated evidence commit'
     $remoteLine = Get-GitText -Arguments @('ls-remote', 'origin', 'refs/heads/development')
-    $remoteHead = ($remoteLine -split '\s+')[0]
-    if ([string]::IsNullOrWhiteSpace($remoteHead) -or $remoteHead -notmatch '^[0-9a-f]{40,64}
-    Write-Host ''
-    Write-Host '[SYNC COMPLETE] Evidence-only commit pushed to origin/development.'
-    Write-Host "Run: $runId"
-    Write-Host "Commit: $commit"
-    Write-Host "Path: $relativeDestination"
-    exit 0
-}
-catch {
-    Write-Host ''
-    Write-Host '[SYNC STOPPED] Evidence was not fully synchronized.'
-    Write-Host "Stage: $stage"
-    Write-Host $_.Exception.Message
-    Write-Host 'Copied evidence and local commits are preserved. Nothing was reset, stashed, discarded, or deleted.'
-    exit 1
-}
-) {
+    $remoteHead = ($remoteLine -split '\\s+')[0]
+    if ([string]::IsNullOrWhiteSpace($remoteHead) -or $remoteHead -notmatch '^[0-9a-f]{40,64}$') {
         throw 'Could not resolve the live origin/development commit.'
     }
 

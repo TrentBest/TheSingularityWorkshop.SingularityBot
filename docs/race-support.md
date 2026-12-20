@@ -15,6 +15,14 @@ Race configuration is a property of the bot/match composition. It must select th
 | Protoss / first Zealot | Experimental selectable path | The bounded Pylon/Gateway/first-Zealot opener can issue race-specific actions; a sustainable economy, follow-on production, scouting and combat composition remain incomplete. |
 | Other registered modes | Selection metadata only unless explicitly marked executable | A name in the catalogue is not proof of a working strategy. |
 
+## Shared opening worker allocation
+
+The opening mineral-line allocator is race-neutral. It recognizes SCVs, Probes, and Drones, and pairs starting workers to mineral slots with a deterministic global minimum-cost assignment. When SC2 pathing results are available, those measured routes are used instead of treating every worker's first default gather order as authoritative. The allocator first covers distinct mineral patches, then fills the second saturation slots; the shared action translator emits the corresponding gather commands for all three worker types.
+
+Terran's normal gameplay path continues to use its worker FSMs and assignment lifecycle. Experimental Zerg and Protoss opener paths must not return before worker economy dispatch: they invoke the same assignment planner and translate approved mineral intents before returning their race-specific production/construction actions. Worker reservation and construction ownership remain separate from mineral allocation, so an opener must not steal a worker already committed to a race-specific task.
+
+Regression coverage now exercises the same 12-worker first-frame distribution and gather-command emission for SCV/Command Center, Probe/Nexus, and Drone/Hatchery combinations. This is code/test coverage, not yet a claim of three-race live-match parity. A new controlled Zerg trainer run is still required to confirm that the Drones visibly spread immediately and that the action timeline records the expected mineral targets.
+
 The default Terran request must not silently fall through to another race's strategy if SC2 reports a different `RaceActual`. The current default BotDefinition is Terran Marine; selecting a different race requires a matching definition/mode and an executable opener. Random definitions intersect their declared allow-list with `RaceSelectionEligibleRaces`, not the broader experimental-opener catalogue. Match startup must resolve actual race and a compatible executable composition; if none exists, it must fail closed without issuing cross-race commands. Forge v1 currently keeps its visual race selector disabled and Terran-only, even though the runtime schema/catalogue contain additional race identities. Until that authoring path and the chosen race's end-to-end behavior are verified, do not describe Random as three-race gameplay parity.
 
 ## Deterministic local baseline run

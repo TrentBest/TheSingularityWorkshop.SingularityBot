@@ -191,7 +191,7 @@ try {
     # branch push of local HEAD could accidentally publish unrelated local commits.
     $stage = 'create isolated evidence commit'
     $remoteLine = Get-GitText -Arguments @('ls-remote', 'origin', 'refs/heads/development')
-    $remoteHead = ($remoteLine -split '\\s+')[0]
+    $remoteHead = ($remoteLine -split '\s+')[0]
     if ([string]::IsNullOrWhiteSpace($remoteHead) -or $remoteHead -notmatch '^[0-9a-f]{40,64}$') {
         throw 'Could not resolve the live origin/development commit.'
     }

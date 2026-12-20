@@ -864,7 +864,54 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
         }
         if (openerEnabled)
         {
-            var raceActions = _activeOpener.Advance(normalized);
+            // Experimental race openers remain the only construction/production
+            // authority for their bounded capability, but they must not bypass
+            // the shared worker economy. Allocate the opening mineral line in
+            // the same planner used by Terran and Protoss, then translate those
+            // reservations into immediate race-neutral gather commands.
+            var raceActions = _activeOpener.Advance(normalized).ToList();
+            var initialWorkerPathingQuery = _workerAssignments.PrepareInitialPathingQuery(normalized);
+            if (initialWorkerPathingQuery is not null)
+            {
+                var pathingResponse = Sc2QueryFallback.Resolve(
+                    initialWorkerPathingQuery, _gameData, SpatialTerrain, normalized);
+                _workerAssignments.OnInitialPathingQueryResult(pathingResponse);
+            }
+
+            var workerAssignments = _workerAssignments.Reconcile(normalized);
+            var raceCommandedWorkerTags = raceActions
+                .Where(action => action.ActionRaw?.UnitCommand is not null)
+                .SelectMany(action => action.ActionRaw.UnitCommand.UnitTags)
+                .ToHashSet();
+            var mineralTags = normalized.Units
+                .Where(unit => unit.Alliance == UnitAlliance.Neutral &&
+                    unit.IsLiveVisible && unit.HasPosition &&
+                    unit.UnitKind.Contains("MineralField", StringComparison.OrdinalIgnoreCase) &&
+                    !normalized.DeadUnitTags.Contains(unit.Tag))
+                .Select(unit => unit.Tag)
+                .ToHashSet();
+            var workerIntents = workerAssignments.Values
+                .Where(assignment => !raceCommandedWorkerTags.Contains(assignment.WorkerTag))
+                .Where(assignment => normalized.Units.Any(worker =>
+                    worker.Tag == assignment.WorkerTag &&
+                    worker.Alliance == UnitAlliance.Self &&
+                    worker.IsLiveVisible &&
+                    (worker.UnitKind.Equals("SCV", StringComparison.OrdinalIgnoreCase) ||
+                     worker.UnitKind.Equals("Probe", StringComparison.OrdinalIgnoreCase) ||
+                     worker.UnitKind.Equals("Drone", StringComparison.OrdinalIgnoreCase)) &&
+                    !normalized.DeadUnitTags.Contains(worker.Tag) &&
+                    (!worker.HasOrders ||
+                     worker.Orders.FirstOrDefault()?.TargetUnitTag is ulong targetTag &&
+                     mineralTags.Contains(targetTag)) &&
+                    worker.Orders.FirstOrDefault()?.TargetUnitTag != assignment.MineralTag))
+                .OrderBy(assignment => assignment.WorkerTag)
+                .Select(assignment => new KeyValuePair<ulong, BehaviorCommand>(
+                    assignment.WorkerTag, BehaviorCommand.AssignWorkerToMinerals))
+                .ToArray();
+            var workerActions = Sc2ActionTranslator.Translate(
+                workerIntents, normalized, _gameData.SmartAbilityId, workerAssignments);
+            raceActions.AddRange(workerActions);
+
             if (_writeDiagnostics)
             {
                 _binaryTrace.RecordFrame(

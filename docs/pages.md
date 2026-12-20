@@ -4,19 +4,19 @@ The documentation source lives in `docs/`. GitHub Pages is built from that Markd
 
 ## Publishing boundary
 
-- The Pages workflow is **manual-only** (`workflow_dispatch`). A normal `development` commit does not deploy the public site.
+- The Pages workflow publishes automatically from `development` when visitor-facing source changes (`docs/`, `strategies/`, `schemas/`, `assets/`, `README.md`, or the Pages build/stamping scripts). A manual `workflow_dispatch` remains available for an intentional rebuild.
+- Runtime-only source and diagnostics changes do not trigger a Pages deployment unless they also change one of those visitor-facing paths.
 - The workflow builds and uploads a Pages artifact, then deploys it through the `github-pages` environment.
 - The build stage and deploy stage are separate. A successful artifact build is not a successful deployment.
 - The workflow does not create or depend on a `gh-pages` branch; the repository retains the two-branch policy.
 
 ## Publish procedure
 
-1. Confirm the exact `development` commit intended for publication.
-2. Review the rendered home page, navigation links, diagrams, examples and schemas from that commit.
+1. Commit visitor-facing changes to `development`; the path-filtered workflow starts automatically.
+2. For a manual rebuild, run **Actions → Publish documentation → Run workflow** against the intended ref.
 3. Confirm the GitHub repository's **Settings → Pages → Build and deployment → Source** is **GitHub Actions**.
-4. Run **Actions → Publish documentation → Run workflow** against the reviewed ref.
-5. Verify both the build and deploy jobs succeed, then open the deployment URL and check the rendered site.
-6. Record the deployed commit and URL in the project change record.
+4. Verify both the build and deploy jobs succeed, then open the deployment URL and check the rendered site.
+5. Record the deployed commit and URL in the project change record.
 
 Do not report the site as live based only on a successful build job. If deployment fails, retain the failure as an explicit blocker and keep the last known published site distinct from the current source.
 
@@ -61,7 +61,7 @@ The repository now has a candidate Operations Cockpit destination at `/experienc
 
 A shared artifact-preparation script stamps the open-hands **JAZZ HANDS** signature onto every generated HTML page, links it to StoryBuilder, respects reduced motion, and records the exact source SHA plus Pages workflow run/attempt in both page metadata and the destination declaration. A build-only CI path stages the same Pages source, runs Jekyll, stamps the artifact and validates every HTML document; it does not deploy. The manual Pages workflow uses the same staging and stamping scripts before uploading its artifact.
 
-**Publication state remains separate:** the Pages workflow is still manual-only, no deployment has been triggered, and no public route is claimed. The candidate destination remains unverified as a published experience until an authorized artifact inspection and separately authorized deployment/public-route check occur. The cockpit explicitly labels the production coordinator as isolated and does not claim it is the live SC2 action path.
+**Publication state remains separate:** the Pages workflow is still manual-only, no deployment has been triggered, and no public route is claimed. The candidate destination remains unverified as a published experience until the artifact and automatic deployment complete and the public route is checked. The cockpit explicitly labels the production coordinator as isolated and does not claim it is the live SC2 action path.
 
 ## Site contents
 

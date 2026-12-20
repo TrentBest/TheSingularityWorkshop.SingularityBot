@@ -27,6 +27,18 @@ dotnet run --project src/SingularityBot -- --mode=terran.marine.v1
 
 This requests Terran and uses the existing Adaptive Marine strategy on the configured local map/opponent settings. Omitting `--mode` intentionally retains the default Terran request; if authoritative match data reports a non-Terran actual race, the Terran composition must fail closed. The experimental Zergling opener remains separately selectable with `--mode=zerg.zergling.v1`, but it is not the recommended first gameplay proof and does not represent full Zerg support.
 
+## First controlled Zerg run
+
+Use the dedicated Windows launcher from the SingularityBot checkout:
+
+```powershell
+.\launchers\Run-SingularityBot-Zerg.cmd
+```
+
+The launcher checks the source dependency graph, restores and tests the current .NET 10 LocalHost, then explicitly requests Zerg. Confirm the startup log reports both the requested mode `zerg.zergling.v1` and authoritative `RaceActual=Zerg`; if either is missing or mismatched, treat the run as invalid and rely on the fail-closed behavior. Let the local match run long enough to observe the Pool/Drone lifecycle and first Zergling pair, then close SC2 normally. The launcher captures a run-scoped diagnostic package and attempts to sync only that run to `development`; it does not make a successful process exit equivalent to a win.
+
+The first run is a baseline, not a claim of sustainable Zerg play. Inspect the race/economy snapshots and action timeline for Drone count, minerals/gas, supply, Pool placement and completion, construction Drone consumption/replacement, Larva/Egg orders, completed Zerglings, action results, and movement/scouting. The previously synced `assistant` run is Terran (SCV counts) and must not be used as Zerg evidence. Do not tune the opener until a correctly classified Zerg capture exists.
+
 ## Strategic objective: fast first-tier pressure, intelligently
 
 The first shared strategic objective is to establish the fastest sustainable first-tier combat force that the selected race can support, then project pressure toward the opponent without blind movement.

@@ -34,7 +34,7 @@ jobs:
 
           for path in files:
               if path.suffix.lower() == ".json":
-                  json.loads(path.read_text(encoding="utf-8"))
+                  json.loads(path.read_text(encoding="utf-8-sig"))
               elif path.suffix.lower() == ".csv":
                   if path.stat().st_size == 0:
                       raise SystemExit(f"Empty diagnostic CSV: {path}")

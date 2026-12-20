@@ -19,7 +19,7 @@ Build one reusable decision system with explicit Terran, Protoss, and Zerg compo
 
 ![Terran Marine opening scout and engagement flow](docs/forge/assets/opening-pressure.svg)
 
-The [Forge workbench](docs/forge/) now shows this source-derived opening flow beside its map-and-match authoring preview. It is a visual explanation of implemented code, not live telemetry; the Pages deployment workflow remains manual-only.
+The [Forge workbench](docs/forge/) now shows this source-derived opening flow beside its map-and-match authoring preview. It is a visual explanation of implemented code, not live telemetry; visitor-facing changes pushed to `development` are published automatically by the Pages workflow.
 
 The current Terran baseline still needs its complete live-match proof:
 

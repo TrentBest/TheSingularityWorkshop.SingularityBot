@@ -54,6 +54,11 @@ try {
     foreach ($directory in @($targetRepo, $dependencyRepo)) {
         $head = (& git -C $directory rev-parse HEAD).Trim()
         Invoke-Git $directory @('update-ref','refs/remotes/origin/development',$head)
+        $bareRemote = "$directory-origin.git"
+        & git init --bare $bareRemote | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Could not initialize fixture origin: $bareRemote" }
+        Invoke-Git $directory @('remote','add','origin',$bareRemote)
+        Invoke-Git $directory @('push','origin','development')
     }
     $reportPath = Join-Path $temp 'graph.json'
     & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $inspector -TargetProject $targetProject -OutputPath $reportPath

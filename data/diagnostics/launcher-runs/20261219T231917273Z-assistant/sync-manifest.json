@@ -1,0 +1,30 @@
+﻿{
+    "runId":  "20261219T231917273Z-assistant",
+    "mode":  "Assistant",
+    "outcome":  "LocalHostExitedSuccessfully",
+    "launcherStage":  "Launch local match",
+    "sourceCommit":  "205a182c5a59ba53b65d8371900d03589ccfb6d8",
+    "sourceBranch":  "development",
+    "sourceRunFolder":  "\u003cLOCAL_RUN_FOLDER\u003e",
+    "syncedAtUtc":  "2026-12-20T00:50:08.1660874Z",
+    "fileCount":  16,
+    "files":  [
+                  "active-run-20261219T232117700Z.csv",
+                  "active-run-resources-20261219T232117700Z.csv",
+                  "active-run-workers-20261219T232117700Z.csv",
+                  "launcher-run.json",
+                  "on-start-20261219T231952357Z.json",
+                  "opening-trace-20261219T231952435Z.csv",
+                  "opening-trace-latest.csv",
+                  "powershell-match-20261219T231917273Z-assistant.log",
+                  "sc2-events-20261219T231952437Z.bin",
+                  "singularitybot-session-20261219T231937553Z.log",
+                  "terrain-calibration-20261219T231952376Z.csv",
+                  "terrain-calibration-20261219T231952376Z.json",
+                  "worker-route-20261219T231952436Z.csv",
+                  "worker-route-latest.csv",
+                  "operator-notes.md"
+              ],
+    "localPathsRedacted":  true,
+    "binaryCapturesCopiedWithoutModification":  true
+}

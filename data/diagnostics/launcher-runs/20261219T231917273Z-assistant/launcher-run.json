@@ -1,0 +1,13 @@
+{
+    "runId":  "20261219T231917273Z-assistant",
+    "mode":  "Assistant",
+    "outcome":  "LocalHostExitedSuccessfully",
+    "stage":  "Launch local match",
+    "detail":  "Process exited with code 0. This is not proof of a match win.",
+    "repository":  "<LOCAL_PATH>",
+    "sourceCommit":  "205a182c5a59ba53b65d8371900d03589ccfb6d8",
+    "sourceBranch":  "development",
+    "startedAtUtc":  "2026-12-19T23:19:17.2737612Z",
+    "finishedAtUtc":  "2026-12-19T23:21:19.7006787Z",
+    "localHostExitCode":  0
+}

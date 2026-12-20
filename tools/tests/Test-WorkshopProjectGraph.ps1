@@ -1,0 +1,67 @@
+[CmdletBinding()]
+param()
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$inspector = Join-Path $repoRoot 'tools/Inspect-WorkshopProjectGraph.ps1'
+if (-not (Test-Path -LiteralPath $inspector -PathType Leaf)) { throw "Inspector missing: $inspector" }
+$temp = Join-Path ([IO.Path]::GetTempPath()) ("workshop-graph-test-" + [guid]::NewGuid().ToString('N'))
+$targetRepo = Join-Path $temp 'Target'
+$dependencyRepo = Join-Path $targetRepo 'Sibling/Dependency'
+$targetProject = Join-Path $targetRepo 'App/App.csproj'
+$dependencyProject = Join-Path $dependencyRepo 'Dependency.csproj'
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $targetProject), $dependencyRepo | Out-Null
+function Invoke-Git {
+    param([string]$Directory, [string[]]$Arguments)
+    & git -C $Directory @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "git $($Arguments -join ' ') failed in $Directory" }
+}
+function Initialize-TestRepo {
+    param([string]$Directory)
+    New-Item -ItemType Directory -Force -Path $Directory | Out-Null
+    & git init -b development $Directory | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "git init failed: $Directory" }
+    Invoke-Git $Directory @('config','user.name','Workshop Graph Test')
+    Invoke-Git $Directory @('config','user.email','workshop-graph-test@example.invalid')
+    Set-Content -LiteralPath (Join-Path $Directory 'seed.txt') -Value 'fixture'
+    Invoke-Git $Directory @('add','seed.txt')
+    Invoke-Git $Directory @('commit','-m','fixture baseline')
+    $head = (& git -C $Directory rev-parse HEAD).Trim()
+    Invoke-Git $Directory @('update-ref','refs/remotes/origin/development',$head)
+}
+try {
+    Initialize-TestRepo $targetRepo
+    Initialize-TestRepo $dependencyRepo
+    @'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Sibling/Dependency/Dependency.csproj" /></ItemGroup>
+</Project>
+'@ | Set-Content -LiteralPath $targetProject
+    @'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+</Project>
+'@ | Set-Content -LiteralPath $dependencyProject
+    $reportPath = Join-Path $temp 'graph.json'
+    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $inspector -TargetProject $targetProject -OutputPath $reportPath
+    if ($LASTEXITCODE -ne 0) { throw "Inspector exited with code $LASTEXITCODE" }
+    $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+    if ($report.mode -ne 'read-only') { throw 'Inspector did not identify read-only mode.' }
+    if ($report.projects.Count -ne 2) { throw "Expected target plus one dependency; got $($report.projects.Count)." }
+    if (@($report.projects | Where-Object { -not $_.exists }).Count -ne 0) { throw 'A valid project reference was reported missing.' }
+    if (@($report.repositories | Where-Object { $_.branch -ne 'development' -or $_.relation -ne 'same' -or $_.dirty }).Count -ne 0) {
+        throw 'Clean development fixture repositories were not reported as current.'
+    }
+    Set-Content -LiteralPath (Join-Path $dependencyRepo 'untracked.fixture') -Value 'preserve me'
+    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $inspector -TargetProject $targetProject -OutputPath $reportPath
+    if ($LASTEXITCODE -ne 0) { throw "Inspector failed on dirty fixture with code $LASTEXITCODE" }
+    $dirtyReport = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+    $dependencyState = @($dirtyReport.repositories | Where-Object { $_.root -eq $dependencyRepo })[0]
+    if (-not $dependencyState.dirty -or -not ($dependencyState.status -match 'untracked.fixture')) { throw 'Untracked dependency file was not reported.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $dependencyRepo 'untracked.fixture'))) { throw 'Inspector unexpectedly removed the untracked fixture.' }
+    Write-Host 'PASS: recursive ProjectReference resolution, nested Git worktree ownership, clean/current status, and untracked-file preservation.'
+}
+finally {
+    if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
+}

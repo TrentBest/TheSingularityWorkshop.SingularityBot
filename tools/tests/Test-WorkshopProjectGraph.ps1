@@ -48,6 +48,11 @@ try {
     Invoke-Git $targetRepo @('commit','-m','add target project fixture')
     Invoke-Git $dependencyRepo @('add','Dependency.csproj')
     Invoke-Git $dependencyRepo @('commit','-m','add dependency project fixture')
+    # Model a fetched origin/development after all fixture setup commits.
+    foreach ($directory in @($targetRepo, $dependencyRepo)) {
+        $head = (& git -C $directory rev-parse HEAD).Trim()
+        Invoke-Git $directory @('update-ref','refs/remotes/origin/development',$head)
+    }
     $reportPath = Join-Path $temp 'graph.json'
     & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $inspector -TargetProject $targetProject -OutputPath $reportPath
     if ($LASTEXITCODE -ne 0) { throw "Inspector exited with code $LASTEXITCODE" }

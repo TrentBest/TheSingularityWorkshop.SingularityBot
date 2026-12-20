@@ -4,7 +4,7 @@ Forge is the browser-facing authoring surface for the existing, versioned `BotDe
 
 ## Open
 
-When GitHub Pages is published, open the `/forge/` route from the documentation site. The Pages workflow remains manual-only; a development commit does not deploy the site.
+When GitHub Pages is published, open the `/forge/` route from the documentation site. The Pages workflow automatically builds and deploys qualifying documentation and Forge changes pushed to `development`; it also supports manual dispatch. A successful build is not proof of deployment, so verify the deploy job in the exact workflow run.
 
 ## Current slice
 

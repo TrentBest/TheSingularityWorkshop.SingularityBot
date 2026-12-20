@@ -125,3 +125,16 @@ This is an initial high-volume observation-memory integration, not a claim that 
 
 
 The boundary is an incremental refactor, not yet the final extraction: Terran construction, Orbital and Marine controllers are still fields on the protocol-facing `SingularityBot` shell. The next migration step is to move those controllers and their frame orchestration behind `ITerran`, then give `IZerg` and `IProtoss` equivalent race-owned compositions. Until that work is complete, the shell's Terran gameplay path remains guarded by the authoritative active-race/mode gates.
+
+
+## Trainers and manifest-derived production bots
+
+The three-race implementation now has a dedicated workbench direction: **Terran Trainer, Zerg Trainer, and Protoss Trainer** are experimental environments; **Terran Bot, Zerg Bot, and Protoss Bot** are production instances composed from validated BotDefinitions and manifests. A trainer is not a second runtime or a promise that its race is production-ready.
+
+A trainer may use rough, rapidly changing doctrine to probe mechanics and discover useful behavior. It must still use the one authoritative action pipeline, preserve race identity, record evidence, and label hypotheses separately from observed results. The trainer's output is not automatically promoted. A behavior becomes production policy only after it is expressed through supported typed definitions, validated, tested against deterministic fixtures/replays, and deliberately selected by the production manifest.
+
+The production manifest selects registered compiled capabilities and policy definitions; it does not contain executable code. Each race production bot uses the same race-neutral observation, arbitration, validation, and action infrastructure while composing its own race mechanics. Missing capabilities must be reported as readiness failures, not silently interpreted as an idle strategy or filled in with Terran behavior.
+
+The GUI is the eventual authoring and observation cockpit for these same definitions and trainer telemetry. It is not required to run a headless trainer, and it is not a second source of truth. This also means GUI work can proceed independently: the underlying trainer contract, experiment evidence, and manifest loading must remain usable without the finished GUI.
+
+The architecture and first Zerg Trainer vertical slice are tracked in [issue #32 — Introduce race Trainers and manifest-derived production bots](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/32). The existing bounded Zergling opener remains an experiment until its actual execution and outcomes are evidenced; launching the process alone is not a successful race run.

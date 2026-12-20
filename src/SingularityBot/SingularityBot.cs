@@ -870,11 +870,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             // the same planner used by Terran and Protoss, then translate those
             // reservations into immediate race-neutral gather commands.
             var raceActions = _activeOpener.Advance(normalized).ToList();
-            var initialWorkerPathingQuery = _workerAssignments.PrepareInitialPathingQuery(normalized);
-            if (initialWorkerPathingQuery is not null)
+            var openerWorkerPathingQuery = _workerAssignments.PrepareInitialPathingQuery(normalized);
+            if (openerWorkerPathingQuery is not null)
             {
                 var pathingResponse = Sc2QueryFallback.Resolve(
-                    initialWorkerPathingQuery, _gameData, SpatialTerrain, normalized);
+                    openerWorkerPathingQuery, _gameData, SpatialTerrain, normalized);
                 _workerAssignments.OnInitialPathingQueryResult(pathingResponse);
             }
 

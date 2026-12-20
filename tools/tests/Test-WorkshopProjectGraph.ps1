@@ -43,6 +43,11 @@ try {
   <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
 </Project>
 '@ | Set-Content -LiteralPath $dependencyProject
+    Set-Content -LiteralPath (Join-Path $targetRepo '.gitignore') -Value 'Sibling/Dependency/'
+    Invoke-Git $targetRepo @('add','App/App.csproj','.gitignore')
+    Invoke-Git $targetRepo @('commit','-m','add target project fixture')
+    Invoke-Git $dependencyRepo @('add','Dependency.csproj')
+    Invoke-Git $dependencyRepo @('commit','-m','add dependency project fixture')
     $reportPath = Join-Path $temp 'graph.json'
     & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $inspector -TargetProject $targetProject -OutputPath $reportPath
     if ($LASTEXITCODE -ne 0) { throw "Inspector exited with code $LASTEXITCODE" }

@@ -35,7 +35,7 @@ The loop above describes the runtime boundary. It is not a live telemetry displa
 
 **Want to make one?** [Open Forge](forge/) to edit a portable BotDefinition, inspect its JSON, run browser-side checks, and import or export the artifact. The trusted Runner and runtime remain authoritative for validation and execution. The Test Arena remains disabled until ServerSC2's hosted match, observer, media, completion and replay contracts are proven end to end.
 
-**Want the cinematic visitor experience?** Review the [Operations Cockpit experience brief](coordination/StoryBuilderExperienceBrief.md). It is a StoryBuilder-coordinated design candidate, not a deployed Pages destination or live match console.
+**Want the cinematic visitor experience?** [Enter the Operations Deck](experience/) or review its [StoryBuilder experience brief](coordination/StoryBuilderExperienceBrief.md). The Pages workflow publishes qualifying documentation and experience changes pushed to `development`; the cockpit remains an illustrative, source-backed tour rather than a live match console.
 
 **Want to watch it play?** The long-term Workshop experience is a hosted SC2 game view, followed by an evidence-backed match report and replay. That experience is not enabled yet: ServerSC2's independent observer topology, browser media delivery, remote input, authoritative completion and replay capture still require integration and live proof.
 
@@ -48,7 +48,7 @@ The loop above describes the runtime boundary. It is not a live telemetry displa
 | Strategy boundary | The default Runner selects a compiled BotDefinition and uses DefinitionBackedBotStrategy. TerranCommander now owns the live Economy/Intelligence/Scouting advisor roster; opening, macro, production and tactical policy remain shared. The separate AdaptiveMarineStrategy is not selected by the default Runner. |
 | Civilization support | Terran remains the established runtime; Zerg and Protoss have bounded experimental openers but are not Random/Custom selection-eligible. |
 | ServerSC2 | Runner primitives and a host evidence contract exist. Three-client live topology, authoritative completion, replay validation and production cleanup still need live proof. |
-| Pages experience | Operations Cockpit source, destination declaration and Jazz Hands artifact validation are under implementation; publication remains manual-only and unverified. |
+| Pages experience | Operations Cockpit source is built and validated by the Pages workflow; qualifying pushes to `development` automatically build and deploy the documentation site. Deployment success is tracked separately from live-match evidence. |
 | Release readiness | Not ladder-ready. No release or deployment is implied by a green build. |
 
 The [roadmap](roadmap.md) is the authoritative checklist. The [CiAi evidence guide](ciai-evidence.md) defines the evidence levels and acceptance boundaries. Both must be read before interpreting a status claim.
@@ -84,7 +84,8 @@ The live match loop remains singular. FSM_Execution is not inserted into unit-ac
 - Never treat a unit-test pass, successful build, runner log or diagnostic marker as a match result.
 - Require exact-head required-workflow evidence before calling a commit CI-verified.
 - Require local match/replay evidence before calling behavior match-verified.
-- Keep publication, merge-to-master, release and deployment behind explicit owner authorization.
+- Qualifying documentation and experience changes on `development` are published by the configured Pages workflow; preserve exact artifact provenance and verify the deployment run.
+- Keep merge-to-master and NuGet release behind explicit owner authorization.
 
 ## Documentation map
 

@@ -109,6 +109,18 @@ try {
     }
     Write-Host '[OK] .NET 10 SDK found.'
 
+    Write-Stage 'Dependency graph (read-only)'
+    $graphScript = Join-Path $repoRoot 'tools\\Inspect-WorkshopProjectGraph.ps1'
+    $graphReport = Join-Path $runDirectory 'workshop-project-graph.json'
+    if (Test-Path -LiteralPath $graphScript -PathType Leaf) {
+        & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $graphScript -TargetProject $hostProject -OutputPath $graphReport
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host '[Dependency graph] Diagnostic failed; continuing with the existing restore/test/build gates.'
+        }
+    } else {
+        Write-Host '[Dependency graph] Inspector unavailable; continuing with the existing restore/test/build gates.'
+    }
+
     # Windows Known Folder lookup supports Documents redirected into OneDrive.
     $executeInfoCandidates = @()
     $documentsDirectory = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)

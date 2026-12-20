@@ -67,7 +67,13 @@ try {
     & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $inspector -TargetProject $targetProject -OutputPath $reportPath
     if ($LASTEXITCODE -ne 0) { throw "Inspector failed on dirty fixture with code $LASTEXITCODE" }
     $dirtyReport = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
-    $dependencyState = @($dirtyReport.repositories | Where-Object { $_.root -eq $dependencyRepo })[0]
+    $dependencyStates = @($dirtyReport.repositories | Where-Object {
+        [IO.Path]::GetFullPath([string]$_.root) -ieq [IO.Path]::GetFullPath($dependencyRepo)
+    })
+    if ($dependencyStates.Count -ne 1) {
+        throw "Expected exactly one dependency worktree report for '$dependencyRepo'; found $($dependencyStates.Count)."
+    }
+    $dependencyState = $dependencyStates[0]
     if (-not $dependencyState.dirty -or -not ($dependencyState.status -match 'untracked.fixture')) { throw 'Untracked dependency file was not reported.' }
     if (-not (Test-Path -LiteralPath (Join-Path $dependencyRepo 'untracked.fixture'))) { throw 'Inspector unexpectedly removed the untracked fixture.' }
     Write-Host 'PASS: recursive ProjectReference resolution, nested Git worktree ownership, clean/current status, and untracked-file preservation.'

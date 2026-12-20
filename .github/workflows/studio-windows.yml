@@ -11,6 +11,7 @@ on:
       - "TheSingularityWorkshop.SingularityBot.sln"
       - "tools/Run-LocalMatch.ps1"
       - "tools/Inspect-WorkshopProjectGraph.ps1"
+      - "tools/Assert-WorkshopProjectGraphReady.ps1"
       - "tools/tests/**"
       - "tools/Sync-LocalMatchResults.ps1"
       - "tools/Update-WorkshopDevelopmentBranches.ps1"
@@ -134,7 +135,11 @@ jobs:
           $graphTokens = $null; $graphErrors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($graphPath, [ref]$graphTokens, [ref]$graphErrors) | Out-Null
           if ($graphErrors.Count -gt 0) { $graphErrors | ForEach-Object { Write-Error ('Graph inspector line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }
-          Write-Host 'PowerShell parser accepted Run-LocalMatch.ps1, Inspect-WorkshopProjectGraph.ps1, Sync-LocalMatchResults.ps1, and all five match wrappers.'
+          $readinessPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Assert-WorkshopProjectGraphReady.ps1'
+          $readinessTokens = $null; $readinessErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($readinessPath, [ref]$readinessTokens, [ref]$readinessErrors) | Out-Null
+          if ($readinessErrors.Count -gt 0) { $readinessErrors | ForEach-Object { Write-Error ('Readiness gate line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }
+          Write-Host 'PowerShell parser accepted Run-LocalMatch.ps1, Inspect-WorkshopProjectGraph.ps1, Assert-WorkshopProjectGraphReady.ps1, Sync-LocalMatchResults.ps1, and all five match wrappers.'
       - name: Parse Workshop-wide development updater
         shell: powershell
         run: |

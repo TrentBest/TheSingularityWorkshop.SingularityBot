@@ -549,18 +549,22 @@ public sealed class WorkerResourceAssignmentPlannerTests
         Assert.Equal(first.WorkerX, moved.WorkerX);
     }
 
-    [Fact]
-    public void FirstFrameSpreadsAllTwelveStartingWorkersAndEmitsTheirGatherCommands()
+    [Theory]
+    [InlineData("SCV", "CommandCenter")]
+    [InlineData("Probe", "Nexus")]
+    [InlineData("Drone", "Hatchery")]
+    public void FirstFrameSpreadsAllTwelveRaceWorkersAndEmitsTheirGatherCommands(
+        string workerKind, string townHallKind)
     {
         var planner = new WorkerResourceAssignmentPlanner();
         var initialGather = new[] { new UnitOrderObservationFacts(3666, 200, null, null) };
         var units = new List<UnitObservationFacts>
         {
-            Fact(1, "CommandCenter", UnitAlliance.Self, 0, 0)
+            Fact(1, townHallKind, UnitAlliance.Self, 0, 0)
         };
 
         for (ulong tag = 100; tag < 112; tag++)
-            units.Add(Fact(tag, "SCV", UnitAlliance.Self, (float)(tag - 99), 0,
+            units.Add(Fact(tag, workerKind, UnitAlliance.Self, (float)(tag - 99), 0,
                 hasOrders: true, orders: initialGather));
 
         for (ulong tag = 200; tag < 208; tag++)

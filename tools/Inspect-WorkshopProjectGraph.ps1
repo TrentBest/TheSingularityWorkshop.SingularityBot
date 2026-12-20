@@ -86,7 +86,7 @@ if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { throw "Target projec
 $queue = New-Object 'System.Collections.Generic.Queue[string]'
 $queue.Enqueue($target)
 $visited = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-$projects = New-Object 'System.Collections.Generic.List[object]'
+$projects = New-Object 'System.Collections.ArrayList'
 $repositories = @{}
 
 while ($queue.Count -gt 0) {
@@ -104,21 +104,21 @@ while ($queue.Count -gt 0) {
         foreach ($reference in $references) {
             if (-not (Test-Path -LiteralPath $reference -PathType Leaf)) {
                 $missing = [ordered]@{ project = $reference; exists = $false; references = @(); repository = $null }
-                $projects.Add($missing)
+                [void]$projects.Add($missing)
                 continue
             }
             $queue.Enqueue($reference)
         }
     }
-    $projects.Add($entry)
+    [void]$projects.Add($entry)
 }
 
 $report = [ordered]@{
     generatedAtUtc = [DateTime]::UtcNow.ToString('o')
     targetProject = $target
     mode = 'read-only'
-    projects = @($projects)
-    repositories = @($repositories.Values)
+    projects = $projects.ToArray()
+    repositories = @($repositories.Values | ForEach-Object { $_ })
     safety = 'No fetch, checkout, file modification, staging, commit, or push was performed.'
 }
 $json = $report | ConvertTo-Json -Depth 12

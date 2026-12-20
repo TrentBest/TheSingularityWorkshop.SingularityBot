@@ -11,6 +11,7 @@ on:
       - "TheSingularityWorkshop.SingularityBot.sln"
       - "tools/Run-LocalMatch.ps1"
       - "tools/Inspect-WorkshopProjectGraph.ps1"
+      - "tools/tests/**"
       - "tools/Sync-LocalMatchResults.ps1"
       - "tools/Update-WorkshopDevelopmentBranches.ps1"
       - "launchers/**"
@@ -165,6 +166,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Exercise dependency graph inspector fixtures
+        shell: powershell
+        run: ./tools/tests/Test-WorkshopProjectGraph.ps1
       - name: Restore Studio
         run: dotnet restore src/SingularityBot.Studio/SingularityBot.Studio.csproj
       - name: Build Studio

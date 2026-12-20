@@ -110,7 +110,7 @@ try {
     Write-Host '[OK] .NET 10 SDK found.'
 
     Write-Stage 'Dependency graph (read-only)'
-    $graphScript = Join-Path $repoRoot 'tools\\Inspect-WorkshopProjectGraph.ps1'
+    $graphScript = Join-Path $repoRoot 'tools\Inspect-WorkshopProjectGraph.ps1'
     $graphReport = Join-Path $runDirectory 'workshop-project-graph.json'
     if (Test-Path -LiteralPath $graphScript -PathType Leaf) {
         & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $graphScript -TargetProject $hostProject -OutputPath $graphReport

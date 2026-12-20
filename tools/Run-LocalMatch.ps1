@@ -112,13 +112,20 @@ try {
     Write-Stage 'Dependency graph (read-only)'
     $graphScript = Join-Path $repoRoot 'tools\Inspect-WorkshopProjectGraph.ps1'
     $graphReport = Join-Path $runDirectory 'workshop-project-graph.json'
-    if (Test-Path -LiteralPath $graphScript -PathType Leaf) {
-        & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $graphScript -TargetProject $hostProject -OutputPath $graphReport
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host '[Dependency graph] Diagnostic failed; continuing with the existing restore/test/build gates.'
-        }
-    } else {
-        Write-Host '[Dependency graph] Inspector unavailable; continuing with the existing restore/test/build gates.'
+    if (-not (Test-Path -LiteralPath $graphScript -PathType Leaf)) {
+        throw "Dependency graph inspector is missing: $graphScript"
+    }
+    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $graphScript -TargetProject $hostProject -OutputPath $graphReport
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Dependency graph evaluation failed; restore/test/build/launch were not started.'
+    }
+    $readinessScript = Join-Path $repoRoot 'tools\\Assert-WorkshopProjectGraphReady.ps1'
+    if (-not (Test-Path -LiteralPath $readinessScript -PathType Leaf)) {
+        throw "Dependency readiness gate is missing: $readinessScript"
+    }
+    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $readinessScript -ReportPath $graphReport
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Required source dependencies are not ready; restore/test/build/launch were not started. See the dependency preflight report above.'
     }
 
     # Windows Known Folder lookup supports Documents redirected into OneDrive.

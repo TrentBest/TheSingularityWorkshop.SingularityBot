@@ -10,6 +10,7 @@ on:
       - "src/SC2APIProtocol/**"
       - "TheSingularityWorkshop.SingularityBot.sln"
       - "tools/Run-LocalMatch.ps1"
+      - "tools/Inspect-WorkshopProjectGraph.ps1"
       - "tools/Sync-LocalMatchResults.ps1"
       - "tools/Update-WorkshopDevelopmentBranches.ps1"
       - "launchers/**"
@@ -128,7 +129,11 @@ jobs:
           $syncTokens = $null; $syncErrors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($syncPath, [ref]$syncTokens, [ref]$syncErrors) | Out-Null
           if ($syncErrors.Count -gt 0) { $syncErrors | ForEach-Object { Write-Error ('Sync line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }
-          Write-Host 'PowerShell parser accepted Run-LocalMatch.ps1, Sync-LocalMatchResults.ps1, and all five match wrappers.'
+          $graphPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Inspect-WorkshopProjectGraph.ps1'
+          $graphTokens = $null; $graphErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($graphPath, [ref]$graphTokens, [ref]$graphErrors) | Out-Null
+          if ($graphErrors.Count -gt 0) { $graphErrors | ForEach-Object { Write-Error ('Graph inspector line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }
+          Write-Host 'PowerShell parser accepted Run-LocalMatch.ps1, Inspect-WorkshopProjectGraph.ps1, Sync-LocalMatchResults.ps1, and all five match wrappers.'
       - name: Parse Workshop-wide development updater
         shell: powershell
         run: |

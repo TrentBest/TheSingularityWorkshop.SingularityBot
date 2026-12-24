@@ -11,7 +11,7 @@ Race configuration is a property of the bot/match composition. It must select th
 | Race / mode | Current status | What this means |
 |---|---|---|
 | Terran / Marine Mode | Implemented baseline; regression-tested | The existing worker/economy, construction, Marine production, scouting, and tactical foundations are Terran-specific. A live match/replay is still required to prove the complete opening. |
-| Zerg / Queen progression | Experimental selectable path; CI-verified | --mode=zerg.queen.v1 composes the Spawning Pool/Zergling foundation and trains one Queen from a completed Hatchery/Lair/Hive producer. It does not yet execute Inject, creep-tumor deployment, mineral-line defense, or sustained Queen production. |
+| Zerg / Queen progression | Experimental runner-wired path; build/test verification pending | --mode=zerg.queen.v1 now resolves both the Zerg match configuration and a compiled Queen progression definition. Its opener reuses the Spawning Pool/Zergling foundation, maintains the current three-Queens-per-completed-town-hall target, morphs Lair, and can deploy the trailing Overlord creep screen. No live match has yet verified this path; Inject, tumor deployment, mineral-line defense, and later composition remain incomplete. |
 | Protoss / first Zealot | Experimental selectable path | The bounded Pylon/Gateway/first-Zealot opener can issue race-specific actions; a sustainable economy, follow-on production, scouting and combat composition remain incomplete. |
 | Other registered modes | Selection metadata only unless explicitly marked executable | A name in the catalogue is not proof of a working strategy. |
 
@@ -33,7 +33,7 @@ The runner now accepts an explicit Terran baseline mode so the first controlled 
 dotnet run --project src/SingularityBot -- --mode=terran.marine.v1
 ```
 
-This requests Terran and uses the existing Adaptive Marine strategy on the configured local map/opponent settings. Omitting `--mode` intentionally retains the default Terran request; if authoritative match data reports a non-Terran actual race, the Terran composition must fail closed. The bounded Zergling opener remains selectable with --mode=zerg.zergling.v1; the next progression slice is --mode=zerg.queen.v1, which adds one Queen after the Zergling foundation. Neither mode represents full Zerg support.
+This requests Terran and uses the existing Adaptive Marine strategy on the configured local map/opponent settings. Omitting `--mode` intentionally retains the default Terran request; if authoritative match data reports a non-Terran actual race, the Terran composition must fail closed. The bounded Zergling opener remains selectable with --mode=zerg.zergling.v1; the progression path is --mode=zerg.queen.v1; it has a dedicated compiled definition and runner configuration, reuses the Spawning Pool/Zergling foundation, and currently targets three Queens per completed town hall before its Lair/creep-screen stages. Neither mode represents full Zerg support.
 
 ## First controlled Zerg run
 
@@ -43,7 +43,7 @@ Use the dedicated Windows launcher from the SingularityBot checkout:
 .\launchers\Run-SingularityBot-Zerg.cmd
 ```
 
-The launcher checks the source dependency graph, restores and tests the current .NET 10 LocalHost, then explicitly requests Zerg. Confirm the startup log reports both the requested mode `zerg.zergling.v1` and authoritative `RaceActual=Zerg`; if either is missing or mismatched, treat the run as invalid and rely on the fail-closed behavior. Let the local match run long enough to observe the Pool/Drone lifecycle and first Zergling pair, then close SC2 normally. The launcher captures a run-scoped diagnostic package and attempts to sync only that run to `development`; it does not make a successful process exit equivalent to a win.
+The launcher checks the source dependency graph, restores and tests the current .NET 10 LocalHost, then explicitly requests the Queen progression mode. Confirm the startup log reports `zerg.queen.v1` and authoritative `RaceActual=Zerg`; if either is missing or mismatched, treat the run as invalid and rely on the fail-closed behavior. The runner configuration and compiled definition are now registered, but a local run is still required to prove the launch reaches SC2. Let the local match run long enough to observe the Pool/Drone lifecycle and first Zergling pair, then close SC2 normally. The launcher captures a run-scoped diagnostic package and attempts to sync only that run to `development`; it does not make a successful process exit equivalent to a win.
 
 The first run is a baseline, not a claim of sustainable Zerg play. Inspect the race/economy snapshots and action timeline for Drone count, minerals/gas, supply, Pool placement and completion, construction Drone consumption/replacement, Larva/Egg orders, completed Zerglings, action results, and movement/scouting. The previously synced `assistant` run is Terran (SCV counts) and must not be used as Zerg evidence. Do not tune the opener until a correctly classified Zerg capture exists.
 
@@ -100,7 +100,7 @@ The current Terran Marine path now connects the reserved Intelligence scout to t
 
 The combat group now ranks an observed enemy worker constructing an unfinished production structure above other visible targets. Builder identification requires an observed order whose ability is marked as a building ability in the match's authoritative SC2 game data, plus proximity to the unfinished structure. If no such builder is observed, a visible Probe is prioritized; otherwise the existing weapon, threat, range, and kill-time ranking remains in effect. The dedicated scout remains excluded from combat targeting.
 
-This is a **Terran Marine implementation slice**, not three-race parity. Zerg's executable opener still ends at its first Zergling pair. Protoss has a separate bounded executable opener (Pylon → Gateway → powered Gateway → first Zealot), but it does not yet provide a sustainable economy or follow-on composition. Neither experimental opener is eligible for Random selection; both require explicit race/mode selection. The target rules are regression-tested, but no controlled SC2 match or replay has yet verified either experimental opener in live gameplay.
+This is a **Terran Marine implementation slice**, not three-race parity. Zerg's executable Queen progression extends beyond the first Zergling pair, but remains experimental and has not yet been demonstrated in a controlled live match. Protoss has a separate bounded executable opener (Pylon → Gateway → powered Gateway → first Zealot), but it does not yet provide a sustainable economy or follow-on composition. Neither experimental opener is eligible for Random selection; both require explicit race/mode selection. The target rules are regression-tested, but no controlled SC2 match or replay has yet verified either experimental opener in live gameplay.
 
 Exact development evidence for this slice:
 - [Build #1864 — all build and test steps passed](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/45009704034)
@@ -133,13 +133,13 @@ Implementation order:
 5. **Overlord speed and Overseer:** research Pneumatized Carapace from the Lair through resolved game data; morph only selected Overlords while preserving supply headroom and scout coverage.
 6. **Contamination:** use observed enemy structure facts and authoritative ability legality to select production/research targets; confirm the effect, record the disable window, and preserve the Overseer where possible.
 
-The Queen production profile declares the Spawning Pool prerequisite and recognizes Hatchery/Lair/Hive as equivalent producers. The executable Queen opener reuses the tested Spawning Pool/Zergling runtime, then submits one Queen order; it waits for observed production or a completed Queen before advancing. This is a bounded production slice, not a complete Zerg economy or match win: Inject, Lair morph, Overlord speed, Overseer morph, and Contamination remain unimplemented.
+The Queen production profile declares the Spawning Pool prerequisite and recognizes Hatchery/Lair/Hive as equivalent producers. The executable Queen opener reuses the Spawning Pool/Zergling runtime, then maintains its current three-Queens-per-completed-base target through one submitted Queen order at a time; it waits for observed production before releasing the submission latch. This is a bounded production slice, not a complete Zerg economy or match win: Inject, Lair morph, Overlord speed, Overseer morph, and Contamination remain unimplemented.
 
 The first useful end-to-end milestone is a controlled run that reaches Queens and verifies Inject outcomes. The final Zerg gate requires an observed Lair, completed Overlord-speed research, a successfully morphed Overseer, and a verified Contamination effect. Capture resources, supply, Drone/Larva/Egg counts, Queen energy, structure/research progress, scouting contacts, action results, and game-loop timing throughout.
 
 ## Zerg strategic doctrine and evidence plan
 
-The current executable Zerg slice is Spawning Pool → first Zergling pair → one Queen. The broader owner-directed Zerg doctrine is tracked in [issue #29 — Zerg doctrine: economy, creep frontier, Nydus expansion, and Overseer operations](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/29), under the three-race acceptance umbrella in [issue #14](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).
+The current Queen-mode code path is Spawning Pool → first Zergling pair → three-Queen-per-completed-base coverage → Lair morph → trailing Overlord creep screen (where observations and resources permit). The broader owner-directed Zerg doctrine is tracked in [issue #29 — Zerg doctrine: economy, creep frontier, Nydus expansion, and Overseer operations](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/29), under the three-race acceptance umbrella in [issue #14](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).
 
 The target composition is organized around:
 - Zerg economy and production: Drone lifecycle, Overlord supply, sustainable Larva/Egg throughput, Inject timing, and Queen energy arbitration (the first bounded Queen order is now implemented).

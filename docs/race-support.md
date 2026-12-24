@@ -51,6 +51,12 @@ The first run is a baseline, not a claim of sustainable Zerg play. Inspect the r
 
 Queens are intended to become the Zerg base's mobile defensive backbone, while creep tumors form an expanding early-warning and reinforcement network. This is the target doctrine, not a claim that the current one-Queen opener already performs these tasks.
 
+### Implemented Queen production slice
+
+The Queen opener now keeps running after the first Queen and maintains a base-scaled production target: **three Queens per completed friendly Hatchery, Lair, or Hive**. The target is recalculated from each normalized observation, so a completed expansion increases Queen demand and a Queen loss can lower observed coverage and permit replacement. Production remains one submitted order at a time through the shared race production translator and progress reconciler; resource, supply, prerequisite, producer-readiness, and action-result safeguards remain in force. This is an initial coverage floor, not the final dynamic frontier/threat-based target.
+
+This slice does **not** yet implement Inject, tumor placement, creep-grid/creep-vision reasoning, Queen movement, mineral-line threat response, or multi-Queen combat coordination. Those remain separate acceptance gates below. No controlled-match success is claimed.
+
 ### Queen task priorities
 
 1. **Protect workers first.** Detect fresh enemy contacts and credible incoming threats near each mineral line. Assign the nearest safe Queen group to the threatened base, move Queens onto defensible positions around the workers, and use their range/anti-air capability to deter or engage attackers. Do not pull every Queen away from another threatened base or abandon all town halls at once.

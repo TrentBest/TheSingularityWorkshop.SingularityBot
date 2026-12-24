@@ -233,6 +233,48 @@ public static class BotDefinitionCatalog
     }
 
 
+
+    /// <summary>Creates the compiled progression definition for the Zerg Queen mode.</summary>
+    public static BotDefinition CreateQueenOpening()
+    {
+        var root = JsonNode.Parse(CreateZerglingOpening().Serialize())!.AsObject();
+        const string strategyProfile = "zerg.queen-control.v1";
+        root["id"] = "singularitybot.zerg.queen-progression";
+        root["name"] = "SingularityBot — Zerg Queen Progression";
+        root["race"] = "Zerg";
+        root["raceSelection"] = JsonSerializer.SerializeToNode(new BotRaceSelectionDefinition
+        {
+            Policy = BotRaceSelectionPolicy.Fixed,
+            FixedRace = SC2APIProtocol.Race.Zerg,
+            EligibleRaces = new[] { SC2APIProtocol.Race.Zerg }
+        });
+        root["modeId"] = "zerg.queen.v1";
+        root["strategyProfile"] = strategyProfile;
+
+        var runtimeBot = root["runtime"]!["bot"]!.AsObject();
+        runtimeBot["race"] = "Zerg";
+        runtimeBot["strategyProfile"] = strategyProfile;
+
+        var opening = root["opening"]!.AsObject();
+        opening["id"] = "zerg.queen-progression";
+        opening["name"] = "Spawning Pool into Queen coverage";
+        opening["race"] = "Zerg";
+        opening["steps"] = new JsonArray(
+            JsonSerializer.SerializeToNode(new ProductionStepDefinition(
+                "spawning-pool", "SpawningPool", "Drone", 1, 0, 100,
+                Lane: ProductionLane.Buildings)),
+            JsonSerializer.SerializeToNode(new ProductionStepDefinition(
+                "queen-coverage", "Queen", "Hatchery", 3, 0, 90,
+                DependsOn: new[] { "spawning-pool" }, Lane: ProductionLane.Units)));
+
+        var ai = root["ai"]!.AsObject();
+        ai["enabled"] = false;
+        ai["maxOnStartCalls"] = 0;
+        ai["maxInMatchCalls"] = 0;
+        ai["allowedTriggers"] = new JsonArray();
+        return BotDefinition.Parse(root.ToJsonString());
+    }
+
     /// <summary>Creates a race-bound Protoss first-unit definition.</summary>
     public static BotDefinition CreateProtossZealotOpening()
     {

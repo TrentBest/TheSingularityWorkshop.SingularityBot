@@ -13,7 +13,7 @@ public static class Sc2OpenerQueryDispatcher
         IOpener opener,
         bool hostQueryTransportEnabled,
         Func<RequestQuery, ResponseQuery> resolve,
-        Action<RequestQuery, ResponseQuery>? onResolved = null)
+        System.Action<RequestQuery, ResponseQuery>? onResolved = null)
     {
         ArgumentNullException.ThrowIfNull(opener);
         ArgumentNullException.ThrowIfNull(resolve);

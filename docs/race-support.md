@@ -232,6 +232,9 @@ The planner must treat that as a testable force-allocation hypothesis, not a gua
 - Calculate sustainable uptime from measured energy regeneration and cast cost. Several fully charged Overseers can create a powerful opening burst, but a finite energy pool does not prove indefinite suppression. The planner should report actual uptime and downtime per structure rather than label a target "permanently disabled" from its assigned Overseer count.
 - Keep enough Overseers available for detection, scouting, and safe withdrawal. Retarget when the structure is destroyed, already disabled, or no longer strategically important.
 
+- Use an explicit energy-cycle estimate rather than counting units alone. Liquipedia lists passive energy regeneration at 0.7875 energy/second on Faster and 0.5625 on Normal; a 125-energy cast therefore takes about 159 seconds to recharge from zero on Faster (about 222 seconds on Normal). At a 21-second disable window, four Overseers rotate every 84 seconds and regenerate only about 66 energy each; that is a burst, not a sustainable lock. Eight Overseers rotate every 168 seconds and regenerate about 132 energy each, which is only a theoretical minimum with almost no margin. If live observations confirm a 30-second lock instead, recalculate from that measured interval rather than assuming it.
+- Overseers start with a finite energy pool; the scheduler must use each unit's observed current energy and never assume every newly morphed Overseer can cast immediately.
+
 ### Rolling Overlord creep screen
 
 During an attack, coordinate Overlords with the moving ground force as a mobile creep-deployment screen:
@@ -265,5 +268,17 @@ For each experiment, record:
 Add deterministic tests for crawler coverage preservation, Overlord deployment/retreat arbitration, Overseer energy scheduling and target reassignment, Queen heal-versus-tumor-versus-extract arbitration, and Nydus load/unload reconciliation. Promote a tactic from Trainer experiment into a production manifest only after legal actions, observed state transitions, controlled-match results, and telemetry support it.
 
 The shared observation, spatial reasoning, action validation, and result reconciliation paths remain authoritative. Zerg owns this doctrine; it must not create a second scheduler or bypass the existing SC2 action pipeline.
+
+### Implemented Trainer slice on development
+
+The Zerg Trainer launcher now explicitly selects `zerg.queen.v1` rather than the minimal Zergling-only opener. After the Spawning Pool/Zergling foundation, the Queen opener continues maintaining its Queen target and runs a first Overlord creep-screen controller:
+
+- It uses match-resolved Move and Generate Creep ability IDs; no ability IDs are hard-coded in the controller.
+- It follows the visible Zergling/Queen force from behind, moves the Overlord to a deployment point, then activates Generate Creep only after arriving.
+- It does not repeatedly toggle an Overlord already observed generating creep.
+- At or below 25% observed health, it sends the Overlord toward the nearest completed Hatchery, if one is visible.
+- The first slice controls one Overlord per decision and uses a simple visible-force anchor. It does not yet model anti-air threat projections, multi-Overlord rotations, crawler leapfrogging, Overseer scheduling, or Nydus insertion. Those remain Trainer experiments and are not production-manifest tactics.
+
+The launcher change and controller are intended to make the next local Zerg Trainer run exercise more than the first Zergling pair. A clean process exit alone is not a match result: inspect the captured game-loop, action, and economy telemetry before calling the run successful.
 
 Mechanics references: [Blizzard — Zerg Creep](https://news.blizzard.com/en-us/article/5838584/game-guide-zerg-creep), [Blizzard — Queen Tips](https://news.blizzard.com/en-us/article/5967865/game-guide-zerg-queen-tips), and [Liquipedia — Overseer](https://liquipedia.net/starcraft2/Overseer_(Legacy_of_the_Void)).

@@ -132,7 +132,7 @@ public sealed class Sc2RaceProductionProfileCatalog
             "Stalker production requires a completed Cybernetics Core and powered Gateway."),
         new Sc2RaceProductionProfile(
             "zerg.queen.v1", Race.Zerg, "Queen", "Hatchery",
-            Array.Empty<string>(), false,
-            "Queen production uses a completed Hatchery/Lair/Hive production context; adapter pending.")
+            new[] { "SpawningPool" }, false,
+            "Queen production requires a completed Spawning Pool and an available Hatchery/Lair/Hive production context; adapter pending.")
     });
 }

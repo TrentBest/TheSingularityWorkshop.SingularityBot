@@ -40,7 +40,10 @@ public sealed class ZergOverlordCreepScreenController
             .Where(unit => unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase))
             .OrderBy(unit => unit.Tag)
             .ToArray();
-        if (overlords.Length == 0)
+        if (overlords.Length == 0 ||
+            !friendlies.Any(unit => unit.BuildProgress >= 1f &&
+                (unit.UnitKind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
+                 unit.UnitKind.Equals("Hive", StringComparison.OrdinalIgnoreCase))))
             return Array.Empty<SC2APIProtocol.Action>();
 
         var bases = friendlies.Where(unit => unit.BuildProgress >= 1f &&

@@ -209,17 +209,27 @@ public sealed class ZergQueenOpener : IOpener
             return _zerglingRuntime.OnFrame(observation);
         }
 
+        // Queen coverage scales with the number of completed bases. Keep the
+        // opener alive after its first Queen: a new Hatchery raises the target,
+        // and a lost Queen can be replaced after the loss is authoritatively seen.
+        var desiredQueens = ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation);
         var progress = Sc2RaceProductionProgressReconciler.Reconcile(_queenProfile, _queen, observation);
-        if (progress.CompletedUnits > 0)
+        var remaining = desiredQueens - progress.AccountedUnits;
+        if (remaining <= 0)
         {
             _complete = true;
+            _queenSubmitted = false;
             _queenAcceptedAwaitingObservation = false;
-            _state = "Complete";
+            _state = "QueenCoverageSatisfied";
             return Array.Empty<SC2APIProtocol.Action>();
         }
+
+        _complete = false;
         if (progress.InProgressOrders > 0 || progress.InProgressUnits > 0)
         {
-            _state = "AwaitingQueen";
+            _queenSubmitted = false;
+            _queenAcceptedAwaitingObservation = false;
+            _state = "GrowingQueenCoverage";
             return Array.Empty<SC2APIProtocol.Action>();
         }
         if (_queenSubmitted || _queenAcceptedAwaitingObservation)
@@ -229,7 +239,7 @@ public sealed class ZergQueenOpener : IOpener
         }
 
         var translation = Sc2RaceProductionActionTranslator.Translate(
-            _queenProfile, _queen, _hatchery, observation, 1);
+            _queenProfile, _queen, _hatchery, observation, remaining);
         if (translation.IsBlocked)
         {
             _state = "AwaitingQueenResourcesOrProducer";

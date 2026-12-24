@@ -208,6 +208,21 @@ namespace SC2API_CSharp
 
                 IEnumerable<SC2APIProtocol.Action> actions = bot.OnFrame(observation);
 
+                // Local hosts can answer observation-dependent queries with SC2's
+                // authoritative Query response. External hosts retain the original
+                // Bot contract and use the bot-owned fallback instead.
+                if (bot is IQueryTransportBot queryBot && queryBot.UseHostQueryTransport)
+                {
+                    var query = queryBot.TakeQueryRequest();
+                    if (query is not null)
+                    {
+                        Request queryRequest = new Request();
+                        queryRequest.Query = query;
+                        var queryResponse = await proxy.SendRequest(queryRequest);
+                        queryBot.OnQueryResult(queryResponse?.Query);
+                    }
+                }
+
                 Request actionRequest = new Request();
                 actionRequest.Action = new RequestAction();
                 actionRequest.Action.Actions.AddRange(actions);

@@ -204,3 +204,66 @@ The production manifest selects registered compiled capabilities and policy defi
 The GUI is the eventual authoring and observation cockpit for these same definitions and trainer telemetry. It is not required to run a headless trainer, and it is not a second source of truth. This also means GUI work can proceed independently: the underlying trainer contract, experiment evidence, and manifest loading must remain usable without the finished GUI.
 
 The architecture and first Zerg Trainer vertical slice are tracked in [issue #32 — Introduce race Trainers and manifest-derived production bots](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/32). The existing bounded Zergling opener remains an experiment until its actual execution and outcomes are evidenced; launching the process alone is not a successful race run.
+
+
+## Zerg mobile creep-frontier assault doctrine (experimental)
+
+The Zerg Trainer should evaluate the creep frontier as a **moving, layered combat system**, not a static tumor chain. The owner's proposed sequence is forward deployment, persistent infrastructure, pressure on the enemy, then safe withdrawal and redeployment.
+
+### Creep-edge crawler line
+
+- Extend the frontier with Creep Tumors, Spine Crawlers (the current SC2 ground-defense counterpart to the older Sunken terminology), and Spore Crawlers.
+- Keep roles explicit: Spines cover ground approaches; Spores provide anti-air coverage and detection.
+- Crawler positions are dynamic. Uproot and leapfrog them toward the new creep edge only when the previous position remains covered by another layer and the destination is legal, reachable, and defensible.
+- Re-evaluate the line continuously as creep expands and the opponent shifts forces. Do not uproot the only defense protecting a mineral line or expose a long, unsupported crawler chain.
+- Measure coverage gaps and root/unroot travel time. A crawler that is moving is not currently providing its rooted attack/detection role.
+
+### Overseer production-denial fleet
+
+Overseers are a dedicated disruption and intelligence fleet. The owner proposes assigning **3–4 Overseers per high-value enemy production structure**. A Terran set of 2–4 Barracks, 1–2 Factories, and 1–2 Starports therefore creates a planning range from a compact eight-Overseer fleet to a 32-Overseer saturation experiment.
+
+The planner must treat that as a testable force-allocation hypothesis, not a guaranteed indefinite lock:
+
+- Resolve Contaminate from current match game data. Do not hard-code its ability ID, energy cost, cast timing, or disable duration.
+- Assign targets by observed strategic value: production of units that counter the current Zerg composition, critical research, and reinforcement throughput.
+- Track every Overseer's energy, cast acceptance/result, target, observed disable start/end, next affordable cast, health, and survival.
+- Schedule casts as non-overlapping windows when possible; do not waste energy refreshing a structure that is already disabled unless the actual ability semantics make that useful.
+- The owner's desired disruption window is approximately 21 seconds. Current third-party reference pages are inconsistent about whether that is the cast duration or the structure-disable duration, so the live match's observed effect is the acceptance authority.
+- Calculate sustainable uptime from measured energy regeneration and cast cost. Several fully charged Overseers can create a powerful opening burst, but a finite energy pool does not prove indefinite suppression. The planner should report actual uptime and downtime per structure rather than label a target "permanently disabled" from its assigned Overseer count.
+- Keep enough Overseers available for detection, scouting, and safe withdrawal. Retarget when the structure is destroyed, already disabled, or no longer strategically important.
+
+### Rolling Overlord creep screen
+
+During an attack, coordinate Overlords with the moving ground force as a mobile creep-deployment screen:
+
+1. Move an Overlord to a useful forward position behind or beside the fighting line, selected from actual enemy anti-air coverage and retreat routes.
+2. Stop and activate Generate Creep only when the ability is available and the position is useful. A moving Overlord does not maintain the same generation action.
+3. Once a patch has been established, move the Overlord toward the rear of the formation or to the next deployment point. Do not leave it hovering at the front merely to preserve a temporary patch.
+4. Reposition the next Overlord to extend the corridor. Prefer patches that can be maintained by a tumor, Nydus source, or other persistent creep source; temporary Overlord creep should not be counted as durable coverage after the Overlord leaves.
+5. Withdraw after the owner's proposed threshold of roughly 75% damage (about 25% health remaining), or earlier when projected incoming damage, anti-air threat, or route closure makes survival unlikely. The retreat threshold is a ceiling, not a requirement to absorb damage.
+
+This is a rolling sequence of stationary creep deployments and withdrawals, not a continuous carpet emitted while flying. Its purpose is to keep the advancing ground force connected to usable creep for movement and reinforcement while the Overlords cycle backward.
+
+### Nydus Queen insertion and extraction
+
+- Select a forward Nydus exit using vision, anti-air threat, enemy structure coverage, and a viable extraction route.
+- Unload Queens and support units only after the exit and cargo state are confirmed.
+- A Queen may place a tumor when the creep, placement radius, energy, and threat checks all pass. Confirm the tumor in a later observation before considering the insertion successful.
+- Evaluate Transfusion on eligible damaged friendly units or structures. Healing is opportunistic: compare its value against the Queen's remaining energy, defense duty, and need to extract.
+- Once the tumor is confirmed and the local objective is complete, reload and withdraw through the Nydus route when it remains safe. Leave the persistent tumor as the infrastructure gain; do not trade the Queen for an unverified cast.
+- Treat Worm exits as exposed tactical deployments. The Network is a logistics asset; each exit still needs its own warning, survival, and extraction evaluation.
+
+### Trainer measurements and promotion gates
+
+For each experiment, record:
+- Creep footprint, connected components, persistent-source support, vision gained, and friendly ground travel-time change.
+- Overlord Generate Creep start/stop, position, health, retreat trigger, incoming damage, and whether the deployed patch persisted.
+- Crawler rooted/unrooted state, ground/air coverage, leapfrog downtime, and any uncovered approach.
+- Overseer target assignment, energy timeline, Contaminate result, observed disable interval, per-structure uptime/downtime, and unit survival.
+- Queen tumor/Transfusion choices, energy reservation, Nydus cargo lifecycle, extraction result, and losses.
+
+Add deterministic tests for crawler coverage preservation, Overlord deployment/retreat arbitration, Overseer energy scheduling and target reassignment, Queen heal-versus-tumor-versus-extract arbitration, and Nydus load/unload reconciliation. Promote a tactic from Trainer experiment into a production manifest only after legal actions, observed state transitions, controlled-match results, and telemetry support it.
+
+The shared observation, spatial reasoning, action validation, and result reconciliation paths remain authoritative. Zerg owns this doctrine; it must not create a second scheduler or bypass the existing SC2 action pipeline.
+
+Mechanics references: [Blizzard — Zerg Creep](https://news.blizzard.com/en-us/article/5838584/game-guide-zerg-creep), [Blizzard — Queen Tips](https://news.blizzard.com/en-us/article/5967865/game-guide-zerg-queen-tips), and [Liquipedia — Overseer](https://liquipedia.net/starcraft2/Overseer_(Legacy_of_the_Void)).

@@ -194,6 +194,9 @@ public static class Program
             passiveBaseline: passiveBaseline,
             writeDiagnostics: writeDiagnostics,
             botDefinition: selectedDefinition);
+        // The local GameConnection supports real SC2 query requests. Keep the
+        // compatibility fallback for external ladder hosts that only implement Bot.
+        bot.UseHostQueryTransport = localRun;
         Console.WriteLine($"[MatchConfiguration] Requested race={requestedRace}.");
 
         if (designatedAreaArgument is not null)

@@ -17,6 +17,11 @@ public sealed record Sc2RaceProductionProfile(
 {
     /// <summary>Units created by one accepted producer order (Zerglings are produced in pairs).</summary>
     public int UnitsPerOrder { get; init; } = 1;
+
+    /// <summary>Additional equivalent producers, such as Lair and Hive for Queen training.</summary>
+    public IReadOnlyList<string> AdditionalProducerUnits { get; init; } = Array.Empty<string>();
+
+    public IReadOnlyList<string> ProducerUnitNames => new[] { ProducerUnit }.Concat(AdditionalProducerUnits).ToArray();
 }
 
 /// <summary>
@@ -43,7 +48,10 @@ public sealed class Sc2RaceProductionProfileCatalog
             profile.UnitsPerOrder <= 0 ||
             profile.RequiredCompletedUnits is null ||
             profile.RequiredCompletedUnits.Any(string.IsNullOrWhiteSpace) ||
-            profile.RequiredCompletedUnits.Distinct(StringComparer.OrdinalIgnoreCase).Count() != profile.RequiredCompletedUnits.Count))
+            profile.RequiredCompletedUnits.Distinct(StringComparer.OrdinalIgnoreCase).Count() != profile.RequiredCompletedUnits.Count ||
+            profile.AdditionalProducerUnits is null ||
+            profile.AdditionalProducerUnits.Any(string.IsNullOrWhiteSpace) ||
+            profile.ProducerUnitNames.Distinct(StringComparer.OrdinalIgnoreCase).Count() != profile.ProducerUnitNames.Count))
             throw new ArgumentException("Production profile identities and unit requirements are required.", nameof(profiles));
         _profiles = new System.Collections.ObjectModel.ReadOnlyDictionary<string, Sc2RaceProductionProfile>(indexed);
     }
@@ -133,6 +141,7 @@ public sealed class Sc2RaceProductionProfileCatalog
         new Sc2RaceProductionProfile(
             "zerg.queen.v1", Race.Zerg, "Queen", "Hatchery",
             new[] { "SpawningPool" }, false,
-            "Queen production requires a completed Spawning Pool and an available Hatchery/Lair/Hive production context; adapter pending.")
+            "Queen production requires a completed Spawning Pool and an available Hatchery, Lair, or Hive production context.")
+            { AdditionalProducerUnits = new[] { "Lair", "Hive" } }
     });
 }

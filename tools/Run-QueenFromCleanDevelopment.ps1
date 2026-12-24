@@ -51,9 +51,9 @@ try {
         throw 'Could not identify the clean Queen source commit.'
     }
     Write-Host "[Queen] Clean source commit: $sourceCommit"
-    $configurationSource = Get-Content -LiteralPath (Join-Path $scratchRoot 'src\\SingularityBot\\Behavior\\BotMatchConfiguration.cs') -Raw
-    $definitionSource = Get-Content -LiteralPath (Join-Path $scratchRoot 'src\\SingularityBot\\Behavior\\BotDefinitionCatalog.cs') -Raw
-    if ($configurationSource -notmatch '"zerg\\.queen\\.v1"' -or $definitionSource -notmatch '"zerg\\.queen\\.v1"') {
+    $configurationSource = Get-Content -LiteralPath (Join-Path $scratchRoot 'src\SingularityBot\Behavior\BotMatchConfiguration.cs') -Raw
+    $definitionSource = Get-Content -LiteralPath (Join-Path $scratchRoot 'src\SingularityBot\Behavior\BotDefinitionCatalog.cs') -Raw
+    if ($configurationSource.IndexOf('"zerg.queen.v1"', [System.StringComparison]::Ordinal) -lt 0 -or $definitionSource.IndexOf('"zerg.queen.v1"', [System.StringComparison]::Ordinal) -lt 0) {
         throw 'The cloned development source does not register the Queen mode in both runtime registries.'
     }
     Write-Host '[Queen] Verified zerg.queen.v1 in the clean runtime and definition registries.'

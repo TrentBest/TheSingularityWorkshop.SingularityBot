@@ -47,7 +47,7 @@ function Invoke-Git {
     # not a wall of NativeCommandError records.
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = 'git.exe'
-    $allArguments = @($Repo) + @($Arguments)
+    $allArguments = @('-C', $Repo) + @($Arguments)
     $startInfo.Arguments = (($allArguments | ForEach-Object { ConvertTo-NativeArgument -Value ([string]$_) }) -join ' ')
     $startInfo.WorkingDirectory = $Repo
     $startInfo.UseShellExecute = $false

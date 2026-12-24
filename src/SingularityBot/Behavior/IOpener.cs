@@ -252,7 +252,7 @@ public sealed class ZergQueenOpener : IOpener
             _queenAcceptedAwaitingObservation = false;
         }
         var remaining = desiredQueens - progress.AccountedUnits;
-        if (remaining <= 0)
+        if (remaining <= 0 && progress.InProgressOrders == 0 && progress.InProgressUnits == 0)
         {
             _complete = true;
             _queenSubmitted = false;
@@ -267,7 +267,7 @@ public sealed class ZergQueenOpener : IOpener
             _queenSubmitted = false;
             _queenAcceptedAwaitingObservation = false;
             _state = "GrowingQueenCoverage";
-            return CreepScreenOnly(observation);
+            return Array.Empty<SC2APIProtocol.Action>();
         }
         if (_queenSubmitted || _queenAcceptedAwaitingObservation)
         {
@@ -280,7 +280,7 @@ public sealed class ZergQueenOpener : IOpener
         if (translation.IsBlocked)
         {
             _state = "AwaitingQueenResourcesOrProducer";
-            return CreepScreenOnly(observation);
+            return Array.Empty<SC2APIProtocol.Action>();
         }
 
         _queenCompletedBaseline = progress.CompletedUnits;

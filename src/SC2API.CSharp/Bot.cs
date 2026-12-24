@@ -11,3 +11,13 @@ namespace SC2API_CSharp
         void OnStart(ResponseGameInfo gameInfo, ResponseData data, ResponsePing pingResponse, ResponseObservation observation, uint playerId, String opponentId);
     }
 }
+
+/// <summary>
+/// Optional extension for bots that reconcile SC2's per-action response with
+/// the commands submitted in the preceding frame. The original Bot lifecycle
+/// remains unchanged for existing ladder and third-party implementations.
+/// </summary>
+public interface IActionResultBot
+{
+    void OnActionResult(IReadOnlyList<SC2APIProtocol.Action> submittedActions, ResponseAction response);
+}

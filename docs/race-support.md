@@ -53,6 +53,15 @@ Use the dedicated Windows launcher from the SingularityBot checkout:
 
 The launcher now creates a temporary, clean clone of `origin/development` beside the operator checkout, then runs `tools/Run-LocalMatch.ps1 -Mode Zerg` from that clean source tree. This avoids compiling stale staged source while preserving the operator's existing staged, unstaged, and untracked work. The standard launcher checks the source dependency graph, restores and tests the .NET 10 LocalHost, then passes `--race=Zerg --mode=zerg.queen.v1`. Confirm the startup log reports the Queen definition/mode and authoritative `RaceActual=Zerg`; if either is missing or mismatched, treat the run as invalid and rely on the fail-closed behavior. The runner configuration and compiled definition are now registered, but a local run is still required to prove the launch reaches SC2. Let the local match run long enough to observe the Pool/Drone lifecycle and first Zergling pair, then close SC2 normally. The launcher captures a run-scoped diagnostic package and attempts to sync only that run to `development`; it does not make a successful process exit equivalent to a win.
 
+If the existing local checkout is dirty and the Workshop updater deliberately preserves it, the updated launcher may not yet be present in that checkout. From a PowerShell window opened at the local SingularityBot repository root, the clean launcher can be fetched and run without changing the worktree:
+
+```powershell
+$repoRoot = (Get-Location).Path
+$launcherScript = Join-Path $env:TEMP 'Run-QueenFromCleanDevelopment.ps1'
+Invoke-WebRequest 'https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.SingularityBot/development/tools/Run-QueenFromCleanDevelopment.ps1' -OutFile $launcherScript
+& powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $launcherScript -OperatorRoot $repoRoot
+```
+
 The first run is a baseline, not a claim of sustainable Zerg play. Inspect the race/economy snapshots and action timeline for Drone count, minerals/gas, supply, Pool placement and completion, construction Drone consumption/replacement, Larva/Egg orders, completed Zerglings, action results, and movement/scouting. The previously synced `assistant` run is Terran (SCV counts) and must not be used as Zerg evidence. Do not tune the opener until a correctly classified Zerg capture exists.
 
 ## Zerg Queen and creep defensive network (planned behavior)

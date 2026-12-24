@@ -119,13 +119,23 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw 'Dependency graph evaluation failed; restore/test/build/launch were not started.'
     }
-    $readinessScript = Join-Path $repoRoot 'tools\Assert-WorkshopProjectGraphReady.ps1'
-    if (-not (Test-Path -LiteralPath $readinessScript -PathType Leaf)) {
-        throw "Dependency readiness gate is missing: $readinessScript"
+    # Bring every referenced development checkout forward when safe. Dirty or
+    # divergent source is preserved and compiled as-is; compiler/test failures
+    # are the authority on whether that source can launch.
+    $sourceUpdateScript = Join-Path $repoRoot 'tools\\Update-WorkshopProjectGraph.ps1'
+    if (-not (Test-Path -LiteralPath $sourceUpdateScript -PathType Leaf)) {
+        throw "Source update script is missing: $sourceUpdateScript"
     }
-    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $readinessScript -ReportPath $graphReport
+    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $sourceUpdateScript -ReportPath $graphReport
     if ($LASTEXITCODE -ne 0) {
-        throw 'Required source dependencies are not ready; restore/test/build/launch were not started. See the dependency preflight report above.'
+        throw 'Source update orchestration failed before restore. Local source was preserved; inspect the report.'
+    }
+
+    # Re-evaluate MSBuild after safe fast-forwards so restore/tests/build use the
+    # exact source graph that will be compiled.
+    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $graphScript -TargetProject $hostProject -OutputPath $graphReport
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Dependency graph could not be re-evaluated after source updates; restore/test/build/launch were not started.'
     }
 
     # Windows Known Folder lookup supports Documents redirected into OneDrive.

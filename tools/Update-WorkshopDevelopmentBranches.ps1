@@ -46,7 +46,8 @@ function Invoke-Git {
     # expected "no such remote branch" response is therefore a normal report,
     # not a wall of NativeCommandError records.
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $startInfo.FileName = 'git.exe'
+    $gitExecutable = (Get-Command git.exe -ErrorAction Stop).Source
+    $startInfo.FileName = $gitExecutable
     $allArguments = @('-C', $Repo) + @($Arguments)
     $startInfo.Arguments = (($allArguments | ForEach-Object { ConvertTo-NativeArgument -Value ([string]$_) }) -join ' ')
     $startInfo.WorkingDirectory = $Repo
@@ -105,7 +106,7 @@ foreach ($repo in $repositories) {
     Write-Host ("[{0}]" -f $repoName)
 
     $top = Invoke-Git -Repo $repo -Arguments @('rev-parse', '--show-toplevel')
-    if ($top.Code -ne 0) { Write-Host '  SKIP: not a readable Git worktree.'; $skipped++; continue }
+    if ($top.Code -ne 0) { Write-Host ("  SKIP: Git could not inspect this worktree (exit {0}): {1}" -f $top.Code, $top.Output); $skipped++; continue }
 
     $origin = Invoke-Git -Repo $repo -Arguments @('remote', 'get-url', 'origin')
     if ($origin.Code -ne 0 -or [string]::IsNullOrWhiteSpace($origin.Output)) {

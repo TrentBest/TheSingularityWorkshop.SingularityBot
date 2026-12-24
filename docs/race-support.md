@@ -356,3 +356,8 @@ The clean-source run `20261224T233355211Z-zerg` proved that the Queen mode and S
 - Repaired `Sync-LocalMatchResults.ps1` by removing the malformed duplicate tail after its completed catch block. The Windows parser had correctly exposed the extra orphaned expression at line 266.
 
 **Acceptance remains open.** The new query and action-result paths need Windows CI, then a fresh controlled Queen match. Required evidence: a successful placement-query result, a submitted and accepted Spawning Pool build, observed Pool completion, first Zergling pair, and observed Queen production. The previous run is a confirmed no-control failure, not a gameplay pass. Inject, tumor casting, crawler leapfrogging, Overseer disruption, and Nydus operations remain future Trainer work.
+
+
+## 2026-12-24 CI verification for the Queen control-path repair
+
+The control-path repair at source revision `8c45328d12024f14a8c1becdfe8a91af6f9f7b4a` passed the repository Build workflow, including Debug/Release builds and the full test step; it also passed the Windows Studio Build, including the three PowerShell parser gates, dependency-graph inspector fixtures, Studio restore, and Studio build. Sith Policy passed on the same revision. These are source/build validations only. The corrected local SC2 query and action-result transport still require a fresh live Queen match to prove Spawning Pool placement/build, Zergling production, and Queen production in observed gameplay.

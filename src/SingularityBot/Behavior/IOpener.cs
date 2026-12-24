@@ -127,6 +127,7 @@ public sealed class ZergQueenOpener : IOpener
     private bool _queenAcceptedAwaitingObservation;
     private int _queenCompletedBaseline;
     private bool _complete;
+    private ZergOverlordCreepScreenController _creepScreen;
     private string _state = "Uninitialized";
 
     public string ModeId => Id;
@@ -195,6 +196,15 @@ public sealed class ZergQueenOpener : IOpener
         _queenProfile = context.ProductionProfile;
         _queen = queen;
         _hatchery = hatchery;
+        var creepAbility = context.GameData.FindAbilities("GenerateCreep")
+            .FirstOrDefault(ability => string.Equals(
+                ability.ButtonName, "GenerateCreep", StringComparison.OrdinalIgnoreCase));
+        _creepScreen = context.GameData.MoveAbilityId is uint moveAbilityId &&
+            creepAbility is not null
+                ? new ZergOverlordCreepScreenController(moveAbilityId, creepAbility.AbilityId)
+                : null;
+        if (_creepScreen is null)
+            Console.WriteLine("[ZergCreep] Overlord creep screen unavailable: authoritative Move/GenerateCreep ability data was not resolved.");
         _state = "BuildingPool";
         error = string.Empty;
         return true;
@@ -229,7 +239,7 @@ public sealed class ZergQueenOpener : IOpener
             _queenSubmitted = false;
             _queenAcceptedAwaitingObservation = false;
             _state = "QueenCoverageSatisfied";
-            return Array.Empty<SC2APIProtocol.Action>();
+            return CreepScreenOnly(observation);
         }
 
         _complete = false;
@@ -238,7 +248,7 @@ public sealed class ZergQueenOpener : IOpener
             _queenSubmitted = false;
             _queenAcceptedAwaitingObservation = false;
             _state = "GrowingQueenCoverage";
-            return Array.Empty<SC2APIProtocol.Action>();
+            return CreepScreenOnly(observation);
         }
         if (_queenSubmitted || _queenAcceptedAwaitingObservation)
         {
@@ -251,13 +261,22 @@ public sealed class ZergQueenOpener : IOpener
         if (translation.IsBlocked)
         {
             _state = "AwaitingQueenResourcesOrProducer";
-            return Array.Empty<SC2APIProtocol.Action>();
+            return CreepScreenOnly(observation);
         }
 
         _queenCompletedBaseline = progress.CompletedUnits;
         _queenSubmitted = true;
         _state = "QueenSubmitted";
         return new[] { translation.Actions[0] };
+    }
+
+    private IReadOnlyList<SC2APIProtocol.Action> CreepScreenOnly(NormalizedObservation observation)
+    {
+        // The IOpener callback currently resolves one submitted action at a time.
+        // Do not mix creep commands into a frame while a Queen result is pending.
+        if (_queenSubmitted || _queenAcceptedAwaitingObservation)
+            return Array.Empty<SC2APIProtocol.Action>();
+        return _creepScreen?.Advance(observation) ?? Array.Empty<SC2APIProtocol.Action>();
     }
 
     public RequestQuery TakeQueryRequest() =>

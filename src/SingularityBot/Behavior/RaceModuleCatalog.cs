@@ -80,7 +80,7 @@ public sealed class RaceModuleCatalog
             "sc2.race.zerg.experimental-opener.v1",
             RaceModuleExecutionMode.ExperimentalOpener,
             new[] { "units.zergling", "production.zergling", "opening.zergling-pair", "units.queen", "production.queen" },
-            "Experimental progression opener: builds Spawning Pool, produces the first Zergling pair, then trains one Queen; Inject, Lair, and follow-on composition remain pending.")
+            "Experimental progression opener: builds Spawning Pool, produces the first Zergling pair, then maintains three Queens per completed base; Inject, creep, defense, Lair, and follow-on composition remain pending.")
         { IsRaceSelectionEligible = false }
     });
 }

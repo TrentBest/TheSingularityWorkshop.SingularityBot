@@ -42,7 +42,7 @@ public static class Sc2RaceProductionProgressReconciler
         // then compare its expected output with visible target units so a unit
         // represented by both observations is not double-counted.
         var producerOrders = selfUnits
-            .Where(unit => unit.UnitKind.Equals(profile.ProducerUnit, StringComparison.OrdinalIgnoreCase))
+            .Where(unit => profile.ProducerUnitNames.Contains(unit.UnitKind, StringComparer.OrdinalIgnoreCase))
             .Sum(unit => unit.Orders.Count(order => order.AbilityId == target.AbilityId));
         var eggOrders = selfUnits
             .Where(unit => unit.UnitKind.Equals("Egg", StringComparison.OrdinalIgnoreCase))

@@ -24,18 +24,55 @@ if ([string]::IsNullOrWhiteSpace($SourceRoot)) {
 # - ignores untracked build output but preserves tracked edits, divergent history and non-development worktrees
 # - never checks out branches, changes master, resets, stashes, commits, pushes, or deploys
 Set-StrictMode -Version Latest
-$ErrorActionPreference = 'Continue'
+$ErrorActionPreference = 'Stop'
 $SourceRoot = (Resolve-Path -LiteralPath $SourceRoot).Path
 $updated = 0
 $alreadyCurrent = 0
 $skipped = 0
 $failed = 0
 
+function ConvertTo-NativeArgument {
+    param([Parameter(Mandatory = $true)][string]$Value)
+    # Windows command-line quoting compatible with Windows PowerShell 5.1.
+    $escaped = $Value -replace '(\\*)"', '$1$1\"'
+    $escaped = $escaped -replace '(\\+)$', '$1$1'
+    return '"' + $escaped + '"'
+}
+
 function Invoke-Git {
     param([string]$Repo, [string[]]$Arguments)
-    $output = & git -C $Repo @Arguments 2>&1
-    $code = $LASTEXITCODE
-    return [pscustomobject]@{ Code = $code; Output = (($output | Out-String).Trim()) }
+
+    # Process APIs keep native stderr out of PowerShell's error stream. Git's
+    # expected "no such remote branch" response is therefore a normal report,
+    # not a wall of NativeCommandError records.
+    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+    $startInfo.FileName = 'git.exe'
+    $allArguments = @($Repo) + @($Arguments)
+    $startInfo.Arguments = (($allArguments | ForEach-Object { ConvertTo-NativeArgument -Value ([string]$_) }) -join ' ')
+    $startInfo.WorkingDirectory = $Repo
+    $startInfo.UseShellExecute = $false
+    $startInfo.CreateNoWindow = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+
+    $process = New-Object System.Diagnostics.Process
+    $process.StartInfo = $startInfo
+    try {
+        [void]$process.Start()
+        $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+        $stderrTask = $process.StandardError.ReadToEndAsync()
+        $process.WaitForExit()
+        $stdout = $stdoutTask.Result
+        $stderr = $stderrTask.Result
+        $combined = @($stdout.Trim(), $stderr.Trim()) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+        return [pscustomobject]@{
+            Code = $process.ExitCode
+            Output = ($combined -join [Environment]::NewLine)
+        }
+    }
+    finally {
+        $process.Dispose()
+    }
 }
 
 Write-Host ''
@@ -43,7 +80,7 @@ Write-Host '============================================================'
 Write-Host ' WORKSHOP DEVELOPMENT BRANCH SYNCHRONIZER'
 Write-Host '============================================================'
 Write-Host "Source root: $SourceRoot"
-Write-Host "Discovery: direct Workshop checkouts plus nested dependencies Git worktrees."
+Write-Host 'Discovery: direct Workshop checkouts plus nested dependencies Git worktrees.'
 Write-Host 'Policy: origin/development only; master and NuGet remain untouched.'
 Write-Host ''
 
@@ -59,12 +96,13 @@ foreach ($directory in Get-ChildItem -LiteralPath $SourceRoot -Directory -Force)
         }
     }
 }
-$repositories = @(Get-ChildItem -LiteralPath $SourceRoot -Directory -Force | Where-Object {
-    (Test-Path -LiteralPath (Join-Path $_.FullName '.git'))
-})
-foreach ($directory in $repositories) {
-    $repo = $directory.FullName
-    Write-Host ("[{0}]" -f $directory.Name)
+
+# Process both direct repositories and nested dependency checkouts. The prior
+# implementation populated this set but accidentally iterated direct children only.
+$repositories = @($repositoryPaths | Sort-Object)
+foreach ($repo in $repositories) {
+    $repoName = Split-Path -Leaf $repo
+    Write-Host ("[{0}]" -f $repoName)
 
     $top = Invoke-Git -Repo $repo -Arguments @('rev-parse', '--show-toplevel')
     if ($top.Code -ne 0) { Write-Host '  SKIP: not a readable Git worktree.'; $skipped++; continue }
@@ -76,7 +114,15 @@ foreach ($directory in $repositories) {
 
     $fetch = Invoke-Git -Repo $repo -Arguments @('fetch', 'origin', '+refs/heads/development:refs/remotes/origin/development')
     if ($fetch.Code -ne 0) {
-        Write-Host "  SKIP: fetch failed: $($fetch.Output)"; $failed++; continue
+        if ($fetch.Output -match "couldn't find remote ref.*refs/heads/development|couldn't find remote ref.*development") {
+            Write-Host '  SKIP: origin has no development branch.'
+            $skipped++
+        }
+        else {
+            Write-Host "  SKIP: fetch failed: $($fetch.Output)"
+            $failed++
+        }
+        continue
     }
 
     $remote = Invoke-Git -Repo $repo -Arguments @('rev-parse', '--verify', 'refs/remotes/origin/development')

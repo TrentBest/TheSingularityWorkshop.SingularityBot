@@ -211,6 +211,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     /// false so the submitted bot remains compatible with the immutable ladder adapter.
     /// </summary>
     public bool UseHostQueryTransport { get; set; }
+    /// <summary>Enables action-result callbacks only for hosts that explicitly opt in.</summary>
+    public bool UseHostActionResultTransport { get; set; }
     public SpatialTopology PathingTopology { get; private set; }
     public IReadOnlyList<string> ProcessGroupsThisFrame => _unitBehaviors.ProcessGroupsThisFrame;
     public GamePhase CurrentGamePhase => _gameState.Phase;

@@ -51,6 +51,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private Sc2RaceProductionProfile _activeProductionProfile;
     private readonly OpeningCatalog _openingCatalog = OpeningCatalog.CreateDefault();
     private IOpener _activeOpener;
+    private IReadOnlyList<SC2APIProtocol.Action> _activeOpenerSubmittedActions = Array.Empty<SC2APIProtocol.Action>();
     private RaceModuleDescriptor _activeRaceModule;
     private BotModeDescriptor _activeMode;
     private readonly AdvisorJobBoard _advisorJobBoard = new();
@@ -568,6 +569,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             .ToHashSet();
         _activeProductionProfile = null;
         _activeOpener = null;
+        _activeOpenerSubmittedActions = Array.Empty<SC2APIProtocol.Action>();
         if (_activeMode is not null && _raceProductionProfiles.TryResolveGameData(
             _activeMode.Id, _actualRace, _gameData,
             out var productionProfile, out var targetFacts, out var producerFacts, out var productionError))
@@ -870,6 +872,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             // the same planner used by Terran and Protoss, then translate those
             // reservations into immediate race-neutral gather commands.
             var raceActions = _activeOpener.Advance(normalized).ToList();
+            _activeOpenerSubmittedActions = raceActions.ToArray();
 
             // The opener path returns early below, before the general gameplay
             // query pump. Resolve its placement request here or a Zerg opener can
@@ -2344,10 +2347,31 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 {
                     _binaryTrace.RecordDecision(
                         _lastGameLoop, "ActionResult",
-                        "Zerg action request returned no per-action result; runtime submission latch retained.");
+                        "SC2 returned no per-action result; opener submission latch retained.");
                 }
             }
-            _activeOpener.OnActionResult(response);
+
+            // The opener owns only its race-specific commands. Worker-mining
+            // actions are appended after them, so never let a worker's Smart
+            // result resolve a pending Pool/Queen/Lair submission.
+            var openerActions = _activeOpenerSubmittedActions;
+            _activeOpenerSubmittedActions = Array.Empty<SC2APIProtocol.Action>();
+            if (openerActions.Count > 0)
+            {
+                var openerResponse = new ResponseAction();
+                if (response?.Result is { Count: > 0 })
+                {
+                    foreach (var openerAction in openerActions)
+                    {
+                        var actionIndex = Sc2SubmittedActionCorrelator.FindSubmittedActionIndex(
+                            submittedActions, openerAction);
+                        if (actionIndex >= 0 && actionIndex < response.Result.Count)
+                            openerResponse.Result.Add(response.Result[actionIndex]);
+                    }
+                }
+                _activeOpener.OnActionResult(
+                    openerResponse.Result.Count > 0 ? openerResponse : null);
+            }
             return;
         }
         if (response is null || response.Result.Count == 0)
@@ -3037,6 +3061,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         _barracksProduction.Reset();
         _buildJobs.Clear();
         _pendingQuery = null;
+        _activeOpenerSubmittedActions = Array.Empty<SC2APIProtocol.Action>();
         _workerAssignments.Clear();
         _currentWorkerAssignmentGenerations.Clear();
         _marineRally.Reset();

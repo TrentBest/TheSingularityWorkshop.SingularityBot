@@ -123,6 +123,11 @@ public sealed class ZergQueenOpener : IOpener
     private Sc2RaceProductionProfile _queenProfile;
     private Sc2UnitFacts _queen;
     private Sc2UnitFacts _hatchery;
+    private uint _lairMorphAbilityId;
+    private uint _lairMineralCost;
+    private uint _lairVespeneCost;
+    private bool _lairMorphSubmitted;
+    private bool _lairMorphAcceptedAwaitingObservation;
     private bool _queenSubmitted;
     private bool _queenAcceptedAwaitingObservation;
     private int _queenCompletedBaseline;
@@ -141,6 +146,11 @@ public sealed class ZergQueenOpener : IOpener
         _creepScreen = null;
         _queen = null;
         _hatchery = null;
+        _lairMorphAbilityId = 0;
+        _lairMineralCost = 0;
+        _lairVespeneCost = 0;
+        _lairMorphSubmitted = false;
+        _lairMorphAcceptedAwaitingObservation = false;
         _queenSubmitted = false;
         _queenAcceptedAwaitingObservation = false;
         _queenCompletedBaseline = 0;
@@ -170,7 +180,12 @@ public sealed class ZergQueenOpener : IOpener
             !context.GameData.TryGetAbility(pool.AbilityId, out var poolBuildAbility) ||
             !poolBuildAbility.IsBuilding ||
             !context.GameData.TryGetUniqueUnit("Queen", out var queen) ||
-            !context.GameData.TryGetUniqueUnit("Hatchery", out var hatchery))
+            !context.GameData.TryGetUniqueUnit("Hatchery", out var hatchery) ||
+            !context.GameData.TryGetUniqueUnit("Lair", out var lair) ||
+            !context.GameData.TryGetAbility(lair.AbilityId, out var lairMorphAbility) ||
+            !string.Equals(lairMorphAbility.LinkName, "UpgradeToLair", StringComparison.OrdinalIgnoreCase) ||
+            lair.MineralCost <= hatchery.MineralCost ||
+            lair.VespeneCost < hatchery.VespeneCost)
         {
             error = "Required Drone, SpawningPool, Queen, Hatchery, or authoritative Pool build ability data is unavailable.";
             return false;
@@ -197,6 +212,9 @@ public sealed class ZergQueenOpener : IOpener
         _queenProfile = context.ProductionProfile;
         _queen = queen;
         _hatchery = hatchery;
+        _lairMorphAbilityId = lairMorphAbility.AbilityId;
+        _lairMineralCost = lair.MineralCost - hatchery.MineralCost;
+        _lairVespeneCost = lair.VespeneCost - hatchery.VespeneCost;
         var creepAbility = context.GameData.FindAbilities("GenerateCreep")
             .FirstOrDefault(ability => string.Equals(
                 ability.ButtonName, "GenerateCreep", StringComparison.OrdinalIgnoreCase));
@@ -277,6 +295,59 @@ public sealed class ZergQueenOpener : IOpener
         // Do not mix creep commands into a frame while a Queen result is pending.
         if (_queenSubmitted || _queenAcceptedAwaitingObservation)
             return Array.Empty<SC2APIProtocol.Action>();
+
+        var completedLairTech = observation.Units.Any(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            !observation.DeadUnitTags.Contains(unit.Tag) && unit.BuildProgress >= 1f &&
+            (unit.UnitKind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
+             unit.UnitKind.Equals("Hive", StringComparison.OrdinalIgnoreCase)));
+        if (!completedLairTech)
+        {
+            var morphingLair = observation.Units.Any(unit =>
+                unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                !observation.DeadUnitTags.Contains(unit.Tag) &&
+                unit.UnitKind.Equals("Lair", StringComparison.OrdinalIgnoreCase));
+            if (morphingLair || _lairMorphSubmitted || _lairMorphAcceptedAwaitingObservation)
+                return Array.Empty<SC2APIProtocol.Action>();
+
+            var hatchery = observation.Units
+                .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                    !observation.DeadUnitTags.Contains(unit.Tag) && unit.BuildProgress >= 1f &&
+                    unit.UnitKind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(unit => unit.Tag)
+                .FirstOrDefault();
+            if (hatchery is null || observation.Minerals < _lairMineralCost ||
+                observation.Vespene < _lairVespeneCost)
+                return Array.Empty<SC2APIProtocol.Action>();
+
+            if (hatchery.Orders.Any(order => order.AbilityId == _lairMorphAbilityId))
+            {
+                _lairMorphAcceptedAwaitingObservation = true;
+                return Array.Empty<SC2APIProtocol.Action>();
+            }
+
+            _lairMorphSubmitted = true;
+            _state = "LairMorphSubmitted";
+            Console.WriteLine($"[ZergTech] Submitting Lair morph from Hatchery {hatchery.Tag}; cost={_lairMineralCost} minerals/{_lairVespeneCost} gas.");
+            return new[]
+            {
+                new SC2APIProtocol.Action
+                {
+                    ActionRaw = new ActionRaw
+                    {
+                        UnitCommand = new ActionRawUnitCommand
+                        {
+                            AbilityId = checked((int)_lairMorphAbilityId),
+                            UnitTags = { hatchery.Tag },
+                            QueueCommand = false
+                        }
+                    }
+                }
+            };
+        }
+
+        _lairMorphSubmitted = false;
+        _lairMorphAcceptedAwaitingObservation = false;
         return _creepScreen?.Advance(observation) ?? Array.Empty<SC2APIProtocol.Action>();
     }
 
@@ -296,6 +367,17 @@ public sealed class ZergQueenOpener : IOpener
         if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)
         {
             _zerglingRuntime.OnActionResult(response);
+            return;
+        }
+        if (_lairMorphSubmitted)
+        {
+            if (response is null || response.Result.Count == 0)
+                return;
+            _lairMorphSubmitted = false;
+            if (response.Result[0] == ActionResult.Success)
+                _lairMorphAcceptedAwaitingObservation = true;
+            else
+                _state = "LairMorphRejected";
             return;
         }
         if (!_queenSubmitted || response is null || response.Result.Count == 0)

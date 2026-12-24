@@ -242,8 +242,8 @@ public sealed class ZergQueenOpener : IOpener
     }
 
     public RequestQuery TakeQueryRequest() =>
-        !_zerglingRuntime?.IsComplete ?? true
-            ? _zerglingRuntime?.TakeQueryRequest()
+        _zerglingRuntime is not null && !_zerglingRuntime.IsComplete
+            ? _zerglingRuntime.TakeQueryRequest()
             : null;
 
     public void OnQueryResult(ResponseQuery response)

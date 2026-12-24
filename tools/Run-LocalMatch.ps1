@@ -225,13 +225,52 @@ try {
     exit 0
 }
 catch {
-    $detail = $_.Exception.Message
+    $errorRecord = $_
+    $detail = $errorRecord.Exception.Message
     Write-Host ''
     Write-Host '============================================================'
     Write-Host '[STOP] SingularityBot could not complete this launch.'
     Write-Host "Stage: $stage"
     Write-Host $detail
     if (Test-Path -LiteralPath $runDirectory) {
+        # Keep a human-readable, self-contained failure explanation in the run
+        # folder. The evidence sync packages Markdown automatically, so the
+        # operator never needs to copy a long console transcript into chat.
+        $failureReport = @(
+            '# SingularityBot launcher failure',
+            '',
+            "- Run: $runId",
+            "- Requested trainer: $Mode",
+            "- Failed stage: $stage",
+            "- Source branch: $sourceBranch",
+            "- Source commit: $sourceCommit",
+            "- Started (UTC): $($startedAtUtc.ToString('o'))",
+            "- Failed (UTC): $([DateTime]::UtcNow.ToString('o'))",
+            "- Exception type: $($errorRecord.Exception.GetType().FullName)",
+            '',
+            '## Error',
+            '',
+            $detail,
+            '',
+            '## PowerShell error record',
+            '',
+            ($errorRecord.ToString()),
+            '',
+            '## Script stack trace',
+            '',
+            $(if ([string]::IsNullOrWhiteSpace($errorRecord.ScriptStackTrace)) { '(not available)' } else { $errorRecord.ScriptStackTrace }),
+            '',
+            '## Interpretation',
+            '',
+            'This report records the launcher failure only. A failure during mode selection or host initialization is not evidence that a StarCraft II match started.'
+        ) -join [Environment]::NewLine
+        try {
+            Set-Content -LiteralPath (Join-Path $runDirectory 'failure-report.md') -Value $failureReport -Encoding UTF8
+            Write-Host "[Evidence] Detailed failure report: $(Join-Path $runDirectory 'failure-report.md')"
+        }
+        catch {
+            Write-Host "[Evidence] Could not write failure-report.md: $($_.Exception.Message)"
+        }
         Write-RunRecord -Outcome 'StoppedOrFailed' -Detail $detail
         Invoke-ResultSync
         Write-Host "All captured diagnostics remain at: $runDirectory"

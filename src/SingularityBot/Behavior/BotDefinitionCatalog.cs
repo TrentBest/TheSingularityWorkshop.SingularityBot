@@ -18,6 +18,7 @@ public static class BotDefinitionCatalog
     {
         "terran.marine.v1" => CreateDefault(),
         "zerg.zergling.v1" => CreateZerglingOpening(),
+        "zerg.queen.v1" => CreateQueenOpening(),
         "protoss.zealot.v1" => CreateProtossZealotOpening(),
         _ => throw new ArgumentException($"No compiled bot definition is registered for mode '{modeId}'.", nameof(modeId))
     };

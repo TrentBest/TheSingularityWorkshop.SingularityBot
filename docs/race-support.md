@@ -271,9 +271,9 @@ The shared observation, spatial reasoning, action validation, and result reconci
 
 ### Implemented Trainer slice on development
 
-The Zerg Trainer launcher now explicitly selects `zerg.queen.v1` rather than the minimal Zergling-only opener. After the Spawning Pool/Zergling foundation, the Queen opener continues maintaining its Queen target and runs a first Overlord creep-screen controller:
+The Zerg Trainer launcher now explicitly selects `zerg.queen.v1` rather than the minimal Zergling-only opener. After the Spawning Pool/Zergling foundation, the Queen opener maintains its three-Queens-per-completed-base target. Once that coverage is observed complete, it morphs a completed Hatchery to Lair using the match-resolved `UpgradeToLair` ability and waits for the completed Lair/Hive observation; Overlord Generate Creep is gated on that tech prerequisite. It then runs a first Overlord creep-screen controller:
 
-- It uses match-resolved Move and Generate Creep ability IDs; no ability IDs are hard-coded in the controller.
+- It uses match-resolved Move, Generate Creep, and UpgradeToLair ability IDs; no ability IDs are hard-coded in the controller. Lair morph cost is derived as the difference between authoritative Lair and Hatchery unit costs.
 - It follows the visible Zergling/Queen force from behind, moves the Overlord to a deployment point, then activates Generate Creep only after arriving.
 - It does not repeatedly toggle an Overlord already observed generating creep.
 - At or below 25% observed health, it sends the Overlord toward the nearest completed Hatchery, if one is visible.

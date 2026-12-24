@@ -230,7 +230,7 @@ namespace SC2API_CSharp
                 {
                     var submittedActions = new List<SC2APIProtocol.Action>(actionRequest.Action.Actions);
                     var actionResponse = await proxy.SendRequest(actionRequest);
-                    if (bot is IActionResultBot actionResultBot)
+                    if (bot is IActionResultBot actionResultBot && actionResultBot.UseHostActionResultTransport)
                         actionResultBot.OnActionResult(submittedActions, actionResponse?.Action);
                 }
 

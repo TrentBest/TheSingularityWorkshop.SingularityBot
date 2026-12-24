@@ -1,6 +1,6 @@
 # PowerShell local match and evidence workflow
 
-**Purpose:** document the separate Windows operator tasks of updating source checkouts, launching one private local SC2 match through a .NET 10 development host, and optionally reviewing/syncing evidence to `development`. The double-click launcher fetches and safely fast-forwards referenced `origin/development` checkouts when possible, then restores, tests, builds, launches, and syncs only that run's evidence. It never pushes source changes.
+**Purpose:** document the separate Windows operator tasks of updating source checkouts, launching one private local SC2 match through a .NET 10 development host, and optionally reviewing/syncing evidence to `development`. The double-click updater scans every direct Workshop checkout under the shared `Source` folder plus nested Git checkouts under each repo's `dependencies` folder. It fetches `origin/development` and safely advances local `development` refs where possible. The match launcher runs this workspace synchronization before dependency inspection, restore, tests, build, and launch; after the match it syncs only that run's diagnostics.
 
 This is a local development workflow, not a deployment to Battle.net, ladder, tournament, or a hosted server. The LocalHost's no-argument mode launches its local bot-vs-built-in-computer path. Do not add ladder arguments.
 
@@ -33,7 +33,20 @@ dependencies\DataWarehouse is its own Git checkout, on development, tracking ori
 
 The path above is the confirmed machine-specific path, not a universal clone location. For another machine, set $repo to that machine's actual SingularityBot checkout.
 
-## 2. Pull the latest development source safely
+## 2. Update all local Workshop development checkouts
+
+Double-click `launchers\\Update-Workshop-Development.cmd` from the SingularityBot checkout. The script resolves the shared `Source` directory automatically, scans sibling Workshop repositories and nested `dependencies` Git worktrees, fetches only `origin/development`, and fast-forwards each local `development` branch when safe. Untracked build output such as `bin/` and `obj/` does not block an update. Tracked local edits, ahead/diverged commits, and non-development worktrees are preserved and reported. Fetch or Git failures are warnings: the match launcher continues against the available local source, and restore/tests/compiler decide whether it can run. It never checks out another branch, resets, cleans, stashes, commits, pushes source, touches `master`, or publishes NuGet packages.
+
+To run it from PowerShell instead:
+
+```powershell
+$repo = 'C:\\Users\\TheSi\\OneDrive\\Desktop\\Workshop02\\Source\\SingularityBot'
+& (Join-Path $repo 'tools\\Update-WorkshopDevelopmentBranches.ps1') -SourceRoot (Split-Path -Parent $repo)
+```
+
+The same synchronizer runs automatically at the beginning of every double-click match launcher.
+
+## 3. Legacy manual single-repository update reference
 
 Open Windows PowerShell and run this version for the confirmed checkout. It validates the nested DataWarehouse repository separately, permits only the known parent-level ?? dependencies/ status, and still stops for any other parent changes. If the dependency folder contains additional entries, stop and inspect them rather than broadening the allow-list blindly.
 
@@ -99,7 +112,7 @@ If this is a fresh checkout or other required dependency checkouts are not initi
 
 The bot project uses Workshop source dependencies. A nested dependency is its own repository with its own branch and working tree; updating the parent repository does not update that dependency. Update dependencies only through their documented safe procedure, after inspecting each checkout. The protected `src/SingularityBot.Runner` project remains unchanged; its original .NET 8 target is incompatible with the bot's .NET 10 target, so use the separate `src/SingularityBot.LocalHost` project for local development runs.
 
-## 3. Run one local match and capture logs
+## 4. Run one local match and capture logs
 
 Run the regression suite before launching the game:
 
@@ -168,7 +181,7 @@ git status --short
 
 If the runner failed or the match did not reach the intended observation period, keep the failure logs; they are still useful evidence. Do not fabricate missing captures or label an incomplete run as a completed match.
 
-## 4. Review, commit and sync the evidence
+## 5. Review, commit and sync the evidence
 
 Run this only after the match and after reviewing the files. It stages only the known match-evidence locations, not the whole repository:
 
@@ -214,7 +227,7 @@ git status --short
 
 A successful push makes the evidence available for review from the exact commit on `development`. Send the commit SHA (the command prints it) in the conversation. Do not merge to `master`, publish packages, deploy, or delete branches as part of this workflow.
 
-## 5. What to send for analysis
+## 6. What to send for analysis
 
 Send the pushed commit SHA and, if the capture is small enough, attach the key files or point to their repository paths. At minimum, include:
 

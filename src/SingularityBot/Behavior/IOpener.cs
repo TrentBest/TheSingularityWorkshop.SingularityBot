@@ -214,6 +214,11 @@ public sealed class ZergQueenOpener : IOpener
         // and a lost Queen can be replaced after the loss is authoritatively seen.
         var desiredQueens = ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation);
         var progress = Sc2RaceProductionProgressReconciler.Reconcile(_queenProfile, _queen, observation);
+        if (progress.CompletedUnits > 0 || progress.InProgressOrders > 0 || progress.InProgressUnits > 0)
+        {
+            _queenSubmitted = false;
+            _queenAcceptedAwaitingObservation = false;
+        }
         var remaining = desiredQueens - progress.AccountedUnits;
         if (remaining <= 0)
         {

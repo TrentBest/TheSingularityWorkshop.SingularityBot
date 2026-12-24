@@ -125,6 +125,7 @@ public sealed class ZergQueenOpener : IOpener
     private Sc2UnitFacts _hatchery;
     private bool _queenSubmitted;
     private bool _queenAcceptedAwaitingObservation;
+    private int _queenCompletedBaseline;
     private bool _complete;
     private string _state = "Uninitialized";
 
@@ -140,6 +141,7 @@ public sealed class ZergQueenOpener : IOpener
         _hatchery = null;
         _queenSubmitted = false;
         _queenAcceptedAwaitingObservation = false;
+        _queenCompletedBaseline = 0;
         _complete = false;
         _state = "Uninitialized";
 
@@ -214,7 +216,8 @@ public sealed class ZergQueenOpener : IOpener
         // and a lost Queen can be replaced after the loss is authoritatively seen.
         var desiredQueens = ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation);
         var progress = Sc2RaceProductionProgressReconciler.Reconcile(_queenProfile, _queen, observation);
-        if (progress.CompletedUnits > 0 || progress.InProgressOrders > 0 || progress.InProgressUnits > 0)
+        if (progress.CompletedUnits > _queenCompletedBaseline ||
+            progress.InProgressOrders > 0 || progress.InProgressUnits > 0)
         {
             _queenSubmitted = false;
             _queenAcceptedAwaitingObservation = false;
@@ -251,6 +254,7 @@ public sealed class ZergQueenOpener : IOpener
             return Array.Empty<SC2APIProtocol.Action>();
         }
 
+        _queenCompletedBaseline = progress.CompletedUnits;
         _queenSubmitted = true;
         _state = "QueenSubmitted";
         return new[] { translation.Actions[0] };

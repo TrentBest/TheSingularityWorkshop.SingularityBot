@@ -870,6 +870,27 @@ public sealed class SingularityBot : SC2API_CSharp.Bot
             // the same planner used by Terran and Protoss, then translate those
             // reservations into immediate race-neutral gather commands.
             var raceActions = _activeOpener.Advance(normalized).ToList();
+
+            // The opener path returns early below, before the general gameplay
+            // query pump. Resolve its placement request here or a Zerg opener can
+            // remain in NeedPlacement forever without ever submitting a Pool build.
+            Sc2OpenerQueryDispatcher.TryDispatch(
+                _activeOpener,
+                UseHostQueryTransport,
+                query => Sc2QueryFallback.Resolve(query, _gameData, SpatialTerrain, normalized),
+                (query, response) =>
+                {
+                    if (_writeDiagnostics)
+                    {
+                        _binaryTrace.RecordDecision(
+                            normalized.GameLoop,
+                            "OpenerQueryResolved",
+                            $"mode={_activeOpener.ModeId};placements={query.Placements.Count};" +
+                            $"success={response.Placements.Count(item => item.Result == ActionResult.Success)};" +
+                            $"results={string.Join("|", response.Placements.Select(item => item.Result))}");
+                    }
+                });
+
             var openerWorkerPathingQuery = _workerAssignments.PrepareInitialPathingQuery(normalized);
             if (openerWorkerPathingQuery is not null)
             {

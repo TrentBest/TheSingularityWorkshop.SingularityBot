@@ -10,7 +10,6 @@ namespace SC2API_CSharp
         void OnEnd(ResponseObservation observation, Result result);
         void OnStart(ResponseGameInfo gameInfo, ResponseData data, ResponsePing pingResponse, ResponseObservation observation, uint playerId, String opponentId);
     }
-}
 
 /// <summary>
 /// Optional extension for bots that reconcile SC2's per-action response with
@@ -20,4 +19,6 @@ namespace SC2API_CSharp
 public interface IActionResultBot
 {
     void OnActionResult(IReadOnlyList<SC2APIProtocol.Action> submittedActions, ResponseAction response);
+}
+
 }

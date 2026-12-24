@@ -80,7 +80,7 @@ public static class Sc2RaceProductionActionTranslator
         var producers = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Self &&
                 unit.IsLiveVisible && !observation.DeadUnitTags.Contains(unit.Tag) &&
-                unit.UnitKind.Equals(producer.Name, StringComparison.OrdinalIgnoreCase) &&
+                profile.ProducerUnitNames.Contains(unit.UnitKind, StringComparer.OrdinalIgnoreCase) &&
                 !unit.HasOrders && !unit.HasCargo &&
                 !unavailableProducerTags.Contains(unit.Tag) &&
                 (!profile.RequiresPoweredProducer ||

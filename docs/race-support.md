@@ -282,3 +282,33 @@ The Zerg Trainer launcher now explicitly selects `zerg.queen.v1` rather than the
 The launcher change and controller are intended to make the next local Zerg Trainer run exercise more than the first Zergling pair. A clean process exit alone is not a match result: inspect the captured game-loop, action, and economy telemetry before calling the run successful.
 
 Mechanics references: [Blizzard — Zerg Creep](https://news.blizzard.com/en-us/article/5838584/game-guide-zerg-creep), [Blizzard — Queen Tips](https://news.blizzard.com/en-us/article/5967865/game-guide-zerg-queen-tips), and [Liquipedia — Overseer](https://liquipedia.net/starcraft2/Overseer_(Legacy_of_the_Void)).
+
+
+### Queen duty and redundant town-hall tech policy (next Trainer stage)
+
+The target doctrine is one inject-capable Queen per completed town hall, plus a separate next-produced Queen assigned to creep-tumor/frontier duty once inject coverage is satisfied. These are distinct jobs: a tumor Queen must not be counted as inject coverage, and a Queen committed to defense, Transfusion, or transport must be temporarily removed from the available duty pool. Recompute assignments after every observed base/Queen loss or completion. Use actual energy, orders, distance, cooldown/ability availability, and threat to decide whether a Queen can safely service its assigned Hatchery; do not infer successful Inject from command submission alone. Spawn Larva costs 25 energy and yields three larvae after its observed effect window, so inject value depends on whether the target can consume the extra larvae without hitting the larva cap or banking unused production. [Liquipedia — Spawn Larva](https://liquipedia.net/starcraft2/Spawn_Larva)
+
+The current Trainer opener still uses its existing three-Queens-per-base production target. The one-to-one inject policy and dedicated tumor-Queen assignment are the next implementation step; this paragraph records the target behavior, not a claim that inject or tumor casting is already implemented.
+
+### Town-hall tech redundancy: cost, durability, and recovery
+
+Use the match's ResponseData as the source of truth for costs, morph abilities, and unit attributes. Current Legacy of the Void reference values provide a useful planning baseline, but the controller must not hard-code them:
+
+| Transition | Incremental cost | Health change | Strategic value |
+|---|---:|---:|---|
+| Hatchery → Lair | 150 minerals / 100 gas | 1,500 → 2,000 (+500) | Lair tech: Nydus Network, Spire, Hydralisk Den, Infestation Pit, Ventral Sacs, Overseer morph, and Overlord creep generation |
+| Lair → Hive | 200 minerals / 150 gas | 2,000 → 2,500 (+500) | Tier-three access: Ultralisk Cavern, Greater Spire, Viper, and Hive-level upgrades |
+
+At the cited current reference values, each 500 HP increment costs 250 total resources for Lair and 350 for Hive, or roughly 2.0 HP/resource and 1.43 HP/resource respectively. That is only a crude durability ratio: the upgrade also consumes a town hall's morph time, temporarily prevents it from morphing units, and may unlock strategically decisive technology. The Hive's marginal durability is not a reason by itself to Hive every base. Hatchery/Lair/Hive all remain town halls with Larva production; the morph does not create another independent Larva engine. Sources: [Liquipedia — Lair](https://liquipedia.net/starcraft2/Lair), [Liquipedia — Hive](https://liquipedia.net/starcraft2/Hive), and [Liquipedia — Hatchery](https://liquipedia.net/starcraft2/Hatchery_(Legacy_of_the_Void)).
+
+Recommended resilience policy:
+
+1. **One primary Hive** when tier-three technology is needed. Keep other town halls available for economy, Queen production, and Larva rather than paying for Hive upgrades that add no new production queue.
+2. **One ready Lair as a Hive replacement candidate** when the economy is strong and the opponent can realistically snipe the primary Hive. With an Infestation Pit alive, this backup can begin its Hive morph after the primary Hive loss is confirmed. Do not pre-morph every base.
+3. **A second completed Hive is conditional redundancy**, not the default. Consider it only when the value of preserving tier-three access through a long recovery window exceeds the 200/150 investment and the lost opportunity to spend those resources on army, workers, static defense, or another expansion.
+4. **Replace destroyed town halls deliberately.** A lost Hive does not rebuild itself; select a safe expansion site, reserve the Hatchery cost and Drone, and rebuild only when the remaining economy can support it. If a second Lair is available, start its Hive morph after the loss is observed and prerequisites/resources are confirmed.
+5. **Use Nydus for logistics, not as a substitute for an expansion.** A Nydus Network/Worm can move Drones and units across the map, but remote mining still requires a surviving or newly established town hall, mineral/gas nodes, creep/build access where required, and workers assigned to those resources. The resilient system is multiple income locations plus rapid unit/worker redeployment—not Nydus alone.
+
+The future tech-resilience evaluator should score each candidate morph against: incremental cost from authoritative game data; health gained; remaining morph time; whether it is the only completed Lair/Hive tech source; whether a second Lair is ready; Infestation Pit survival; town-hall count and income; bank after reserving emergency army/supply/expansion costs; enemy pressure and snipe likelihood; and the replacement travel/build time. On primary-Hive loss, promote the best surviving Lair immediately only if its action is legal and the reserve budget remains healthy; otherwise rebuild/defend first. Log the decision inputs and rejected alternatives so the bot can be tuned from match evidence.
+
+This is a strategic evaluation and implementation target. Redundant Hive/Lair scheduling, Queen Inject, and Queen tumor casting are not yet implemented in the Trainer controller.

@@ -59,7 +59,10 @@ public sealed class RaceModuleCatalogTests
 
         Assert.True(catalog.TryResolve(Race.Zerg, out var zerg));
         Assert.Contains("opening.zergling-pair", zerg.Capabilities);
+        Assert.Contains("units.queen", zerg.Capabilities);
+        Assert.Contains("production.queen", zerg.Capabilities);
         Assert.DoesNotContain("economy.zerg", zerg.Capabilities);
-        Assert.Contains("sustainable Zerg economy", zerg.Status);
+        Assert.Contains("Inject", zerg.Status);
+        Assert.Contains("follow-on composition remain pending", zerg.Status);
     }
 }

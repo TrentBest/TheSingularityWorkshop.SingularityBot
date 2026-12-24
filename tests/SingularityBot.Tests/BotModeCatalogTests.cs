@@ -9,19 +9,19 @@ public sealed class BotModeCatalogTests
     private readonly BotModeCatalog _catalog = BotModeCatalog.CreateDefault();
 
     [Theory]
-    [InlineData(Race.Terran, "terran.marine.v1", "Marine")]
-    [InlineData(Race.Terran, "terran.marauder.v1", "Marauder")]
-    [InlineData(Race.Protoss, "protoss.zealot.v1", "Zealot")]
-    [InlineData(Race.Protoss, "protoss.stalker.v1", "Stalker")]
-    [InlineData(Race.Zerg, "zerg.zergling.v1", "Zergling")]
-    [InlineData(Race.Zerg, "zerg.queen.v1", "Queen")]
-    public void DefaultCatalogue_RegistersTwoModesPerRace(Race race, string id, string primaryUnit)
+    [InlineData(Race.Terran, "terran.marine.v1", "Marine", true)]
+    [InlineData(Race.Terran, "terran.marauder.v1", "Marauder", false)]
+    [InlineData(Race.Protoss, "protoss.zealot.v1", "Zealot", true)]
+    [InlineData(Race.Protoss, "protoss.stalker.v1", "Stalker", false)]
+    [InlineData(Race.Zerg, "zerg.zergling.v1", "Zergling", true)]
+    [InlineData(Race.Zerg, "zerg.queen.v1", "Queen", true)]
+    public void DefaultCatalogue_RegistersTwoModesPerRace(Race race, string id, string primaryUnit, bool canIssueGameplayActions)
     {
         Assert.Equal(2, _catalog.GetModes(race).Count);
         Assert.True(_catalog.TryResolve(id, out var mode));
         Assert.Equal(race, mode.Race);
         Assert.Equal(primaryUnit, mode.PrimaryUnit);
-        Assert.Equal(id is "terran.marine.v1" or "zerg.zergling.v1" or "protoss.zealot.v1", mode.CanIssueGameplayActions);
+        Assert.Equal(canIssueGameplayActions, mode.CanIssueGameplayActions);
     }
 
     [Theory]

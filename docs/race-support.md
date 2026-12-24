@@ -11,7 +11,7 @@ Race configuration is a property of the bot/match composition. It must select th
 | Race / mode | Current status | What this means |
 |---|---|---|
 | Terran / Marine Mode | Implemented baseline; regression-tested | The existing worker/economy, construction, Marine production, scouting, and tactical foundations are Terran-specific. A live match/replay is still required to prove the complete opening. |
-| Zerg / Zergling opening | Experimental selectable path | The runner exposes `--mode=zerg.zergling.v1` and a first-Zergling-pair definition. This is not yet a complete Zerg economy, production, scouting, or combat composition. |
+| Zerg / Queen progression | Experimental selectable path; CI-verified | --mode=zerg.queen.v1 composes the Spawning Pool/Zergling foundation and trains one Queen from a completed Hatchery/Lair/Hive producer. It does not yet execute Inject, creep-tumor deployment, mineral-line defense, or sustained Queen production. |
 | Protoss / first Zealot | Experimental selectable path | The bounded Pylon/Gateway/first-Zealot opener can issue race-specific actions; a sustainable economy, follow-on production, scouting and combat composition remain incomplete. |
 | Other registered modes | Selection metadata only unless explicitly marked executable | A name in the catalogue is not proof of a working strategy. |
 
@@ -33,7 +33,7 @@ The runner now accepts an explicit Terran baseline mode so the first controlled 
 dotnet run --project src/SingularityBot -- --mode=terran.marine.v1
 ```
 
-This requests Terran and uses the existing Adaptive Marine strategy on the configured local map/opponent settings. Omitting `--mode` intentionally retains the default Terran request; if authoritative match data reports a non-Terran actual race, the Terran composition must fail closed. The experimental Zergling opener remains separately selectable with `--mode=zerg.zergling.v1`, but it is not the recommended first gameplay proof and does not represent full Zerg support.
+This requests Terran and uses the existing Adaptive Marine strategy on the configured local map/opponent settings. Omitting `--mode` intentionally retains the default Terran request; if authoritative match data reports a non-Terran actual race, the Terran composition must fail closed. The bounded Zergling opener remains selectable with --mode=zerg.zergling.v1; the next progression slice is --mode=zerg.queen.v1, which adds one Queen after the Zergling foundation. Neither mode represents full Zerg support.
 
 ## First controlled Zerg run
 
@@ -47,6 +47,29 @@ The launcher checks the source dependency graph, restores and tests the current 
 
 The first run is a baseline, not a claim of sustainable Zerg play. Inspect the race/economy snapshots and action timeline for Drone count, minerals/gas, supply, Pool placement and completion, construction Drone consumption/replacement, Larva/Egg orders, completed Zerglings, action results, and movement/scouting. The previously synced `assistant` run is Terran (SCV counts) and must not be used as Zerg evidence. Do not tune the opener until a correctly classified Zerg capture exists.
 
+## Zerg Queen and creep defensive network (planned behavior)
+
+Queens are intended to become the Zerg base's mobile defensive backbone, while creep tumors form an expanding early-warning and reinforcement network. This is the target doctrine, not a claim that the current one-Queen opener already performs these tasks.
+
+### Queen task priorities
+
+1. **Protect workers first.** Detect fresh enemy contacts and credible incoming threats near each mineral line. Assign the nearest safe Queen group to the threatened base, move Queens onto defensible positions around the workers, and use their range/anti-air capability to deter or engage attackers. Do not pull every Queen away from another threatened base or abandon all town halls at once.
+2. **Reinforce as a group.** Queens stationed elsewhere should respond to the same threat event, choose a path that respects creep, terrain, and current enemy contacts, and converge on the threatened mineral line. Preserve a local screen while reinforcements travel; avoid sending Queens one by one into a superior enemy force.
+3. **Extend creep deliberately.** When a Queen has sufficient energy and a safe legal placement is observed, deploy a tumor toward an uncovered, strategically useful frontier. Prefer connected tumor chains that extend vision along likely attack routes and between bases. Never assume a tumor exists because a cast was accepted: reconcile the observed tumor and its creep/vision footprint before selecting the next placement.
+4. **Use creep as warning, not omniscience.** Visible enemy contacts on creep and at tumor vision edges should raise a timely alert. Remembered contacts remain stale evidence, not live positions. A missing contact is not proof that a route is safe.
+5. **Arbitrate energy and duties.** Inject, tumor deployment, transfusion, and defense compete for Queen energy and availability. A Queen assigned to a live defense response must not be simultaneously dispatched for a low-priority tumor. A Queen with an urgent safe tumor opportunity must still yield to a mineral-line emergency. Add more Queens as the number of bases, desired creep frontiers, and defensive coverage demand; do not cap the doctrine at one Queen.
+
+### Acceptance gates before calling this operational
+
+- Resolve tumor abilities and legal targets from the match's authoritative ResponseData; fail closed on missing or ambiguous ability facts.
+- Use current creep/visibility/pathing evidence to choose legal tumor placements and avoid blind casts or duplicate retries.
+- Confirm each placement from observed tumor state before extending that chain.
+- Classify threats by freshness, distance to workers/town halls, air/ground capability, and friendly Queen response capacity.
+- Keep a minimum home defense while selecting and routing reinforcements; regroup before engaging when isolated Queens would be outnumbered.
+- Record Queen assignments, energy before/after, cast result, observed tumor, threat contact, route, arrival, engagement, and retreat in diagnostics.
+- Add deterministic tests for threat-to-mineral-line assignment, multi-Queen reinforcement, task/energy arbitration, legal placement rejection, and observation-confirmed tumor chains; then demonstrate the loop in a controlled Zerg match/replay.
+
+The shared spatial intelligence and action-validation path should supply the facts and safeguards. Zerg owns the Queen/creep policy and priorities; this must not become a parallel scheduler or bypass the authoritative SC2 action pipeline.
 ## Strategic objective: fast first-tier pressure, intelligently
 
 The first shared strategic objective is to establish the fastest sustainable first-tier combat force that the selected race can support, then project pressure toward the opponent without blind movement.

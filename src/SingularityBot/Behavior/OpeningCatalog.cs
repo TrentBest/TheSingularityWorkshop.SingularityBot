@@ -32,6 +32,8 @@ public sealed class OpeningCatalog
         new KeyValuePair<string, Func<IOpener>>(
             ZerglingOpener.Id, static () => new ZerglingOpener()),
         new KeyValuePair<string, Func<IOpener>>(
+            ZergQueenOpener.Id, static () => new ZergQueenOpener()),
+        new KeyValuePair<string, Func<IOpener>>(
             ProtossZealotOpener.Id, static () => new ProtossZealotOpener())
     });
 }

@@ -21,4 +21,15 @@ public interface IActionResultBot
     void OnActionResult(IReadOnlyList<SC2APIProtocol.Action> submittedActions, ResponseAction response);
 }
 
+/// <summary>
+/// Optional extension for bots that issue observation-dependent SC2 queries.
+/// Hosts set UseHostQueryTransport only when they can send real protocol queries.
+/// </summary>
+public interface IQueryTransportBot
+{
+    bool UseHostQueryTransport { get; set; }
+    RequestQuery TakeQueryRequest();
+    void OnQueryResult(ResponseQuery response);
+}
+
 }

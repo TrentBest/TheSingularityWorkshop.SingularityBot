@@ -212,7 +212,12 @@ namespace SC2API_CSharp
                 actionRequest.Action = new RequestAction();
                 actionRequest.Action.Actions.AddRange(actions);
                 if (actionRequest.Action.Actions.Count > 0)
-                    await proxy.SendRequest(actionRequest);
+                {
+                    var submittedActions = new List<SC2APIProtocol.Action>(actionRequest.Action.Actions);
+                    var actionResponse = await proxy.SendRequest(actionRequest);
+                    if (bot is IActionResultBot actionResultBot)
+                        actionResultBot.OnActionResult(submittedActions, actionResponse?.Action);
+                }
 
                 Request stepRequest = new Request();
                 stepRequest.Step = new RequestStep();

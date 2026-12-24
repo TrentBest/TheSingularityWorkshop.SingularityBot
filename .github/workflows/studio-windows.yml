@@ -10,6 +10,7 @@ on:
       - "src/SC2APIProtocol/**"
       - "TheSingularityWorkshop.SingularityBot.sln"
       - "tools/Run-LocalMatch.ps1"
+      - "tools/Run-QueenFromCleanDevelopment.ps1"
       - "tools/Update-WorkshopProjectGraph.ps1"
       - "tools/Inspect-WorkshopProjectGraph.ps1"
       - "tools/Assert-WorkshopProjectGraphReady.ps1"
@@ -117,7 +118,6 @@ jobs:
           $launchers = @{
             'Run-SingularityBot-ForAssistant.cmd' = 'Assistant'
             'Run-SingularityBot-Terran.cmd' = 'Terran'
-            'Run-SingularityBot-Zerg.cmd' = 'Zerg'
             'Run-SingularityBot-Protoss.cmd' = 'Protoss'
             'Run-SingularityBot-Random.cmd' = 'Random'
           }
@@ -128,6 +128,17 @@ jobs:
               throw ('Launcher mode mismatch: ' + $launcher.Key)
             }
           }
+          foreach ($queenLauncher in @('Run-SingularityBot-Zerg.cmd', 'Run-SingularityBot-ZergTrainer.cmd')) {
+            $path = Join-Path $env:GITHUB_WORKSPACE ('launchers/' + $queenLauncher)
+            if (-not (Test-Path -LiteralPath $path)) { throw ('Missing Queen launcher: ' + $queenLauncher) }
+            if ((Get-Content -LiteralPath $path -Raw) -notmatch 'Run-QueenFromCleanDevelopment.ps1') {
+              throw ('Queen launcher must use the clean development checkout: ' + $queenLauncher)
+            }
+          }
+          $queenCleanPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Run-QueenFromCleanDevelopment.ps1'
+          $queenCleanTokens = $null; $queenCleanErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($queenCleanPath, [ref]$queenCleanTokens, [ref]$queenCleanErrors) | Out-Null
+          if ($queenCleanErrors.Count -gt 0) { $queenCleanErrors | ForEach-Object { Write-Error ('Queen clean-launch line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }
           $syncPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Sync-LocalMatchResults.ps1'
           $syncTokens = $null; $syncErrors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($syncPath, [ref]$syncTokens, [ref]$syncErrors) | Out-Null

@@ -109,6 +109,16 @@ try {
     }
     Write-Host '[OK] .NET 10 SDK found.'
 
+    Write-Stage 'Synchronize Workshop development repositories'
+    $workspaceUpdater = Join-Path $repoRoot 'tools\Update-WorkshopDevelopmentBranches.ps1'
+    if (-not (Test-Path -LiteralPath $workspaceUpdater -PathType Leaf)) {
+        throw "Workshop development updater is missing: $workspaceUpdater"
+    }
+    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $workspaceUpdater
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Workshop synchronization reported fetch or Git errors. Review the repository-by-repository report; no local work was discarded.'
+    }
+
     Write-Stage 'Dependency graph (read-only)'
     $graphScript = Join-Path $repoRoot 'tools\Inspect-WorkshopProjectGraph.ps1'
     $graphReport = Join-Path $runDirectory 'workshop-project-graph.json'
@@ -118,24 +128,6 @@ try {
     & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $graphScript -TargetProject $hostProject -OutputPath $graphReport
     if ($LASTEXITCODE -ne 0) {
         throw 'Dependency graph evaluation failed; restore/test/build/launch were not started.'
-    }
-    # Bring every referenced development checkout forward when safe. Dirty or
-    # divergent source is preserved and compiled as-is; compiler/test failures
-    # are the authority on whether that source can launch.
-    $sourceUpdateScript = Join-Path $repoRoot 'tools\\Update-WorkshopProjectGraph.ps1'
-    if (-not (Test-Path -LiteralPath $sourceUpdateScript -PathType Leaf)) {
-        throw "Source update script is missing: $sourceUpdateScript"
-    }
-    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $sourceUpdateScript -ReportPath $graphReport
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Source update orchestration failed before restore. Local source was preserved; inspect the report.'
-    }
-
-    # Re-evaluate MSBuild after safe fast-forwards so restore/tests/build use the
-    # exact source graph that will be compiled.
-    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $graphScript -TargetProject $hostProject -OutputPath $graphReport
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Dependency graph could not be re-evaluated after source updates; restore/test/build/launch were not started.'
     }
 
     # Windows Known Folder lookup supports Documents redirected into OneDrive.
@@ -173,8 +165,8 @@ try {
     catch { Write-Host '[Source] Git revision metadata unavailable; continuing without it.' }
     if ($sourceCommit) { Write-Host "[Source] Local source commit: $sourceCommit ($sourceBranch)" }
 
-    Write-Host '[Source] No dependency checkout is fetched, pulled, switched, stashed, reset, or overwritten.'
-    Write-Host '[Source] Existing sibling and dependencies project references are resolved by MSBuild.'
+    Write-Host '[Source] Workshop development synchronization completed before restore/test/build.'
+    Write-Host '[Source] Dirty tracked work, untracked files, non-development checkouts and divergent commits were preserved.'
 
     Write-Stage 'Restore'
     Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $testProject) -FailureMessage 'Test-project restore failed.'

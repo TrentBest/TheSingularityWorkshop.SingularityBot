@@ -1,0 +1,13 @@
+{
+    "runId":  "20261224T050439332Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "StoppedOrFailed",
+    "stage":  "Dependency graph (read-only)",
+    "detail":  "Required source dependencies are not ready; restore/test/build/launch were not started. See the dependency preflight report above.",
+    "repository":  "<LOCAL_PATH>",
+    "sourceCommit":  null,
+    "sourceBranch":  null,
+    "startedAtUtc":  "2026-12-24T05:04:39.3434059Z",
+    "finishedAtUtc":  "2026-12-24T05:05:20.1702178Z",
+    "localHostExitCode":  null
+}

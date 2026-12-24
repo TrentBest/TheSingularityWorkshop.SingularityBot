@@ -14,12 +14,14 @@ if ([string]::IsNullOrWhiteSpace($SourceRoot)) {
         throw 'Cannot determine the updater script path. Run launchers\\Update-Workshop-Development.cmd or pass -SourceRoot explicitly.'
     }
     $scriptDirectory = Split-Path -Parent $scriptPath
-    $SourceRoot = Split-Path -Parent $scriptDirectory
+    $repositoryRoot = Split-Path -Parent $scriptDirectory
+    $SourceRoot = Split-Path -Parent $repositoryRoot
 }
 
 # Workshop-wide safe updater:
-# - fetches only origin/development in each immediate child repository
-# - fast-forwards local development only when it is an ancestor of origin/development
+# - discovers direct Workshop repositories under Source plus nested dependencies checkouts
+# - fetches only origin/development and fast-forwards local development only when safe
+# - ignores untracked build output but preserves tracked edits, divergent history and non-development worktrees
 # - never checks out branches, changes master, resets, stashes, commits, pushes, or deploys
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Continue'
@@ -41,9 +43,22 @@ Write-Host '============================================================'
 Write-Host ' WORKSHOP DEVELOPMENT BRANCH SYNCHRONIZER'
 Write-Host '============================================================'
 Write-Host "Source root: $SourceRoot"
+Write-Host "Discovery: direct Workshop checkouts plus nested dependencies Git worktrees."
 Write-Host 'Policy: origin/development only; master and NuGet remain untouched.'
 Write-Host ''
 
+$repositoryPaths = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($directory in Get-ChildItem -LiteralPath $SourceRoot -Directory -Force) {
+    if (Test-Path -LiteralPath (Join-Path $directory.FullName '.git')) {
+        [void]$repositoryPaths.Add($directory.FullName)
+        $nestedDependencies = Join-Path $directory.FullName 'dependencies'
+        if (Test-Path -LiteralPath $nestedDependencies -PathType Container) {
+            Get-ChildItem -LiteralPath $nestedDependencies -Directory -Recurse -Force -ErrorAction SilentlyContinue |
+                Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '.git') } |
+                ForEach-Object { [void]$repositoryPaths.Add($_.FullName) }
+        }
+    }
+}
 $repositories = @(Get-ChildItem -LiteralPath $SourceRoot -Directory -Force | Where-Object {
     (Test-Path -LiteralPath (Join-Path $_.FullName '.git'))
 })
@@ -94,9 +109,9 @@ foreach ($directory in $repositories) {
 
     $current = Invoke-Git -Repo $repo -Arguments @('branch', '--show-current')
     if ($current.Code -eq 0 -and $current.Output -eq 'development') {
-        $status = Invoke-Git -Repo $repo -Arguments @('status', '--porcelain', '--untracked-files=normal')
-        if ($status.Code -ne 0 -or -not [string]::IsNullOrWhiteSpace($status.Output)) {
-            Write-Host '  SKIP: development is checked out with local changes; nothing was overwritten.'
+        $trackedChanges = Invoke-Git -Repo $repo -Arguments @('diff', '--quiet', 'HEAD', '--')
+        if ($trackedChanges.Code -ne 0) {
+            Write-Host '  SKIP: development has tracked local edits; untracked build output is ignored and all files are preserved.'
             $skipped++
             continue
         }

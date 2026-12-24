@@ -81,6 +81,7 @@ public static class Sc2RaceProductionActionTranslator
             .Where(unit => unit.Alliance == UnitAlliance.Self &&
                 unit.IsLiveVisible && !observation.DeadUnitTags.Contains(unit.Tag) &&
                 profile.ProducerUnitNames.Contains(unit.UnitKind, StringComparer.OrdinalIgnoreCase) &&
+                unit.BuildProgress >= 1f &&
                 !unit.HasOrders && !unit.HasCargo &&
                 !unavailableProducerTags.Contains(unit.Tag) &&
                 (!profile.RequiresPoweredProducer ||

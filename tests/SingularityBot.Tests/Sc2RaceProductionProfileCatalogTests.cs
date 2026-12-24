@@ -83,6 +83,8 @@ public sealed class Sc2RaceProductionProfileCatalogTests
         data.Units.Add(new UnitTypeData { UnitId = 126, Name = "Queen", AbilityId = 1632, MineralCost = 150, FoodRequired = 2 });
         data.Units.Add(new UnitTypeData { UnitId = 86, Name = "Hatchery", AbilityId = 1152, MineralCost = 300 });
         data.Units.Add(new UnitTypeData { UnitId = 89, Name = "SpawningPool", AbilityId = 1162, MineralCost = 200 });
+        data.Units.Add(new UnitTypeData { UnitId = 150, Name = "Lair", AbilityId = 1216, MineralCost = 150 });
+        data.Units.Add(new UnitTypeData { UnitId = HiveUnitId(), Name = "Hive", AbilityId = 1218, MineralCost = 200 });
         var profiles = Sc2RaceProductionProfileCatalog.CreateDefault();
 
         Assert.True(profiles.TryResolveGameData(
@@ -91,6 +93,7 @@ public sealed class Sc2RaceProductionProfileCatalogTests
         Assert.Equal("Queen", target.Name);
         Assert.Equal("Hatchery", producer.Name);
         Assert.Equal("SpawningPool", Assert.Single(profile.RequiredCompletedUnits));
+        Assert.Equal(new[] { "Lair", "Hive" }, profile.AdditionalProducerUnits);
         Assert.Empty(error);
     }
 
@@ -153,5 +156,6 @@ public sealed class Sc2RaceProductionProfileCatalogTests
     }
 
     private static uint TrainAbilityId() => 1343;
+    private static uint HiveUnitId() => 101;
     private static uint gatewayUnitId() => 62;
 }

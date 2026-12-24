@@ -47,7 +47,7 @@ The sync command requires Git, an `origin` remote, and configured `user.name` / 
 
 From any repo containing the launcher, double-click `launchers\\Update-Workshop-Development.cmd`. It scans immediate child directories of the shared `Source` folder and fetches only `origin/development` for Git worktrees with an `origin` remote. It fast-forwards an existing local `development` branch only when the remote is strictly ahead and the update is safe. If `development` is checked out, the worktree must be clean; if another branch is checked out, only the local `development` ref is advanced without checkout. Missing branches can be created without checkout.
 
-Diverged branches, locally-ahead branches, dirty checked-out `development` worktrees, missing remotes, and fetch errors are reported and preserved for manual review. The updater never switches branches, resets, stashes, commits, pushes, changes `master`, publishes NuGet, or deploys Pages. It scans one directory level under `Source`; nested repositories are intentionally not guessed.
+Diverged branches, locally-ahead branches, dirty checked-out `development` worktrees, missing remotes, and fetch errors are reported and preserved for manual review. The separate updater remains available for a Workshop-wide refresh. The match launcher itself updates only repositories actually referenced by its evaluated MSBuild graph. Neither path switches branches, resets, cleans, stashes, commits source, pushes source, changes `master`, publishes NuGet, or deploys Pages.
 
 ## Race-selection truth
 

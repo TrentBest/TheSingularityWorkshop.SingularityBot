@@ -111,6 +111,170 @@ public sealed class ZerglingOpener : IOpener
 }
 
  
+/// <summary>
+/// Zerg progression opener: reuse the proven Spawning Pool/Zergling slice, then
+/// train one Queen from any observed Hatchery, Lair, or Hive. Queen submission
+/// remains latched until authoritative production or unit evidence is observed.
+/// </summary>
+public sealed class ZergQueenOpener : IOpener
+{
+    public const string Id = "zerg.queen.v1";
+    private ZerglingOpeningRuntime _zerglingRuntime;
+    private Sc2RaceProductionProfile _queenProfile;
+    private Sc2UnitFacts _queen;
+    private Sc2UnitFacts _hatchery;
+    private bool _queenSubmitted;
+    private bool _queenAcceptedAwaitingObservation;
+    private bool _complete;
+    private string _state = "Uninitialized";
+
+    public string ModeId => Id;
+    public string State => _state;
+    public bool IsComplete => _complete;
+
+    public bool Initialize(OpeningContext context, out string error)
+    {
+        _zerglingRuntime = null;
+        _queenProfile = null;
+        _queen = null;
+        _hatchery = null;
+        _queenSubmitted = false;
+        _queenAcceptedAwaitingObservation = false;
+        _complete = false;
+        _state = "Uninitialized";
+
+        if (context is null || context.Mode is null || context.GameData is null ||
+            context.ActualRace != Race.Zerg || context.Mode.Race != Race.Zerg ||
+            !string.Equals(context.Mode.Id, Id, StringComparison.Ordinal) ||
+            context.ProductionProfile is null ||
+            !string.Equals(context.ProductionProfile.ModeId, Id, StringComparison.Ordinal))
+        {
+            error = $"Zerg Queen opener requires mode '{Id}', actual race Zerg, and its resolved Queen production profile.";
+            return false;
+        }
+
+        var profiles = Sc2RaceProductionProfileCatalog.CreateDefault();
+        if (!profiles.TryResolveGameData(
+            "zerg.zergling.v1", Race.Zerg, context.GameData,
+            out var zerglingProfile, out var zergling, out var larva, out var profileError))
+        {
+            error = "Zergling foundation is unavailable: " + profileError;
+            return false;
+        }
+        if (!context.GameData.TryGetUniqueUnit("Drone", out var drone) ||
+            !context.GameData.TryGetUniqueUnit("SpawningPool", out var pool) ||
+            !context.GameData.TryGetAbility(pool.AbilityId, out var poolBuildAbility) ||
+            !poolBuildAbility.IsBuilding ||
+            !context.GameData.TryGetUniqueUnit("Queen", out var queen) ||
+            !context.GameData.TryGetUniqueUnit("Hatchery", out var hatchery))
+        {
+            error = "Required Drone, SpawningPool, Queen, Hatchery, or authoritative Pool build ability data is unavailable.";
+            return false;
+        }
+
+        try
+        {
+            _zerglingRuntime = new ZerglingOpeningRuntime(
+                drone, pool, poolBuildAbility, zerglingProfile,
+                zergling, larva, context.GameData.AbilitiesById.Values
+                    .Where(ability =>
+                        ability.LinkName.Contains("Harvest", StringComparison.OrdinalIgnoreCase) ||
+                        ability.LinkName.Contains("Gather", StringComparison.OrdinalIgnoreCase))
+                    .Select(ability => ability.AbilityId)
+                    .Where(id => id > 0)
+                    .ToHashSet());
+        }
+        catch (ArgumentException exception)
+        {
+            error = exception.Message;
+            return false;
+        }
+
+        _queenProfile = context.ProductionProfile;
+        _queen = queen;
+        _hatchery = hatchery;
+        _state = "BuildingPool";
+        error = string.Empty;
+        return true;
+    }
+
+    public IReadOnlyList<SC2APIProtocol.Action> Advance(NormalizedObservation observation)
+    {
+        if (_zerglingRuntime is null || _queenProfile is null || _queen is null || _hatchery is null)
+            return Array.Empty<SC2APIProtocol.Action>();
+
+        if (!_zerglingRuntime.IsComplete)
+        {
+            _state = "Zergling:" + _zerglingRuntime.State;
+            return _zerglingRuntime.OnFrame(observation);
+        }
+
+        var progress = Sc2RaceProductionProgressReconciler.Reconcile(_queenProfile, _queen, observation);
+        if (progress.CompletedUnits > 0)
+        {
+            _complete = true;
+            _queenAcceptedAwaitingObservation = false;
+            _state = "Complete";
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+        if (progress.InProgressOrders > 0 || progress.InProgressUnits > 0)
+        {
+            _state = "AwaitingQueen";
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+        if (_queenSubmitted || _queenAcceptedAwaitingObservation)
+        {
+            _state = "AwaitingQueenObservation";
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+
+        var translation = Sc2RaceProductionActionTranslator.Translate(
+            _queenProfile, _queen, _hatchery, observation, 1);
+        if (translation.IsBlocked)
+        {
+            _state = "AwaitingQueenResourcesOrProducer";
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+
+        _queenSubmitted = true;
+        _state = "QueenSubmitted";
+        return new[] { translation.Actions[0] };
+    }
+
+    public RequestQuery TakeQueryRequest() =>
+        !_zerglingRuntime?.IsComplete ?? true
+            ? _zerglingRuntime?.TakeQueryRequest()
+            : null;
+
+    public void OnQueryResult(ResponseQuery response)
+    {
+        if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)
+            _zerglingRuntime.OnQueryResult(response);
+    }
+
+    public void OnActionResult(ResponseAction response)
+    {
+        if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)
+        {
+            _zerglingRuntime.OnActionResult(response);
+            return;
+        }
+        if (!_queenSubmitted || response is null || response.Result.Count == 0)
+            return;
+
+        _queenSubmitted = false;
+        if (response.Result[0] == ActionResult.Success)
+        {
+            _queenAcceptedAwaitingObservation = true;
+            _state = "AwaitingQueenObservation";
+        }
+        else
+        {
+            _state = "QueenOrderRejected";
+        }
+    }
+}
+
 /// <summary>Protoss adapter for the shared Pylon/Gateway/first-unit opening runtime.</summary>
 public sealed class ProtossZealotOpener : IOpener
 {

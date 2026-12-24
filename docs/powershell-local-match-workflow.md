@@ -1,10 +1,10 @@
 # PowerShell local match and evidence workflow
 
-**Purpose:** document the separate Windows operator tasks of updating source checkouts, launching one private local SC2 match through a .NET 10 development host, and optionally reviewing/syncing evidence to `development`. The double-click launcher is intentionally limited to restoring, testing, building, and starting the local match; it never performs Git synchronization or evidence publication.
+**Purpose:** document the separate Windows operator tasks of updating source checkouts, launching one private local SC2 match through a .NET 10 development host, and optionally reviewing/syncing evidence to `development`. The double-click launcher fetches and safely fast-forwards referenced `origin/development` checkouts when possible, then restores, tests, builds, launches, and syncs only that run's evidence. It never pushes source changes.
 
 This is a local development workflow, not a deployment to Battle.net, ladder, tournament, or a hosted server. The LocalHost's no-argument mode launches its local bot-vs-built-in-computer path. Do not add ladder arguments.
 
-For the one-click operator path, use the five launchers documented in [Local match launchers](local-match-launchers.md). They build the source checkouts already present, tolerate dirty/untracked dependency folders, and keep all run evidence local. The manual steps below remain separate source-update, recovery, inspection, and optional evidence-publication procedures.
+For the one-click operator path, use the race launcher documented in [Local match launchers](local-match-launchers.md). It updates clean development checkouts automatically, preserves dirty or divergent local source, and lets restore/tests/compiler decide whether that source can run. The manual steps below remain available for deliberate source updates, recovery, inspection, and optional evidence publication.
 
 ## Ground rules
 

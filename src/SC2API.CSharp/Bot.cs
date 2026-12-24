@@ -18,6 +18,7 @@ namespace SC2API_CSharp
 /// </summary>
 public interface IActionResultBot
 {
+    bool UseHostActionResultTransport { get; set; }
     void OnActionResult(IReadOnlyList<SC2APIProtocol.Action> submittedActions, ResponseAction response);
 }
 

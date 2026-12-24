@@ -1,5 +1,7 @@
 [CmdletBinding()]
-param()
+param(
+    [Parameter()][string]$OperatorRoot
+)
 
 # Run the Queen opener from a fresh development checkout so preserved staged
 # source edits in the operator's worktree cannot silently select an older mode.
@@ -8,7 +10,12 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$operatorRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if ([string]::IsNullOrWhiteSpace($OperatorRoot)) {
+    $operatorRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+}
+else {
+    $operatorRoot = (Resolve-Path -LiteralPath $OperatorRoot).Path
+}
 $runId = ([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '-queen-clean')
 $scratchRoot = Join-Path (Split-Path $operatorRoot -Parent) ('.SingularityBot-Queen-' + $runId)
 $exitCode = 1
@@ -44,6 +51,12 @@ try {
         throw 'Could not identify the clean Queen source commit.'
     }
     Write-Host "[Queen] Clean source commit: $sourceCommit"
+    $configurationSource = Get-Content -LiteralPath (Join-Path $scratchRoot 'src\\SingularityBot\\Behavior\\BotMatchConfiguration.cs') -Raw
+    $definitionSource = Get-Content -LiteralPath (Join-Path $scratchRoot 'src\\SingularityBot\\Behavior\\BotDefinitionCatalog.cs') -Raw
+    if ($configurationSource -notmatch '"zerg\\.queen\\.v1"' -or $definitionSource -notmatch '"zerg\\.queen\\.v1"') {
+        throw 'The cloned development source does not register the Queen mode in both runtime registries.'
+    }
+    Write-Host '[Queen] Verified zerg.queen.v1 in the clean runtime and definition registries.'
     Write-Host '[Queen] Starting the standard Zerg launcher from that clean source tree.'
 
     $launcher = Join-Path $scratchRoot 'tools\Run-LocalMatch.ps1'

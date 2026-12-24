@@ -1,0 +1,13 @@
+{
+    "runId":  "20261224T233355211Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "LocalHostExitedSuccessfully",
+    "stage":  "Launch local match",
+    "detail":  "Process exited with code 0. This is not proof of a match win.",
+    "repository":  "<LOCAL_PATH>\\onedrive\\desktop\\workshop02\\source\\.SingularityBot-Queen-20261224T233237916Z-queen-clean",
+    "sourceCommit":  "d0f3299a9a859eb14dafb1dd905fd471921f276f",
+    "sourceBranch":  "development",
+    "startedAtUtc":  "2026-12-24T23:33:55.2271344Z",
+    "finishedAtUtc":  "2026-12-24T23:37:04.5061534Z",
+    "localHostExitCode":  0
+}

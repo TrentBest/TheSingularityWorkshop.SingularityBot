@@ -1,0 +1,20 @@
+[Diagnostics] Session log: <LOCAL_PATH>\SingularityBot\Runs\20261224T233355211Z-zerg\singularitybot-session-20261224T233611140Z.log
+[Diagnostics] Structured capture directory: <LOCAL_PATH>\SingularityBot\Runs\20261224T233355211Z-zerg
+[BotStrategy] Using compiled 'singularitybot.zerg.queen-progression' (SingularityBot ΓÇö Zerg Queen Progression), race=Zerg, mode=zerg.queen.v1.
+[MatchConfiguration] Requested race=Zerg.
+[Diagnostics] Complete OnStart protocol snapshot: <LOCAL_PATH>\SingularityBot\Runs\20261224T233355211Z-zerg\on-start-20261224T233625953Z.json.
+[Diagnostics] Terrain calibration capture: <LOCAL_PATH>\SingularityBot\Runs\20261224T233355211Z-zerg\terrain-calibration-20261224T233625975Z.json and <LOCAL_PATH>\SingularityBot\Runs\20261224T233355211Z-zerg\terrain-calibration-20261224T233625975Z.csv (168x200 raw samples).
+[Diagnostics] Capture directory: <LOCAL_PATH>\SingularityBot\Runs\20261224T233355211Z-zerg (override with SINGULARITYBOT_DIAGNOSTICS_DIR).
+[Diagnostics] Binary event timeline: <LOCAL_PATH>\SingularityBot\Runs\20261224T233355211Z-zerg\sc2-events-20261224T233626073Z.bin
+[RaceComposition] Player 1: requested=Zerg, actual=Zerg.
+[RaceComposition] Selected sc2.race.zerg.experimental-opener.v1; mode=ExperimentalOpener; capabilities=units.zergling,production.zergling,opening.zergling-pair,units.queen,production.queen,structures.zerg.lair,abilities.zerg.generate-creep. Experimental progression opener: Spawning Pool ΓåÆ first Zergling pair ΓåÆ three Queens per completed base ΓåÆ Lair-gated Overlord creep screen; crawler defense, Inject, Overseer disruption, Nydus logistics, and follow-on composition remain pending.
+[BotMode] Selected Queen Mode (zerg.queen.v1); primary=Queen; executable=True. Experimental progression opener: completes the Spawning Pool/Zergling foundation, maintains three Queens per completed base, morphs Lair, then deploys a trailing Overlord creep screen; crawler defense, Inject, Overseer disruption, Nydus logistics, and later composition remain pending.
+[RaceProduction] Resolved mode=zerg.queen.v1; target=Queen ability=1632 mineral=175 gas=0 food=2; producer=Hatchery; prerequisites=SpawningPool; poweredProducerRequired=False. Queen production requires a completed Spawning Pool and an available Hatchery, Lair, or Hive production context.
+[Opening] Initialized opener=zerg.queen.v1; state=BuildingPool.
+[Spatial] Terrain layers: pathing=True, placement=True, height=True.
+[Spatial] Pathing topology: 1 connected walkable regions.
+[Spatial] Acolyte LE: bounds=(16,8)-(152,176), center=(84.0,92.0), sectors=9.
+[Spatial] Friendly start=(29.5,21.5); enemy start=unresolved (1 candidate(s)); SC2 start candidates=1.
+[Runtime] SC2 game data: units=1070, buffs=185, smart=1, spray=3684, rally-workers=unavailable, train-SCV=524 (minerals=50, supply=1), move=16, build-Depot=319 (minerals=100), build-Barracks=321 (minerals=150), train-Marine=560 (minerals=50, supply=1).
+[Diagnostics] SC2 run: start minerals=unknown, time to 300 minerals=not reached, samples=0, trace=<LOCAL_PATH>\SingularityBot\Runs\20261224T233355211Z-zerg\active-run-20261224T233702724Z.csv, worker-frame-rows=0, worker-trace=<LOCAL_PATH>\SingularityBot\Runs\20261224T233355211Z-zerg\active-run-workers-20261224T233702724Z.csv, resource-frame-rows=0, resource-trace=<LOCAL_PATH>\SingularityBot\Runs\20261224T233355211Z-zerg\active-run-resources-20261224T233702724Z.csv.
+[Diagnostics] Binary event timeline saved: <LOCAL_PATH>\SingularityBot\Runs\20261224T233355211Z-zerg\sc2-events-20261224T233626073Z.bin (52989 records).

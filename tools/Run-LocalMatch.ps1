@@ -182,7 +182,7 @@ try {
     switch ($Mode) {
         'Assistant' { $launchArguments = @() }
         'Terran'    { $launchArguments = @('--race=Terran') }
-        'Zerg'      { $launchArguments = @('--race=Zerg') }
+        'Zerg'      { $launchArguments = @('--race=Zerg', '--mode=zerg.queen.v1') }
         'Protoss'   { $launchArguments = @('--race=Protoss') }
         'Random'    {
             $definition = Join-Path $repoRoot 'examples\bot-definitions\random-race-selection.v1.json'

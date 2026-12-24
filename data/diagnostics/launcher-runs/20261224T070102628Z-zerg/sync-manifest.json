@@ -1,0 +1,19 @@
+﻿{
+    "runId":  "20261224T070102628Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "StoppedOrFailed",
+    "launcherStage":  "Launch local match",
+    "sourceCommit":  "920631ad53ecbf8e5a18f21e43f4223cf6946be6",
+    "sourceBranch":  "development",
+    "sourceRunFolder":  "\u003cLOCAL_RUN_FOLDER\u003e",
+    "syncedAtUtc":  "2026-12-24T07:03:15.7889448Z",
+    "fileCount":  5,
+    "files":  [
+                  "launcher-run.json",
+                  "powershell-match-20261224T070102628Z-zerg.log",
+                  "singularitybot-session-20261224T070314554Z.log",
+                  "workshop-project-graph.json"
+              ],
+    "localPathsRedacted":  true,
+    "binaryCapturesCopiedWithoutModification":  true
+}

@@ -1,0 +1,13 @@
+{
+    "runId":  "20261224T070102628Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "StoppedOrFailed",
+    "stage":  "Launch local match",
+    "detail":  "Unhandled exception. System.ArgumentException: Unsupported runner mode \u0027zerg.queen.v1\u0027. Currently selectable: terran.marine.v1, zerg.zergling.v1, protoss.zealot.v1. (Parameter \u0027modeId\u0027)",
+    "repository":  "<LOCAL_PATH>",
+    "sourceCommit":  "920631ad53ecbf8e5a18f21e43f4223cf6946be6",
+    "sourceBranch":  "development",
+    "startedAtUtc":  "2026-12-24T07:01:02.6363871Z",
+    "finishedAtUtc":  "2026-12-24T07:03:14.6094770Z",
+    "localHostExitCode":  null
+}

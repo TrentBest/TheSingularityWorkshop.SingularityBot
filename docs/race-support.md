@@ -91,6 +91,23 @@ Exact development evidence for this slice:
 
 Do not duplicate the game loop or create a parallel scheduler for each race. Extract reusable policy only where semantics are truly shared; keep worker construction, production mechanics, and unit capabilities explicit in the race composition.
 
+## Zerg priority: construction-tree proof before Protoss expansion
+
+The immediate Zerg milestone is deliberately narrower than the full doctrine below: prove that the bot can build, produce, scout, evolve, and operate a small Zerg force through the Overseer technology tier. Protoss expansion remains behind this acceptance gate.
+
+Implementation order:
+
+1. **Economy and supply:** preserve Drone production, account for the Drone consumed by Zerg construction, maintain Overlord supply, and assign Overlords persistent scouting jobs.
+2. **Spawning Pool and Zerglings:** retain the existing placement-query → Drone construction → observed Pool completion → Larva/Egg reconciliation path.
+3. **Queens and Inject:** enable the existing Queen production profile only after a completed Spawning Pool; implement producer resolution across Hatchery/Lair/Hive, Queen energy/task ownership, Inject targeting/cooldown, and observed Larva/Egg reconciliation. Never infer success from command acceptance alone.
+4. **Lair:** morph an eligible Hatchery only after the Spawning Pool is observed complete and the authoritative ability/resource checks pass. Reconcile the resulting Lair observation.
+5. **Overlord speed and Overseer:** research Pneumatized Carapace from the Lair through resolved game data; morph only selected Overlords while preserving supply headroom and scout coverage.
+6. **Contamination:** use observed enemy structure facts and authoritative ability legality to select production/research targets; confirm the effect, record the disable window, and preserve the Overseer where possible.
+
+The Queen profile now declares the Spawning Pool prerequisite in the trusted production catalogue and has focused game-data resolution tests. This is a catalogue correction, not a live Queen production adapter: Queen actions, Inject, Lair, speed research, Overseer morph, and Contamination are not yet claimed as implemented.
+
+The first useful end-to-end milestone is a controlled run that reaches Queens and verifies Inject outcomes. The final Zerg gate requires an observed Lair, completed Overlord-speed research, a successfully morphed Overseer, and a verified Contamination effect. Capture resources, supply, Drone/Larva/Egg counts, Queen energy, structure/research progress, scouting contacts, action results, and game-loop timing throughout.
+
 ## Zerg strategic doctrine and evidence plan
 
 The current executable Zerg slice remains the Spawning Pool → first Zergling-pair opener. The broader owner-directed Zerg doctrine is tracked in [issue #29 — Zerg doctrine: economy, creep frontier, Nydus expansion, and Overseer operations](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/29), under the three-race acceptance umbrella in [issue #14](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).

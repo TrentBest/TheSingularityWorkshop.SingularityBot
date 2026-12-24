@@ -12,7 +12,6 @@ public sealed class ZergOverlordCreepScreenControllerTests
         var controller = new ZergOverlordCreepScreenController(16, 1692);
         var observation = Observation(
             Unit(1, "Hatchery", 10, 10, 1500, 1500),
-            Unit(4, "Lair", 10, 10, 1500, 1500),
             Unit(2, "Zergling", 30, 30, 35, 35),
             Unit(3, "Overlord", 27.5f, 27.5f, 200, 200));
 
@@ -43,6 +42,7 @@ public sealed class ZergOverlordCreepScreenControllerTests
         var controller = new ZergOverlordCreepScreenController(16, 1692);
         var observation = Observation(
             Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(4, "Lair", 10, 10, 1500, 1500),
             Unit(2, "Zergling", 30, 30, 35, 35),
             Unit(3, "Overlord", 27.5f, 27.5f, 200, 200));
 

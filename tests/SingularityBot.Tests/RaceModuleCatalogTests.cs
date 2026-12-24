@@ -63,6 +63,7 @@ public sealed class RaceModuleCatalogTests
         Assert.Contains("production.queen", zerg.Capabilities);
         Assert.DoesNotContain("economy.zerg", zerg.Capabilities);
         Assert.Contains("Inject", zerg.Status);
+        Assert.Contains("three Queens per completed base", zerg.Status);
         Assert.Contains("follow-on composition remain pending", zerg.Status);
     }
 }

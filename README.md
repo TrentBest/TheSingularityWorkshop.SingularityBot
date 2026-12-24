@@ -15,7 +15,7 @@ SingularityBot observes StarCraft II, maintains persistent entity contexts, eval
 
 ## Current objective
 
-Build one reusable decision system with explicit Terran, Protoss, and Zerg compositions. The immediate gameplay target is rapid, sustainable first-tier production followed by scouting-led, capability-aware pressure—not blind movement or a race-agnostic fixed build order. Preserve the working Terran baseline while completing and verifying the other race compositions. See [race support and first-tier pressure](docs/race-support.md) and [the three-race implementation checklist](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).
+Build one reusable decision system with explicit Terran, Protoss, and Zerg compositions. The immediate gameplay priority is to complete Zerg's construction and control progression through Queens, Inject, Lair, Overlord speed, Overseers, and verified Contamination before expanding Protoss. Preserve the working Terran baseline. See the [Zerg progression plan](docs/race-support.md#zerg-priority-construction-tree-proof-before-protoss-expansion), [Zerg doctrine issue #29](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/29), and [the three-race implementation checklist](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).
 
 ![Terran Marine opening scout and engagement flow](docs/forge/assets/opening-pressure.svg)
 

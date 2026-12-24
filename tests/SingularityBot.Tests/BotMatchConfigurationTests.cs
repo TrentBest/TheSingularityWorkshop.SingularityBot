@@ -45,6 +45,14 @@ public sealed class BotMatchConfigurationTests
     }
 
     [Fact]
+    public void ExperimentalZergQueenModeRequestsZerg()
+    {
+        var configuration = BotMatchConfiguration.ForMode("zerg.queen.v1");
+
+        Assert.Equal(Race.Zerg, configuration.RequestedRace);
+    }
+
+    [Fact]
     public void ExperimentalProtossZealotModeRequestsProtoss()
     {
         var configuration = BotMatchConfiguration.ForMode("protoss.zealot.v1");
@@ -52,7 +60,6 @@ public sealed class BotMatchConfigurationTests
     }
 
     [Theory]
-    [InlineData("zerg.queen.v1")]
     [InlineData("terran.marauder.v1")]
     [InlineData("")]
     public void UnsupportedModesAreRejectedBeforeStartingAMatch(string modeId)

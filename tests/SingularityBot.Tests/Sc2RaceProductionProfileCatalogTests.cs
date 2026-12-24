@@ -98,6 +98,14 @@ public sealed class Sc2RaceProductionProfileCatalogTests
     }
 
     [Fact]
+    public void OpeningCatalog_RegistersExecutableZergQueenProgression()
+    {
+        Assert.True(OpeningCatalog.CreateDefault().TryCreate("zerg.queen.v1", out var opener));
+        Assert.IsType<ZergQueenOpener>(opener);
+        Assert.Equal("zerg.queen.v1", opener.ModeId);
+    }
+
+    [Fact]
     public void ZergQueenProfile_FailsClosedWhenSpawningPoolIsMissing()
     {
         var data = new ResponseData();

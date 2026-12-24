@@ -131,5 +131,5 @@ Write-Host '============================================================'
 Write-Host ("Updated: {0} | Current: {1} | Preserved/skipped: {2} | Errors: {3}" -f $updated, $alreadyCurrent, $skipped, $failed)
 Write-Host 'No master branch, package, commit, push, or Pages deployment was changed.'
 Write-Host '============================================================'
-if ($failed -gt 0) { exit 1 }
+if ($failed -gt 0) { Write-Host 'WARNING: one or more fetch/fast-forward operations failed; preserved local checkouts will still be used by the match launcher.' }
 exit 0

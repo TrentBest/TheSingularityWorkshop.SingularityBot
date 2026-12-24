@@ -99,21 +99,21 @@ Implementation order:
 
 1. **Economy and supply:** preserve Drone production, account for the Drone consumed by Zerg construction, maintain Overlord supply, and assign Overlords persistent scouting jobs.
 2. **Spawning Pool and Zerglings:** retain the existing placement-query → Drone construction → observed Pool completion → Larva/Egg reconciliation path.
-3. **Queens and Inject:** enable the existing Queen production profile only after a completed Spawning Pool; implement producer resolution across Hatchery/Lair/Hive, Queen energy/task ownership, Inject targeting/cooldown, and observed Larva/Egg reconciliation. Never infer success from command acceptance alone.
+3. **Queens and Inject:** the bounded Queen opener now follows the completed Pool/Zergling foundation and trains one Queen from an idle, completed Hatchery/Lair/Hive. Next, add Queen energy/task ownership, Inject targeting/cooldown, and observed Larva/Egg reconciliation. Never infer success from command acceptance alone.
 4. **Lair:** morph an eligible Hatchery only after the Spawning Pool is observed complete and the authoritative ability/resource checks pass. Reconcile the resulting Lair observation.
 5. **Overlord speed and Overseer:** research Pneumatized Carapace from the Lair through resolved game data; morph only selected Overlords while preserving supply headroom and scout coverage.
 6. **Contamination:** use observed enemy structure facts and authoritative ability legality to select production/research targets; confirm the effect, record the disable window, and preserve the Overseer where possible.
 
-The Queen profile now declares the Spawning Pool prerequisite in the trusted production catalogue and has focused game-data resolution tests. This is a catalogue correction, not a live Queen production adapter: Queen actions, Inject, Lair, speed research, Overseer morph, and Contamination are not yet claimed as implemented.
+The Queen production profile declares the Spawning Pool prerequisite and recognizes Hatchery/Lair/Hive as equivalent producers. The executable Queen opener reuses the tested Spawning Pool/Zergling runtime, then submits one Queen order; it waits for observed production or a completed Queen before advancing. This is a bounded production slice, not a complete Zerg economy or match win: Inject, Lair morph, Overlord speed, Overseer morph, and Contamination remain unimplemented.
 
 The first useful end-to-end milestone is a controlled run that reaches Queens and verifies Inject outcomes. The final Zerg gate requires an observed Lair, completed Overlord-speed research, a successfully morphed Overseer, and a verified Contamination effect. Capture resources, supply, Drone/Larva/Egg counts, Queen energy, structure/research progress, scouting contacts, action results, and game-loop timing throughout.
 
 ## Zerg strategic doctrine and evidence plan
 
-The current executable Zerg slice remains the Spawning Pool → first Zergling-pair opener. The broader owner-directed Zerg doctrine is tracked in [issue #29 — Zerg doctrine: economy, creep frontier, Nydus expansion, and Overseer operations](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/29), under the three-race acceptance umbrella in [issue #14](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).
+The current executable Zerg slice is Spawning Pool → first Zergling pair → one Queen. The broader owner-directed Zerg doctrine is tracked in [issue #29 — Zerg doctrine: economy, creep frontier, Nydus expansion, and Overseer operations](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/29), under the three-race acceptance umbrella in [issue #14](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).
 
 The target composition is organized around:
-- Zerg economy and production: Drone lifecycle, Overlord supply, Larva/Egg throughput, Queen production, Inject timing, and Queen energy arbitration.
+- Zerg economy and production: Drone lifecycle, Overlord supply, sustainable Larva/Egg throughput, Inject timing, and Queen energy arbitration (the first bounded Queen order is now implemented).
 - Information control: Ling map coverage, fresh enemy contacts, safe scouting routes, and map-frontier awareness.
 - Creep and forward infrastructure: Queen tumor chains, transport Overlords, forward Queen/Drone deployment, and Nydus-supported distant expansion.
 - Denial and fallback: pressure on opponent-side future income while retaining a viable home-side economy and retreat plan.

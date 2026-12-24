@@ -138,6 +138,7 @@ public sealed class ZergQueenOpener : IOpener
     {
         _zerglingRuntime = null;
         _queenProfile = null;
+        _creepScreen = null;
         _queen = null;
         _hatchery = null;
         _queenSubmitted = false;

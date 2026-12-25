@@ -1,0 +1,270 @@
+using SC2APIProtocol;
+using SingularityBot.Observation;
+using SingularityBot.Spatial;
+
+namespace SingularityBot.Behavior;
+
+/// <summary>
+/// Builds the first Zerg expansion Hatchery from a mineral-line-derived site.
+/// The Drone is reserved through placement and build submission; completion is
+/// accepted only after a new Hatchery is observed at the selected site.
+/// </summary>
+public sealed class ZergHatcheryExpansionController
+{
+    private readonly Sc2UnitFacts _drone;
+    private readonly Sc2UnitFacts _hatchery;
+    private readonly Sc2AbilityFacts _buildAbility;
+    private readonly IReadOnlySet<uint> _interruptibleGatherAbilityIds;
+    private readonly HashSet<ulong> _reservedWorkerTags = new();
+    private readonly HashSet<ulong> _preexistingHatcheryTags = new();
+    private IReadOnlyList<MapPoint> _candidates = Array.Empty<MapPoint>();
+    private ulong _builderTag;
+    private MapPoint? _site;
+    private bool _baselineCaptured;
+    private bool _queryPending;
+    private bool _queryInFlight;
+    private bool _buildActionPending;
+    private bool _buildAccepted;
+    private uint _lastNoSiteLogLoop;
+
+    public ZergHatcheryExpansionController(
+        Sc2UnitFacts drone,
+        Sc2UnitFacts hatchery,
+        Sc2AbilityFacts buildAbility,
+        IReadOnlySet<uint> interruptibleGatherAbilityIds)
+    {
+        _drone = drone ?? throw new ArgumentNullException(nameof(drone));
+        _hatchery = hatchery ?? throw new ArgumentNullException(nameof(hatchery));
+        _buildAbility = buildAbility ?? throw new ArgumentNullException(nameof(buildAbility));
+        _interruptibleGatherAbilityIds = interruptibleGatherAbilityIds
+            ?? throw new ArgumentNullException(nameof(interruptibleGatherAbilityIds));
+        if (!_drone.Name.Equals("Drone", StringComparison.OrdinalIgnoreCase) ||
+            !_hatchery.Name.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) ||
+            _hatchery.AbilityId == 0 || _buildAbility.AbilityId != _hatchery.AbilityId ||
+            !_buildAbility.IsBuilding || _hatchery.MineralCost == 0)
+            throw new ArgumentException("Authoritative Drone, Hatchery and Hatchery build ability data are inconsistent.");
+    }
+
+    public bool IsStarted { get; private set; }
+    public bool IsComplete { get; private set; }
+    public string State { get; private set; } = "WaitingForExpansionSite";
+    public ulong? BuilderTag => _builderTag == 0 ? null : _builderTag;
+    public MapPoint? ExpansionSite => _site;
+    public bool HasPendingPlacementQuery => _queryInFlight;
+    public bool HasPendingBuildAction => _buildActionPending;
+
+    public IReadOnlyList<SC2APIProtocol.Action> Advance(
+        NormalizedObservation observation,
+        SpatialMap spatialMap)
+    {
+        ArgumentNullException.ThrowIfNull(observation);
+        if (!_baselineCaptured)
+        {
+            foreach (var unit in observation.Units.Where(unit =>
+                unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                unit.UnitKind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase)))
+                _preexistingHatcheryTags.Add(unit.Tag);
+            _baselineCaptured = true;
+        }
+
+        ObserveExpansion(observation);
+        if (IsComplete || _buildAccepted || _buildActionPending || _queryInFlight || _queryPending)
+            return Array.Empty<SC2APIProtocol.Action>();
+
+        if (_site is not null && _builderTag != 0)
+        {
+            var worker = observation.Units.FirstOrDefault(unit =>
+                unit.Tag == _builderTag && unit.Alliance == UnitAlliance.Self &&
+                unit.IsLiveVisible && unit.HasPosition &&
+                !observation.DeadUnitTags.Contains(unit.Tag) &&
+                unit.UnitKind.Equals(_drone.Name, StringComparison.OrdinalIgnoreCase));
+            if (worker is null || worker.HasCargo ||
+                (worker.HasOrders && (worker.Orders.Count == 0 ||
+                    worker.Orders.Any(order => !_interruptibleGatherAbilityIds.Contains(order.AbilityId)))))
+            {
+                _reservedWorkerTags.Remove(_builderTag);
+                _builderTag = 0;
+                _site = null;
+                State = "ReacquiringBuilder";
+                return Array.Empty<SC2APIProtocol.Action>();
+            }
+
+            if (observation.Minerals < _hatchery.MineralCost ||
+                observation.Vespene < _hatchery.VespeneCost)
+            {
+                State = "AwaitingHatcheryResources";
+                return Array.Empty<SC2APIProtocol.Action>();
+            }
+
+            var translated = Sc2RaceBuildingActionTranslator.Translate(
+                _hatchery, _drone, _buildAbility, observation, worker.Tag,
+                _site.Value.X, _site.Value.Y, _reservedWorkerTags,
+                _interruptibleGatherAbilityIds);
+            if (translated.IsBlocked)
+            {
+                if (translated.BlockReason.Contains("worker", StringComparison.OrdinalIgnoreCase) ||
+                    translated.BlockReason.Contains("cargo", StringComparison.OrdinalIgnoreCase) ||
+                    translated.BlockReason.Contains("reserved", StringComparison.OrdinalIgnoreCase))
+                {
+                    _reservedWorkerTags.Remove(_builderTag);
+                    _builderTag = 0;
+                    _site = null;
+                    State = "ReacquiringBuilder";
+                }
+                else
+                    State = "HatcheryBuildBlocked:" + translated.BlockReason;
+                return Array.Empty<SC2APIProtocol.Action>();
+            }
+
+            _reservedWorkerTags.Add(worker.Tag);
+            _buildActionPending = true;
+            State = "HatcheryBuildSubmitted";
+            Console.WriteLine($"[ZergExpansion] Submitting Hatchery with Drone {worker.Tag} at ({_site.Value.X:F1},{_site.Value.Y:F1}); minerals={observation.Minerals}.");
+            return translated.Actions;
+        }
+
+        if (spatialMap?.Side is null)
+        {
+            State = "WaitingForResolvedMapSide";
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+
+        _candidates = ExpansionSitePlanner.FindTownHallCandidates(observation, spatialMap);
+        if (_candidates.Count == 0)
+        {
+            State = "WaitingForVisibleNaturalMineralLine";
+            if (observation.GameLoop >= _lastNoSiteLogLoop + 224)
+            {
+                _lastNoSiteLogLoop = observation.GameLoop;
+                Console.WriteLine("[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.");
+            }
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+
+        var eligibleDrones = observation.Units.Where(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.HasPosition &&
+            !observation.DeadUnitTags.Contains(unit.Tag) &&
+            unit.UnitKind.Equals(_drone.Name, StringComparison.OrdinalIgnoreCase) &&
+            !unit.HasCargo &&
+            (!unit.HasOrders || (unit.Orders.Count > 0 &&
+                unit.Orders.All(order => _interruptibleGatherAbilityIds.Contains(order.AbilityId))) &&
+            !_reservedWorkerTags.Contains(unit.Tag)).ToArray();
+        if (eligibleDrones.Length == 0)
+        {
+            State = "WaitingForAvailableDrone";
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+
+        var firstSite = _candidates[0];
+        var builder = eligibleDrones
+            .OrderBy(unit => DistanceSquared(unit.PositionX, unit.PositionY, firstSite.X, firstSite.Y))
+            .ThenBy(unit => unit.Tag)
+            .First();
+        _builderTag = builder.Tag;
+        _queryPending = true;
+        State = "QueryingFirstExpansionPlacement";
+        Console.WriteLine($"[ZergExpansion] First natural selected at ({firstSite.X:F1},{firstSite.Y:F1}); Drone {builder.Tag} reserved for SC2 placement validation.");
+        return Array.Empty<SC2APIProtocol.Action>();
+    }
+
+    public RequestQuery TakeQueryRequest()
+    {
+        if (!_queryPending || _builderTag == 0 || _candidates.Count == 0)
+            return null;
+        _queryPending = false;
+        _queryInFlight = true;
+        var query = new RequestQuery { IgnoreResourceRequirements = true };
+        foreach (var point in _candidates)
+            query.Placements.Add(new RequestQueryBuildingPlacement
+            {
+                AbilityId = checked((int)_buildAbility.AbilityId),
+                TargetPos = new Point2D { X = point.X, Y = point.Y },
+                PlacingUnitTag = _builderTag
+            });
+        return query;
+    }
+
+    public void OnQueryResult(ResponseQuery response)
+    {
+        if (!_queryInFlight)
+            return;
+        _queryInFlight = false;
+        var count = Math.Min(response?.Placements.Count ?? 0, _candidates.Count);
+        for (var index = 0; index < count; index++)
+        {
+            if (response.Placements[index].Result != ActionResult.Success)
+                continue;
+            _site = _candidates[index];
+            State = "HatcheryPlacementApproved";
+            Console.WriteLine($"[ZergExpansion] SC2 approved Hatchery placement ({_site.Value.X:F1},{_site.Value.Y:F1}).");
+            return;
+        }
+
+        _builderTag = 0;
+        _site = null;
+        State = "HatcheryPlacementRejected";
+        Console.WriteLine($"[ZergExpansion] SC2 rejected all {count} Hatchery placement candidates; a fresh Drone/site query will be attempted.");
+    }
+
+    public void OnActionResult(ResponseAction response)
+    {
+        if (!_buildActionPending || response?.Result is not { Count: > 0 })
+            return;
+        _buildActionPending = false;
+        if (response.Result[0] == ActionResult.Success)
+        {
+            _buildAccepted = true;
+            IsStarted = true;
+            State = "AwaitingObservedHatchery";
+            Console.WriteLine("[ZergExpansion] Hatchery build command accepted; waiting for the new structure to appear at the approved natural.");
+            return;
+        }
+
+        _reservedWorkerTags.Remove(_builderTag);
+        _builderTag = 0;
+        _site = null;
+        State = "HatcheryBuildRejected:" + response.Result[0];
+        Console.WriteLine($"[ZergExpansion] Hatchery build command rejected: {response.Result[0]}.");
+    }
+
+    private void ObserveExpansion(NormalizedObservation observation)
+    {
+        if (_site is null)
+            return;
+        var hatchery = observation.Units
+            .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                !observation.DeadUnitTags.Contains(unit.Tag) &&
+                unit.UnitKind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) &&
+                !_preexistingHatcheryTags.Contains(unit.Tag))
+            .Select(unit => new
+            {
+                Unit = unit,
+                Distance = DistanceSquared(unit.PositionX, unit.PositionY, _site.Value.X, _site.Value.Y)
+            })
+            .Where(item => item.Distance <= 16f)
+            .OrderBy(item => item.Distance)
+            .FirstOrDefault();
+        if (hatchery is null)
+            return;
+
+        IsStarted = true;
+        _buildAccepted = false;
+        _buildActionPending = false;
+        _reservedWorkerTags.Clear();
+        if (hatchery.Unit.BuildProgress >= 1f)
+        {
+            IsComplete = true;
+            State = "HatcheryCompleted";
+            Console.WriteLine($"[ZergExpansion] New Hatchery {hatchery.Unit.Tag} completed at ({_site.Value.X:F1},{_site.Value.Y:F1}).");
+        }
+        else
+            State = $"HatcheryConstruction:{hatchery.Unit.BuildProgress:P0}";
+    }
+
+    private static float DistanceSquared(float x1, float y1, float x2, float y2)
+    {
+        var dx = x1 - x2;
+        var dy = y1 - y2;
+        return dx * dx + dy * dy;
+    }
+}

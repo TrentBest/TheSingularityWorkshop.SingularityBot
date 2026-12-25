@@ -430,3 +430,10 @@ The macro sequence is now staged around the expansion rather than filling the fi
 These steps use match ResponseData for unit costs and abilities, SC2 placement queries for Hatchery legality, and observed structure progress for completion. They do not treat accepted commands as proof that structures or movement have completed.
 
 **Still pending:** Queen Inject scheduling, Queen tumor deployment and return-to-mineral-line roles, creep-grid coverage/coverage-rate measurement, and controlled-match verification of the new opening. The old Overlord GenerateCreep screen is no longer invoked by this Queen opener; it is not a substitute for Queen tumors.
+
+
+### First-natural scout root cause and correction
+
+The latest Acolyte LE match trace explained the missing Overlord movement: map geometry and the friendly start were available, but the enemy start was unresolved (`1 candidate(s)`), leaving `SpatialMap.Side` null. The scout and expansion controllers had incorrectly treated a resolved enemy start as a prerequisite. That was stricter than the actual task requires.
+
+Both controllers now proceed from the known friendly start and observed mineral-line clusters even when the enemy start is unresolved. `ExpansionSitePlanner` ranks those candidates by distance from the friendly start, so the nearest eligible mineral line is the first natural. Regression tests cover both the immediate Overlord move and Hatchery placement with an unresolved enemy start.

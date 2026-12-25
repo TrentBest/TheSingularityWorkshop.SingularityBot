@@ -1,0 +1,132 @@
+using SC2APIProtocol;
+using SingularityBot.Behavior;
+using SingularityBot.Observation;
+using Xunit;
+
+namespace SingularityBot.Tests;
+
+public sealed class ZergEconomyProductionControllerTests
+{
+    [Fact]
+    public void Controller_ProducesOverlordBeforeSpendingTheLastTwoSupply()
+    {
+        var controller = CreateController();
+        var opening = Observation(100, 13, 14, Units(12).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Larva")
+        }).ToArray());
+
+        var overlord = Assert.NotNull(controller.TryCreateAction(opening));
+        Assert.Equal(1346, overlord.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(101ul, Assert.Single(overlord.ActionRaw.UnitCommand.UnitTags));
+        Assert.Equal("Overlord-supply-submitted", controller.LastDecision);
+
+        var accepted = new ResponseAction();
+        accepted.Result.Add(ActionResult.Success);
+        controller.OnActionResult(accepted);
+
+        Assert.Null(controller.TryCreateAction(opening));
+        Assert.True(controller.HasPendingAction);
+        Assert.Equal("awaiting-Overlord-egg-or-unit", controller.LastDecision);
+    }
+
+    [Fact]
+    public void Controller_WaitsForOverlordEggBeforeUsingRemainingSupplyForDrones()
+    {
+        var controller = CreateController();
+        var opening = Observation(100, 13, 14, Units(12).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Larva")
+        }).ToArray());
+        Assert.NotNull(controller.TryCreateAction(opening));
+        var accepted = new ResponseAction();
+        accepted.Result.Add(ActionResult.Success);
+        controller.OnActionResult(accepted);
+
+        var egg = Unit(102, "Egg") with
+        {
+            HasOrders = true,
+            Orders = new[] { new UnitOrderObservationFacts(1346, null, null, null) }
+        };
+        var morphing = Observation(50, 13, 14, Units(12).Concat(new[]
+        {
+            Unit(100, "Hatchery"), egg, Unit(103, "Larva")
+        }).ToArray());
+
+        Assert.Null(controller.TryCreateAction(morphing));
+        Assert.False(controller.HasPendingAction);
+        Assert.Equal("Overlord-order-observed", controller.LastDecision);
+        Assert.Null(controller.TryCreateAction(morphing));
+        Assert.Equal("awaiting-overlord-supply", controller.LastDecision);
+    }
+
+    [Fact]
+    public void Controller_ResumesDroneProductionAfterOverlordCompletes()
+    {
+        var controller = CreateController();
+        var ready = Observation(100, 13, 22, Units(12).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
+        }).ToArray());
+
+        var drone = Assert.NotNull(controller.TryCreateAction(ready));
+        Assert.Equal(1345, drone.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(102ul, Assert.Single(drone.ActionRaw.UnitCommand.UnitTags));
+        Assert.Equal("Drone-economy-submitted", controller.LastDecision);
+    }
+
+    [Fact]
+    public void Controller_DoesNotRetryAnAcceptedDroneWithoutEggOrUnitEvidence()
+    {
+        var controller = CreateController();
+        var ready = Observation(100, 10, 22, Units(12).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
+        }).ToArray());
+        Assert.NotNull(controller.TryCreateAction(ready));
+        var accepted = new ResponseAction();
+        accepted.Result.Add(ActionResult.Success);
+        controller.OnActionResult(accepted);
+
+        Assert.Null(controller.TryCreateAction(ready));
+        Assert.Null(controller.TryCreateAction(ready));
+        Assert.True(controller.HasPendingAction);
+    }
+
+    [Fact]
+    public void Controller_StopsWorkerExpansionAtTheOpeningTarget()
+    {
+        var controller = CreateController();
+        var ready = Observation(100, 10, 30, 44, Units(18).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
+        }).ToArray());
+
+        Assert.Null(controller.TryCreateAction(ready));
+        Assert.Equal("opening-worker-target-reached", controller.LastDecision);
+    }
+
+    private static ZergEconomyProductionController CreateController() =>
+        new(
+            new Sc2UnitFacts(104, "Drone", 1345, 50, 0, 1, 0),
+            new Sc2UnitFacts(106, "Overlord", 1346, 100, 0, 0, 0),
+            new Sc2UnitFacts(151, "Larva", 0, 0, 0, 0, 0));
+
+    private static NormalizedObservation Observation(
+        uint minerals, uint foodUsed, uint foodCap,
+        params UnitObservationFacts[] units) =>
+        new(100, 1, units, new HashSet<ulong>())
+        {
+            Minerals = minerals,
+            FoodUsed = foodUsed,
+            FoodCap = foodCap
+        };
+
+    private static UnitObservationFacts[] Units(int count) =>
+        Enumerable.Range(1, count).Select(index => Unit((ulong)index, "Drone")).ToArray();
+
+    private static UnitObservationFacts Unit(ulong tag, string kind) =>
+        new(tag, 1, kind, 1, UnitAlliance.Self, UnitVisibility.Visible,
+            100, 100, 0, 0, 1, 20, 20, true,
+            false, false, false, false, false, 100);
+}

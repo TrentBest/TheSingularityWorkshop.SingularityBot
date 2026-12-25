@@ -49,6 +49,10 @@ public sealed class ZergHatcheryExpansionController
     public bool IsComplete { get; private set; }
     public string State { get; private set; } = "WaitingForExpansionSite";
     public ulong? BuilderTag => _builderTag == 0 ? null : _builderTag;
+    public ulong? MainHatcheryTag => _preexistingHatcheryTags.Count == 0
+        ? null
+        : _preexistingHatcheryTags.OrderBy(tag => tag).First();
+    public ulong? ExpansionHatcheryTag { get; private set; }
     public MapPoint? ExpansionSite => _site;
     public bool HasPendingPlacementQuery => _queryInFlight;
     public bool HasPendingBuildAction => _buildActionPending;
@@ -248,6 +252,7 @@ public sealed class ZergHatcheryExpansionController
             return;
 
         IsStarted = true;
+        ExpansionHatcheryTag = hatchery.Unit.Tag;
         _buildAccepted = false;
         _buildActionPending = false;
         _reservedWorkerTags.Clear();

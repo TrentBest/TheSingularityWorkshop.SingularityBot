@@ -14,6 +14,9 @@ public sealed class ZergExpansionScoutController
     private const float ArrivalRadius = 2.5f;
     private const int MaximumExpansionScouts = 2;
     private readonly uint _moveAbilityId;
+    private bool _missingMapSideLogged;
+    private bool _missingOverlordLogged;
+    private bool _missingCandidateLogged;
 
     public ZergExpansionScoutController(uint moveAbilityId)
     {
@@ -26,7 +29,14 @@ public sealed class ZergExpansionScoutController
     {
         ArgumentNullException.ThrowIfNull(observation);
         if (spatialMap?.Side is null)
+        {
+            if (!_missingMapSideLogged)
+            {
+                Console.WriteLine("[ZergExpansionScout] Waiting for a resolved friendly/enemy start pair before selecting the first natural.");
+                _missingMapSideLogged = true;
+            }
             return Array.Empty<SC2APIProtocol.Action>();
+        }
 
         var friendlies = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
@@ -36,7 +46,14 @@ public sealed class ZergExpansionScoutController
             .Where(unit => unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase))
             .OrderBy(unit => unit.Tag).ToArray();
         if (overlords.Length == 0)
+        {
+            if (!_missingOverlordLogged)
+            {
+                Console.WriteLine("[ZergExpansionScout] No live visible starting Overlord is available to receive the first-natural move.");
+                _missingOverlordLogged = true;
+            }
             return Array.Empty<SC2APIProtocol.Action>();
+        }
 
         var bases = friendlies
             .Where(unit => unit.BuildProgress >= 1f && IsBase(unit.UnitKind)).ToArray();
@@ -66,7 +83,11 @@ public sealed class ZergExpansionScoutController
             ExpansionSitePlanner.FindTownHallCandidates(observation, spatialMap));
         if (candidates.Count == 0)
         {
-            Console.WriteLine("[ZergExpansionScout] No ranked expansion candidates: visible mineral-line/map-side evidence is insufficient.");
+            if (!_missingCandidateLogged)
+            {
+                Console.WriteLine("[ZergExpansionScout] No ranked first-natural candidate: visible mineral-line evidence is insufficient.");
+                _missingCandidateLogged = true;
+            }
             return Array.Empty<SC2APIProtocol.Action>();
         }
 

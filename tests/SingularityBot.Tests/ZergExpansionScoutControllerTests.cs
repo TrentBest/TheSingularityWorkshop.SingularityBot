@@ -18,6 +18,43 @@ public sealed class ZergExpansionScoutControllerTests
         Assert.InRange(action.TargetWorldSpacePos.X,25f,35f);
         Assert.InRange(action.TargetWorldSpacePos.Y,10f,22f);
     }
+
+    [Fact]
+    public void Advance_AssignsTwoOverlordsToDistinctMineralLineSites()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var firstObservation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19), Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Mineral(200, 54, 39), Mineral(201, 55, 39), Mineral(202, 56, 39), Mineral(203, 57, 39),
+            Unit(3, "Overlord", 12, 12, 200, 200),
+            Unit(4, "Overlord", 13, 13, 200, 200));
+
+        var firstAction = Assert.Single(controller.Advance(firstObservation, Map())).ActionRaw.UnitCommand;
+        Assert.Equal(3ul, Assert.Single(firstAction.UnitTags));
+
+        var firstTargetX = firstAction.TargetWorldSpacePos.X;
+        var firstTargetY = firstAction.TargetWorldSpacePos.Y;
+        var firstOverlordWithOrder = Unit(3, "Overlord", 12, 12, 200, 200) with
+        {
+            HasOrders = true,
+            Orders = new[] { new UnitOrderObservationFacts(16, null, firstTargetX, firstTargetY) }
+        };
+        var secondObservation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19), Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Mineral(200, 54, 39), Mineral(201, 55, 39), Mineral(202, 56, 39), Mineral(203, 57, 39),
+            firstOverlordWithOrder,
+            Unit(4, "Overlord", 13, 13, 200, 200));
+
+        var secondAction = Assert.Single(controller.Advance(secondObservation, Map())).ActionRaw.UnitCommand;
+        Assert.Equal(4ul, Assert.Single(secondAction.UnitTags));
+        var separation = MathF.Sqrt(
+            MathF.Pow(secondAction.TargetWorldSpacePos.X - firstTargetX, 2) +
+            MathF.Pow(secondAction.TargetWorldSpacePos.Y - firstTargetY, 2));
+        Assert.True(separation > 10f, $"Expected scouts to target distinct mineral-line sites, got {separation:F1} units apart.");
+    }
+
     [Fact]
     public void Advance_DoesNotMoveAnotherOverlordWhenTheFirstAlreadyHasTheScoutOrder()
     {

@@ -259,6 +259,32 @@ public sealed class Sc2RaceProductionActionTranslatorTests
     }
 
     [Fact]
+    public void QueenTranslation_UsesHatcheryDirectlyAndNeverRequiresLarva()
+    {
+        var profile = Sc2RaceProductionProfileCatalog.CreateDefault().Profiles
+            .Single(item => item.ModeId == "zerg.queen.v1");
+        var observation = Observation(
+            175, 0, 10, 20,
+            Unit(10, "Hatchery"),
+            Unit(11, "Larva"),
+            Unit(12, "SpawningPool", buildProgress: 1f));
+
+        var result = Sc2RaceProductionActionTranslator.Translate(
+            profile,
+            new Sc2UnitFacts(126, "Queen", 1632, 175, 0, 2, 0),
+            new Sc2UnitFacts(86, "Hatchery", 1152, 300, 0, 0, 0),
+            observation,
+            1);
+
+        Assert.False(result.IsBlocked);
+        Assert.Equal(new ulong[] { 10 }, result.ProducerTags);
+        Assert.Equal(1632, result.Actions[0].ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(10ul, Assert.Single(result.Actions[0].ActionRaw.UnitCommand.UnitTags));
+        Assert.Equal(175u, result.ReservedMinerals);
+        Assert.DoesNotContain(11ul, result.ProducerTags);
+    }
+
+    [Fact]
     public void QueenTranslation_UsesLairOrHiveAsEquivalentTownHallProducer()
     {
         var profile = Sc2RaceProductionProfileCatalog.CreateDefault().Profiles

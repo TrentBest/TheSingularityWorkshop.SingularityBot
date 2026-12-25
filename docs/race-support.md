@@ -328,7 +328,7 @@ Recommended resilience policy:
 
 The future tech-resilience evaluator should score each candidate morph against: incremental cost from authoritative game data; health gained; remaining morph time; whether it is the only completed Lair/Hive tech source; whether a second Lair is ready; Infestation Pit survival; town-hall count and income; bank after reserving emergency army/supply/expansion costs; enemy pressure and snipe likelihood; and the replacement travel/build time. On primary-Hive loss, promote the best surviving Lair immediately only if its action is legal and the reserve budget remains healthy; otherwise rebuild/defend first. Log the decision inputs and rejected alternatives so the bot can be tuned from match evidence.
 
-This is a strategic evaluation and implementation target. Redundant Hive/Lair scheduling, Queen Inject, and Queen tumor casting are not yet implemented in the Trainer controller.
+This is a strategic evaluation and implementation target. A bounded stationary main-Hatchery Queen Inject controller is now implemented, but has not been verified in a controlled match. Redundant Hive/Lair scheduling, per-town-hall Inject coverage, and Queen tumor casting remain unimplemented in the Trainer controller.
 
 
 ## Latest validation checkpoint — 2026-12-24

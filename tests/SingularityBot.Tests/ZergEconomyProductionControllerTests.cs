@@ -108,6 +108,35 @@ public sealed class ZergEconomyProductionControllerTests
         Assert.Equal("opening-worker-target-reached", controller.LastDecision);
     }
 
+
+    [Fact]
+    public void Controller_Preserves150MineralsForQueenBeforeAddingAnotherDrone()
+    {
+        var controller = CreateController();
+        var ready = Observation(199, 17, 30, Units(17).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
+        }).ToArray());
+
+        Assert.Null(controller.TryCreateAction(ready));
+        Assert.Equal("preserving-queen-mineral-reserve", controller.LastDecision);
+    }
+
+    [Fact]
+    public void Controller_ScalesDroneTargetWithCompletedTownHalls()
+    {
+        var controller = CreateController();
+        var ready = Observation(100, 30, 44, Units(18).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Hatchery"),
+            Unit(102, "Overlord"), Unit(103, "Larva")
+        }).ToArray());
+
+        var drone = controller.TryCreateAction(ready);
+        Assert.NotNull(drone);
+        Assert.Equal(1345, drone!.ActionRaw.UnitCommand.AbilityId);
+    }
+
     private static ZergEconomyProductionController CreateController() =>
         new(
             new Sc2UnitFacts(104, "Drone", 1345, 50, 0, 1, 0),

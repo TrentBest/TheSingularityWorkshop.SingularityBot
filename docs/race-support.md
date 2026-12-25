@@ -444,3 +444,6 @@ Both controllers now proceed from the known friendly start and observed mineral-
 The first completed Queen is now assigned as a stationary injector for the original Hatchery. The controller submits the authoritative Inject ability against that Hatchery, latches accepted submissions until the 25-energy spend is observed, and does not cast again until the Queen has recharged to the pre-cast energy threshold. This avoids duplicate inject commands when callbacks or energy updates are delayed. Regression tests cover assignment, target tag, energy threshold, accepted-action reconciliation, and recharge gating.
 
 Queen tumor deployment, the move-to-frontier / return-to-mineral-line state machine, and measured creep-grid coverage and growth rate remain the next Queen milestone; the current code does not claim those behaviors yet.
+
+
+The opening observation contract now explicitly captures Queen energy so the Inject controller sees authoritative energy values in normal (non-diagnostic) matches; the opening contract test was updated to protect that requirement.

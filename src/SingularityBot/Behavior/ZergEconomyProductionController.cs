@@ -99,7 +99,7 @@ public sealed class ZergEconomyProductionController
         var supplyRemaining = observation.FoodCap >= observation.FoodUsed
             ? observation.FoodCap - observation.FoodUsed
             : 0f;
-        if (observation.FoodCap < 200 && supplyRemaining <= OverlordSupplyReserve)
+        if (observation.FoodCap < 200 && supplyRemaining < _drone.FoodRequired)
         {
             if (overlordProgress.InProgressOrders > 0)
             {

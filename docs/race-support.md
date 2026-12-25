@@ -429,7 +429,7 @@ The macro sequence is now staged around the expansion rather than filling the fi
 
 These steps use match ResponseData for unit costs and abilities, SC2 placement queries for Hatchery legality, and observed structure progress for completion. They do not treat accepted commands as proof that structures or movement have completed.
 
-**Still pending:** Queen Inject scheduling, Queen tumor deployment and return-to-mineral-line roles, creep-grid coverage/coverage-rate measurement, and controlled-match verification of the new opening. The old Overlord GenerateCreep screen is no longer invoked by this Queen opener; it is not a substitute for Queen tumors.
+**Still pending:** Queen tumor deployment and return-to-mineral-line roles, creep-grid coverage/coverage-rate measurement, and controlled-match verification of the new opening. The old Overlord GenerateCreep screen is no longer invoked by this Queen opener; it is not a substitute for Queen tumors.
 
 
 ### First-natural scout root cause and correction

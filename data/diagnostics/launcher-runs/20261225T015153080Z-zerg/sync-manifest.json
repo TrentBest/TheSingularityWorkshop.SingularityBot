@@ -1,0 +1,26 @@
+﻿{
+    "runId":  "20261225T015153080Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "LocalHostExitedSuccessfully",
+    "launcherStage":  "Launch local match",
+    "sourceCommit":  "d14d2ae23d260f7b0bf55d3c79e777df0c401a38",
+    "sourceBranch":  "development",
+    "sourceRunFolder":  "\u003cLOCAL_RUN_FOLDER\u003e",
+    "syncedAtUtc":  "2026-12-25T02:03:59.4480219Z",
+    "fileCount":  12,
+    "files":  [
+                  "active-run-20261225T015646127Z.csv",
+                  "active-run-resources-20261225T015646127Z.csv",
+                  "active-run-workers-20261225T015646127Z.csv",
+                  "launcher-run.json",
+                  "on-start-20261225T015435383Z.json",
+                  "powershell-match-20261225T015153080Z-zerg.log",
+                  "sc2-events-20261225T015435487Z.bin",
+                  "singularitybot-session-20261225T015420913Z.log",
+                  "terrain-calibration-20261225T015435402Z.csv",
+                  "terrain-calibration-20261225T015435402Z.json",
+                  "workshop-project-graph.json"
+              ],
+    "localPathsRedacted":  true,
+    "binaryCapturesCopiedWithoutModification":  true
+}

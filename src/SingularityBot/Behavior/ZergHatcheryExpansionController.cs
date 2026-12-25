@@ -127,9 +127,9 @@ public sealed class ZergHatcheryExpansionController
             return translated.Actions;
         }
 
-        if (spatialMap?.Side is null)
+        if (spatialMap is null)
         {
-            State = "WaitingForResolvedMapSide";
+            State = "WaitingForMapGeometry";
             return Array.Empty<SC2APIProtocol.Action>();
         }
 

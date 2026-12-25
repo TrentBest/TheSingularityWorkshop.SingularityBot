@@ -9,7 +9,7 @@ namespace SingularityBot.Behavior;
 /// </summary>
 public static class ZergQueenProductionTargetPolicy
 {
-    public const int QueensPerCompletedBase = 3;
+    public const int QueensPerCompletedBase = 8;
 
     public static int GetDesiredQueenCount(NormalizedObservation observation)
     {

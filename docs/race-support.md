@@ -412,3 +412,21 @@ The current `development` source has a new, CI-verified expansion-scouting slice
 **Creep remains a separate capability gate.** The existing Overlord creep-screen controller uses the Overlord's GenerateCreep ability after Lair/Hive evidence; that is not Queen tumor deployment. Queen tumor placement/spread still requires authoritative ability resolution, legal placement checks, energy/cooldown handling, action-result reconciliation, and observed tumor growth. Neither a scout move nor Overlord creep is accepted as proof of Queen creep spread.
 
 No controlled match has yet demonstrated both expansion construction and Queen tumor spread. Keep Zerg experimental and do not describe it as full race support until those observed behaviors and the broader production/combat roster are proven.
+
+
+## 2026-12-24 — Expansion-first Zerg opening implementation
+
+The Queen opener now begins with the starting Overlord's first-natural move before Spawning Pool placement or production scheduling. The scout controller emits a one-time first-natural command and logs a specific reason if the map side, Overlord, or mineral-line evidence is unavailable. This is an issued-command capability; a controlled match still needs to verify visible Overlord travel.
+
+The macro sequence is now staged around the expansion rather than filling the first mineral line to eighteen workers before taking a natural:
+
+- Preserve the first-base worker line at thirteen Drones until the natural is complete.
+- Spend the last available Drone supply before ordering the next Overlord; produce an Overlord only when another Drone no longer fits.
+- Query SC2 for a legal Hatchery site derived from the first friendly-side mineral line, reserve an eligible Drone, submit the Hatchery build command, and wait for the new Hatchery to be observed and completed.
+- Produce Queen one at the main. Once the natural is complete, target three Queens total and reserve the main Hatchery so Queens two and three are trained by the natural.
+- Build one Extractor on an observed free geyser near the main. Do not morph the main Hatchery until the Extractor is observed complete and the authoritative Lair mineral/gas cost is available.
+- After the first Lair completes, raise the opening Queen target to four; Queen four can then use the main Lair. Resume the normal per-base Drone target after this tech/Queen milestone.
+
+These steps use match ResponseData for unit costs and abilities, SC2 placement queries for Hatchery legality, and observed structure progress for completion. They do not treat accepted commands as proof that structures or movement have completed.
+
+**Still pending:** Queen Inject scheduling, Queen tumor deployment and return-to-mineral-line roles, creep-grid coverage/coverage-rate measurement, and controlled-match verification of the new opening. The old Overlord GenerateCreep screen is no longer invoked by this Queen opener; it is not a substitute for Queen tumors.

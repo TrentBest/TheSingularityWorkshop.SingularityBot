@@ -136,7 +136,6 @@ public sealed class ZergQueenOpener : IOpener
     private string _lastEconomyDecision;
     private string _lastQueenBlockReason;
     private bool _complete;
-    private ZergOverlordCreepScreenController _creepScreen;
     private ZergExpansionScoutController _expansionScout;
     private ZergHatcheryExpansionController _hatcheryExpansion;
     private bool _initialScoutActionSubmitted;
@@ -153,7 +152,6 @@ public sealed class ZergQueenOpener : IOpener
         _zerglingRuntime = null;
         _economyProduction = null;
         _queenProfile = null;
-        _creepScreen = null;
         _expansionScout = null;
         _hatcheryExpansion = null;
         _initialScoutActionSubmitted = false;
@@ -258,18 +256,9 @@ public sealed class ZergQueenOpener : IOpener
         _lairMorphAbilityId = lairMorphAbility.AbilityId;
         _lairMineralCost = lair.MineralCost - hatchery.MineralCost;
         _lairVespeneCost = lair.VespeneCost - hatchery.VespeneCost;
-        var creepAbility = context.GameData.FindAbilities("GenerateCreep")
-            .FirstOrDefault(ability => string.Equals(
-                ability.ButtonName, "GenerateCreep", StringComparison.OrdinalIgnoreCase));
-        _creepScreen = context.GameData.MoveAbilityId is uint moveAbilityId &&
-            creepAbility is not null
-                ? new ZergOverlordCreepScreenController(moveAbilityId, creepAbility.AbilityId)
-                : null;
         _expansionScout = context.GameData.MoveAbilityId is uint expansionMoveAbilityId
             ? new ZergExpansionScoutController(expansionMoveAbilityId)
             : null;
-        if (_creepScreen is null)
-            Console.WriteLine("[ZergCreep] Overlord creep screen unavailable: authoritative Move/GenerateCreep ability data was not resolved.");
         if (_expansionScout is null)
             Console.WriteLine("[ZergExpansionScout] Disabled: authoritative Move ability data was not resolved.");
         _state = "BuildingPool";

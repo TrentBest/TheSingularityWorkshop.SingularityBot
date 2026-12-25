@@ -80,7 +80,7 @@ public sealed class RaceModuleCatalog
             "sc2.race.zerg.experimental-opener.v1",
             RaceModuleExecutionMode.ExperimentalOpener,
             new[] { "units.zergling", "production.zergling", "opening.zergling-pair", "units.queen", "production.queen", "structures.zerg.lair", "abilities.zerg.generate-creep" },
-            "Experimental progression opener: Spawning Pool → first Zergling pair → three Queens per completed base → Lair-gated Overlord creep screen; crawler defense, Inject, Overseer disruption, Nydus logistics, and follow-on composition remain pending.")
+            "Experimental progression opener: Spawning Pool → first Zergling pair → eight Queens per completed base → Lair-gated Overlord creep screen; crawler defense, Inject, Overseer disruption, Nydus logistics, and follow-on composition remain pending.")
         { IsRaceSelectionEligible = false }
     });
 }

@@ -63,6 +63,26 @@ public sealed class ZergHatcheryExpansionControllerTests
         Assert.Equal("HatcheryCompleted", controller.State);
     }
 
+
+    [Fact]
+    public void Advance_QueriesNaturalWhenEnemyStartIsUnresolved()
+    {
+        var controller = CreateController();
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19),
+            Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Unit(7, "Drone", 12, 12, 40, 40));
+        var unresolvedMap = new SpatialMap(
+            new MapBounds(0, 0, 100, 100),
+            new MapSpawnState(new MapPoint(10, 10),
+                new[] { new StartLocationCandidate("start-b", new MapPoint(90, 90)) }));
+
+        Assert.Empty(controller.Advance(opening, unresolvedMap));
+        Assert.NotNull(controller.TakeQueryRequest());
+        Assert.Equal("QueryingFirstExpansionPlacement", controller.State);
+    }
+
     [Fact]
     public void Advance_DoesNotSubmitBuildUntilSc2ApprovesPlacement()
     {

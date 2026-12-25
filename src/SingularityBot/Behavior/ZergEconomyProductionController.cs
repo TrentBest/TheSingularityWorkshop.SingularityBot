@@ -89,10 +89,13 @@ public sealed class ZergEconomyProductionController
         var overlordProgress = Sc2RaceProductionProgressReconciler.Reconcile(
             _overlordProfile, _overlord, observation);
         var supplyRemaining = observation.FoodCap - observation.FoodUsed;
-        if (observation.FoodCap < 200 &&
-            supplyRemaining <= OverlordSupplyReserve &&
-            overlordProgress.InProgressOrders == 0)
+        if (observation.FoodCap < 200 && supplyRemaining <= OverlordSupplyReserve)
         {
+            if (overlordProgress.InProgressOrders > 0)
+            {
+                LastDecision = "awaiting-overlord-supply";
+                return null;
+            }
             return Submit(
                 _overlordProfile, _overlord, overlordProgress.CompletedUnits,
                 observation, "Overlord-supply");

@@ -91,6 +91,6 @@ public sealed class BotModeCatalog
         new BotModeDescriptor("zerg.zergling.v1", "Zergling Mode", Race.Zerg,
             "Zergling", "zerg.zergling-pressure.v1", true, "Experimental bounded opener: produces the first Zergling pair; sustainable economy and follow-on composition are pending."),
         new BotModeDescriptor("zerg.queen.v1", "Queen Mode", Race.Zerg,
-            "Queen", "zerg.queen-control.v1", true, "Experimental progression opener: completes the Spawning Pool/Zergling foundation, maintains three Queens per completed base, morphs Lair, then deploys a trailing Overlord creep screen; crawler defense, Inject, Overseer disruption, Nydus logistics, and later composition remain pending.")
+            "Queen", "zerg.queen-control.v1", true, "Experimental progression opener: completes the Spawning Pool/Zergling foundation, maintains eight Queens per completed base, morphs Lair, then deploys a trailing Overlord creep screen; crawler defense, Inject, Overseer disruption, Nydus logistics, and later composition remain pending.")
     });
 }

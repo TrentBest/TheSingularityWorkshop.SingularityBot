@@ -397,3 +397,18 @@ After the first Queen production order is visible in authoritative production pr
 This is deliberately a scouting-only step. It issues a Move order to one Overlord; it does not consume a Drone, reserve 300 minerals, submit a Hatchery placement query, or begin construction. A damaged Overlord retreats to the nearest completed Zerg town hall. The controller fails closed when map geometry or visible mineral-line evidence is unavailable and does not invent map coordinates. SC2 placement validation and the actual Hatchery build lifecycle remain a later implementation gate.
 
 The next acceptance is visual: launch the Queen opener on a known map and inspect whether the Overlord parks at the natural expansion you would choose. If the waypoint is wrong, capture the map and match trace so the clustering/ranking rule can be corrected before enabling construction.
+
+
+## Current Zerg implementation checkpoint — 2026-12-24
+
+The current `development` source has a new, CI-verified expansion-scouting slice. `ZergExpansionScoutController` now assigns up to two healthy Overlords to two distinct observed mineral-line expansion sites. It groups nearby placement alternatives belonging to the same mineral cluster, treats existing movement orders and scouts already at a site as reservations, and sends critically damaged scouts back toward a completed town hall. The regression test `Advance_AssignsTwoOverlordsToDistinctMineralLineSites` verifies that the two commands target separate resource clusters.
+
+- Source checkpoint: [0d38d3a27ab77a30640d8c00c9bfe337acb7b8a5](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/commit/0d38d3a27ab77a30640d8c00c9bfe337acb7b8a5).
+- [Build workflow](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/51710402897) — successful, including Debug, Release, LocalHost build and the complete test suite.
+- [Sith Policy workflow](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/51710402909) — successful; `development` and `master` are the only branches.
+
+**This is scouting, not expansion construction.** The controller does not select/reserve a Drone, validate a Hatchery placement, spend minerals, submit a Hatchery command, or reconcile construction/completion. It therefore does not satisfy the requested actual expansion yet. The next implementation gate is a Zerg-specific Drone-to-Hatchery lifecycle, reusing the existing authoritative game-data, placement-query, worker-reservation, and construction-evidence patterns without routing Zerg through the Terran-only Command Center controller.
+
+**Creep remains a separate capability gate.** The existing Overlord creep-screen controller uses the Overlord's GenerateCreep ability after Lair/Hive evidence; that is not Queen tumor deployment. Queen tumor placement/spread still requires authoritative ability resolution, legal placement checks, energy/cooldown handling, action-result reconciliation, and observed tumor growth. Neither a scout move nor Overlord creep is accepted as proof of Queen creep spread.
+
+No controlled match has yet demonstrated both expansion construction and Queen tumor spread. Keep Zerg experimental and do not describe it as full race support until those observed behaviors and the broader production/combat roster are proven.

@@ -72,7 +72,7 @@ public sealed class ZergHatcheryExpansionController
         }
 
         ObserveExpansion(observation);
-        if (IsComplete || _buildAccepted || _buildActionPending || _queryInFlight || _queryPending)
+        if (IsComplete || IsStarted || _buildAccepted || _buildActionPending || _queryInFlight || _queryPending)
             return Array.Empty<SC2APIProtocol.Action>();
 
         if (_site is not null && _builderTag != 0)

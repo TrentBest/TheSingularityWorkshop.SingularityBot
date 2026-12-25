@@ -437,3 +437,10 @@ These steps use match ResponseData for unit costs and abilities, SC2 placement q
 The latest Acolyte LE match trace explained the missing Overlord movement: map geometry and the friendly start were available, but the enemy start was unresolved (`1 candidate(s)`), leaving `SpatialMap.Side` null. The scout and expansion controllers had incorrectly treated a resolved enemy start as a prerequisite. That was stricter than the actual task requires.
 
 Both controllers now proceed from the known friendly start and observed mineral-line clusters even when the enemy start is unresolved. `ExpansionSitePlanner` ranks those candidates by distance from the friendly start, so the nearest eligible mineral line is the first natural. Regression tests cover both the immediate Overlord move and Hatchery placement with an unresolved enemy start.
+
+
+### Main-base Queen Inject milestone
+
+The first completed Queen is now assigned as a stationary injector for the original Hatchery. The controller submits the authoritative Inject ability against that Hatchery, latches accepted submissions until the 25-energy spend is observed, and does not cast again until the Queen has recharged to the pre-cast energy threshold. This avoids duplicate inject commands when callbacks or energy updates are delayed. Regression tests cover assignment, target tag, energy threshold, accepted-action reconciliation, and recharge gating.
+
+Queen tumor deployment, the move-to-frontier / return-to-mineral-line state machine, and measured creep-grid coverage and growth rate remain the next Queen milestone; the current code does not claim those behaviors yet.

@@ -8,34 +8,26 @@ namespace SingularityBot.Tests;
 public sealed class ZergEconomyProductionControllerTests
 {
     [Fact]
-    public void Controller_ProducesOverlordBeforeSpendingTheLastTwoSupply()
+    public void Controller_UsesAvailableSupplyForDroneBeforeTrainingOverlord()
     {
         var controller = CreateController();
-        var opening = Observation(100, 13, 14, Units(12).Concat(new[]
+        var opening = Observation(300, 13, 14, Units(12).Concat(new[]
         {
             Unit(100, "Hatchery"), Unit(101, "Larva")
         }).ToArray());
 
-        var overlord = controller.TryCreateAction(opening);
-        Assert.NotNull(overlord);
-        Assert.Equal(1346, overlord!.ActionRaw.UnitCommand.AbilityId);
-        Assert.Equal(101ul, Assert.Single(overlord.ActionRaw.UnitCommand.UnitTags));
-        Assert.Equal("Overlord-supply-submitted", controller.LastDecision);
-
-        var accepted = new ResponseAction();
-        accepted.Result.Add(ActionResult.Success);
-        controller.OnActionResult(accepted);
-
-        Assert.Null(controller.TryCreateAction(opening));
-        Assert.True(controller.HasPendingAction);
-        Assert.Equal("awaiting-Overlord-egg-or-unit", controller.LastDecision);
+        var drone = controller.TryCreateAction(opening);
+        Assert.NotNull(drone);
+        Assert.Equal(1345, drone!.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(101ul, Assert.Single(drone.ActionRaw.UnitCommand.UnitTags));
+        Assert.Equal("Drone-economy-submitted", controller.LastDecision);
     }
 
     [Fact]
     public void Controller_WaitsForOverlordEggBeforeUsingRemainingSupplyForDrones()
     {
         var controller = CreateController();
-        var opening = Observation(100, 13, 14, Units(12).Concat(new[]
+        var opening = Observation(100, 14, 14, Units(12).Concat(new[]
         {
             Unit(100, "Hatchery"), Unit(101, "Larva")
         }).ToArray());
@@ -49,7 +41,7 @@ public sealed class ZergEconomyProductionControllerTests
             HasOrders = true,
             Orders = new[] { new UnitOrderObservationFacts(1346, null, null, null) }
         };
-        var morphing = Observation(50, 13, 14, Units(12).Concat(new[]
+        var morphing = Observation(50, 14, 14, Units(12).Concat(new[]
         {
             Unit(100, "Hatchery"), egg, Unit(103, "Larva")
         }).ToArray());

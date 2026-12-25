@@ -1,0 +1,112 @@
+using SC2APIProtocol;
+using SingularityBot.Behavior;
+using SingularityBot.Observation;
+using SingularityBot.Spatial;
+using Xunit;
+
+namespace SingularityBot.Tests;
+
+public sealed class ZergHatcheryExpansionControllerTests
+{
+    [Fact]
+    public void Advance_QueriesNaturalPlacementBuildsWithDroneAndWaitsForObservedCompletion()
+    {
+        var controller = CreateController();
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19),
+            Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Unit(7, "Drone", 12, 12, 40, 40));
+
+        Assert.Empty(controller.Advance(opening, Map()));
+        var query = controller.TakeQueryRequest();
+        Assert.NotNull(query);
+        Assert.NotEmpty(query.Placements);
+        Assert.All(query.Placements, placement =>
+        {
+            Assert.Equal(1152, placement.AbilityId);
+            Assert.Equal(7ul, placement.PlacingUnitTag);
+        });
+
+        var approved = new ResponseQuery();
+        approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
+        for (var index = 1; index < query.Placements.Count; index++)
+            approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
+        controller.OnQueryResult(approved);
+
+        var build = Assert.Single(controller.Advance(opening, Map()));
+        Assert.Equal(1152, build.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(7ul, Assert.Single(build.ActionRaw.UnitCommand.UnitTags));
+        Assert.Equal(controller.ExpansionSite!.Value.X, build.ActionRaw.UnitCommand.TargetWorldSpacePos.X);
+        Assert.Equal(controller.ExpansionSite!.Value.Y, build.ActionRaw.UnitCommand.TargetWorldSpacePos.Y);
+
+        var accepted = new ResponseAction();
+        accepted.Result.Add(ActionResult.Success);
+        controller.OnActionResult(accepted);
+        Assert.True(controller.IsStarted);
+        Assert.False(controller.IsComplete);
+
+        var constructing = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Hatchery", controller.ExpansionSite!.Value.X,
+                controller.ExpansionSite!.Value.Y, 300, 1500, buildProgress: 0.2f));
+        Assert.Empty(controller.Advance(constructing, Map()));
+        Assert.True(controller.IsStarted);
+        Assert.False(controller.IsComplete);
+
+        var completed = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Hatchery", controller.ExpansionSite!.Value.X,
+                controller.ExpansionSite!.Value.Y, 1500, 1500, buildProgress: 1f));
+        Assert.Empty(controller.Advance(completed, Map()));
+        Assert.True(controller.IsComplete);
+        Assert.Equal("HatcheryCompleted", controller.State);
+    }
+
+    [Fact]
+    public void Advance_DoesNotSubmitBuildUntilSc2ApprovesPlacement()
+    {
+        var controller = CreateController();
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19),
+            Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Unit(7, "Drone", 12, 12, 40, 40));
+
+        Assert.Empty(controller.Advance(opening, Map()));
+        var query = controller.TakeQueryRequest();
+        var rejected = new ResponseQuery();
+        foreach (var _ in query.Placements)
+            rejected.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
+        controller.OnQueryResult(rejected);
+
+        Assert.Empty(controller.Advance(opening, Map()));
+        Assert.False(controller.IsStarted);
+        Assert.Null(controller.ExpansionSite);
+        Assert.Equal("QueryingFirstExpansionPlacement", controller.State);
+    }
+
+    private static ZergHatcheryExpansionController CreateController() =>
+        new(
+            new Sc2UnitFacts(104, "Drone", 0, 50, 0, 1, 0),
+            new Sc2UnitFacts(86, "Hatchery", 1152, 300, 0, 0, 0),
+            new Sc2AbilityFacts(1152, "Build_Hatchery", 0, "BuildHatchery",
+                "Build Hatchery", 0, true, default, true, false, 2.5f, 0),
+            new HashSet<uint> { 777 });
+
+    private static SpatialMap Map() =>
+        new(new MapBounds(0, 0, 100, 100), new MapPoint(10, 10), new MapPoint(90, 90));
+
+    private static NormalizedObservation Observation(params UnitObservationFacts[] units) =>
+        new(100, 1, units, new HashSet<ulong>()) { Minerals = 600, Vespene = 0 };
+
+    private static UnitObservationFacts Mineral(ulong tag, float x, float y) =>
+        Unit(tag, "MineralField750", x, y, 0, 0, UnitAlliance.Neutral);
+
+    private static UnitObservationFacts Unit(
+        ulong tag, string kind, float x, float y, float health, float healthMax,
+        UnitAlliance alliance = UnitAlliance.Self, float buildProgress = 1f) =>
+        new(tag, 1, kind, 1, alliance, UnitVisibility.Visible,
+            health, healthMax, 0, 0, buildProgress, x, y, true,
+            false, false, false, false, false, 100);
+}

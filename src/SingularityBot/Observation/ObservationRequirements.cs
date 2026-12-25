@@ -41,7 +41,7 @@ public enum ObservationFields
     Spatial = Position | CollisionRadius,
     Scouting = Position,
     MuleSupport = Position | Cargo | OrderDetails | TimedLife,
-    Opening = WorkerAssignment | Production | MuleSupport | Combat,
+    Opening = WorkerAssignment | Production | MuleSupport | Combat | Energy,
     PassiveBaseline = All,
 
     Gameplay = UnitFsm | WorkerAssignment | Production | Building | Refinery | Combat | Spatial | Scouting | MuleSupport

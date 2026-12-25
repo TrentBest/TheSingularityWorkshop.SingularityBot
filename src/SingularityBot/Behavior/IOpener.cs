@@ -120,6 +120,7 @@ public sealed class ZergQueenOpener : IOpener
 {
     public const string Id = "zerg.queen.v1";
     private ZerglingOpeningRuntime _zerglingRuntime;
+    private ZergEconomyProductionController _economyProduction;
     private Sc2RaceProductionProfile _queenProfile;
     private Sc2UnitFacts _queen;
     private Sc2UnitFacts _hatchery;
@@ -142,6 +143,7 @@ public sealed class ZergQueenOpener : IOpener
     public bool Initialize(OpeningContext context, out string error)
     {
         _zerglingRuntime = null;
+        _economyProduction = null;
         _queenProfile = null;
         _creepScreen = null;
         _queen = null;
@@ -180,6 +182,7 @@ public sealed class ZergQueenOpener : IOpener
             !context.GameData.TryGetAbility(pool.AbilityId, out var poolBuildAbility) ||
             !poolBuildAbility.IsBuilding ||
             !context.GameData.TryGetUniqueUnit("Queen", out var queen) ||
+            !context.GameData.TryGetUniqueUnit("Overlord", out var overlord) ||
             !context.GameData.TryGetUniqueUnit("Hatchery", out var hatchery) ||
             !context.GameData.TryGetUniqueUnit("Lair", out var lair) ||
             !context.GameData.TryGetAbility(lair.AbilityId, out var lairMorphAbility) ||
@@ -206,6 +209,16 @@ public sealed class ZergQueenOpener : IOpener
         catch (ArgumentException exception)
         {
             error = exception.Message;
+            return false;
+        }
+
+        try
+        {
+            _economyProduction = new ZergEconomyProductionController(drone, overlord, larva);
+        }
+        catch (ArgumentException exception)
+        {
+            error = "Zerg economy production could not initialize: " + exception.Message;
             return false;
         }
 
@@ -238,6 +251,16 @@ public sealed class ZergQueenOpener : IOpener
         {
             _state = "Zergling:" + _zerglingRuntime.State;
             return _zerglingRuntime.OnFrame(observation);
+        }
+
+        // The old Zerg slice stopped after its first pair and left no macro
+        // producer behind. Match Terran's one-order/evidence-gated discipline:
+        // restore supply, grow the Drone line, then resume Queen coverage.
+        var economyAction = _economyProduction?.TryCreateAction(observation);
+        if (economyAction is not null)
+        {
+            _state = "Economy:" + _economyProduction!.LastDecision;
+            return new[] { economyAction };
         }
 
         // Queen coverage scales with the number of completed bases. Keep the
@@ -367,6 +390,11 @@ public sealed class ZergQueenOpener : IOpener
         if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)
         {
             _zerglingRuntime.OnActionResult(response);
+            return;
+        }
+        if (_economyProduction?.HasPendingAction == true)
+        {
+            _economyProduction.OnActionResult(response);
             return;
         }
         if (_lairMorphSubmitted)

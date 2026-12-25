@@ -110,16 +110,44 @@ public sealed class ZergEconomyProductionControllerTests
 
 
     [Fact]
-    public void Controller_Preserves150MineralsForQueenBeforeAddingAnotherDrone()
+    public void Controller_PreservesResolvedQueenCostBeforeAddingAnotherDrone()
     {
         var controller = CreateController();
-        var ready = Observation(199, 17, 30, Units(17).Concat(new[]
+        var ready = Observation(224, 17, 30, Units(17).Concat(new[]
         {
             Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
         }).ToArray());
 
         Assert.Null(controller.TryCreateAction(ready));
         Assert.Equal("preserving-queen-mineral-reserve", controller.LastDecision);
+    }
+
+    [Fact]
+    public void Controller_AllowsDroneWhenBankCoversDroneAndResolvedQueenCost()
+    {
+        var controller = CreateController();
+        var ready = Observation(225, 17, 30, Units(17).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
+        }).ToArray());
+
+        var drone = controller.TryCreateAction(ready);
+        Assert.NotNull(drone);
+        Assert.Equal(1345, drone!.ActionRaw.UnitCommand.AbilityId);
+    }
+
+    [Fact]
+    public void Controller_UsesLowerQueenCostWhenAuthoritativeGameDataReports150()
+    {
+        var controller = CreateController(150);
+        var ready = Observation(200, 17, 30, Units(17).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
+        }).ToArray());
+
+        var drone = controller.TryCreateAction(ready);
+        Assert.NotNull(drone);
+        Assert.Equal(1345, drone!.ActionRaw.UnitCommand.AbilityId);
     }
 
     [Fact]
@@ -137,10 +165,11 @@ public sealed class ZergEconomyProductionControllerTests
         Assert.Equal(1345, drone!.ActionRaw.UnitCommand.AbilityId);
     }
 
-    private static ZergEconomyProductionController CreateController() =>
+    private static ZergEconomyProductionController CreateController(uint queenMineralCost = 175) =>
         new(
             new Sc2UnitFacts(104, "Drone", 1345, 50, 0, 1, 0),
             new Sc2UnitFacts(106, "Overlord", 1346, 100, 0, 0, 0),
+            new Sc2UnitFacts(126, "Queen", 1632, queenMineralCost, 0, 2, 0),
             new Sc2UnitFacts(151, "Larva", 0, 0, 0, 0, 0));
 
     private static NormalizedObservation Observation(

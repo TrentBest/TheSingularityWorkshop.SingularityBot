@@ -16,8 +16,9 @@ public sealed class ZergEconomyProductionControllerTests
             Unit(100, "Hatchery"), Unit(101, "Larva")
         }).ToArray());
 
-        var overlord = Assert.NotNull(controller.TryCreateAction(opening));
-        Assert.Equal(1346, overlord.ActionRaw.UnitCommand.AbilityId);
+        var overlord = controller.TryCreateAction(opening);
+        Assert.NotNull(overlord);
+        Assert.Equal(1346, overlord!.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(101ul, Assert.Single(overlord.ActionRaw.UnitCommand.UnitTags));
         Assert.Equal("Overlord-supply-submitted", controller.LastDecision);
 
@@ -69,8 +70,9 @@ public sealed class ZergEconomyProductionControllerTests
             Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
         }).ToArray());
 
-        var drone = Assert.NotNull(controller.TryCreateAction(ready));
-        Assert.Equal(1345, drone.ActionRaw.UnitCommand.AbilityId);
+        var drone = controller.TryCreateAction(ready);
+        Assert.NotNull(drone);
+        Assert.Equal(1345, drone!.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(102ul, Assert.Single(drone.ActionRaw.UnitCommand.UnitTags));
         Assert.Equal("Drone-economy-submitted", controller.LastDecision);
     }

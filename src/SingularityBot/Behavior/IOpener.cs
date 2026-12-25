@@ -217,7 +217,7 @@ public sealed class ZergQueenOpener : IOpener
 
         try
         {
-            _economyProduction = new ZergEconomyProductionController(drone, overlord, larva);
+            _economyProduction = new ZergEconomyProductionController(drone, overlord, queen, larva);
         }
         catch (ArgumentException exception)
         {

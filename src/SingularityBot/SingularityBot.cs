@@ -873,7 +873,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             // the shared worker economy. Allocate the opening mineral line in
             // the same planner used by Terran and Protoss, then translate those
             // reservations into immediate race-neutral gather commands.
-            var raceActions = _activeOpener.Advance(normalized).ToList();
+            var raceActions = _activeOpener is ZergQueenOpener zergQueenOpener
+                ? zergQueenOpener.Advance(normalized, SpatialMap).ToList()
+                : _activeOpener.Advance(normalized).ToList();
             _activeOpenerSubmittedActions = raceActions.ToArray();
 
             // The opener path returns early below, before the general gameplay

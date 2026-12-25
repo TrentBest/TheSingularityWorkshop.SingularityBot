@@ -13,6 +13,13 @@ public static class ExpansionSitePlanner
         NormalizedObservation observation,
         SpatialMap map,
         MapPoint? excludedAreaCenter = null,
+        float excludedAreaRadius = 0) =>
+        FindTownHallCandidates(observation, map, excludedAreaCenter, excludedAreaRadius);
+
+    public static IReadOnlyList<MapPoint> FindTownHallCandidates(
+        NormalizedObservation observation,
+        SpatialMap map,
+        MapPoint? excludedAreaCenter = null,
         float excludedAreaRadius = 0)
     {
         ArgumentNullException.ThrowIfNull(observation);
@@ -118,7 +125,10 @@ public static class ExpansionSitePlanner
     private static bool IsTownHall(string kind) =>
         kind.Equals("CommandCenter", StringComparison.OrdinalIgnoreCase) ||
         kind.Equals("OrbitalCommand", StringComparison.OrdinalIgnoreCase) ||
-        kind.Equals("PlanetaryFortress", StringComparison.OrdinalIgnoreCase);
+        kind.Equals("PlanetaryFortress", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Hive", StringComparison.OrdinalIgnoreCase);
 
     private static float DistanceSquared(UnitObservationFacts left, UnitObservationFacts right)
     {

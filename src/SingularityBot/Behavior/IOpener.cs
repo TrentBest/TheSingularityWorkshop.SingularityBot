@@ -1,5 +1,6 @@
 using SC2APIProtocol;
 using SingularityBot.Observation;
+using SingularityBot.Spatial;
 
 namespace SingularityBot.Behavior;
 
@@ -134,6 +135,7 @@ public sealed class ZergQueenOpener : IOpener
     private int _queenCompletedBaseline;
     private bool _complete;
     private ZergOverlordCreepScreenController _creepScreen;
+    private ZergExpansionScoutController _expansionScout;
     private string _state = "Uninitialized";
 
     public string ModeId => Id;
@@ -146,6 +148,7 @@ public sealed class ZergQueenOpener : IOpener
         _economyProduction = null;
         _queenProfile = null;
         _creepScreen = null;
+        _expansionScout = null;
         _queen = null;
         _hatchery = null;
         _lairMorphAbilityId = 0;
@@ -235,14 +238,24 @@ public sealed class ZergQueenOpener : IOpener
             creepAbility is not null
                 ? new ZergOverlordCreepScreenController(moveAbilityId, creepAbility.AbilityId)
                 : null;
+        _expansionScout = context.GameData.MoveAbilityId is uint expansionMoveAbilityId
+            ? new ZergExpansionScoutController(expansionMoveAbilityId)
+            : null;
         if (_creepScreen is null)
             Console.WriteLine("[ZergCreep] Overlord creep screen unavailable: authoritative Move/GenerateCreep ability data was not resolved.");
+        if (_expansionScout is null)
+            Console.WriteLine("[ZergExpansionScout] Disabled: authoritative Move ability data was not resolved.");
         _state = "BuildingPool";
         error = string.Empty;
         return true;
     }
 
-    public IReadOnlyList<SC2APIProtocol.Action> Advance(NormalizedObservation observation)
+    public IReadOnlyList<SC2APIProtocol.Action> Advance(NormalizedObservation observation) =>
+        Advance(observation, null);
+
+    public IReadOnlyList<SC2APIProtocol.Action> Advance(
+        NormalizedObservation observation,
+        SpatialMap spatialMap)
     {
         if (_zerglingRuntime is null || _queenProfile is null || _queen is null || _hatchery is null)
             return Array.Empty<SC2APIProtocol.Action>();
@@ -280,6 +293,20 @@ public sealed class ZergQueenOpener : IOpener
             _queenSubmitted = false;
             _queenAcceptedAwaitingObservation = false;
         }
+
+        // Once the first Queen order is visible in authoritative production
+        // progress, send one Overlord to mark the nearest observed natural site.
+        // This is a visual scout only: it never consumes a Drone or builds.
+        if (progress.AccountedUnits > 0 && _expansionScout is not null)
+        {
+            var scoutAction = _expansionScout.Advance(observation, spatialMap);
+            if (scoutAction.Count > 0)
+            {
+                _state = "ExpansionScout:NaturalCandidate";
+                return scoutAction;
+            }
+        }
+
         var remaining = desiredQueens - progress.AccountedUnits;
         if (remaining <= 0 && progress.InProgressOrders == 0 && progress.InProgressUnits == 0)
         {

@@ -388,3 +388,12 @@ The Drone loop now preserves 150 minerals for a Queen. It will spend 50 on anoth
 The owner's intended sequence is now the strategic acceptance target: Pool; replace the consumed builder; first Zergling pair; continuous Drone/Overlord production without consuming the first Queen reserve; first Queen; establish the natural expansion shortly before or after that first Queen order; then grow Queens and workers together. The actual build timings remain experiment variables.
 
 Still open: the natural-expansion placement/build lifecycle is not yet implemented; gas/Extractor construction and worker assignment are not yet implemented; the Queen controller now targets an experimental eight Queens per completed base; Inject, tumor casting, creep-frontier crawler movement, and Sunken/Spore defense are not yet implemented. Do not describe these as operational until action legality, action results, and observed unit/structure outcomes are captured in a controlled match.
+
+
+## 2026-12-24 Zerg natural-expansion Overlord visual probe
+
+After the first Queen production order is visible in authoritative production progress, the Queen opener now sends one healthy Overlord toward the nearest observed, unoccupied friendly-side mineral line. The shared expansion-site planner recognizes Hatchery/Lair/Hive town halls as well as Terran town halls, clusters visible neutral mineral fields, and ranks candidate sites from the friendly starting base. The selected waypoint is the proposed Hatchery footprint just behind the mineral line, not the mineral-line center.
+
+This is deliberately a scouting-only step. It issues a Move order to one Overlord; it does not consume a Drone, reserve 300 minerals, submit a Hatchery placement query, or begin construction. A damaged Overlord retreats to the nearest completed Zerg town hall. The controller fails closed when map geometry or visible mineral-line evidence is unavailable and does not invent map coordinates. SC2 placement validation and the actual Hatchery build lifecycle remain a later implementation gate.
+
+The next acceptance is visual: launch the Queen opener on a known map and inspect whether the Overlord parks at the natural expansion you would choose. If the waypoint is wrong, capture the map and match trace so the clustering/ranking rule can be corrected before enabling construction.

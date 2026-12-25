@@ -377,3 +377,14 @@ The development implementation now adds `ZergEconomyProductionController`, invok
 - Keep the Queen coverage policy after the economy stage; this does not yet add Extractor construction/gas harvesting, a sustainable army composition, Zergling scouting/attack movement, Inject, or Lair tech access.
 
 This is a first playable macro repair, not a claim that Zerg is now competitive. The next match acceptance should verify a second Overlord, a sustained Drone count approaching 18, Queen production after the worker/supply stage, and a visible combat force. Zerg telemetry must be corrected to count Drones and Zerg structures before drawing income or saturation conclusions. Build, Studio Windows, and Sith Policy verification for this checkpoint are tracked by the latest exact-head Actions runs; live-game success remains a separate gate.
+
+
+## 2026-12-25 Queen-first macro refinement
+
+The next macro pass changes the first-base economy from a hard stop at 18 Drones into a town-hall-scaled worker target: 18 Drones per completed Hatchery/Lair/Hive as an initial conservative saturation estimate. This is a starting heuristic, not a permanent 66-worker cap or a claim that every base needs exactly 18 workers once gas and map geometry are modeled.
+
+The Drone loop now preserves 150 minerals for a Queen. It will spend 50 on another Drone only when the observed bank can cover that Drone and leave the full Queen reserve intact. When the bank is between 150 and 199 minerals, it yields the Larva lane so the Queen controller can take the Hatchery order. Overlord supply remains the first priority. Once a second completed town hall exists, the worker target scales to 36, so expansion naturally creates more worker demand.
+
+The owner's intended sequence is now the strategic acceptance target: Pool; replace the consumed builder; first Zergling pair; continuous Drone/Overlord production without consuming the first Queen reserve; first Queen; establish the natural expansion shortly before or after that first Queen order; then grow Queens and workers together. The actual build timings remain experiment variables.
+
+Still open: the natural-expansion placement/build lifecycle is not yet implemented; gas/Extractor construction and worker assignment are not yet implemented; the Queen controller currently uses a conservative three-Queens-per-completed-base target; Inject, tumor casting, creep-frontier crawler movement, and Sunken/Spore defense are not yet implemented. Do not describe these as operational until action legality, action results, and observed unit/structure outcomes are captured in a controlled match.

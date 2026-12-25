@@ -14,11 +14,11 @@ namespace SingularityBot.Behavior;
 public sealed class ZergEconomyProductionController
 {
     public const int DronesPerCompletedBase = 18;
-    public const uint QueenMineralReserve = 150;
     public const float OverlordSupplyReserve = 2f;
 
     private readonly Sc2UnitFacts _drone;
     private readonly Sc2UnitFacts _overlord;
+    private readonly Sc2UnitFacts _queen;
     private readonly Sc2UnitFacts _larva;
     private readonly Sc2RaceProductionProfile _droneProfile;
     private readonly Sc2RaceProductionProfile _overlordProfile;
@@ -33,15 +33,18 @@ public sealed class ZergEconomyProductionController
     public ZergEconomyProductionController(
         Sc2UnitFacts drone,
         Sc2UnitFacts overlord,
+        Sc2UnitFacts queen,
         Sc2UnitFacts larva)
     {
         _drone = drone ?? throw new ArgumentNullException(nameof(drone));
         _overlord = overlord ?? throw new ArgumentNullException(nameof(overlord));
+        _queen = queen ?? throw new ArgumentNullException(nameof(queen));
         _larva = larva ?? throw new ArgumentNullException(nameof(larva));
-        if (_drone.AbilityId == 0 || _overlord.AbilityId == 0 ||
-            _drone.MineralCost == 0 || _overlord.MineralCost == 0 ||
+        if (_drone.AbilityId == 0 || _overlord.AbilityId == 0 || _queen.AbilityId == 0 ||
+            _drone.MineralCost == 0 || _overlord.MineralCost == 0 || _queen.MineralCost == 0 ||
+            !_queen.Name.Equals("Queen", StringComparison.OrdinalIgnoreCase) ||
             !_larva.Name.Equals("Larva", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("Resolved Drone, Overlord and Larva game data is inconsistent.");
+            throw new ArgumentException("Resolved Drone, Overlord, Queen and Larva game data is inconsistent.");
 
         _droneProfile = new Sc2RaceProductionProfile(
             "zerg.economy.drone.v1", Race.Zerg, "Drone", "Larva",
@@ -65,7 +68,7 @@ public sealed class ZergEconomyProductionController
 
     /// <summary>
     /// Produces one macro action: restore Overlord supply, grow workers while
-    /// preserving the first 150 minerals for a Queen, then yield to Queen production.
+    /// preserving the authoritative Queen mineral cost, then yield to Queen production.
     /// Worker demand scales with completed town halls rather than stopping at a
     /// fixed first-base cap.
     /// </summary>
@@ -121,7 +124,7 @@ public sealed class ZergEconomyProductionController
             checked(completedBases * DronesPerCompletedBase));
         if (droneProgress.AccountedUnits < desiredDrones)
         {
-            var droneAndQueenReserve = (ulong)_drone.MineralCost + QueenMineralReserve;
+            var droneAndQueenReserve = (ulong)_drone.MineralCost + _queen.MineralCost;
             if ((ulong)observation.Minerals < droneAndQueenReserve)
             {
                 LastDecision = "preserving-queen-mineral-reserve";

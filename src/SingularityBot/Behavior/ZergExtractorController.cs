@@ -59,7 +59,16 @@ public sealed class ZergExtractorController
             foreach (var unit in observation.Units.Where(unit =>
                 unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
                 unit.UnitKind.Equals("Extractor", StringComparison.OrdinalIgnoreCase)))
+            {
                 _preexistingExtractorTags.Add(unit.Tag);
+                ExtractorTag = unit.Tag;
+                IsStarted = true;
+                IsComplete |= unit.BuildProgress >= 1f;
+            }
+            if (IsComplete)
+                State = "ExtractorAlreadyComplete";
+            else if (IsStarted)
+                State = "ExtractorAlreadyConstructing";
             _baselineCaptured = true;
         }
 

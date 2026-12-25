@@ -105,7 +105,7 @@ public sealed class ZergEconomyProductionControllerTests
         }).ToArray());
 
         Assert.Null(controller.TryCreateAction(ready));
-        Assert.Equal("opening-worker-target-reached", controller.LastDecision);
+        Assert.Equal("base-worker-target-reached", controller.LastDecision);
     }
 
 
@@ -126,7 +126,7 @@ public sealed class ZergEconomyProductionControllerTests
     public void Controller_ScalesDroneTargetWithCompletedTownHalls()
     {
         var controller = CreateController();
-        var ready = Observation(100, 30, 44, Units(18).Concat(new[]
+        var ready = Observation(250, 30, 44, Units(18).Concat(new[]
         {
             Unit(100, "Hatchery"), Unit(101, "Hatchery"),
             Unit(102, "Overlord"), Unit(103, "Larva")

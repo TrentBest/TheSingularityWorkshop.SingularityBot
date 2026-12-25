@@ -223,6 +223,8 @@ public sealed class ZergQueenOpener : IOpener
             .Select(ability => ability.AbilityId)
             .Where(id => id > 0)
             .ToHashSet();
+        if (context.GameData.SmartAbilityId is uint smartGatherAbilityId && smartGatherAbilityId > 0)
+            gatherAbilityIds.Add(smartGatherAbilityId);
 
         try
         {

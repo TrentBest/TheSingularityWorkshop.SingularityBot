@@ -140,7 +140,9 @@ public sealed class ZergQueenOpener : IOpener
     private ZergHatcheryExpansionController _hatcheryExpansion;
     private ZergExtractorController _extractor;
     private ZergQueenInjectController _queenInject;
+    private ZergQueenTumorController _queenTumor;
     private bool _queenInjectActionSubmitted;
+    private bool _queenTumorActionSubmitted;
     private bool _extractorActionSubmitted;
     private bool _initialScoutActionSubmitted;
     private bool _initialScoutOrderIssued;
@@ -160,7 +162,9 @@ public sealed class ZergQueenOpener : IOpener
         _hatcheryExpansion = null;
         _extractor = null;
         _queenInject = null;
+        _queenTumor = null;
         _queenInjectActionSubmitted = false;
+        _queenTumorActionSubmitted = false;
         _extractorActionSubmitted = false;
         _initialScoutActionSubmitted = false;
         _initialScoutOrderIssued = false;
@@ -256,6 +260,9 @@ public sealed class ZergQueenOpener : IOpener
             context.GameData.ResolveUniqueAbilityId("QueenSpawnLarva");
         if (injectAbilityId is null)
             Console.WriteLine("[ZergInject] Disabled: authoritative Effect_InjectLarva ability was not uniquely resolved.");
+        var tumorAbilityId = context.GameData.ResolveUniqueAbilityId("Build_CreepTumor_Queen");
+        if (tumorAbilityId is null)
+            Console.WriteLine("[ZergQueenTumor] Disabled: authoritative Build_CreepTumor_Queen ability was not uniquely resolved.");
 
         try
         {
@@ -266,6 +273,10 @@ public sealed class ZergQueenOpener : IOpener
             _queenInject = injectAbilityId is uint resolvedInjectAbilityId
                 ? new ZergQueenInjectController(resolvedInjectAbilityId)
                 : null;
+            _queenTumor = tumorAbilityId is uint resolvedTumorAbilityId &&
+                context.GameData.MoveAbilityId is uint resolvedMoveAbilityId
+                    ? new ZergQueenTumorController(resolvedMoveAbilityId, resolvedTumorAbilityId)
+                    : null;
         }
         catch (ArgumentException exception)
         {
@@ -284,6 +295,8 @@ public sealed class ZergQueenOpener : IOpener
             : null;
         if (_expansionScout is null)
             Console.WriteLine("[ZergExpansionScout] Disabled: authoritative Move ability data was not resolved.");
+        if (_queenTumor is null && tumorAbilityId is not null)
+            Console.WriteLine("[ZergQueenTumor] Disabled: authoritative Move ability data was not uniquely resolved.");
         _state = "BuildingPool";
         error = string.Empty;
         return true;
@@ -413,7 +426,7 @@ public sealed class ZergQueenOpener : IOpener
             }
             _complete = true;
             _state = "QueenMilestoneSatisfied";
-            return CreepScreenOnly(observation);
+            return CreepScreenOnly(observation, spatialMap);
         }
 
         _complete = false;
@@ -479,7 +492,9 @@ public sealed class ZergQueenOpener : IOpener
         Console.WriteLine($"[ZergEconomy] decision={decision}; Drones={drones}, completedBases={bases}, minerals={observation.Minerals}, gas={observation.Vespene}, supply={observation.FoodUsed}/{observation.FoodCap}.");
     }
 
-    private IReadOnlyList<SC2APIProtocol.Action> CreepScreenOnly(NormalizedObservation observation)
+    private IReadOnlyList<SC2APIProtocol.Action> CreepScreenOnly(
+        NormalizedObservation observation,
+        SpatialMap spatialMap)
     {
         // The IOpener callback currently resolves one submitted action at a time.
         // Do not mix creep commands into a frame while a Queen result is pending.
@@ -554,6 +569,19 @@ public sealed class ZergQueenOpener : IOpener
         _lairMorphAcceptedAwaitingObservation = false;
         // Queen-owned Inject and tumor controllers replace the old Overlord
         // GenerateCreep screen. Do not misreport Overlord creep as Queen spread.
+        if (_queenTumor is not null)
+        {
+            var tumorAction = _queenTumor.Advance(
+                observation, spatialMap, _queenInject?.InjectorQueenTag,
+                _hatcheryExpansion?.MainHatcheryTag);
+            if (tumorAction.Count > 0)
+            {
+                _queenTumorActionSubmitted = true;
+                _state = "QueenTumor:" + _queenTumor.State;
+                return tumorAction;
+            }
+            _state = "QueenTumor:" + _queenTumor.State;
+        }
         return Array.Empty<SC2APIProtocol.Action>();
     }
 
@@ -561,7 +589,8 @@ public sealed class ZergQueenOpener : IOpener
     {
         if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)
             return _zerglingRuntime.TakeQueryRequest();
-        return _hatcheryExpansion?.TakeQueryRequest();
+        var expansionQuery = _hatcheryExpansion?.TakeQueryRequest();
+        return expansionQuery ?? _queenTumor?.TakeQueryRequest();
     }
 
     public void OnQueryResult(ResponseQuery response)
@@ -572,7 +601,12 @@ public sealed class ZergQueenOpener : IOpener
             return;
         }
         if (_hatcheryExpansion?.HasPendingPlacementQuery == true)
+        {
             _hatcheryExpansion.OnQueryResult(response);
+            return;
+        }
+        if (_queenTumor?.HasPendingPlacementQuery == true)
+            _queenTumor.OnQueryResult(response);
     }
 
     public void OnActionResult(ResponseAction response)
@@ -602,6 +636,14 @@ public sealed class ZergQueenOpener : IOpener
                 return;
             _queenInject?.OnActionResult(response);
             _queenInjectActionSubmitted = false;
+            return;
+        }
+        if (_queenTumorActionSubmitted)
+        {
+            if (response?.Result is not { Count: > 0 })
+                return;
+            _queenTumor?.OnActionResult(response);
+            _queenTumorActionSubmitted = false;
             return;
         }
         if (_extractorActionSubmitted)

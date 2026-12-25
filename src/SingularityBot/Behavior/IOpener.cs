@@ -318,8 +318,13 @@ public sealed class ZergQueenOpener : IOpener
         // Once the staged worker target is met, place the natural Hatchery.
         // Queen production may continue while it constructs, but the target
         // expands only when the second base is authoritatively complete.
-        var expansionActions = _hatcheryExpansion?.Advance(observation, spatialMap)
-            ?? Array.Empty<SC2APIProtocol.Action>();
+        var liveDroneCount = observation.Units.Count(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            !observation.DeadUnitTags.Contains(unit.Tag) &&
+            unit.UnitKind.Equals("Drone", StringComparison.OrdinalIgnoreCase));
+        var expansionActions = liveDroneCount >= 13 || _hatcheryExpansion?.IsStarted == true
+            ? _hatcheryExpansion?.Advance(observation, spatialMap) ?? Array.Empty<SC2APIProtocol.Action>()
+            : Array.Empty<SC2APIProtocol.Action>();
         if (expansionActions.Count > 0)
         {
             _expansionBuildActionSubmitted = true;

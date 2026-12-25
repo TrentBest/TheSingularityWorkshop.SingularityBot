@@ -15,8 +15,8 @@ public sealed class ZergExpansionScoutControllerTests
             Unit(3,"Overlord",12,12,200,200));
         var action=Assert.Single(controller.Advance(observation,Map())).ActionRaw.UnitCommand;
         Assert.Equal(16,action.AbilityId); Assert.Equal(3ul,Assert.Single(action.UnitTags));
-        Assert.InRange(action.TargetWorldSpacePos.X,25,35);
-        Assert.InRange(action.TargetWorldSpacePos.Y,10,22);
+        Assert.InRange(action.TargetWorldSpacePos.X,25f,35f);
+        Assert.InRange(action.TargetWorldSpacePos.Y,10f,22f);
     }
     [Fact]
     public void Advance_DoesNotMoveAnotherOverlordWhenTheFirstAlreadyHasTheScoutOrder()
@@ -48,6 +48,25 @@ public sealed class ZergExpansionScoutControllerTests
         Assert.Empty(controller.Advance(observation,null));
         Assert.Empty(controller.Advance(observation,Map()));
     }
+    [Fact]
+    public void Advance_FailsClosedWhenEnemyStartCannotBeResolved()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(200, 34, 19), Mineral(201, 35, 19),
+            Mineral(202, 36, 19), Mineral(203, 37, 19),
+            Unit(3, "Overlord", 12, 12, 200, 200));
+        var unresolvedMap = new SpatialMap(
+            new MapBounds(0, 0, 100, 100),
+            new MapSpawnState(new MapPoint(10, 10),
+                new[] { new StartLocationCandidate("start-a", new MapPoint(10, 10)),
+                        new StartLocationCandidate("start-b", new MapPoint(90, 90)),
+                        new StartLocationCandidate("start-c", new MapPoint(90, 10)) }));
+
+        Assert.Empty(controller.Advance(observation, unresolvedMap));
+    }
+
     private static SpatialMap Map()=>new(new MapBounds(0,0,100,100),new MapPoint(10,10),new MapPoint(90,90));
     private static NormalizedObservation Observation(params UnitObservationFacts[] units)=>new(100,1,units,new HashSet<ulong>());
     private static UnitObservationFacts Mineral(ulong tag,float x,float y)=>Unit(tag,"MineralField750",x,y,0,0,UnitAlliance.Neutral);

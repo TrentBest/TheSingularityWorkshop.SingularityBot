@@ -19,6 +19,28 @@ public sealed class ZergExpansionScoutControllerTests
         Assert.InRange(action.TargetWorldSpacePos.Y,10f,22f);
     }
 
+
+    [Fact]
+    public void Advance_UsesNearestNaturalEvenWhenEnemyStartIsUnresolved()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19),
+            Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Unit(3, "Overlord", 12, 12, 200, 200));
+        var unresolvedMap = new SpatialMap(
+            new MapBounds(0, 0, 100, 100),
+            new MapSpawnState(new MapPoint(10, 10),
+                new[] { new StartLocationCandidate("start-b", new MapPoint(90, 90)) }));
+
+        var action = Assert.Single(controller.Advance(observation, unresolvedMap)).ActionRaw.UnitCommand;
+
+        Assert.Equal(16, action.AbilityId);
+        Assert.Equal(3ul, Assert.Single(action.UnitTags));
+        Assert.True(action.TargetWorldSpacePos.X > 10);
+    }
+
     [Fact]
     public void Advance_AssignsTwoOverlordsToDistinctMineralLineSites()
     {

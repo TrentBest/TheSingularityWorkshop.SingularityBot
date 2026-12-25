@@ -11,7 +11,7 @@ Race configuration is a property of the bot/match composition. It must select th
 | Race / mode | Current status | What this means |
 |---|---|---|
 | Terran / Marine Mode | Implemented baseline; regression-tested | The existing worker/economy, construction, Marine production, scouting, and tactical foundations are Terran-specific. A live match/replay is still required to prove the complete opening. |
-| Zerg / Queen progression | Experimental runner-wired path; regression verification pending | --mode=zerg.queen.v1 resolves the Zerg match configuration and compiled Queen progression definition. The opener reuses the Spawning Pool/Zergling foundation, stages the natural Hatchery, maintains Queen coverage, assigns one stationary main-Hatchery Inject Queen with energy-spend/recharge reconciliation, and proceeds toward Extractor/Lair. No live match has yet verified this path; Queen tumor deployment/return, mineral-line defense, and later composition remain incomplete. |
+| Zerg / Queen progression | Experimental runner-wired path; 874-test regression coverage; live match pending | --mode=zerg.queen.v1 reuses the Spawning Pool/Zergling foundation, stages the natural Hatchery, assigns one stationary main-Hatchery Inject Queen, and implements a separate mobile Queen tumor cycle. The tumor controller resolves the authoritative Queen build ability, queries legal creep placement, moves to the frontier, waits for an observed tumor, and returns to the nearest base's visible mineral line. The latest exact-head Build passed 874 tests; no live match has yet verified expansion, Inject, or tumor outcomes. Mineral-line defense and later composition remain incomplete. |
 | Protoss / first Zealot | Experimental selectable path | The bounded Pylon/Gateway/first-Zealot opener can issue race-specific actions; a sustainable economy, follow-on production, scouting and combat composition remain incomplete. |
 | Other registered modes | Selection metadata only unless explicitly marked executable | A name in the catalogue is not proof of a working strategy. |
 
@@ -156,7 +156,7 @@ The first useful end-to-end milestone is a controlled run that reaches Queens an
 
 ## Zerg strategic doctrine and evidence plan
 
-The current Queen-mode code path is Spawning Pool → first Zergling pair → three-Queen-per-completed-base coverage → Lair morph → trailing Overlord creep screen (where observations and resources permit). The broader owner-directed Zerg doctrine is tracked in [issue #29 — Zerg doctrine: economy, creep frontier, Nydus expansion, and Overseer operations](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/29), under the three-race acceptance umbrella in [issue #14](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).
+The current Queen-mode code path is Spawning Pool → first Zergling pair → staged Drone/supply macro → natural Hatchery → one stationary main-base Inject Queen → three total Queens after the natural → Extractor → Lair → fourth Queen. After the natural Extractor completes, the separate mobile Queen tumor controller can run while Lair resources are being accumulated; when the Lair morph is affordable, it takes priority. The old Overlord GenerateCreep screen is not used by this Queen opener. The broader owner-directed Zerg doctrine is tracked in [issue #29 — Zerg doctrine: economy, creep frontier, Nydus expansion, and Overseer operations](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/29), under the three-race acceptance umbrella in [issue #14](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).
 
 The target composition is organized around:
 - Zerg economy and production: Drone lifecycle, Overlord supply, sustainable Larva/Egg throughput, Inject timing, and Queen energy arbitration (the first bounded Queen order is now implemented).
@@ -328,7 +328,7 @@ Recommended resilience policy:
 
 The future tech-resilience evaluator should score each candidate morph against: incremental cost from authoritative game data; health gained; remaining morph time; whether it is the only completed Lair/Hive tech source; whether a second Lair is ready; Infestation Pit survival; town-hall count and income; bank after reserving emergency army/supply/expansion costs; enemy pressure and snipe likelihood; and the replacement travel/build time. On primary-Hive loss, promote the best surviving Lair immediately only if its action is legal and the reserve budget remains healthy; otherwise rebuild/defend first. Log the decision inputs and rejected alternatives so the bot can be tuned from match evidence.
 
-This is a strategic evaluation and implementation target. A bounded stationary main-Hatchery Queen Inject controller is now implemented, but has not been verified in a controlled match. Redundant Hive/Lair scheduling, per-town-hall Inject coverage, and Queen tumor casting remain unimplemented in the Trainer controller.
+This is a strategic evaluation and implementation target. A bounded stationary main-Hatchery Inject controller and a separate mobile Queen tumor/return controller are now implemented, but neither has controlled-match proof. Redundant Hive/Lair scheduling, per-town-hall Inject coverage, mineral-line defense, and broader Queen duty arbitration remain unimplemented in the Trainer controller.
 
 
 ## Latest validation checkpoint — 2026-12-24
@@ -343,6 +343,8 @@ Next acceptance gate: verify the parser fix in Windows CI, inspect and reconcile
 
 
 ## 2026-12-24 Queen no-control trace and correction
+
+*Historical checkpoint: its listed future work was superseded by the December 25 expansion, Inject, and tumor-controller implementation summarized at the end of this document.*
 
 The clean-source run `20261224T233355211Z-zerg` proved that the Queen mode and SC2 match launch succeeded, but the bot did not execute its opener. The captured binary timeline contains 7,987 game frames (game loops 0–7,986), 7,987 race snapshots, and 52,989 total records. Every race snapshot remained in `Zergling:NeedPlacement`: the observed army stayed at 12 Drones, one Hatchery, three Larvae, zero Spawning Pools, zero Zerglings, and zero Queens. The 19 submitted commands were worker-gather Smart commands (ability 1); no Spawning Pool build or production command was submitted. The operator's note was accurate: the match ran, but the bot had no meaningful control. The empty `active-run` CSVs are not the decisive evidence for this race; the binary race/action timeline is.
 
@@ -409,7 +411,7 @@ The current `development` source has a new, CI-verified expansion-scouting slice
 
 **This is scouting, not expansion construction.** The controller does not select/reserve a Drone, validate a Hatchery placement, spend minerals, submit a Hatchery command, or reconcile construction/completion. It therefore does not satisfy the requested actual expansion yet. The next implementation gate is a Zerg-specific Drone-to-Hatchery lifecycle, reusing the existing authoritative game-data, placement-query, worker-reservation, and construction-evidence patterns without routing Zerg through the Terran-only Command Center controller.
 
-**Creep remains a separate capability gate.** The existing Overlord creep-screen controller uses the Overlord's GenerateCreep ability after Lair/Hive evidence; that is not Queen tumor deployment. Queen tumor placement/spread still requires authoritative ability resolution, legal placement checks, energy/cooldown handling, action-result reconciliation, and observed tumor growth. Neither a scout move nor Overlord creep is accepted as proof of Queen creep spread.
+**Creep remains a separate capability gate.** The Queen tumor controller now resolves `Build_CreepTumor_Queen` from match ResponseData and requires it to be an authoritative building ability. It asks SC2 to validate candidate placement, moves a non-injector Queen to the approved frontier, requires at least 25 energy, reconciles the action result, waits for an observed CreepTumor, then returns the Queen to her local mineral line. Placement-query success is the creep/footprint authority; the normalized observation still does not expose a creep grid, so coverage area and growth rate are not measured yet. A rejected cast waits before retrying; an accepted but unobserved tumor is never blindly recast.
 
 No controlled match has yet demonstrated both expansion construction and Queen tumor spread. Keep Zerg experimental and do not describe it as full race support until those observed behaviors and the broader production/combat roster are proven.
 
@@ -429,7 +431,7 @@ The macro sequence is now staged around the expansion rather than filling the fi
 
 These steps use match ResponseData for unit costs and abilities, SC2 placement queries for Hatchery legality, and observed structure progress for completion. They do not treat accepted commands as proof that structures or movement have completed.
 
-**Still pending:** Queen tumor deployment and return-to-mineral-line roles, creep-grid coverage/coverage-rate measurement, and controlled-match verification of the new opening. The old Overlord GenerateCreep screen is no longer invoked by this Queen opener; it is not a substitute for Queen tumors.
+**Still pending:** controlled-match verification of the expansion, Inject, tumor placement, and return loop; measured creep-grid coverage/coverage-rate; gas-worker assignment; mineral-line defense; crawler leapfrogging; and broader army composition. The old Overlord GenerateCreep screen is no longer invoked by this Queen opener; it is not a substitute for Queen tumors.
 
 
 ### First-natural scout root cause and correction
@@ -443,7 +445,25 @@ Both controllers now proceed from the known friendly start and observed mineral-
 
 The first completed Queen is now assigned as a stationary injector for the original Hatchery. The controller submits the authoritative Inject ability against that Hatchery, latches accepted submissions until the 25-energy spend is observed, and does not cast again until the Queen has recharged to the pre-cast energy threshold. This avoids duplicate inject commands when callbacks or energy updates are delayed. Regression tests cover assignment, target tag, energy threshold, accepted-action reconciliation, and recharge gating.
 
-Queen tumor deployment, the move-to-frontier / return-to-mineral-line state machine, and measured creep-grid coverage and growth rate remain the next Queen milestone; the current code does not claim those behaviors yet.
+The move-to-frontier / return-to-mineral-line state machine is implemented and regression-tested. The next Queen milestone is controlled-match verification plus measured creep-grid coverage and growth rate; the current code does not claim live gameplay proof.
 
 
 The opening observation contract now explicitly captures Queen energy so the Inject controller sees authoritative energy values in normal (non-diagnostic) matches; the opening contract test was updated to protect that requirement.
+
+
+## 2026-12-25 Queen tumor controller implementation
+
+The Zerg Queen opener now includes a separate mobile Queen tumor controller, wired after the natural Extractor is observed complete. If the Lair morph is affordable, tech progression takes priority; while the bank is accumulating, tumor duty can proceed. The stationary main-Hatchery Inject Queen is never selected for tumor duty.
+
+Implementation and safety contract:
+
+1. Resolve `Build_CreepTumor_Queen` from the match's authoritative ResponseData and require the ability to be uniquely identified as a building ability. Missing, ambiguous, or non-building ability data disables tumor duty.
+2. Select a completed mobile Queen with at least 25 energy, excluding the injector. Select her nearest completed town hall as her home base.
+3. Build a local creep-source chain from that base and observed friendly CreepTumor units. Submit candidate sites through SC2's `RequestQueryBuildingPlacement`; only a successful placement result can authorize a target. No locally invented creep grid or guessed placement is treated as evidence.
+4. Move the Queen to a staging point beside the approved target. Cast only with the required energy and a serialized action slot. Reconcile the action result, then wait for a friendly CreepTumor to appear at the target.
+5. After the tumor is observed, move that same Queen to the mineral-field centroid nearest her home base. If the mineral line is not visible, wait rather than guessing a return point. Rejected actions are delayed before retry; accepted casts without an observed tumor are not repeated blindly.
+
+Regression coverage exercises injector exclusion, energy gating, placement rejection, approved movement/cast, observation-confirmed tumor, return-to-mineral-line, missing mineral evidence, and choosing the mineral line belonging to the Queen's nearest base. The latest exact-head Build checkpoint `c325bbc013d0b57fc1a100473ea42fdf0b5d526c` passed Debug, Release, LocalHost, and 874 tests: [Build #51855954596](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/actions/runs/51855954596).
+
+**Live acceptance remains open.** No controlled match has yet demonstrated this tumor cycle, the natural Hatchery build, or the Inject effect. The placement query is the legality authority; creep coverage area/rate still needs a normalized creep-grid observation path and match telemetry. Do not call this full Zerg support until the match shows the Overlord's first-natural move, the requested Drone/Overlord macro order, natural and Extractor completion, stationary Inject, tumor appearance, and Queen return.
+

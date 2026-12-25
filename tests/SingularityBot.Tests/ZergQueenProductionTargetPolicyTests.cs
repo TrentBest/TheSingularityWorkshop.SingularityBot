@@ -18,7 +18,43 @@ public sealed class ZergQueenProductionTargetPolicyTests
             Unit(5, "Hatchery", 1f, UnitVisibility.Snapshot)
         }, new HashSet<ulong>());
 
-        Assert.Equal(24, ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation));
+        Assert.Equal(6, ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation));
+    }
+
+
+    [Fact]
+    public void DesiredQueenCount_OpensWithOneQueenAtTheMain()
+    {
+        var observation = new NormalizedObservation(1, 1, new[]
+        {
+            Unit(1, "Hatchery", 1f)
+        }, new HashSet<ulong>());
+
+        Assert.Equal(1, ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation));
+    }
+
+    [Fact]
+    public void DesiredQueenCount_ProducesThreeQueensAcrossMainAndNatural()
+    {
+        var observation = new NormalizedObservation(1, 1, new[]
+        {
+            Unit(1, "Hatchery", 1f),
+            Unit(2, "Hatchery", 1f)
+        }, new HashSet<ulong>());
+
+        Assert.Equal(3, ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation));
+    }
+
+    [Fact]
+    public void DesiredQueenCount_AddsTheFourthQueenAfterLairCompletes()
+    {
+        var observation = new NormalizedObservation(1, 1, new[]
+        {
+            Unit(1, "Lair", 1f),
+            Unit(2, "Hatchery", 1f)
+        }, new HashSet<ulong>());
+
+        Assert.Equal(4, ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation));
     }
 
     [Fact]

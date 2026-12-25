@@ -3,7 +3,7 @@ using SingularityBot.Observation;
 namespace SingularityBot.Behavior;
 
 /// <summary>
-/// Conservative first-pass Queen coverage target: three Queens per completed
+/// Experimental mass-Queen coverage target: eight Queens per completed
 /// Hatchery/Lair/Hive. The target is recalculated from each observation so
 /// expansion increases demand without creating a second production scheduler.
 /// </summary>

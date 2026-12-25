@@ -317,11 +317,33 @@ public sealed class ZergQueenTumorController
         else
             towardCenter = towardCenter.Normalize();
 
-        var sources = observation.Units.Where(unit =>
+        var sourcePoints = observation.Units.Where(unit =>
                 unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.HasPosition &&
                 !observation.DeadUnitTags.Contains(unit.Tag) && unit.BuildProgress >= 1f &&
                 (IsBase(unit.UnitKind) || IsCreepTumor(unit.UnitKind)))
             .Select(unit => new MapPoint(unit.PositionX, unit.PositionY))
+            .Distinct()
+            .ToArray();
+
+        // Follow only the connected local creep-source chain. This prevents a
+        // Queen stationed at the natural from selecting the other base's frontier.
+        var connectedSources = new HashSet<MapPoint> { homePoint };
+        var frontier = new Queue<MapPoint>();
+        frontier.Enqueue(homePoint);
+        while (frontier.Count > 0)
+        {
+            var current = frontier.Dequeue();
+            foreach (var source in sourcePoints)
+            {
+                if (connectedSources.Contains(source) ||
+                    current.DistanceSquaredTo(source) > 196f)
+                    continue;
+                connectedSources.Add(source);
+                frontier.Enqueue(source);
+            }
+        }
+
+        var sources = connectedSources
             .OrderByDescending(point => point.DistanceSquaredTo(homePoint))
             .ThenBy(point => point.X)
             .ThenBy(point => point.Y)
@@ -385,16 +407,11 @@ public sealed class ZergQueenTumorController
         UnitObservationFacts queen,
         ulong? mainHatcheryTag)
     {
-        if (mainHatcheryTag is ulong mainTag)
-        {
-            var main = bases.FirstOrDefault(unit => unit.Tag == mainTag);
-            if (main is not null)
-                return main;
-        }
-
         return bases.OrderBy(unit =>
-            DistanceSquared(queen.PositionX, queen.PositionY, unit.PositionX, unit.PositionY))
-            .ThenBy(unit => unit.Tag).FirstOrDefault();
+                DistanceSquared(queen.PositionX, queen.PositionY, unit.PositionX, unit.PositionY))
+            .ThenBy(unit => unit.Tag == mainHatcheryTag ? 0 : 1)
+            .ThenBy(unit => unit.Tag)
+            .FirstOrDefault();
     }
 
     private static UnitObservationFacts FindQueen(NormalizedObservation observation, ulong tag) =>

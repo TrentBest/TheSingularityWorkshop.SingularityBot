@@ -262,6 +262,12 @@ public sealed class ZergQueenOpener : IOpener
             _state = "Economy:" + _economyProduction!.LastDecision;
             return new[] { economyAction };
         }
+        if (_economyProduction?.HasPendingAction == true ||
+            _economyProduction?.LastDecision.EndsWith("-order-observed", StringComparison.Ordinal) == true)
+        {
+            _state = "Economy:" + _economyProduction.LastDecision;
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
 
         // Queen coverage scales with the number of completed bases. Keep the
         // opener alive after its first Queen: a new Hatchery raises the target,

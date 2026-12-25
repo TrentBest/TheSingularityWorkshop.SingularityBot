@@ -361,3 +361,19 @@ The clean-source run `20261224T233355211Z-zerg` proved that the Queen mode and S
 ## 2026-12-24 CI verification for the Queen control-path repair
 
 The control-path repair at source revision `8c45328d12024f14a8c1becdfe8a91af6f9f7b4a` passed the repository Build workflow, including Debug/Release builds and the full test step; it also passed the Windows Studio Build, including the three PowerShell parser gates, dependency-graph inspector fixtures, Studio restore, and Studio build. Sith Policy passed on the same revision. These are source/build validations only. The corrected local SC2 query and action-result transport still require a fresh live Queen match to prove Spawning Pool placement/build, Zergling production, and Queen production in observed gameplay.
+
+## 2026-12-25 Zerg supply-first economy progression
+
+The controlled Zerg Queen-mode capture `20261225T000926164Z-zerg` proves that the previous control-path repair now reaches the game: the authoritative race was Zerg, the SC2 placement query approved a Spawning Pool site, the Pool completed, the consumed construction Drone was replaced, and the first Zergling-pair order was accepted. The owner's match report says the bot still lost. The local process exit code is not a win signal.
+
+The next failure was strategic rather than a missing SC2 callback. The Queen opener had no continuing Drone/Overlord production loop after the first Zergling pair. Its Queen target could therefore wait on minerals or supply while the bot remained at a tiny economy and a capped food supply. The captured active-run CSVs were empty because those collectors still filter for SCVs; they are not valid Zerg economy telemetry.
+
+The development implementation now adds `ZergEconomyProductionController`, invoked after the first Zergling pair and before Queen production. It follows the Terran production controllers' conservative submission discipline:
+
+- Produce an Overlord when the remaining supply is at or below two and the cap is below 200. If an Overlord Egg is already observed, wait for its completion rather than spending the remaining supply.
+- Grow the first-base Drone line toward 18 workers before prioritizing Queen coverage.
+- Issue one Larva order at a time. Keep the producer reservation until SC2 action-result evidence and/or the corresponding Egg or completed-unit observation settles the order; do not blindly retry accepted or ambiguous submissions.
+- Use the existing match-resolved unit/ability costs, shared production translator, and production-progress reconciler. No numeric SC2 ability IDs are introduced into the controller.
+- Keep the Queen coverage policy after the economy stage; this does not yet add Extractor construction/gas harvesting, a sustainable army composition, Zergling scouting/attack movement, Inject, or Lair tech access.
+
+This is a first playable macro repair, not a claim that Zerg is now competitive. The next match acceptance should verify a second Overlord, a sustained Drone count approaching 18, Queen production after the worker/supply stage, and a visible combat force. Zerg telemetry must be corrected to count Drones and Zerg structures before drawing income or saturation conclusions. Build, Studio Windows, and Sith Policy verification for this checkpoint are tracked by the latest exact-head Actions runs; live-game success remains a separate gate.

@@ -492,6 +492,27 @@ public sealed class ZergQueenOpener : IOpener
         Console.WriteLine($"[ZergEconomy] decision={decision}; Drones={drones}, completedBases={bases}, minerals={observation.Minerals}, gas={observation.Vespene}, supply={observation.FoodUsed}/{observation.FoodCap}.");
     }
 
+    private IReadOnlyList<SC2APIProtocol.Action> AdvanceQueenTumor(
+        NormalizedObservation observation,
+        SpatialMap spatialMap)
+    {
+        if (_queenTumor is null)
+            return Array.Empty<SC2APIProtocol.Action>();
+
+        var tumorAction = _queenTumor.Advance(
+            observation, spatialMap, _queenInject?.InjectorQueenTag,
+            _hatcheryExpansion?.MainHatcheryTag);
+        if (tumorAction.Count > 0)
+        {
+            _queenTumorActionSubmitted = true;
+            _state = "QueenTumor:" + _queenTumor.State;
+            return tumorAction;
+        }
+
+        _state = "QueenTumor:" + _queenTumor.State;
+        return Array.Empty<SC2APIProtocol.Action>();
+    }
+
     private IReadOnlyList<SC2APIProtocol.Action> CreepScreenOnly(
         NormalizedObservation observation,
         SpatialMap spatialMap)
@@ -536,9 +557,11 @@ public sealed class ZergQueenOpener : IOpener
                 unit.IsLiveVisible && !observation.DeadUnitTags.Contains(unit.Tag) &&
                 unit.BuildProgress >= 1f &&
                 unit.UnitKind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase));
-            if (hatchery is null || observation.Minerals < _lairMineralCost ||
+            if (hatchery is null)
+                return AdvanceQueenTumor(observation, spatialMap);
+            if (observation.Minerals < _lairMineralCost ||
                 observation.Vespene < _lairVespeneCost)
-                return Array.Empty<SC2APIProtocol.Action>();
+                return AdvanceQueenTumor(observation, spatialMap);
 
             if (hatchery.Orders.Any(order => order.AbilityId == _lairMorphAbilityId))
             {
@@ -570,20 +593,7 @@ public sealed class ZergQueenOpener : IOpener
         _lairMorphAcceptedAwaitingObservation = false;
         // Queen-owned Inject and tumor controllers replace the old Overlord
         // GenerateCreep screen. Do not misreport Overlord creep as Queen spread.
-        if (_queenTumor is not null)
-        {
-            var tumorAction = _queenTumor.Advance(
-                observation, spatialMap, _queenInject?.InjectorQueenTag,
-                _hatcheryExpansion?.MainHatcheryTag);
-            if (tumorAction.Count > 0)
-            {
-                _queenTumorActionSubmitted = true;
-                _state = "QueenTumor:" + _queenTumor.State;
-                return tumorAction;
-            }
-            _state = "QueenTumor:" + _queenTumor.State;
-        }
-        return Array.Empty<SC2APIProtocol.Action>();
+        return AdvanceQueenTumor(observation, spatialMap);
     }
 
     public RequestQuery TakeQueryRequest()

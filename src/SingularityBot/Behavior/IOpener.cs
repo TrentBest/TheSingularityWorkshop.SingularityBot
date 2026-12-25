@@ -133,6 +133,8 @@ public sealed class ZergQueenOpener : IOpener
     private bool _queenSubmitted;
     private bool _queenAcceptedAwaitingObservation;
     private int _queenCompletedBaseline;
+    private string _lastEconomyDecision;
+    private string _lastQueenBlockReason;
     private bool _complete;
     private ZergOverlordCreepScreenController _creepScreen;
     private ZergExpansionScoutController _expansionScout;
@@ -159,6 +161,8 @@ public sealed class ZergQueenOpener : IOpener
         _queenSubmitted = false;
         _queenAcceptedAwaitingObservation = false;
         _queenCompletedBaseline = 0;
+        _lastEconomyDecision = null;
+        _lastQueenBlockReason = null;
         _complete = false;
         _state = "Uninitialized";
 
@@ -270,6 +274,7 @@ public sealed class ZergQueenOpener : IOpener
         // producer behind. Match Terran's one-order/evidence-gated discipline:
         // restore supply, grow the Drone line, then resume Queen coverage.
         var economyAction = _economyProduction?.TryCreateAction(observation);
+        LogEconomyDecision(observation);
         if (economyAction is not null)
         {
             _state = "Economy:" + _economyProduction!.LastDecision;
@@ -335,14 +340,42 @@ public sealed class ZergQueenOpener : IOpener
             _queenProfile, _queen, _hatchery, observation, remaining);
         if (translation.IsBlocked)
         {
+            var blockReason = translation.BlockReason ?? "unspecified";
+            if (!string.Equals(_lastQueenBlockReason, blockReason, StringComparison.Ordinal))
+            {
+                Console.WriteLine($"[ZergQueen] Production blocked: {blockReason}; minerals={observation.Minerals}, gas={observation.Vespene}, supply={observation.FoodUsed}/{observation.FoodCap}, desired={desiredQueens}, accounted={progress.AccountedUnits}.");
+                _lastQueenBlockReason = blockReason;
+            }
             _state = "AwaitingQueenResourcesOrProducer";
             return Array.Empty<SC2APIProtocol.Action>();
         }
 
+        _lastQueenBlockReason = null;
         _queenCompletedBaseline = progress.CompletedUnits;
         _queenSubmitted = true;
         _state = "QueenSubmitted";
+        Console.WriteLine($"[ZergQueen] Submitting Queen order; authoritative cost={_queen.MineralCost} minerals/{_queen.VespeneCost} gas, bank={observation.Minerals}/{observation.Vespene}, supply={observation.FoodUsed}/{observation.FoodCap}, accounted={progress.AccountedUnits}/{desiredQueens}.");
         return new[] { translation.Actions[0] };
+    }
+
+    private void LogEconomyDecision(NormalizedObservation observation)
+    {
+        var decision = _economyProduction?.LastDecision ?? "unavailable";
+        if (string.Equals(_lastEconomyDecision, decision, StringComparison.Ordinal))
+            return;
+
+        _lastEconomyDecision = decision;
+        var drones = observation.Units.Count(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            !observation.DeadUnitTags.Contains(unit.Tag) &&
+            unit.UnitKind.Equals("Drone", StringComparison.OrdinalIgnoreCase));
+        var bases = observation.Units.Count(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            !observation.DeadUnitTags.Contains(unit.Tag) && unit.BuildProgress >= 1f &&
+            (unit.UnitKind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) ||
+             unit.UnitKind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
+             unit.UnitKind.Equals("Hive", StringComparison.OrdinalIgnoreCase)));
+        Console.WriteLine($"[ZergEconomy] decision={decision}; Drones={drones}, completedBases={bases}, minerals={observation.Minerals}, gas={observation.Vespene}, supply={observation.FoodUsed}/{observation.FoodCap}.");
     }
 
     private IReadOnlyList<SC2APIProtocol.Action> CreepScreenOnly(NormalizedObservation observation)
@@ -449,10 +482,12 @@ public sealed class ZergQueenOpener : IOpener
         {
             _queenAcceptedAwaitingObservation = true;
             _state = "AwaitingQueenObservation";
+            Console.WriteLine("[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.");
         }
         else
         {
             _state = "QueenOrderRejected";
+            Console.WriteLine($"[ZergQueen] Queen order rejected: {response.Result[0]}.");
         }
     }
 }

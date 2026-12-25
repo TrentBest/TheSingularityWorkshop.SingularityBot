@@ -99,7 +99,7 @@ public sealed class ZergEconomyProductionControllerTests
     public void Controller_StopsWorkerExpansionAtTheOpeningTarget()
     {
         var controller = CreateController();
-        var ready = Observation(100, 10, 30, 44, Units(18).Concat(new[]
+        var ready = Observation(100, 30, 44, Units(18).Concat(new[]
         {
             Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
         }).ToArray());

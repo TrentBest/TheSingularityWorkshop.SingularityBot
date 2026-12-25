@@ -5,13 +5,14 @@ using SingularityBot.Spatial;
 namespace SingularityBot.Behavior;
 
 /// <summary>
-/// Sends one healthy Overlord to the proposed Hatchery footprint behind the
-/// nearest observed, unoccupied Zerg mineral line. This is a visual probe only.
+/// Assigns distinct healthy Overlords to ranked, observed expansion footprints.
+/// This remains a scouting-only capability: it does not place or build Hatcheries.
 /// </summary>
 public sealed class ZergExpansionScoutController
 {
     public const float RetreatHealthFraction = 0.25f;
     private const float ArrivalRadius = 2.5f;
+    private const int MaximumExpansionScouts = 2;
     private readonly uint _moveAbilityId;
 
     public ZergExpansionScoutController(uint moveAbilityId)
@@ -24,8 +25,6 @@ public sealed class ZergExpansionScoutController
     public IReadOnlyList<SC2APIProtocol.Action> Advance(NormalizedObservation observation, SpatialMap spatialMap)
     {
         ArgumentNullException.ThrowIfNull(observation);
-        // Without a resolved enemy start, the planner cannot prove that a
-        // candidate is on our half of the map. Prefer no scout order to a guess.
         if (spatialMap?.Side is null)
             return Array.Empty<SC2APIProtocol.Action>();
 
@@ -33,40 +32,109 @@ public sealed class ZergExpansionScoutController
             .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
                 unit.HasPosition && !observation.DeadUnitTags.Contains(unit.Tag))
             .ToArray();
-        var overlord = friendlies
+        var overlords = friendlies
             .Where(unit => unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(unit => unit.Tag).FirstOrDefault();
-        if (overlord is null)
+            .OrderBy(unit => unit.Tag).ToArray();
+        if (overlords.Length == 0)
             return Array.Empty<SC2APIProtocol.Action>();
 
         var bases = friendlies
             .Where(unit => unit.BuildProgress >= 1f && IsBase(unit.UnitKind)).ToArray();
-        var home = bases.OrderBy(baseUnit => DistanceSquared(overlord.PositionX, overlord.PositionY,
-            baseUnit.PositionX, baseUnit.PositionY)).ThenBy(baseUnit => baseUnit.Tag).FirstOrDefault();
+        var home = bases.OrderBy(baseUnit => baseUnit.Tag).FirstOrDefault();
 
-        if (overlord.HealthMax > 0 && overlord.Health / overlord.HealthMax <= RetreatHealthFraction)
+        // Retreat damaged scouts before assigning new scouting work.
+        foreach (var overlord in overlords)
         {
-            if (home is null || DistanceSquared(overlord.PositionX, overlord.PositionY,
-                home.PositionX, home.PositionY) <= ArrivalRadius * ArrivalRadius ||
-                HasMoveOrderNear(overlord, home.PositionX, home.PositionY))
-                return Array.Empty<SC2APIProtocol.Action>();
-            return new[] { Move(overlord.Tag, home.PositionX, home.PositionY) };
+            if (overlord.HealthMax <= 0 ||
+                overlord.Health / overlord.HealthMax > RetreatHealthFraction)
+                continue;
+            var nearestHome = bases.OrderBy(baseUnit => DistanceSquared(overlord.PositionX,
+                overlord.PositionY, baseUnit.PositionX, baseUnit.PositionY)).ThenBy(baseUnit => baseUnit.Tag)
+                .FirstOrDefault();
+            if (nearestHome is null ||
+                DistanceSquared(overlord.PositionX, overlord.PositionY, nearestHome.PositionX,
+                    nearestHome.PositionY) <= ArrivalRadius * ArrivalRadius ||
+                HasMoveOrderNear(overlord, nearestHome.PositionX, nearestHome.PositionY))
+                continue;
+            Console.WriteLine($"[ZergExpansionScout] Damaged Overlord {overlord.Tag} retreating to base {nearestHome.Tag}.");
+            return new[] { Move(overlord.Tag, nearestHome.PositionX, nearestHome.PositionY) };
         }
 
         if (bases.Length == 0)
             return Array.Empty<SC2APIProtocol.Action>();
-
         var candidates = ExpansionSitePlanner.FindTownHallCandidates(observation, spatialMap);
         if (candidates.Count == 0)
+        {
+            Console.WriteLine("[ZergExpansionScout] No ranked expansion candidates: visible mineral-line/map-side evidence is insufficient.");
             return Array.Empty<SC2APIProtocol.Action>();
-        var target = candidates[0];
+        }
 
-        if (DistanceSquared(overlord.PositionX, overlord.PositionY, target.X, target.Y) <=
-            ArrivalRadius * ArrivalRadius || HasMoveOrderNear(overlord, target.X, target.Y))
+        // Existing movement orders and scouts already at a site reserve that
+        // candidate. Assign the next free Overlord to the next distinct site.
+        var claimed = new HashSet<int>();
+        foreach (var overlord in overlords)
+        {
+            foreach (var order in overlord.Orders.Where(order =>
+                order.AbilityId == _moveAbilityId && order.TargetPositionX.HasValue &&
+                order.TargetPositionY.HasValue))
+            {
+                var index = FindNearestCandidate(candidates, order.TargetPositionX.Value,
+                    order.TargetPositionY.Value);
+                if (index >= 0 && DistanceSquared(order.TargetPositionX.Value, order.TargetPositionY.Value,
+                    candidates[index].X, candidates[index].Y) <= 9f)
+                    claimed.Add(index);
+            }
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                if (DistanceSquared(overlord.PositionX, overlord.PositionY,
+                    candidates[i].X, candidates[i].Y) <= ArrivalRadius * ArrivalRadius)
+                    claimed.Add(i);
+            }
+        }
+
+        var assignedCount = Math.Min(claimed.Count, MaximumExpansionScouts);
+        if (assignedCount >= MaximumExpansionScouts)
             return Array.Empty<SC2APIProtocol.Action>();
 
-        Console.WriteLine($"[ZergExpansionScout] Overlord {overlord.Tag} moving to proposed natural Hatchery site ({target.X:F1},{target.Y:F1}).");
-        return new[] { Move(overlord.Tag, target.X, target.Y) };
+        foreach (var overlord in overlords)
+        {
+            if (overlord.HealthMax > 0 &&
+                overlord.Health / overlord.HealthMax <= RetreatHealthFraction)
+                continue;
+            var alreadyAssigned = overlord.Orders.Any(order => order.AbilityId == _moveAbilityId &&
+                order.TargetPositionX.HasValue && order.TargetPositionY.HasValue &&
+                candidates.Any(candidate => DistanceSquared(order.TargetPositionX.Value,
+                    order.TargetPositionY.Value, candidate.X, candidate.Y) <= 9f));
+            if (alreadyAssigned || candidates.Any(candidate =>
+                DistanceSquared(overlord.PositionX, overlord.PositionY, candidate.X, candidate.Y) <=
+                ArrivalRadius * ArrivalRadius))
+                continue;
+
+            var targetIndex = Enumerable.Range(0, candidates.Count).FirstOrDefault(index => !claimed.Contains(index), -1);
+            if (targetIndex < 0)
+                return Array.Empty<SC2APIProtocol.Action>();
+            var target = candidates[targetIndex];
+            Console.WriteLine($"[ZergExpansionScout] Overlord {overlord.Tag} assigned expansion scout {assignedCount + 1}/{MaximumExpansionScouts} to distinct site ({target.X:F1},{target.Y:F1}).");
+            return new[] { Move(overlord.Tag, target.X, target.Y) };
+        }
+
+        return Array.Empty<SC2APIProtocol.Action>();
+    }
+
+    private int FindNearestCandidate(IReadOnlyList<MapPoint> candidates, float x, float y)
+    {
+        var bestIndex = -1;
+        var bestDistance = float.MaxValue;
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var distance = DistanceSquared(x, y, candidates[i].X, candidates[i].Y);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                bestIndex = i;
+            }
+        }
+        return bestIndex;
     }
 
     private bool HasMoveOrderNear(UnitObservationFacts unit, float x, float y) =>

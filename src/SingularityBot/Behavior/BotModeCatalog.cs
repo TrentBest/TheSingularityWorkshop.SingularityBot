@@ -91,6 +91,6 @@ public sealed class BotModeCatalog
         new BotModeDescriptor("zerg.zergling.v1", "Zergling Mode", Race.Zerg,
             "Zergling", "zerg.zergling-pressure.v1", true, "Experimental bounded opener: produces the first Zergling pair; sustainable economy and follow-on composition are pending."),
         new BotModeDescriptor("zerg.queen.v1", "Queen Mode", Race.Zerg,
-            "Queen", "zerg.queen-control.v1", true, "Experimental expansion-first opener: starting Overlord scouts the natural; the bot builds a thirteen-Drone natural Hatchery, trains one Queen at main and Queens two/three at the natural, builds an Extractor, morphs Lair, then trains Queen four. Queen Inject/tumor spread and creep coverage remain pending.")
+            "Queen", "zerg.queen-control.v1", true, "Experimental expansion-first opener: starting Overlord scouts the natural; the bot builds a thirteen-Drone natural Hatchery, trains one Queen at main and Queens two/three at the natural, builds an Extractor, morphs Lair, then trains Queen four. Queen tumor deployment/return and creep coverage remain pending.")
     });
 }

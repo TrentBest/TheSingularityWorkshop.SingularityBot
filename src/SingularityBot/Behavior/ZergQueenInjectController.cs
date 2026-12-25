@@ -13,21 +13,17 @@ public sealed class ZergQueenInjectController
     public const float InjectEnergyCost = 25f;
 
     private readonly uint _injectAbilityId;
-    private readonly uint _moveAbilityId;
     private ulong _injectorQueenTag;
     private float _energyBeforeSubmission;
     private float _nextInjectEnergyThreshold = InjectEnergyCost;
     private bool _actionPending;
     private bool _awaitingEnergySpend;
 
-    public ZergQueenInjectController(uint injectAbilityId, uint moveAbilityId)
+    public ZergQueenInjectController(uint injectAbilityId)
     {
         if (injectAbilityId == 0)
             throw new ArgumentOutOfRangeException(nameof(injectAbilityId));
-        if (moveAbilityId == 0)
-            throw new ArgumentOutOfRangeException(nameof(moveAbilityId));
         _injectAbilityId = injectAbilityId;
-        _moveAbilityId = moveAbilityId;
     }
 
     public ulong? InjectorQueenTag => _injectorQueenTag == 0 ? null : _injectorQueenTag;

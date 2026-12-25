@@ -1,0 +1,18 @@
+﻿{
+    "runId":  "20261225T032444789Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "StoppedOrFailed",
+    "launcherStage":  "Regression tests",
+    "sourceCommit":  "aac3d85a19bf7da773fe3ae0d722f81c18a533c9",
+    "sourceBranch":  "development",
+    "sourceRunFolder":  "\u003cLOCAL_RUN_FOLDER\u003e",
+    "syncedAtUtc":  "2026-12-25T03:27:26.4756862Z",
+    "fileCount":  4,
+    "files":  [
+                  "failure-report.md",
+                  "launcher-run.json",
+                  "workshop-project-graph.json"
+              ],
+    "localPathsRedacted":  true,
+    "binaryCapturesCopiedWithoutModification":  true
+}

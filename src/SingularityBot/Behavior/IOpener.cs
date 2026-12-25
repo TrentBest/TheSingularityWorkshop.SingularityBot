@@ -354,7 +354,7 @@ public sealed class ZergQueenOpener : IOpener
         _queenCompletedBaseline = progress.CompletedUnits;
         _queenSubmitted = true;
         _state = "QueenSubmitted";
-        Console.WriteLine($"[ZergQueen] Submitting Queen order; authoritative cost={_queen.MineralCost} minerals/{_queen.VespeneCost} gas, bank={observation.Minerals}/{observation.Vespene}, supply={observation.FoodUsed}/{observation.FoodCap}, accounted={progress.AccountedUnits}/{desiredQueens}.");
+        Console.WriteLine($"[ZergQueen] Submitting Queen order from town-hall producer tags [{string.Join(",", translation.ProducerTags)}] (Hatchery/Lair/Hive); authoritative Queen cost={_queen.MineralCost} minerals/{_queen.VespeneCost} gas, bank={observation.Minerals}/{observation.Vespene}, supply={observation.FoodUsed}/{observation.FoodCap}, accounted={progress.AccountedUnits}/{desiredQueens}.");
         return new[] { translation.Actions[0] };
     }
 

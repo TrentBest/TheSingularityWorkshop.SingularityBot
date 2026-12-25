@@ -138,6 +138,10 @@ public sealed class ZergQueenOpener : IOpener
     private bool _complete;
     private ZergOverlordCreepScreenController _creepScreen;
     private ZergExpansionScoutController _expansionScout;
+    private ZergHatcheryExpansionController _hatcheryExpansion;
+    private bool _initialScoutActionSubmitted;
+    private bool _initialScoutOrderIssued;
+    private bool _expansionBuildActionSubmitted;
     private string _state = "Uninitialized";
 
     public string ModeId => Id;
@@ -151,6 +155,10 @@ public sealed class ZergQueenOpener : IOpener
         _queenProfile = null;
         _creepScreen = null;
         _expansionScout = null;
+        _hatcheryExpansion = null;
+        _initialScoutActionSubmitted = false;
+        _initialScoutOrderIssued = false;
+        _expansionBuildActionSubmitted = false;
         _queen = null;
         _hatchery = null;
         _lairMorphAbilityId = 0;
@@ -191,6 +199,8 @@ public sealed class ZergQueenOpener : IOpener
             !context.GameData.TryGetUniqueUnit("Queen", out var queen) ||
             !context.GameData.TryGetUniqueUnit("Overlord", out var overlord) ||
             !context.GameData.TryGetUniqueUnit("Hatchery", out var hatchery) ||
+            !context.GameData.TryGetAbility(hatchery.AbilityId, out var hatcheryBuildAbility) ||
+            !hatcheryBuildAbility.IsBuilding ||
             !context.GameData.TryGetUniqueUnit("Lair", out var lair) ||
             !context.GameData.TryGetAbility(lair.AbilityId, out var lairMorphAbility) ||
             !string.Equals(lairMorphAbility.LinkName, "UpgradeToLair", StringComparison.OrdinalIgnoreCase) ||
@@ -201,17 +211,19 @@ public sealed class ZergQueenOpener : IOpener
             return false;
         }
 
+        var gatherAbilityIds = context.GameData.AbilitiesById.Values
+            .Where(ability =>
+                ability.LinkName.Contains("Harvest", StringComparison.OrdinalIgnoreCase) ||
+                ability.LinkName.Contains("Gather", StringComparison.OrdinalIgnoreCase))
+            .Select(ability => ability.AbilityId)
+            .Where(id => id > 0)
+            .ToHashSet();
+
         try
         {
             _zerglingRuntime = new ZerglingOpeningRuntime(
                 drone, pool, poolBuildAbility, zerglingProfile,
-                zergling, larva, context.GameData.AbilitiesById.Values
-                    .Where(ability =>
-                        ability.LinkName.Contains("Harvest", StringComparison.OrdinalIgnoreCase) ||
-                        ability.LinkName.Contains("Gather", StringComparison.OrdinalIgnoreCase))
-                    .Select(ability => ability.AbilityId)
-                    .Where(id => id > 0)
-                    .ToHashSet());
+                zergling, larva, gatherAbilityIds);
         }
         catch (ArgumentException exception)
         {
@@ -226,6 +238,17 @@ public sealed class ZergQueenOpener : IOpener
         catch (ArgumentException exception)
         {
             error = "Zerg economy production could not initialize: " + exception.Message;
+            return false;
+        }
+
+        try
+        {
+            _hatcheryExpansion = new ZergHatcheryExpansionController(
+                drone, hatchery, hatcheryBuildAbility, gatherAbilityIds);
+        }
+        catch (ArgumentException exception)
+        {
+            error = "Zerg Hatchery expansion could not initialize: " + exception.Message;
             return false;
         }
 
@@ -264,6 +287,19 @@ public sealed class ZergQueenOpener : IOpener
         if (_zerglingRuntime is null || _queenProfile is null || _queen is null || _hatchery is null)
             return Array.Empty<SC2APIProtocol.Action>();
 
+        // The starting Overlord receives its first-natural move immediately,
+        // before Pool placement, Zergling production, or Queen scheduling.
+        if (!_initialScoutOrderIssued && !_initialScoutActionSubmitted && _expansionScout is not null)
+        {
+            var initialScoutAction = _expansionScout.Advance(observation, spatialMap);
+            if (initialScoutAction.Count > 0)
+            {
+                _initialScoutActionSubmitted = true;
+                _state = "ExpansionScout:FirstNatural";
+                return initialScoutAction;
+            }
+        }
+
         if (!_zerglingRuntime.IsComplete)
         {
             _state = "Zergling:" + _zerglingRuntime.State;
@@ -273,7 +309,10 @@ public sealed class ZergQueenOpener : IOpener
         // The old Zerg slice stopped after its first pair and left no macro
         // producer behind. Match Terran's one-order/evidence-gated discipline:
         // restore supply, grow the Drone line, then resume Queen coverage.
-        var economyAction = _economyProduction?.TryCreateAction(observation);
+        // Hold the first-base worker line at thirteen until the natural is
+        // complete. Then resume the normal per-base worker target.
+        var desiredWorkerCount = _hatcheryExpansion?.IsComplete == true ? (int?)null : 13;
+        var economyAction = _economyProduction?.TryCreateAction(observation, desiredWorkerCount);
         LogEconomyDecision(observation);
         if (economyAction is not null)
         {
@@ -287,9 +326,20 @@ public sealed class ZergQueenOpener : IOpener
             return Array.Empty<SC2APIProtocol.Action>();
         }
 
-        // Queen coverage scales with the number of completed bases. Keep the
-        // opener alive after its first Queen: a new Hatchery raises the target,
-        // and a lost Queen can be replaced after the loss is authoritatively seen.
+        // Once the staged worker target is met, place the natural Hatchery.
+        // Queen production may continue while it constructs, but the target
+        // expands only when the second base is authoritatively complete.
+        var expansionActions = _hatcheryExpansion?.Advance(observation, spatialMap)
+            ?? Array.Empty<SC2APIProtocol.Action>();
+        if (expansionActions.Count > 0)
+        {
+            _expansionBuildActionSubmitted = true;
+            _state = "Expansion:HatcheryBuildSubmitted";
+            return expansionActions;
+        }
+
+        // Queen one belongs to the main. The natural raises the target to three;
+        // the first completed Lair raises it to four.
         var desiredQueens = ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation);
         var progress = Sc2RaceProductionProgressReconciler.Reconcile(_queenProfile, _queen, observation);
         if (progress.CompletedUnits > _queenCompletedBaseline ||
@@ -299,26 +349,19 @@ public sealed class ZergQueenOpener : IOpener
             _queenAcceptedAwaitingObservation = false;
         }
 
-        // Once the first Queen order is visible in authoritative production
-        // progress, send one Overlord to mark the nearest observed natural site.
-        // This is a visual scout only: it never consumes a Drone or builds.
-        if (progress.AccountedUnits > 0 && _expansionScout is not null)
-        {
-            var scoutAction = _expansionScout.Advance(observation, spatialMap);
-            if (scoutAction.Count > 0)
-            {
-                _state = "ExpansionScout:NaturalCandidate";
-                return scoutAction;
-            }
-        }
-
         var remaining = desiredQueens - progress.AccountedUnits;
         if (remaining <= 0 && progress.InProgressOrders == 0 && progress.InProgressUnits == 0)
         {
-            _complete = true;
             _queenSubmitted = false;
             _queenAcceptedAwaitingObservation = false;
-            _state = "QueenCoverageSatisfied";
+            if (_hatcheryExpansion?.IsComplete != true)
+            {
+                _complete = false;
+                _state = "AwaitingNaturalHatcheryCompletion";
+                return Array.Empty<SC2APIProtocol.Action>();
+            }
+            _complete = true;
+            _state = "QueenMilestoneSatisfied";
             return CreepScreenOnly(observation);
         }
 
@@ -437,25 +480,56 @@ public sealed class ZergQueenOpener : IOpener
 
         _lairMorphSubmitted = false;
         _lairMorphAcceptedAwaitingObservation = false;
-        return _creepScreen?.Advance(observation) ?? Array.Empty<SC2APIProtocol.Action>();
+        // Queen-owned Inject and tumor controllers replace the old Overlord
+        // GenerateCreep screen. Do not misreport Overlord creep as Queen spread.
+        return Array.Empty<SC2APIProtocol.Action>();
     }
 
-    public RequestQuery TakeQueryRequest() =>
-        _zerglingRuntime is not null && !_zerglingRuntime.IsComplete
-            ? _zerglingRuntime.TakeQueryRequest()
-            : null;
+    public RequestQuery TakeQueryRequest()
+    {
+        if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)
+            return _zerglingRuntime.TakeQueryRequest();
+        return _hatcheryExpansion?.TakeQueryRequest();
+    }
 
     public void OnQueryResult(ResponseQuery response)
     {
         if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)
+        {
             _zerglingRuntime.OnQueryResult(response);
+            return;
+        }
+        if (_hatcheryExpansion?.HasPendingPlacementQuery == true)
+            _hatcheryExpansion.OnQueryResult(response);
     }
 
     public void OnActionResult(ResponseAction response)
     {
+        if (_initialScoutActionSubmitted)
+        {
+            if (response?.Result is not { Count: > 0 })
+                return;
+            _initialScoutActionSubmitted = false;
+            if (response.Result[0] == ActionResult.Success)
+            {
+                _initialScoutOrderIssued = true;
+                Console.WriteLine("[ZergExpansionScout] Starting Overlord move to the first natural was accepted.");
+            }
+            else
+                Console.WriteLine($"[ZergExpansionScout] Starting Overlord move was rejected: {response.Result[0]}; it will retry.");
+            return;
+        }
         if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)
         {
             _zerglingRuntime.OnActionResult(response);
+            return;
+        }
+        if (_expansionBuildActionSubmitted)
+        {
+            if (response?.Result is not { Count: > 0 })
+                return;
+            _hatcheryExpansion?.OnActionResult(response);
+            _expansionBuildActionSubmitted = false;
             return;
         }
         if (_economyProduction?.HasPendingAction == true)

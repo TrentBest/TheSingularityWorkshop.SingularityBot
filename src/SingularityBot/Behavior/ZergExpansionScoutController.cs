@@ -62,7 +62,8 @@ public sealed class ZergExpansionScoutController
 
         if (bases.Length == 0)
             return Array.Empty<SC2APIProtocol.Action>();
-        var candidates = ExpansionSitePlanner.FindTownHallCandidates(observation, spatialMap);
+        var candidates = GetDistinctSiteTargets(
+            ExpansionSitePlanner.FindTownHallCandidates(observation, spatialMap));
         if (candidates.Count == 0)
         {
             Console.WriteLine("[ZergExpansionScout] No ranked expansion candidates: visible mineral-line/map-side evidence is insufficient.");
@@ -119,6 +120,35 @@ public sealed class ZergExpansionScoutController
         }
 
         return Array.Empty<SC2APIProtocol.Action>();
+    }
+
+    private static IReadOnlyList<MapPoint> GetDistinctSiteTargets(IReadOnlyList<MapPoint> placementCandidates)
+    {
+        // ExpansionSitePlanner emits several nearby footprint alternatives per
+        // mineral line. Collapse those alternatives so two scouts never cover
+        // the same resource cluster.
+        var remaining = placementCandidates.ToList();
+        var sites = new List<MapPoint>();
+        while (remaining.Count > 0)
+        {
+            var representative = remaining[0];
+            sites.Add(representative);
+            var cluster = new Queue<MapPoint>();
+            cluster.Enqueue(representative);
+            remaining.RemoveAt(0);
+            while (cluster.Count > 0)
+            {
+                var current = cluster.Dequeue();
+                var neighbors = remaining.Where(point =>
+                    DistanceSquared(current.X, current.Y, point.X, point.Y) <= 64f).ToArray();
+                foreach (var neighbor in neighbors)
+                {
+                    remaining.Remove(neighbor);
+                    cluster.Enqueue(neighbor);
+                }
+            }
+        }
+        return sites;
     }
 
     private int FindNearestCandidate(IReadOnlyList<MapPoint> candidates, float x, float y)

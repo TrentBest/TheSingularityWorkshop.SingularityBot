@@ -498,7 +498,8 @@ public sealed class ZergQueenOpener : IOpener
     {
         // The IOpener callback currently resolves one submitted action at a time.
         // Do not mix creep commands into a frame while a Queen result is pending.
-        if (_queenSubmitted || _queenAcceptedAwaitingObservation)
+        if (_queenSubmitted || _queenAcceptedAwaitingObservation ||
+            _queenInjectActionSubmitted || _queenTumorActionSubmitted)
             return Array.Empty<SC2APIProtocol.Action>();
 
         var completedLairTech = observation.Units.Any(unit =>

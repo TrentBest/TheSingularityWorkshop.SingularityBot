@@ -1,0 +1,77 @@
+[Diagnostics] Session log: <LOCAL_PATH>\SingularityBot\Runs\20261225T022715586Z-zerg\singularitybot-session-20261225T022912732Z.log
+[Diagnostics] Structured capture directory: <LOCAL_PATH>\SingularityBot\Runs\20261225T022715586Z-zerg
+[BotStrategy] Using compiled 'singularitybot.zerg.queen-progression' (SingularityBot ΓÇö Zerg Queen Progression), race=Zerg, mode=zerg.queen.v1.
+[MatchConfiguration] Requested race=Zerg.
+[Diagnostics] Complete OnStart protocol snapshot: <LOCAL_PATH>\SingularityBot\Runs\20261225T022715586Z-zerg\on-start-20261225T022926575Z.json.
+[Diagnostics] Terrain calibration capture: <LOCAL_PATH>\SingularityBot\Runs\20261225T022715586Z-zerg\terrain-calibration-20261225T022926592Z.json and <LOCAL_PATH>\SingularityBot\Runs\20261225T022715586Z-zerg\terrain-calibration-20261225T022926592Z.csv (168x200 raw samples).
+[Diagnostics] Capture directory: <LOCAL_PATH>\SingularityBot\Runs\20261225T022715586Z-zerg (override with SINGULARITYBOT_DIAGNOSTICS_DIR).
+[Diagnostics] Binary event timeline: <LOCAL_PATH>\SingularityBot\Runs\20261225T022715586Z-zerg\sc2-events-20261225T022926652Z.bin
+[RaceComposition] Player 1: requested=Zerg, actual=Zerg.
+[RaceComposition] Selected sc2.race.zerg.experimental-opener.v1; mode=ExperimentalOpener; capabilities=units.zergling,production.zergling,opening.zergling-pair,units.queen,production.queen,structures.zerg.lair,abilities.zerg.generate-creep. Experimental progression opener: Spawning Pool ΓåÆ first Zergling pair ΓåÆ eight Queens per completed base ΓåÆ Lair-gated Overlord creep screen; crawler defense, Inject, Overseer disruption, Nydus logistics, and follow-on composition remain pending.
+[BotMode] Selected Queen Mode (zerg.queen.v1); primary=Queen; executable=True. Experimental progression opener: completes the Spawning Pool/Zergling foundation, maintains eight Queens per completed base, morphs Lair, then deploys a trailing Overlord creep screen; crawler defense, Inject, Overseer disruption, Nydus logistics, and later composition remain pending.
+[RaceProduction] Resolved mode=zerg.queen.v1; target=Queen ability=1632 mineral=175 gas=0 food=2; producer=Hatchery; prerequisites=SpawningPool; poweredProducerRequired=False. Queen production requires a completed Spawning Pool and an available Hatchery, Lair, or Hive production context.
+[Opening] Initialized opener=zerg.queen.v1; state=BuildingPool.
+[Spatial] Terrain layers: pathing=True, placement=True, height=True.
+[Spatial] Pathing topology: 1 connected walkable regions.
+[Spatial] Acolyte LE: bounds=(16,8)-(152,176), center=(84.0,92.0), sectors=9.
+[Spatial] Friendly start=(138.5,162.5); enemy start=unresolved (1 candidate(s)); SC2 start candidates=1.
+[Runtime] SC2 game data: units=1070, buffs=185, smart=1, spray=3684, rally-workers=unavailable, train-SCV=524 (minerals=50, supply=1), move=16, build-Depot=319 (minerals=100), build-Barracks=321 (minerals=150), train-Marine=560 (minerals=50, supply=1).
+[ZergOpening] SC2 approved Spawning Pool placement (134.6,166.4).
+[ZergOpening] Submitting Spawning Pool with Drone 4348182529 at (134.6,166.4).
+[ZergOpening] Spawning Pool build accepted; waiting for authoritative structure observation.
+[ZergOpening] Completed Spawning Pool observed; enabling Larva production.
+[ZergOpening] SC2 confirmed construction Drone 4348182529 consumed.
+[ZergOpening] Submitting one replacement Drone order from Larva 4346085377.
+[ZergOpening] Replacement Drone order accepted; waiting for its Egg observation.
+[ZergOpening] Replacement Drone Egg observed; replacement accounted exactly once.
+[ZergOpening] Submitting one Larva order from producer 4346347521; expected output=2.
+[ZergOpening] Target reached: completed=0, inProgress=2.
+[ZergEconomy] decision=Overlord-supply-submitted; Drones=11, completedBases=1, minerals=465, gas=0, supply=13/14.
+[ZergEconomy] decision=Overlord-order-observed; Drones=11, completedBases=1, minerals=365, gas=0, supply=13/14.
+[ZergEconomy] decision=awaiting-overlord-supply; Drones=11, completedBases=1, minerals=365, gas=0, supply=13/14.
+[ZergQueen] Production blocked: Insufficient unreserved resources or supply for another production order.; minerals=365, gas=0, supply=13/14, desired=8, accounted=0.
+[ZergEconomy] decision=Drone-economy-submitted; Drones=12, completedBases=1, minerals=550, gas=0, supply=13/22.
+[ZergEconomy] decision=Drone-order-observed; Drones=12, completedBases=1, minerals=500, gas=0, supply=14/22.
+[ZergEconomy] decision=Drone-economy-blocked:No idle producer is currently available.; Drones=12, completedBases=1, minerals=500, gas=0, supply=14/22.
+[ZergQueen] Submitting Queen order from town-hall producer tags [4345823233] (Hatchery/Lair/Hive); authoritative Queen cost=175 minerals/0 gas, bank=500/0, supply=14/22, accounted=0/8.
+[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.
+[ZergEconomy] decision=Drone-economy-submitted; Drones=12, completedBases=1, minerals=365, gas=0, supply=16/22.
+[ZergEconomy] decision=Drone-order-observed; Drones=12, completedBases=1, minerals=315, gas=0, supply=17/22.
+[ZergEconomy] decision=Drone-economy-blocked:No idle producer is currently available.; Drones=12, completedBases=1, minerals=315, gas=0, supply=17/22.
+[ZergEconomy] decision=Drone-economy-submitted; Drones=13, completedBases=1, minerals=440, gas=0, supply=17/22.
+[ZergEconomy] decision=Drone-order-observed; Drones=13, completedBases=1, minerals=390, gas=0, supply=18/22.
+[ZergEconomy] decision=Drone-economy-blocked:No idle producer is currently available.; Drones=13, completedBases=1, minerals=390, gas=0, supply=18/22.
+[ZergEconomy] decision=Drone-economy-submitted; Drones=14, completedBases=1, minerals=530, gas=0, supply=18/22.
+[ZergEconomy] decision=Drone-order-observed; Drones=14, completedBases=1, minerals=480, gas=0, supply=19/22.
+[ZergEconomy] decision=Drone-economy-blocked:No idle producer is currently available.; Drones=14, completedBases=1, minerals=480, gas=0, supply=19/22.
+[ZergEconomy] decision=Drone-economy-submitted; Drones=15, completedBases=1, minerals=605, gas=0, supply=19/22.
+[ZergEconomy] decision=Drone-order-observed; Drones=15, completedBases=1, minerals=560, gas=0, supply=20/22.
+[ZergEconomy] decision=Overlord-supply-blocked:No idle producer is currently available.; Drones=15, completedBases=1, minerals=560, gas=0, supply=20/22.
+[ZergQueen] Submitting Queen order from town-hall producer tags [4345823233] (Hatchery/Lair/Hive); authoritative Queen cost=175 minerals/0 gas, bank=570/0, supply=20/22, accounted=1/8.
+[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.
+[ZergEconomy] decision=Overlord-supply-submitted; Drones=16, completedBases=1, minerals=545, gas=0, supply=22/22.
+[ZergEconomy] decision=Overlord-order-observed; Drones=16, completedBases=1, minerals=445, gas=0, supply=22/22.
+[ZergEconomy] decision=awaiting-overlord-supply; Drones=16, completedBases=1, minerals=445, gas=0, supply=22/22.
+[ZergEconomy] decision=Drone-economy-submitted; Drones=17, completedBases=1, minerals=735, gas=0, supply=22/30.
+[ZergEconomy] decision=Drone-order-observed; Drones=17, completedBases=1, minerals=685, gas=0, supply=23/30.
+[ZergEconomy] decision=base-worker-target-reached; Drones=17, completedBases=1, minerals=685, gas=0, supply=23/30.
+[ZergQueen] Submitting Queen order from town-hall producer tags [4345823233] (Hatchery/Lair/Hive); authoritative Queen cost=175 minerals/0 gas, bank=800/0, supply=23/30, accounted=2/8.
+[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.
+[ZergQueen] Submitting Queen order from town-hall producer tags [4345823233] (Hatchery/Lair/Hive); authoritative Queen cost=175 minerals/0 gas, bank=1205/0, supply=25/30, accounted=3/8.
+[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.
+[ZergQueen] Submitting Queen order from town-hall producer tags [4345823233] (Hatchery/Lair/Hive); authoritative Queen cost=175 minerals/0 gas, bank=1610/0, supply=27/30, accounted=4/8.
+[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.
+[ZergEconomy] decision=Overlord-supply-submitted; Drones=18, completedBases=1, minerals=1435, gas=0, supply=29/30.
+[ZergEconomy] decision=Overlord-order-observed; Drones=18, completedBases=1, minerals=1335, gas=0, supply=29/30.
+[ZergEconomy] decision=awaiting-overlord-supply; Drones=18, completedBases=1, minerals=1345, gas=0, supply=29/30.
+[ZergEconomy] decision=base-worker-target-reached; Drones=18, completedBases=1, minerals=1640, gas=0, supply=29/38.
+[ZergQueen] Submitting Queen order from town-hall producer tags [4345823233] (Hatchery/Lair/Hive); authoritative Queen cost=175 minerals/0 gas, bank=1935/0, supply=29/38, accounted=5/8.
+[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.
+[ZergQueen] Submitting Queen order from town-hall producer tags [4345823233] (Hatchery/Lair/Hive); authoritative Queen cost=175 minerals/0 gas, bank=2345/0, supply=31/38, accounted=6/8.
+[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.
+[ZergQueen] Submitting Queen order from town-hall producer tags [4345823233] (Hatchery/Lair/Hive); authoritative Queen cost=175 minerals/0 gas, bank=2755/0, supply=33/38, accounted=7/8.
+[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.
+[ZergQueen] Submitting Queen order from town-hall producer tags [4345823233] (Hatchery/Lair/Hive); authoritative Queen cost=175 minerals/0 gas, bank=7220/0, supply=33/38, accounted=7/8.
+[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.
+[Diagnostics] SC2 run: start minerals=unknown, time to 300 minerals=not reached, samples=0, trace=<LOCAL_PATH>\SingularityBot\Runs\20261225T022715586Z-zerg\active-run-20261225T023127470Z.csv, worker-frame-rows=0, worker-trace=<LOCAL_PATH>\SingularityBot\Runs\20261225T022715586Z-zerg\active-run-workers-20261225T023127470Z.csv, resource-frame-rows=0, resource-trace=<LOCAL_PATH>\SingularityBot\Runs\20261225T022715586Z-zerg\active-run-resources-20261225T023127470Z.csv.
+[Diagnostics] Binary event timeline saved: <LOCAL_PATH>\SingularityBot\Runs\20261225T022715586Z-zerg\sc2-events-20261225T022926652Z.bin (190218 records).

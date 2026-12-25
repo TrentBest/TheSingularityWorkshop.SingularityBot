@@ -28,11 +28,11 @@ public sealed class ZergExpansionScoutController
     public IReadOnlyList<SC2APIProtocol.Action> Advance(NormalizedObservation observation, SpatialMap spatialMap)
     {
         ArgumentNullException.ThrowIfNull(observation);
-        if (spatialMap?.Side is null)
+        if (spatialMap is null)
         {
             if (!_missingMapSideLogged)
             {
-                Console.WriteLine("[ZergExpansionScout] Waiting for a resolved friendly/enemy start pair before selecting the first natural.");
+                Console.WriteLine("[ZergExpansionScout] Waiting for playable map geometry and a friendly start before selecting the first natural.");
                 _missingMapSideLogged = true;
             }
             return Array.Empty<SC2APIProtocol.Action>();

@@ -95,6 +95,7 @@ public sealed class ZergQueenInjectController
                 _actionPending = false;
                 _awaitingEnergySpend = false;
                 State = "InjectEnergySpentAwaitingRecharge";
+                return Array.Empty<SC2APIProtocol.Action>();
             }
             else
             {

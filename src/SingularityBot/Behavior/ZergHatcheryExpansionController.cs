@@ -151,7 +151,7 @@ public sealed class ZergHatcheryExpansionController
             unit.UnitKind.Equals(_drone.Name, StringComparison.OrdinalIgnoreCase) &&
             !unit.HasCargo &&
             (!unit.HasOrders || (unit.Orders.Count > 0 &&
-                unit.Orders.All(order => _interruptibleGatherAbilityIds.Contains(order.AbilityId))) &&
+                unit.Orders.All(order => _interruptibleGatherAbilityIds.Contains(order.AbilityId)))) &&
             !_reservedWorkerTags.Contains(unit.Tag)).ToArray();
         if (eligibleDrones.Length == 0)
         {

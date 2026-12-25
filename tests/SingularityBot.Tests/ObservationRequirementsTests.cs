@@ -72,7 +72,7 @@ public sealed class ObservationRequirementsTests
     }
 
     [Fact]
-    public void OpeningRequirementsCaptureProductionAndWorkerFactsWithoutCombatOnlyFields()
+    public void OpeningRequirementsCaptureProductionWorkerAndQueenEnergyFacts()
     {
         var requirements = ObservationRequirements.Opening;
 
@@ -83,7 +83,8 @@ public sealed class ObservationRequirementsTests
         Assert.False(requirements.Includes(
             ObservationFields.Health | ObservationFields.Shields |
             ObservationFields.Mobility | ObservationFields.WeaponCooldown |
-            ObservationFields.Energy | ObservationFields.VespeneContents));
+            ObservationFields.VespeneContents));
+        Assert.True(requirements.Includes(ObservationFields.Energy));
         Assert.True(requirements.Includes(ObservationFields.TimedLife));
         Assert.True(requirements.Includes(ObservationFields.Power));
     }

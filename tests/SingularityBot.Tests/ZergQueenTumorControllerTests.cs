@@ -174,6 +174,63 @@ public sealed class ZergQueenTumorControllerTests
         Assert.Equal("WaitingForVisibleMineralLineEvidence", controller.State);
     }
 
+    [Fact]
+    public void Advance_ReturnsQueenToTheMineralLineOfHerNearestTownHall()
+    {
+        var controller = new ZergQueenTumorController(16, 900);
+        var map = Map();
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Unit(5, "Hatchery", 40, 40),
+            Queen(2, 12, 10, 100),
+            Queen(3, 42, 40, 75),
+            Mineral(100, 14, 20),
+            Mineral(101, 16, 20),
+            Mineral(102, 44, 50),
+            Mineral(103, 46, 50));
+
+        Assert.Empty(controller.Advance(opening, map, injectorQueenTag: 2, mainHatcheryTag: 1));
+        var query = controller.TakeQueryRequest();
+        Assert.NotNull(query);
+        var approved = new ResponseQuery();
+        approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
+        controller.OnQueryResult(approved);
+
+        var staging = controller.FrontierStagingPoint!.Value;
+        Assert.True(staging.DistanceSquaredTo(new MapPoint(40, 40)) < 225f);
+        var accepted = new ResponseAction();
+        accepted.Result.Add(ActionResult.Success);
+        Assert.Single(controller.Advance(opening, map, 2, 1));
+        controller.OnActionResult(accepted);
+
+        var atFrontier = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Unit(5, "Hatchery", 40, 40),
+            Queen(2, 12, 10, 100),
+            Queen(3, staging.X, staging.Y, 75),
+            Mineral(100, 14, 20),
+            Mineral(101, 16, 20),
+            Mineral(102, 44, 50),
+            Mineral(103, 46, 50));
+        Assert.Single(controller.Advance(atFrontier, map, 2, 1));
+        controller.OnActionResult(accepted);
+
+        var target = controller.TumorTarget!.Value;
+        var withTumor = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Unit(5, "Hatchery", 40, 40),
+            Queen(2, 12, 10, 100),
+            Queen(3, staging.X, staging.Y, 50),
+            Unit(6, "CreepTumor", target.X, target.Y),
+            Mineral(100, 14, 20),
+            Mineral(101, 16, 20),
+            Mineral(102, 44, 50),
+            Mineral(103, 46, 50));
+        Assert.Single(controller.Advance(withTumor, map, 2, 1));
+        Assert.Equal(45f, controller.ReturnTarget!.Value.X);
+        Assert.Equal(50f, controller.ReturnTarget!.Value.Y);
+    }
+
     private static SpatialMap Map() =>
         new(new MapBounds(0, 0, 100, 100), new MapPoint(10, 10), new MapPoint(90, 90));
 

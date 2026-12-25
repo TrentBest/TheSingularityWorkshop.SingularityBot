@@ -139,6 +139,8 @@ public sealed class ZergQueenOpener : IOpener
     private ZergExpansionScoutController _expansionScout;
     private ZergHatcheryExpansionController _hatcheryExpansion;
     private ZergExtractorController _extractor;
+    private ZergQueenInjectController _queenInject;
+    private bool _queenInjectActionSubmitted;
     private bool _extractorActionSubmitted;
     private bool _initialScoutActionSubmitted;
     private bool _initialScoutOrderIssued;
@@ -157,6 +159,8 @@ public sealed class ZergQueenOpener : IOpener
         _expansionScout = null;
         _hatcheryExpansion = null;
         _extractor = null;
+        _queenInject = null;
+        _queenInjectActionSubmitted = false;
         _extractorActionSubmitted = false;
         _initialScoutActionSubmitted = false;
         _initialScoutOrderIssued = false;
@@ -248,12 +252,20 @@ public sealed class ZergQueenOpener : IOpener
             return false;
         }
 
+        var injectAbilityId = context.GameData.ResolveUniqueAbilityId("Effect_InjectLarva") ??
+            context.GameData.ResolveUniqueAbilityId("QueenSpawnLarva");
+        if (injectAbilityId is null)
+            Console.WriteLine("[ZergInject] Disabled: authoritative Effect_InjectLarva ability was not uniquely resolved.");
+
         try
         {
             _hatcheryExpansion = new ZergHatcheryExpansionController(
                 drone, hatchery, hatcheryBuildAbility, gatherAbilityIds);
             _extractor = new ZergExtractorController(
                 drone, extractor, extractorBuildAbility, gatherAbilityIds);
+            _queenInject = injectAbilityId is uint resolvedInjectAbilityId
+                ? new ZergQueenInjectController(resolvedInjectAbilityId)
+                : null;
         }
         catch (ArgumentException exception)
         {
@@ -352,6 +364,17 @@ public sealed class ZergQueenOpener : IOpener
             _expansionBuildActionSubmitted = true;
             _state = "Expansion:HatcheryBuildSubmitted";
             return expansionActions;
+        }
+
+        if (progress.AccountedUnits >= 1 && _queenInject is not null)
+        {
+            var injectAction = _queenInject.Advance(observation, _hatcheryExpansion?.MainHatcheryTag);
+            if (injectAction.Count > 0)
+            {
+                _queenInjectActionSubmitted = true;
+                _state = "Queen:MainInjectSubmitted";
+                return injectAction;
+            }
         }
 
         // Once the natural is complete, build the main-base Extractor while
@@ -571,6 +594,14 @@ public sealed class ZergQueenOpener : IOpener
         if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)
         {
             _zerglingRuntime.OnActionResult(response);
+            return;
+        }
+        if (_queenInjectActionSubmitted)
+        {
+            if (response?.Result is not { Count: > 0 })
+                return;
+            _queenInject?.OnActionResult(response);
+            _queenInjectActionSubmitted = false;
             return;
         }
         if (_extractorActionSubmitted)

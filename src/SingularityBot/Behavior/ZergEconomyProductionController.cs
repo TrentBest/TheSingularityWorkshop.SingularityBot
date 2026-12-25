@@ -13,7 +13,8 @@ namespace SingularityBot.Behavior;
 /// </summary>
 public sealed class ZergEconomyProductionController
 {
-    public const int OpeningDroneTarget = 18;
+    public const int DronesPerCompletedBase = 18;
+    public const uint QueenMineralReserve = 150;
     public const float OverlordSupplyReserve = 2f;
 
     private readonly Sc2UnitFacts _drone;
@@ -63,8 +64,10 @@ public sealed class ZergEconomyProductionController
     }
 
     /// <summary>
-    /// Produces one macro action, prioritizing Overlord supply and then growing
-    /// the first-base Drone line to 18 workers before Queen coverage production.
+    /// Produces one macro action: restore Overlord supply, grow workers while
+    /// preserving the first 150 minerals for a Queen, then yield to Queen production.
+    /// Worker demand scales with completed town halls rather than stopping at a
+    /// fixed first-base cap.
     /// </summary>
     public SC2APIProtocol.Action? TryCreateAction(NormalizedObservation observation)
     {
@@ -107,14 +110,30 @@ public sealed class ZergEconomyProductionController
 
         var droneProgress = Sc2RaceProductionProgressReconciler.Reconcile(
             _droneProfile, _drone, observation);
-        if (droneProgress.AccountedUnits < OpeningDroneTarget)
+        var completedBases = observation.Units.Count(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            !observation.DeadUnitTags.Contains(unit.Tag) && unit.BuildProgress >= 1f &&
+            (unit.UnitKind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) ||
+             unit.UnitKind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
+             unit.UnitKind.Equals("Hive", StringComparison.OrdinalIgnoreCase)));
+        var desiredDrones = Math.Max(
+            DronesPerCompletedBase,
+            checked(completedBases * DronesPerCompletedBase));
+        if (droneProgress.AccountedUnits < desiredDrones)
         {
+            var droneAndQueenReserve = (ulong)_drone.MineralCost + QueenMineralReserve;
+            if ((ulong)observation.Minerals < droneAndQueenReserve)
+            {
+                LastDecision = "preserving-queen-mineral-reserve";
+                return null;
+            }
+
             return Submit(
                 _droneProfile, _drone, droneProgress.CompletedUnits,
                 observation, "Drone-economy");
         }
 
-        LastDecision = "opening-worker-target-reached";
+        LastDecision = "base-worker-target-reached";
         return null;
     }
 

@@ -64,7 +64,7 @@ public sealed class ZergExtractorController
         }
 
         ObserveExtractor(observation);
-        if (IsComplete || _actionAccepted || _actionPending)
+        if (IsComplete || IsStarted || _actionAccepted || _actionPending)
             return Array.Empty<SC2APIProtocol.Action>();
 
         var main = observation.Units.FirstOrDefault(unit =>

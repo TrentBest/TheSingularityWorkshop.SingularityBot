@@ -66,6 +66,7 @@ public sealed class RaceModuleCatalogTests
         Assert.Contains("three Queens after natural", zerg.Status);
         Assert.Contains("structures.zerg.hatchery-expansion", zerg.Capabilities);
         Assert.Contains("structures.zerg.extractor", zerg.Capabilities);
+        Assert.Contains("abilities.zerg.inject", zerg.Capabilities);
         Assert.Contains("follow-on composition remain pending", zerg.Status);
     }
 }

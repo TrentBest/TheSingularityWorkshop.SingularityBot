@@ -18,7 +18,7 @@ public sealed class ZergQueenProductionTargetPolicyTests
             Unit(5, "Hatchery", 1f, UnitVisibility.Snapshot)
         }, new HashSet<ulong>());
 
-        Assert.Equal(9, ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation));
+        Assert.Equal(24, ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation));
     }
 
     [Fact]

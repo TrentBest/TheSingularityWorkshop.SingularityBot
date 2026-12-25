@@ -3,9 +3,9 @@ using SingularityBot.Observation;
 namespace SingularityBot.Behavior;
 
 /// <summary>
-/// Experimental mass-Queen coverage target: eight Queens per completed
-/// Hatchery/Lair/Hive. The target is recalculated from each observation so
-/// expansion increases demand without creating a second production scheduler.
+/// Expansion-first Queen target: one at the main, three after the natural,
+/// and four after the first Lair. Later bases add demand while creep coverage
+/// becomes the long-term Queen allocation signal.
 /// </summary>
 public static class ZergQueenProductionTargetPolicy
 {

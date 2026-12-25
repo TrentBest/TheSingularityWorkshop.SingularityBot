@@ -108,7 +108,7 @@ public sealed class ZergExpansionScoutControllerTests
         Assert.Empty(controller.Advance(observation,Map()));
     }
     [Fact]
-    public void Advance_FailsClosedWhenEnemyStartCannotBeResolved()
+    public void Advance_UsesNearestNaturalWhenEnemyStartCannotBeResolved()
     {
         var controller = new ZergExpansionScoutController(16);
         var observation = Observation(
@@ -123,7 +123,10 @@ public sealed class ZergExpansionScoutControllerTests
                         new StartLocationCandidate("start-b", new MapPoint(90, 90)),
                         new StartLocationCandidate("start-c", new MapPoint(90, 10)) }));
 
-        Assert.Empty(controller.Advance(observation, unresolvedMap));
+        var command = Assert.Single(controller.Advance(observation, unresolvedMap)).ActionRaw.UnitCommand;
+        Assert.Equal(16, command.AbilityId);
+        Assert.Equal(3ul, Assert.Single(command.UnitTags));
+        Assert.True(command.TargetWorldSpacePos.X > 10);
     }
 
     private static SpatialMap Map()=>new(new MapBounds(0,0,100,100),new MapPoint(10,10),new MapPoint(90,90));

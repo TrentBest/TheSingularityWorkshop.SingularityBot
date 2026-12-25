@@ -138,6 +138,8 @@ public sealed class ZergQueenOpener : IOpener
     private bool _complete;
     private ZergExpansionScoutController _expansionScout;
     private ZergHatcheryExpansionController _hatcheryExpansion;
+    private ZergExtractorController _extractor;
+    private bool _extractorActionSubmitted;
     private bool _initialScoutActionSubmitted;
     private bool _initialScoutOrderIssued;
     private bool _expansionBuildActionSubmitted;
@@ -154,6 +156,8 @@ public sealed class ZergQueenOpener : IOpener
         _queenProfile = null;
         _expansionScout = null;
         _hatcheryExpansion = null;
+        _extractor = null;
+        _extractorActionSubmitted = false;
         _initialScoutActionSubmitted = false;
         _initialScoutOrderIssued = false;
         _expansionBuildActionSubmitted = false;
@@ -199,6 +203,9 @@ public sealed class ZergQueenOpener : IOpener
             !context.GameData.TryGetUniqueUnit("Hatchery", out var hatchery) ||
             !context.GameData.TryGetAbility(hatchery.AbilityId, out var hatcheryBuildAbility) ||
             !hatcheryBuildAbility.IsBuilding ||
+            !context.GameData.TryGetUniqueUnit("Extractor", out var extractor) ||
+            !context.GameData.TryGetAbility(extractor.AbilityId, out var extractorBuildAbility) ||
+            !extractorBuildAbility.IsBuilding ||
             !context.GameData.TryGetUniqueUnit("Lair", out var lair) ||
             !context.GameData.TryGetAbility(lair.AbilityId, out var lairMorphAbility) ||
             !string.Equals(lairMorphAbility.LinkName, "UpgradeToLair", StringComparison.OrdinalIgnoreCase) ||
@@ -243,10 +250,12 @@ public sealed class ZergQueenOpener : IOpener
         {
             _hatcheryExpansion = new ZergHatcheryExpansionController(
                 drone, hatchery, hatcheryBuildAbility, gatherAbilityIds);
+            _extractor = new ZergExtractorController(
+                drone, extractor, extractorBuildAbility, gatherAbilityIds);
         }
         catch (ArgumentException exception)
         {
-            error = "Zerg Hatchery expansion could not initialize: " + exception.Message;
+            error = "Zerg expansion/Extractor construction could not initialize: " + exception.Message;
             return false;
         }
 
@@ -298,9 +307,20 @@ public sealed class ZergQueenOpener : IOpener
         // The old Zerg slice stopped after its first pair and left no macro
         // producer behind. Match Terran's one-order/evidence-gated discipline:
         // restore supply, grow the Drone line, then resume Queen coverage.
-        // Hold the first-base worker line at thirteen until the natural is
-        // complete. Then resume the normal per-base worker target.
-        var desiredWorkerCount = _hatcheryExpansion?.IsComplete == true ? (int?)null : 13;
+        // Hold the worker line at thirteen until the expansion, three-Queen
+        // natural assignment, Extractor and first Lair have all landed. Then
+        // resume the normal per-base worker target.
+        var desiredQueens = ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation);
+        var progress = Sc2RaceProductionProgressReconciler.Reconcile(_queenProfile, _queen, observation);
+        var lairCompleteForEconomy = observation.Units.Any(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            !observation.DeadUnitTags.Contains(unit.Tag) && unit.BuildProgress >= 1f &&
+            (unit.UnitKind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
+             unit.UnitKind.Equals("Hive", StringComparison.OrdinalIgnoreCase)));
+        var techMilestoneComplete = _hatcheryExpansion?.IsComplete == true &&
+            _extractor?.IsComplete == true && lairCompleteForEconomy &&
+            progress.AccountedUnits >= desiredQueens;
+        var desiredWorkerCount = techMilestoneComplete ? (int?)null : 13;
         var economyAction = _economyProduction?.TryCreateAction(observation, desiredWorkerCount);
         LogEconomyDecision(observation);
         if (economyAction is not null)
@@ -332,10 +352,22 @@ public sealed class ZergQueenOpener : IOpener
             return expansionActions;
         }
 
+        // Once the natural is complete, build the main-base Extractor while
+        // Queens two and three are assigned to the natural Hatchery.
+        if (_hatcheryExpansion?.IsComplete == true && progress.AccountedUnits >= 1 &&
+            _extractor is not null && !_extractor.IsComplete)
+        {
+            var extractorAction = _extractor.Advance(observation, _hatcheryExpansion.MainHatcheryTag);
+            if (extractorAction.Count > 0)
+            {
+                _extractorActionSubmitted = true;
+                _state = "Extractor:BuildSubmitted";
+                return extractorAction;
+            }
+        }
+
         // Queen one belongs to the main. The natural raises the target to three;
         // the first completed Lair raises it to four.
-        var desiredQueens = ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation);
-        var progress = Sc2RaceProductionProgressReconciler.Reconcile(_queenProfile, _queen, observation);
         if (progress.CompletedUnits > _queenCompletedBaseline ||
             progress.InProgressOrders > 0 || progress.InProgressUnits > 0)
         {
@@ -373,8 +405,15 @@ public sealed class ZergQueenOpener : IOpener
             return Array.Empty<SC2APIProtocol.Action>();
         }
 
+        IReadOnlySet<ulong> unavailableQueenProducers = null;
+        if (desiredQueens == 3 &&
+            _hatcheryExpansion?.MainHatcheryTag is ulong mainHatcheryTag &&
+            _hatcheryExpansion.ExpansionHatcheryTag is not null)
+            unavailableQueenProducers = new HashSet<ulong> { mainHatcheryTag };
+
         var translation = Sc2RaceProductionActionTranslator.Translate(
-            _queenProfile, _queen, _hatchery, observation, remaining);
+            _queenProfile, _queen, _hatchery, observation, remaining,
+            unavailableProducerTags: unavailableQueenProducers);
         if (translation.IsBlocked)
         {
             var blockReason = translation.BlockReason ?? "unspecified";
@@ -436,12 +475,26 @@ public sealed class ZergQueenOpener : IOpener
             if (morphingLair || _lairMorphSubmitted || _lairMorphAcceptedAwaitingObservation)
                 return Array.Empty<SC2APIProtocol.Action>();
 
-            var hatchery = observation.Units
-                .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
-                    !observation.DeadUnitTags.Contains(unit.Tag) && unit.BuildProgress >= 1f &&
-                    unit.UnitKind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase))
-                .OrderBy(unit => unit.Tag)
-                .FirstOrDefault();
+            if (_extractor?.IsComplete != true)
+            {
+                var extractorAction = _extractor?.Advance(observation, _hatcheryExpansion?.MainHatcheryTag)
+                    ?? Array.Empty<SC2APIProtocol.Action>();
+                if (extractorAction.Count > 0)
+                {
+                    _extractorActionSubmitted = true;
+                    _state = "Extractor:BuildSubmitted";
+                    return extractorAction;
+                }
+                _state = "AwaitingExtractorBeforeLair";
+                return Array.Empty<SC2APIProtocol.Action>();
+            }
+
+            var mainHatcheryTag = _hatcheryExpansion?.MainHatcheryTag;
+            var hatchery = observation.Units.FirstOrDefault(unit =>
+                unit.Tag == mainHatcheryTag && unit.Alliance == UnitAlliance.Self &&
+                unit.IsLiveVisible && !observation.DeadUnitTags.Contains(unit.Tag) &&
+                unit.BuildProgress >= 1f &&
+                unit.UnitKind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase));
             if (hatchery is null || observation.Minerals < _lairMineralCost ||
                 observation.Vespene < _lairVespeneCost)
                 return Array.Empty<SC2APIProtocol.Action>();
@@ -516,6 +569,14 @@ public sealed class ZergQueenOpener : IOpener
         if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)
         {
             _zerglingRuntime.OnActionResult(response);
+            return;
+        }
+        if (_extractorActionSubmitted)
+        {
+            if (response?.Result is not { Count: > 0 })
+                return;
+            _extractor?.OnActionResult(response);
+            _extractorActionSubmitted = false;
             return;
         }
         if (_expansionBuildActionSubmitted)

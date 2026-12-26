@@ -62,15 +62,9 @@ public sealed class ScoutJobCatalog
     public ScoutJob Open(
         string id, string kind, MapPoint target, ScoutJobSide side,
         string quadrantId, uint gameLoop,
-        ScoutUnitCapability requiredCapabilities = ScoutUnitCapability.None) =>
-        Open(id, kind, target, side, quadrantId, gameLoop,
-            ScoutJobPriorityPolicy.ForKind(kind), requiredCapabilities);
-
-    public ScoutJob Open(
-        string id, string kind, MapPoint target, ScoutJobSide side,
-        string quadrantId, uint gameLoop, int priority,
         ScoutUnitCapability requiredCapabilities = ScoutUnitCapability.None)
     {
+        var priority = ScoutJobPriorityPolicy.ForKind(kind);
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A stable scout-job ID is required.", nameof(id));
         if (string.IsNullOrWhiteSpace(kind)) throw new ArgumentException("A scout-job kind is required.", nameof(kind));
         if (!float.IsFinite(target.X) || !float.IsFinite(target.Y)) throw new ArgumentOutOfRangeException(nameof(target));

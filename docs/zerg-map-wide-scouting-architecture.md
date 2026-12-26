@@ -7,9 +7,11 @@
 The match-local `ScoutJobCatalog` is now wired into the Zerg scout dispatcher rather than existing only as a unit-tested model.
 
 Implemented in the current runtime:
-- Map-derived natural-search objectives are opened before hidden mineral clusters are required. When neutral resource clusters become visible, stable observed-expansion jobs are added without deleting the earlier search jobs.
+- Map-derived natural-search objectives are always opened, even when resource clusters are already visible. Observed expansion sites are added alongside them; neither source suppresses or deletes the other.
+- All nine spatial-map sector centers are opened as persistent `SectorSweep` checkpoints. These are first-pass coverage objectives, not yet perimeter patrol routes or terrain-feature jobs.
 - Each job captures its original `NormalizedObservation.GameLoop` in `OpenedAtGameLoop`. Repeated discovery preserves the same ID and opening frame.
-- Jobs move through reservation, in-progress, deferral, and completion. Rejection, damaged-scout retreat, lost units, and lost movement orders return work to the queue tail; jobs remain in the catalog.
+- Jobs move through reservation, in-progress, deferral, suspension, resumption, and completion. Rejection, damaged-scout retreat, lost units, and lost movement orders return work to the queue tail; jobs remain in the catalog.
+- The Zergling military opener preempts scout dispatch. Active assignments are suspended while the military runtime owns the command channel, then resumed at the queue tail after that milestone completes.
 - The dispatcher runs continuously during the Zerg Queen opener and reconciles assignments against action results and observed movement orders. A short order-visibility grace period prevents immediate reassignment while SC2 catches up.
 - Overlords query friendly-side work only. Opponent-start jobs carry an Overseer capability requirement and remain available until an Overseer exists. This is routing eligibility, not yet Overseer production.
 - Job-kind priority is assigned by the catalog's central policy; the unit dispatcher supplies scope and capability constraints rather than inventing its own priority ranking.

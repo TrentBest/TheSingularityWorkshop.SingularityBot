@@ -1,0 +1,1 @@
+we need to figure out how to launch starcraft to the front.

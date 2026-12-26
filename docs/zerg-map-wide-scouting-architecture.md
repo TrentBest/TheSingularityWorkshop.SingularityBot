@@ -80,6 +80,8 @@ This breaks the previous circular dependency: the scout must not require a fully
 
 A map may have several possible starting locations. That is not the same thing as knowing all expansion locations. Keep those concepts separate.
 
+The first implementation seeds four map-relative search waypoints along the corridor from our actual friendly start toward the playable-map center (18%, 30%, 42%, and 49% of that vector). These are ordered reconnaissance waypoints only: they are not labeled as Hatchery anchors, do not assert that a mineral line exists there, and do not bypass SC2 placement validation. The fractions scale with map dimensions and automatically rotate with spawn orientation; they are not per-map coordinates. Once visible resource evidence is available, the existing resource-cluster planner takes precedence and supplies candidate town-hall anchors for placement validation.
+
 ## 3. Job model and query surface
 
 A scouting job is a durable record independent of its assigned unit. Minimum fields:

@@ -1,0 +1,165 @@
+using SingularityBot.Spatial;
+
+namespace SingularityBot.Behavior;
+
+public enum ScoutJobSide { Bot, Opponent, Neutral, Unknown }
+public enum ScoutJobScope { EntireMap, BotSide, OpponentsSide, StartQuadrant }
+[Flags]
+public enum ScoutUnitCapability { None = 0, Ground = 1, Flyer = 2, Overseer = 4 }
+public enum ScoutJobState { Available, Reserved, InProgress, Suspended, Completed, Invalidated }
+
+/// <summary>
+/// A durable map-intelligence objective. Opening time and identity survive
+/// assignment, deferral, completion, and later re-verification.
+/// </summary>
+public sealed record ScoutJob(
+    string Id,
+    string Kind,
+    MapPoint Target,
+    ScoutJobSide Side,
+    string QuadrantId,
+    uint OpenedAtGameLoop,
+    int Priority,
+    ScoutUnitCapability RequiredCapabilities,
+    ScoutJobState State,
+    ulong? AssignedUnitTag,
+    ulong QueueOrder,
+    uint? LastVerifiedGameLoop);
+
+public sealed record ScoutUnitProfile(
+    ulong UnitTag,
+    MapPoint Position,
+    ScoutUnitCapability Capabilities,
+    string StartQuadrantId);
+
+/// <summary>
+/// Match-local persistent scout-job catalog. Jobs are never removed by normal
+/// lifecycle transitions: deferral moves them to the back, completion records
+/// evidence, and re-verification can reopen the same identity without resetting
+/// its original game-loop timestamp.
+/// </summary>
+public sealed class ScoutJobCatalog
+{
+    private readonly Dictionary<string, ScoutJob> _jobs = new(StringComparer.Ordinal);
+    private ulong _nextQueueOrder;
+
+    public IReadOnlyCollection<ScoutJob> Jobs => _jobs.Values
+        .OrderBy(job => job.QueueOrder).ToArray();
+
+    public ScoutJob Open(
+        string id, string kind, MapPoint target, ScoutJobSide side,
+        string quadrantId, uint gameLoop, int priority,
+        ScoutUnitCapability requiredCapabilities = ScoutUnitCapability.None)
+    {
+        if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A stable scout-job ID is required.", nameof(id));
+        if (string.IsNullOrWhiteSpace(kind)) throw new ArgumentException("A scout-job kind is required.", nameof(kind));
+        if (!float.IsFinite(target.X) || !float.IsFinite(target.Y)) throw new ArgumentOutOfRangeException(nameof(target));
+        if (string.IsNullOrWhiteSpace(quadrantId)) throw new ArgumentException("A quadrant ID is required.", nameof(quadrantId));
+
+        if (_jobs.TryGetValue(id, out var existing))
+        {
+            if (!string.Equals(existing.Kind, kind, StringComparison.Ordinal) ||
+                existing.Target != target || existing.Side != side ||
+                !string.Equals(existing.QuadrantId, quadrantId, StringComparison.Ordinal))
+                throw new InvalidOperationException($"Scout job '{id}' was reopened with conflicting identity or geometry.");
+            return existing;
+        }
+
+        var job = new ScoutJob(id, kind, target, side, quadrantId, gameLoop,
+            priority, requiredCapabilities, ScoutJobState.Available, null,
+            _nextQueueOrder++, null);
+        _jobs.Add(id, job);
+        return job;
+    }
+
+    public bool Reserve(string id, ulong unitTag)
+    {
+        if (!_jobs.TryGetValue(id, out var job) || job.State is ScoutJobState.Completed or ScoutJobState.Invalidated)
+            return false;
+        _jobs[id] = job with { State = ScoutJobState.Reserved, AssignedUnitTag = unitTag };
+        return true;
+    }
+
+    public bool Begin(string id, ulong unitTag)
+    {
+        if (!_jobs.TryGetValue(id, out var job) || job.State != ScoutJobState.Reserved ||
+            job.AssignedUnitTag != unitTag)
+            return false;
+        _jobs[id] = job with { State = ScoutJobState.InProgress };
+        return true;
+    }
+
+    public bool Defer(string id)
+    {
+        if (!_jobs.TryGetValue(id, out var job) || job.State is ScoutJobState.Completed or ScoutJobState.Invalidated)
+            return false;
+        _jobs[id] = job with
+        {
+            State = ScoutJobState.Available,
+            AssignedUnitTag = null,
+            QueueOrder = _nextQueueOrder++
+        };
+        return true;
+    }
+
+    public bool Suspend(string id)
+    {
+        if (!_jobs.TryGetValue(id, out var job) || job.State is ScoutJobState.Completed or ScoutJobState.Invalidated)
+            return false;
+        _jobs[id] = job with { State = ScoutJobState.Suspended, AssignedUnitTag = null };
+        return true;
+    }
+
+    public bool Complete(string id, uint verifiedAtGameLoop)
+    {
+        if (!_jobs.TryGetValue(id, out var job)) return false;
+        _jobs[id] = job with
+        {
+            State = ScoutJobState.Completed,
+            AssignedUnitTag = null,
+            LastVerifiedGameLoop = verifiedAtGameLoop
+        };
+        return true;
+    }
+
+    public bool ReopenForVerification(string id, uint gameLoop)
+    {
+        if (!_jobs.TryGetValue(id, out var job) || job.State != ScoutJobState.Completed)
+            return false;
+        _jobs[id] = job with
+        {
+            State = ScoutJobState.Available,
+            QueueOrder = _nextQueueOrder++,
+            LastVerifiedGameLoop = gameLoop
+        };
+        return true;
+    }
+
+    public IReadOnlyList<ScoutJob> HighestPriority(
+        ScoutJobScope scope, ScoutUnitProfile scout, int maximum = 1)
+    {
+        ArgumentNullException.ThrowIfNull(scout);
+        if (maximum <= 0) return Array.Empty<ScoutJob>();
+
+        return _jobs.Values
+            .Where(job => job.State is ScoutJobState.Available or ScoutJobState.Suspended)
+            .Where(job => scope switch
+            {
+                ScoutJobScope.BotSide => job.Side == ScoutJobSide.Bot,
+                ScoutJobScope.OpponentsSide => job.Side == ScoutJobSide.Opponent,
+                ScoutJobScope.StartQuadrant => string.Equals(job.QuadrantId, scout.StartQuadrantId, StringComparison.Ordinal),
+                _ => true
+            })
+            // Opponent-side intelligence is deliberately reserved for Overseers.
+            .Where(job => job.Side != ScoutJobSide.Opponent ||
+                scout.Capabilities.HasFlag(ScoutUnitCapability.Overseer))
+            .Where(job => (scout.Capabilities & job.RequiredCapabilities) == job.RequiredCapabilities)
+            .Where(job => job.State != ScoutJobState.Suspended)
+            .OrderByDescending(job => job.Priority)
+            .ThenBy(job => job.QueueOrder)
+            .ThenBy(job => job.Target.DistanceSquaredTo(scout.Position))
+            .ThenBy(job => job.Id, StringComparer.Ordinal)
+            .Take(maximum)
+            .ToArray();
+    }
+}

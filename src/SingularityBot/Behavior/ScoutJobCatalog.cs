@@ -40,6 +40,7 @@ public static class ScoutJobPriorityPolicy
         "OpponentStart" => 130,
         "ObservedExpansion" => 110,
         "NaturalSearch" => 90,
+        "SectorSweep" => 60,
         _ => 50
     };
 }

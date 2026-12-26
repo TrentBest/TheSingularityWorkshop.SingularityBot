@@ -356,6 +356,45 @@ public sealed class Sc2GameDataCatalogTests
     }
 
     [Fact]
+    public void ResolveUniquePrimaryAbilityId_UsesActualQueenFriendlyNamesFromSc2Data()
+    {
+        var data = new ResponseData();
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 251,
+            LinkName = "SpawnLarva",
+            FriendlyName = "Effect InjectLarva",
+            Target = AbilityData.Types.Target.Unit
+        });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 1694,
+            LinkName = "QueenBuild",
+            FriendlyName = "Build CreepTumor Queen",
+            ButtonName = "CreepTumor",
+            IsBuilding = true,
+            Target = AbilityData.Types.Target.Point
+        });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 3691,
+            LinkName = "GeneralBuildCreepTumor",
+            FriendlyName = "Build CreepTumor",
+            IsBuilding = true,
+            Target = AbilityData.Types.Target.Point
+        });
+
+        var catalog = Sc2GameDataCatalog.Create(data);
+
+        Assert.Equal((uint)251, catalog.ResolveUniquePrimaryAbilityId("Effect_InjectLarva"));
+        var tumorId = catalog.ResolveUniquePrimaryAbilityId("Build_CreepTumor_Queen");
+        Assert.Equal((uint)1694, tumorId);
+        Assert.True(catalog.TryGetAbility(tumorId!.Value, out var tumor));
+        Assert.True(tumor.IsBuilding);
+        Assert.Equal(AbilityData.Types.Target.Point, tumor.Target);
+    }
+
+    [Fact]
     public void ResolveUniquePrimaryAbilityId_FailsClosedWhenPrimaryIsAmbiguous()
     {
         var data = new ResponseData();

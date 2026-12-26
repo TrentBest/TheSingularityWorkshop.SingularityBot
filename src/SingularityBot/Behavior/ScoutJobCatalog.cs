@@ -110,6 +110,18 @@ public sealed class ScoutJobCatalog
         return true;
     }
 
+    public bool Resume(string id)
+    {
+        if (!_jobs.TryGetValue(id, out var job) || job.State != ScoutJobState.Suspended)
+            return false;
+        _jobs[id] = job with
+        {
+            State = ScoutJobState.Available,
+            QueueOrder = _nextQueueOrder++
+        };
+        return true;
+    }
+
     public bool Complete(string id, uint verifiedAtGameLoop)
     {
         if (!_jobs.TryGetValue(id, out var job)) return false;
@@ -142,7 +154,7 @@ public sealed class ScoutJobCatalog
         if (maximum <= 0) return Array.Empty<ScoutJob>();
 
         return _jobs.Values
-            .Where(job => job.State is ScoutJobState.Available or ScoutJobState.Suspended)
+            .Where(job => job.State == ScoutJobState.Available)
             .Where(job => scope switch
             {
                 ScoutJobScope.BotSide => job.Side == ScoutJobSide.Bot,
@@ -154,7 +166,6 @@ public sealed class ScoutJobCatalog
             .Where(job => job.Side != ScoutJobSide.Opponent ||
                 scout.Capabilities.HasFlag(ScoutUnitCapability.Overseer))
             .Where(job => (scout.Capabilities & job.RequiredCapabilities) == job.RequiredCapabilities)
-            .Where(job => job.State != ScoutJobState.Suspended)
             .OrderByDescending(job => job.Priority)
             .ThenBy(job => job.QueueOrder)
             .ThenBy(job => job.Target.DistanceSquaredTo(scout.Position))

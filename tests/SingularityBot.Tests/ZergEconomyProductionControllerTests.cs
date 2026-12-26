@@ -24,6 +24,39 @@ public sealed class ZergEconomyProductionControllerTests
     }
 
     [Fact]
+    public void Controller_ProducesOverlordBeforeSupplyBufferFallsBelowFour()
+    {
+        var controller = CreateController();
+        var ready = Observation(200, 17, 20, Units(17).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Larva")
+        }).ToArray());
+
+        var overlord = controller.TryCreateAction(ready);
+
+        Assert.NotNull(overlord);
+        Assert.Equal(1346, overlord!.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(101ul, Assert.Single(overlord.ActionRaw.UnitCommand.UnitTags));
+        Assert.Equal("Overlord-supply-submitted", controller.LastDecision);
+    }
+
+    [Fact]
+    public void Controller_KeepsFourSupplyBufferBeforeReturningToDroneProduction()
+    {
+        var controller = CreateController();
+        var ready = Observation(200, 16, 20, Units(16).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Larva")
+        }).ToArray());
+
+        var drone = controller.TryCreateAction(ready);
+
+        Assert.NotNull(drone);
+        Assert.Equal(1345, drone!.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal("Drone-economy-submitted", controller.LastDecision);
+    }
+
+    [Fact]
     public void Controller_WaitsForOverlordEggBeforeUsingRemainingSupplyForDrones()
     {
         var controller = CreateController();

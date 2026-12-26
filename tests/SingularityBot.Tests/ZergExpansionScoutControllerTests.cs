@@ -115,7 +115,7 @@ public sealed class ZergExpansionScoutControllerTests
         var target = new MapPoint(action.TargetWorldSpacePos.X, action.TargetWorldSpacePos.Y);
         Assert.True(target.DistanceTo(new MapPoint(10, 10)) > 8f);
         Assert.True(target.DistanceTo(Map().Center) < new MapPoint(10, 10).DistanceTo(Map().Center));
-        Assert.Equal(MapSide.Friendly, Map().Side.Assess(target));
+        Assert.Equal(MapSide.Friendly, Map().Side!.Assess(target));
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class ZergExpansionScoutControllerTests
         var candidates = ExpansionSitePlanner.FindNaturalSearchCandidates(map);
 
         Assert.Equal(4, candidates.Count);
-        Assert.All(candidates, point => Assert.Equal(MapSide.Friendly, map.Side.Assess(point)));
+        Assert.All(candidates, point => Assert.Equal(MapSide.Friendly, map.Side!.Assess(point)));
         Assert.True(candidates.Zip(candidates.Skip(1),
             (left, right) => right.DistanceTo(left) > 0).All(value => value));
         Assert.True(candidates[0].X < 150);

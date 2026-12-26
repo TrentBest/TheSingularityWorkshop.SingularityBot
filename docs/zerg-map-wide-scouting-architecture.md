@@ -1,0 +1,236 @@
+# Zerg map-wide scouting architecture
+
+## Status and intent
+
+This document defines the target scouting architecture and the first implementation sequence. It is a design contract, not a claim that every map feature, job producer, or unit behavior below is already implemented or match-verified.
+
+Scouting is a persistent map-intelligence service. It creates work from map geometry and observed events, keeps that work available independently of any particular unit, and lets capable idle units claim it. A scout is not sent to one fixed rally point and then forgotten. The bot continuously improves its knowledge of the entire map.
+
+The public mental model is:
+
+```csharp
+scoutJobs.EntireMap
+    .HighestPriority(...)
+    .ByScoutsLocation();
+
+scoutJobs.BotSide
+    .HighestPriority(...)
+    .ByScoutsLocation();
+
+scoutJobs.OpponentsSide
+    .HighestPriority(...)
+    .ByScoutsLocation();
+```
+
+These are query scopes over a shared job board, not three separate maps or queues. Every location carries the same spatial identity and evidence model.
+
+## 1. One match map, built early
+
+During the first observations, construct the match's static spatial index and seed its initial scouting catalog. Do not wait until a unit asks for work to discover the map.
+
+Inputs are authoritative match data, not per-map constants:
+
+- `ResponseGameInfo.StartRaw.PlayableArea`, `MapSize`, and `StartLocations`.
+- SC2 pathing, placement, and terrain-height image layers.
+- Match game data for unit/building footprints, movement capabilities, sight, and weapon ranges.
+- Normalized observations for friendly/enemy/neutral units, resources, destructibles, towers, and structures.
+- Later observations for visibility, discoveries, destruction, and contact updates.
+
+The existing `SpatialMapFactory`, `Sc2SpatialTerrainFactory`, `SpatialTerrain`, and `SpatialTopology` are the foundation. Build immutable geometry once; update observed occupancy and intelligence incrementally. Do not insert a second frame scheduler or let individual controllers reconstruct their own map.
+
+The static catalog should be ready before the first Overlord or Zergling asks for a scouting job. It is acceptable for some map objects to be unresolved until vision reveals them. A hidden resource field is not a known resource field.
+
+### Geometry attached to every location
+
+Each job location is tagged with:
+
+- **Side:** Bot, Opponent, Neutral, or Unknown. The side axis is derived from actual spawn anchors, not an assumed left/right map split. Preserve multiple opponent-start candidates until evidence resolves them.
+- **Quadrant:** one of the map's four broad quadrants.
+- **Sector:** stable 3x3 sector identity, plus neighboring sectors.
+- **Terrain region/platform:** connected pathing region and, where available, connected buildable surface / height band.
+- **Position and footprint:** world-space point or region, plus the relevant unit/building footprint where applicable.
+- **Evidence:** source, first-known game loop, last-verified game loop, visibility state, confidence, and any unresolved alternatives.
+
+These tags are cached geometry/intelligence metadata. They do not assert ownership or control.
+
+## 2. Initial scout-job catalog
+
+Seed jobs in deterministic order, then refresh them as new observations arrive. The first catalog includes:
+
+1. **Opponent start candidates.** Add every SC2 start location other than our resolved start. Until the opponent is identified, retain each as a candidate rather than inventing an enemy base. Tag side, quadrant, and sector.
+2. **Sectors.** Add sector sweep jobs, initially ordered by route cost from our start and then outward. Keep sector identity stable even as side classification is unresolved.
+3. **Expansion candidates.** Add each confirmed resource-cluster expansion as soon as the mineral/geyser evidence is observed. Also create *search* jobs for plausible expansion/buildable regions so an Overlord can reveal resource clusters that are not initially visible. A search region is not yet a confirmed expansion.
+4. **Destructibles.** Add each observed destructible as an intelligence landmark. Track its current state; remove or complete the job only after destruction is observed.
+5. **Overlord perches.** Identify candidate cells that are inaccessible to ground movement but reachable to flyers. Prefer positions with useful sight, a safe escape route, and low known anti-air exposure. A non-pathable cell alone is not proof of safety.
+6. **Buildable 3x3 structure areas.** Derive candidate regions that can fit an authoritative 3x3 footprint. Rank by proximity to our start for the initial friendly-side sweep, then include the rest of the map. Use footprint-aware placement cells, not a loose bounding box.
+7. **High-ground platforms without resources.** Add connected high-ground surfaces that are not already explained by a resource site. Do not discard small shelves or pockets merely because a larger platform exists.
+8. **Low-ground platforms without resources.** Add lower surfaces as well; proxy structures and hidden movement can use them.
+9. **Chokepoints.** Derive narrow pathing connections between larger regions and retain both the choke location and the regions it connects.
+10. **Xel'Naga towers.** Add each tower as an observation objective and track whether it is currently controlled/visible. Do not assume a tower exists on every map.
+
+Map-derived candidates and observed objects have different evidence states. For example, a terrain-derived buildable region is a search objective; an observed mineral line plus a legal Hatchery placement is a confirmed expansion candidate.
+
+### No hard-coded expansion coordinates
+
+Do not maintain a hand-authored coordinate list for each map.
+
+Use SC2 start locations and map grids for static geometry. Use observed neutral mineral/geyser clusters to identify actual resource sites. Use pathing/terrain geometry to seed search jobs when the resource site is hidden. Once the Overlord reveals the area, associate the newly observed resources with the search region, derive a Hatchery anchor behind the mineral line, and ask SC2's placement query to validate the footprint.
+
+This breaks the previous circular dependency: the scout must not require a fully observed mineral cluster before it can receive a job that reveals that cluster. If the first natural is not yet known, assign the Overlord a map-derived search/approach objective toward the best reachable candidate region. Promote it to a confirmed expansion only after resource and placement evidence arrives.
+
+A map may have several possible starting locations. That is not the same thing as knowing all expansion locations. Keep those concepts separate.
+
+## 3. Job model and query surface
+
+A scouting job is a durable record independent of its assigned unit. Minimum fields:
+
+- Stable job ID and job kind.
+- Target point, region, or entity identity.
+- Side, quadrant, sector, and optional terrain-region IDs.
+- Priority within the scouting domain.
+- Created/updated game loop and last successful verification loop.
+- Status: Available, Reserved, InProgress, VerificationPending, Completed, Invalidated, or Suspended.
+- Required evidence to complete it.
+- Current reservation/owner and lease expiry.
+- Risk policy and allowed unit capabilities.
+- Provenance and confidence.
+
+The board supports the fluent query shape above. Scope filters the same catalog; `HighestPriority` ranks eligible jobs within that scope; `ByScoutsLocation` uses the requesting scout's position, movement mode, route cost, and risk tolerance to break ties. It must not mean straight-line distance only.
+
+The query should rank by, in order:
+
+1. Urgent intelligence / verification work.
+2. Unvisited and stale objectives, with never-visited work ahead of recently verified work.
+3. Strategic value (opponent start, likely proxy region, expansion, choke, tower, platform).
+4. Reachability and route cost for this unit's movement class.
+5. Expected information gain and safe escape.
+6. Stable deterministic tie-breakers.
+
+A job's strategic importance and a unit's ability to reach it are separate facts. A ground-only Zergling cannot claim a flyer-only perch. An Overlord can claim it, subject to anti-air risk.
+
+## 4. Contact memory and uncertainty
+
+When an enemy unit is first encountered, create or update a contact record and a verification job. Retain:
+
+- Unit tag when known, unit type, owner, and movement class.
+- Last observed position and game loop.
+- Last observed health/shields and relevant capabilities when available.
+- Last-seen visibility provenance.
+- Estimated maximum movement speed and uncertainty radius.
+- Candidate sectors/regions intersecting the uncertainty envelope.
+
+While the unit is unseen, grow the uncertainty radius from elapsed game loops and its maximum plausible movement speed:
+
+`radius(t) = initialUncertainty + maxSpeed * elapsedGameLoops / loopsPerSecond`
+
+Use map pathing/region connectivity and known movement constraints to refine the envelope; a flyer and a ground unit do not share the same reachable space. The circular radius is a conservative outer bound, not a claim that the enemy can move through cliffs or walls.
+
+On re-observation:
+- If the same unit is visible, update its last-seen position/time, reset the uncertainty envelope, and continue tracking.
+- If the location is currently visible and the unit is absent, mark the old location as disproven for that observation; do not infer destruction unless death/destruction evidence exists.
+- If the unit is seen elsewhere, update its track and keep a verification job for the new last-known location as appropriate.
+- If its tag is explicitly dead, retire the live contact and complete or close its tracking job with destruction evidence.
+- If visibility is absent, retain the remembered contact. Fog of war is not evidence of death.
+
+This is how we detect a Medivac taking an alternate route: a sighting creates a high-value air-contact record, a response job is created for nearby capable units, and if it disappears the search envelope expands through plausible air routes until vision verifies or invalidates the old position.
+
+## 5. Unit job arbitration
+
+Every eligible unit should have useful work, but it must have only one authoritative movement/command owner at a time.
+
+Scouting is the lowest-priority general assignment. It fills otherwise idle time:
+
+- The starting Overlord receives the first map-intelligence job immediately. In the normal opening, its first strategic destination is the map's middle / a useful central observation route. In our current acceptance experiment, send it to the best derived first-natural search/expansion candidate so we can verify that candidate and the discovery pipeline.
+- Newly morphed Zerglings and other military units become eligible for scouting when they have no higher-priority order.
+- Idle Mutalisks, Overlords/Overseers, and ground units claim only jobs compatible with their movement and vision capabilities.
+- Units spread across distinct jobs; avoid sending every scout to the same waypoint or sector.
+- Completed or invalid jobs return to the board only when their evidence/refresh policy says they should.
+
+When a military job appears, it preempts a unit's scout reservation immediately. The unit releases or suspends its scouting job, keeps its progress and evidence, and joins the military job. After the military commitment completes, it can claim another scouting job (or resume its prior one if still valuable). A scout must never continue a low-priority sweep while a concrete urgent defense/attack assignment is waiting.
+
+The arbitration order is conceptually:
+
+1. Survival / emergency retreat.
+2. Immediate defense and urgent military response.
+3. Assigned attack, escort, or tactical maneuver.
+4. Strategic production, construction, and economy commitments.
+5. Scouting and map coverage.
+
+The exact ordering is owned by the shared job/commander policy, not duplicated inside the Overlord controller.
+
+## 6. Safe map coverage and opponent-side doctrine
+
+The goal is persistent map vision, not donating units to the opponent.
+
+On our side, use overlapping routes and distinct scouts to keep vision current across likely attack lanes, expansion approaches, and resource sites. Keep lings moving through the back country and between sectors so a long alternate route does not become a blind corridor.
+
+On the opponent's side, scout from safe edges, sector boundaries, perches, and retreat-connected positions. Do not enter the enemy main base merely because it is the next geometric waypoint. A deep incursion is permitted only when the unit has a sufficiently safe, pathable/flight-valid exit route under current threat evidence. Otherwise, sweep back and forth outside the lethal envelope and let broad map coverage expose movement.
+
+Safety is unit-specific:
+- Ground scouts need a connected ground route and a known retreat path.
+- Flyers need a flight route and anti-air threat assessment; ground-inaccessible perches may still be exposed to anti-air.
+- A low-health Overlord should retreat before accepting a new exploration job.
+- A Zergling can trade some survival for information only when the strategic policy explicitly values that information; scouting is not a blanket suicide order.
+
+Coverage is measured by observed visibility over cells/footprints and by last-verified time, not by a unit merely reaching a waypoint. A sector is not "clear" because one scout visited its center.
+
+## 7. Dynamic response jobs
+
+Enemy sightings feed the same board and job arbitration system.
+
+Examples:
+- **Medivac / air transport sighting:** create an air-contact track and a response/containment job. Evaluate friendly units within a route-aware response radius; assign nearby anti-air-capable units, while retaining the expanding last-seen envelope if the target escapes vision.
+- **Enemy ground force:** create a threat contact and a defense/engagement job for units able to respond. Keep its last-known location and uncertainty region for follow-up.
+- **Enemy structure or builder in an unexpected region:** create a proxy-investigation job. Classify it as suspected until evidence proves the structure's role and location.
+- **New expansion/resource cluster:** create or promote an expansion intelligence job and refresh nearby sector priorities.
+- **Destructible removed / tower captured / region newly visible:** update or complete only the corresponding evidence-backed job.
+
+The contact record is intelligence. The response job is military work. Do not conflate them: the enemy can leave, but the bot still needs to remember where it was last seen and what area remains uncertain.
+
+## 8. Acceptance and implementation sequence
+
+Build this in slices, preserving the working Terran behavior and current action lifecycle.
+
+### Slice 1 — Map catalog and location-based jobs
+- Build the map catalog from `StartRaw`, terrain grids, topology, and normalized observations during startup.
+- Add stable side/quadrant/sector tags to each job.
+- Add location-based scout jobs independent of unit assignment.
+- Add query scopes for EntireMap, BotSide, and OpponentsSide.
+- Add tests for spawn-orientation independence, multiple opponent-start candidates, deterministic ordering, and jobs existing before a scout is assigned.
+
+### Slice 2 — Break the first-natural discovery deadlock
+- Seed search jobs from reachable map geometry before requiring hidden mineral clusters.
+- Derive candidate expansion anchors from observed neutral resource clusters when available.
+- Send the starting Overlord to the best first-natural search target in the current controlled-match experiment.
+- Record candidate source, route cost, placement query, observed resources, and final acceptance/rejection.
+- No map-specific coordinate tables.
+
+### Slice 3 — Unit assignment and preemption
+- Make Zergling, Overlord, Overseer, and other eligible military units claim jobs when otherwise idle.
+- Add reservations/leases and deterministic distinct-job assignment.
+- Suspend scout work immediately when a military/survival job wins; preserve progress and resume later.
+- Prove one accepted owner/action per unit per frame.
+
+### Slice 4 — Contact tracking and response
+- Track last-seen contacts with speed-bounded uncertainty envelopes and movement-class path constraints.
+- Generate response jobs for enemy units and structures.
+- Verify/invalidate old locations only from current visibility or explicit destruction evidence.
+- Add the Medivac alternate-route scenario to recorded-observation tests.
+
+### Slice 5 — Terrain-derived coverage objectives
+- Add footprint-aware 3x3 buildable regions, high/low-ground platforms, perches, chokepoints, destructibles, and Xel'Naga towers.
+- Maintain per-cell/per-footprint visibility evidence and freshness.
+- Add risk-aware route planning and retreat/escape validation.
+
+### Match acceptance
+A live controlled match must show, with game-loop evidence:
+- Initial map catalog creation and Overlord assignment before a hidden-resource dependency stalls it.
+- Overlord moves to the selected map-derived first-natural search target.
+- Mineral/geyser discovery promotes the search target into a validated expansion candidate without a map-specific coordinate.
+- Zerglings and other idle military units claim distinct scouting jobs and maintain broad vision.
+- A newly observed enemy contact creates a response job; the response preempts scouting and joins the correct units.
+- Last-seen uncertainty grows while hidden and is corrected by new vision.
+- Opponent-side scouts avoid unsafe deep entries and retain viable exits.
+- Terran regression behavior remains unchanged.
+
+A build or passing unit test proves only the software contract exercised. Persistent map vision, safe opponent-side sweeps, and successful combat response require recorded-observation and live-match evidence.

@@ -109,6 +109,9 @@ public sealed class ZergExpansionScoutController
         foreach (var scout in scouts)
         {
             var isOverlord = scout.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase);
+            if (isOverlord && (scout.HealthMax <= 0 ||
+                scout.Health / scout.HealthMax <= RetreatHealthFraction))
+                continue;
             if (isOverlord && activeOverlordAssignments >= MaximumOverlordScouts)
                 continue;
             if (_assignments.ContainsKey(scout.Tag))
@@ -190,7 +193,8 @@ public sealed class ZergExpansionScoutController
 
         // Spawn candidates on the far side are durable opponent-intelligence
         // jobs. The catalog itself enforces the Overseer capability gate.
-        foreach (var candidate in map.SpawnState.OpponentCandidates)
+        foreach (var candidate in map.SpawnState.OpponentCandidates.Where(candidate =>
+            candidate.Position.DistanceSquaredTo(map.SpawnState.FriendlyStart) > 0.0001f))
             OpenJob("opponent-start:" + candidate.Id, "OpponentStart",
                 candidate.Position, ScoutJobSide.Opponent, map, observation.GameLoop, 130,
                 ScoutUnitCapability.Flyer | ScoutUnitCapability.Overseer);

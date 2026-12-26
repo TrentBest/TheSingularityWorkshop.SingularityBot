@@ -12,6 +12,8 @@ Implemented in the current runtime:
 - Jobs move through reservation, in-progress, deferral, and completion. Rejection, damaged-scout retreat, lost units, and lost movement orders return work to the queue tail; jobs remain in the catalog.
 - The dispatcher runs continuously during the Zerg Queen opener and reconciles assignments against action results and observed movement orders. A short order-visibility grace period prevents immediate reassignment while SC2 catches up.
 - Overlords query friendly-side work only. Opponent-start jobs carry an Overseer capability requirement and remain available until an Overseer exists. This is routing eligibility, not yet Overseer production.
+- Job-kind priority is assigned by the catalog's central policy; the unit dispatcher supplies scope and capability constraints rather than inventing its own priority ranking.
+- Queen Inject and creep-tumor ability resolution now selects the primary SC2 command variant (`LinkIndex=0`) by canonical link-name preference, avoiding false ambiguity from indexed variants. Live energy-spend/cast verification is still required.
 - The economy controller uses a four-supply Overlord reserve. Drone production also preserves the resolved Queen mineral cost.
 
 Still outstanding before calling the whole scouting/economy system operational:

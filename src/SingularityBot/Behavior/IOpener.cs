@@ -314,6 +314,14 @@ public sealed class ZergQueenOpener : IOpener
         if (_zerglingRuntime is null || _queenProfile is null || _queen is null || _hatchery is null)
             return Array.Empty<SC2APIProtocol.Action>();
 
+        // Military opening actions own the command channel until the
+        // Zergling runtime completes. Suspended scout jobs remain in the catalog
+        // and resume at the queue tail instead of competing with combat control.
+        if (!_zerglingRuntime.IsComplete)
+            _expansionScout?.SuspendForPreemption();
+        else
+            _expansionScout?.ResumeAfterPreemption();
+
         // Keep the persistent scout-job dispatcher alive throughout the opener.
         // It reserves one objective at a time and reconciles observed orders;
         // it is not a one-shot first-natural command. Do not let another opener

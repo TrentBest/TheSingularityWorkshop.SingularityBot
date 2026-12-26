@@ -313,6 +313,61 @@ public sealed class Sc2GameDataCatalogTests
     }
 
     [Fact]
+    public void ResolveUniquePrimaryAbilityId_IgnoresIndexedVariantsAndPrefersCanonicalName()
+    {
+        var data = new ResponseData();
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 251,
+            LinkName = "Effect_InjectLarva",
+            LinkIndex = 0
+        });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 252,
+            LinkName = "Effect_InjectLarva",
+            LinkIndex = 1
+        });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 253,
+            LinkName = "QueenSpawnLarva",
+            LinkIndex = 0
+        });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 254,
+            LinkName = "Build_CreepTumor_Queen",
+            LinkIndex = 0
+        });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 255,
+            LinkName = "Build_CreepTumor_Queen",
+            LinkIndex = 2
+        });
+
+        var catalog = Sc2GameDataCatalog.Create(data);
+
+        Assert.Equal((uint)251,
+            catalog.ResolveUniquePrimaryAbilityId("Effect_InjectLarva", "QueenSpawnLarva"));
+        Assert.Equal((uint)254,
+            catalog.ResolveUniquePrimaryAbilityId("Build_CreepTumor_Queen"));
+    }
+
+    [Fact]
+    public void ResolveUniquePrimaryAbilityId_FailsClosedWhenPrimaryIsAmbiguous()
+    {
+        var data = new ResponseData();
+        data.Abilities.Add(new AbilityData { AbilityId = 251, LinkName = "Effect_InjectLarva", LinkIndex = 0 });
+        data.Abilities.Add(new AbilityData { AbilityId = 253, LinkName = "Effect_InjectLarva", LinkIndex = 0 });
+
+        var catalog = Sc2GameDataCatalog.Create(data);
+
+        Assert.Null(catalog.ResolveUniquePrimaryAbilityId("Effect_InjectLarva", "QueenSpawnLarva"));
+    }
+
+    [Fact]
     public void Create_LeavesMissingAbilityMetadataUnavailable()
     {
         var catalog = Sc2GameDataCatalog.Create(new ResponseData());

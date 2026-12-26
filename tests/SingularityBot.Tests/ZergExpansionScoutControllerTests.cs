@@ -158,6 +158,56 @@ public sealed class ZergExpansionScoutControllerTests
         Assert.True(command.TargetWorldSpacePos.X > 10);
     }
 
+    [Fact]
+    public void Advance_KeepsMapJobsAndTheirOriginalOpeningFrameWhenResourcesBecomeVisible()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var map = Map();
+        var initial = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(3, "Overlord", 12, 12, 200, 200));
+
+        Assert.Single(controller.Advance(initial, map));
+        var originalJobs = controller.Catalog.Jobs
+            .Where(job => job.Kind == "NaturalSearch").ToArray();
+        Assert.Equal(4, originalJobs.Length);
+        Assert.All(originalJobs, job => Assert.Equal(100u, job.OpenedAtGameLoop));
+
+        var later = new NormalizedObservation(200, 1, new[]
+        {
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19),
+            Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Unit(3, "Overlord", 12, 12, 200, 200)
+        }, new HashSet<ulong>());
+
+        controller.Advance(later, map);
+
+        foreach (var original in originalJobs)
+        {
+            var retained = Assert.Single(controller.Catalog.Jobs.Where(job => job.Id == original.Id));
+            Assert.Equal(100u, retained.OpenedAtGameLoop);
+        }
+    }
+
+    [Fact]
+    public void Advance_LeavesOpponentStartJobsUnassignedToOverlords()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(3, "Overlord", 12, 12, 200, 200));
+
+        controller.Advance(observation, Map());
+
+        var opponentJob = Assert.Single(controller.Catalog.Jobs.Where(job =>
+            job.Kind == "OpponentStart"));
+        Assert.Equal(ScoutJobSide.Opponent, opponentJob.Side);
+        Assert.Equal(ScoutJobState.Available, opponentJob.State);
+        Assert.Null(opponentJob.AssignedUnitTag);
+        Assert.True(opponentJob.RequiredCapabilities.HasFlag(ScoutUnitCapability.Overseer));
+    }
+
     private static SpatialMap Map()=>new(new MapBounds(0,0,100,100),new MapPoint(10,10),new MapPoint(90,90));
     private static NormalizedObservation Observation(params UnitObservationFacts[] units)=>new(100,1,units,new HashSet<ulong>());
     private static UnitObservationFacts Mineral(ulong tag,float x,float y)=>Unit(tag,"MineralField750",x,y,0,0,UnitAlliance.Neutral);

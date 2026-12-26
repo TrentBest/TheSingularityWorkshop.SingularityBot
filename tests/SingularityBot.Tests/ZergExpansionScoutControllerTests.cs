@@ -191,6 +191,32 @@ public sealed class ZergExpansionScoutControllerTests
     }
 
     [Fact]
+    public void MilitaryPreemption_SuspendsScoutJobsAndResumesThemAtQueueTail()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(3, "Overlord", 12, 12, 200, 200));
+
+        Assert.Single(controller.Advance(observation, Map()));
+        var assigned = Assert.Single(controller.Catalog.Jobs.Where(job =>
+            job.State == ScoutJobState.Reserved));
+        var originalQueueOrder = assigned.QueueOrder;
+
+        controller.SuspendForPreemption();
+
+        var suspended = Assert.Single(controller.Catalog.Jobs.Where(job => job.Id == assigned.Id));
+        Assert.Equal(ScoutJobState.Suspended, suspended.State);
+        Assert.Empty(controller.Advance(observation, Map()));
+
+        controller.ResumeAfterPreemption();
+
+        var resumed = Assert.Single(controller.Catalog.Jobs.Where(job => job.Id == assigned.Id));
+        Assert.Equal(ScoutJobState.Available, resumed.State);
+        Assert.True(resumed.QueueOrder > originalQueueOrder);
+    }
+
+    [Fact]
     public void Advance_SeedsSectorCheckpointsAndNaturalSearchAlongsideVisibleExpansionSites()
     {
         var controller = new ZergExpansionScoutController(16);

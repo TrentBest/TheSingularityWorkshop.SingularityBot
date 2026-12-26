@@ -21,6 +21,26 @@ public sealed class ScoutJobCatalogTests
     }
 
     [Fact]
+    public void Open_UsesCatalogOwnedPriorityPolicyForJobKind()
+    {
+        var catalog = new ScoutJobCatalog();
+
+        var search = catalog.Open("natural:1", "NaturalSearch",
+            new MapPoint(20, 20), ScoutJobSide.Bot, "NW", 10,
+            ScoutUnitCapability.Flyer);
+        var expansion = catalog.Open("expansion:1", "ObservedExpansion",
+            new MapPoint(30, 30), ScoutJobSide.Bot, "NW", 11,
+            ScoutUnitCapability.Flyer);
+        var opponent = catalog.Open("opponent:1", "OpponentStart",
+            new MapPoint(90, 90), ScoutJobSide.Opponent, "SE", 12,
+            ScoutUnitCapability.Flyer | ScoutUnitCapability.Overseer);
+
+        Assert.Equal(90, search.Priority);
+        Assert.Equal(110, expansion.Priority);
+        Assert.Equal(130, opponent.Priority);
+    }
+
+    [Fact]
     public void Defer_KeepsJobAndMovesItBehindEqualPriorityWork()
     {
         var catalog = new ScoutJobCatalog();

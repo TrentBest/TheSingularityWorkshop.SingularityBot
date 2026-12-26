@@ -318,6 +318,7 @@ public sealed class ZergQueenOpener : IOpener
         // Keep the persistent scout-job dispatcher alive throughout the opener.
         // It reserves one objective at a time and reconciles observed orders;
         // it is not a one-shot first-natural command.
+        if (!_initialScoutActionSubmitted && _expansionScout is not null)
         {
             var initialScoutAction = _expansionScout.Advance(observation, spatialMap);
             if (initialScoutAction.Count > 0)

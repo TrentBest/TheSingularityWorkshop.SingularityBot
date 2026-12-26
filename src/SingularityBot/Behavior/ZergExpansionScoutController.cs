@@ -23,6 +23,7 @@ public sealed class ZergExpansionScoutController
     private ulong? _pendingUnitTag;
     private bool _missingMapSideLogged;
     private bool _missingScoutLogged;
+    private bool _preempted;
 
     public ZergExpansionScoutController(uint moveAbilityId)
     {
@@ -48,6 +49,8 @@ public sealed class ZergExpansionScoutController
         }
 
         SeedJobs(observation, spatialMap);
+        if (_preempted)
+            return Array.Empty<SC2APIProtocol.Action>();
 
         var friendlies = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
@@ -133,6 +136,32 @@ public sealed class ZergExpansionScoutController
         }
 
         return Array.Empty<SC2APIProtocol.Action>();
+    }
+
+    /// <summary>
+    /// Pauses new scout dispatch while higher-priority military control owns the
+    /// action channel. Assigned jobs are retained and later resumed at queue tail.
+    /// </summary>
+    public void SuspendForPreemption()
+    {
+        _preempted = true;
+        if (_pendingJobId is not null)
+            return;
+
+        foreach (var assignment in _assignments.ToArray())
+        {
+            _catalog.Suspend(assignment.Value);
+            _assignments.Remove(assignment.Key);
+            _orderMissingSince.Remove(assignment.Key);
+        }
+    }
+
+    /// <summary>Releases military preemption and requeues suspended jobs at the tail.</summary>
+    public void ResumeAfterPreemption()
+    {
+        _preempted = false;
+        foreach (var job in _catalog.Jobs.Where(job => job.State == ScoutJobState.Suspended))
+            _catalog.Resume(job.Id);
     }
 
     /// <summary>Reconciles the one submitted scout command with SC2's result.</summary>

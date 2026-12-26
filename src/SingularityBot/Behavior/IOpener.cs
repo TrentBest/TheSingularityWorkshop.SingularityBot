@@ -254,11 +254,10 @@ public sealed class ZergQueenOpener : IOpener
             return false;
         }
 
-        var injectAbilityId = context.GameData.ResolveUniqueAbilityId("Effect_InjectLarva") ??
-            context.GameData.ResolveUniqueAbilityId("QueenSpawnLarva");
+        var injectAbilityId = context.GameData.ResolveUniquePrimaryAbilityId("Effect_InjectLarva", "QueenSpawnLarva");
         if (injectAbilityId is null)
             Console.WriteLine("[ZergInject] Disabled: authoritative Effect_InjectLarva ability was not uniquely resolved.");
-        var tumorAbilityId = context.GameData.ResolveUniqueAbilityId("Build_CreepTumor_Queen");
+        var tumorAbilityId = context.GameData.ResolveUniquePrimaryAbilityId("Build_CreepTumor_Queen");
         if (tumorAbilityId is not uint resolvedTumorAbility ||
             !context.GameData.TryGetAbility(resolvedTumorAbility, out var tumorAbility) ||
             !tumorAbility.IsBuilding)

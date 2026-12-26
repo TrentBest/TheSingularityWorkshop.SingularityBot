@@ -5,6 +5,7 @@ using System.IO;
 using System.Net.WebSockets;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Runtime.InteropServices;
 using SC2APIProtocol;
 
 namespace SC2API_CSharp
@@ -16,6 +17,21 @@ namespace SC2API_CSharp
 
         string starcraftExe;
         string starcraftDir;
+        private Process starcraftProcess;
+
+        private const int SwRestore = 9;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool BringWindowToTop(IntPtr hWnd);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
 
         public GameConnection()
         { }
@@ -25,7 +41,60 @@ namespace SC2API_CSharp
             ProcessStartInfo processStartInfo = new ProcessStartInfo(starcraftExe);
             processStartInfo.Arguments = String.Format("-listen {0} -port {1} -displayMode 0", address, port);
             processStartInfo.WorkingDirectory = Path.Combine(starcraftDir, "Support64");
-            Process.Start(processStartInfo);
+            processStartInfo.UseShellExecute = false;
+            processStartInfo.WindowStyle = ProcessWindowStyle.Normal;
+            starcraftProcess = Process.Start(processStartInfo);
+            if (starcraftProcess == null)
+                throw new InvalidOperationException("StarCraft II process could not be started.");
+
+            // Windows may leave a child GUI process behind the launcher console.
+            // Request foreground activation as soon as its main window exists.
+            BringStarCraftToFront(TimeSpan.FromSeconds(12), "startup");
+        }
+
+        private void BringStarCraftToFront(TimeSpan timeout, string stage)
+        {
+            if (!OperatingSystem.IsWindows() || starcraftProcess == null)
+                return;
+
+            var deadline = DateTime.UtcNow + timeout;
+            IntPtr window = IntPtr.Zero;
+            while (DateTime.UtcNow < deadline)
+            {
+                try
+                {
+                    starcraftProcess.Refresh();
+                    if (starcraftProcess.HasExited)
+                    {
+                        Console.WriteLine("[SC2 Window] StarCraft II exited before its window could be focused.");
+                        return;
+                    }
+                    window = starcraftProcess.MainWindowHandle;
+                }
+                catch (InvalidOperationException)
+                {
+                    return;
+                }
+
+                if (window != IntPtr.Zero)
+                {
+                    ShowWindowAsync(window, SwRestore);
+                    BringWindowToTop(window);
+                    SetForegroundWindow(window);
+                    Thread.Sleep(150);
+                    if (GetForegroundWindow() == window)
+                    {
+                        Console.WriteLine($"[SC2 Window] StarCraft II brought to the foreground ({stage}).");
+                        return;
+                    }
+                }
+
+                Thread.Sleep(250);
+            }
+
+            Console.WriteLine(window == IntPtr.Zero
+                ? "[SC2 Window] StarCraft II main window was not available for foreground activation; use Alt+Tab to locate it."
+                : "[SC2 Window] Windows did not grant foreground activation; use Alt+Tab to bring StarCraft II forward.");
         }
 
         public async Task Connect(int port)
@@ -248,6 +317,9 @@ namespace SC2API_CSharp
             await Connect(5678);
             await CreateGame(map, opponentRace, opponentDifficulty);
             uint playerId = await JoinGame(myRace);
+            // CreateGame/JoinGame can switch SC2 from its loading shell into the
+            // playable match after the first focus request; activate it again now.
+            BringStarCraftToFront(TimeSpan.FromSeconds(8), "match ready");
             await Run(bot, playerId, null);
         }
 

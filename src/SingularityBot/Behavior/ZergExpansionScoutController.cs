@@ -18,6 +18,7 @@ public sealed class ZergExpansionScoutController
     private readonly uint _moveAbilityId;
     private readonly ScoutJobCatalog _catalog = new();
     private readonly Dictionary<ulong, string> _assignments = new();
+    private readonly Dictionary<ulong, uint> _orderMissingSince = new();
     private string _pendingJobId;
     private ulong? _pendingUnitTag;
     private bool _missingMapSideLogged;
@@ -231,6 +232,7 @@ public sealed class ZergExpansionScoutController
                     _catalog.Reserve(matching.Id, scout.Tag);
                 _catalog.Begin(matching.Id, scout.Tag);
                 _assignments[scout.Tag] = matching.Id;
+                _orderMissingSince.Remove(scout.Tag);
                 if (_pendingUnitTag == scout.Tag)
                 {
                     _pendingJobId = null;
@@ -258,6 +260,7 @@ public sealed class ZergExpansionScoutController
             {
                 _catalog.Defer(job.Id);
                 _assignments.Remove(assignment.Key);
+                _orderMissingSince.Remove(assignment.Key);
                 if (_pendingUnitTag == assignment.Key)
                 {
                     _pendingJobId = null;
@@ -271,6 +274,7 @@ public sealed class ZergExpansionScoutController
             {
                 _catalog.Complete(job.Id, observation.GameLoop);
                 _assignments.Remove(assignment.Key);
+                _orderMissingSince.Remove(assignment.Key);
                 if (_pendingUnitTag == assignment.Key)
                 {
                     _pendingJobId = null;
@@ -286,14 +290,27 @@ public sealed class ZergExpansionScoutController
                 DistanceSquared(order.TargetPositionX.Value, order.TargetPositionY.Value,
                     job.Target.X, job.Target.Y) <= 9f);
             if (hasTargetOrder || _pendingUnitTag == scout.Tag)
+            {
+                _orderMissingSince.Remove(scout.Tag);
                 continue;
+            }
 
-            // A previously accepted assignment that has lost its move order
-            // without reaching the target is not deleted; it goes to the back.
+            // Action acceptance and order visibility are separate observations.
+            // Give the SC2 order up to 16 game loops to appear before treating
+            // it as preempted/lost and returning the durable job to the queue.
             if (job.State == ScoutJobState.InProgress)
             {
-                _catalog.Defer(job.Id);
-                _assignments.Remove(assignment.Key);
+                if (!_orderMissingSince.TryGetValue(scout.Tag, out var missingSince))
+                {
+                    _orderMissingSince[scout.Tag] = observation.GameLoop;
+                    continue;
+                }
+                if (observation.GameLoop - missingSince >= 16)
+                {
+                    _catalog.Defer(job.Id);
+                    _assignments.Remove(assignment.Key);
+                    _orderMissingSince.Remove(scout.Tag);
+                }
             }
         }
     }
@@ -303,6 +320,7 @@ public sealed class ZergExpansionScoutController
         if (!_assignments.Remove(unitTag, out var jobId))
             return;
         _catalog.Defer(jobId);
+        _orderMissingSince.Remove(unitTag);
         if (_pendingUnitTag == unitTag)
         {
             _pendingJobId = null;

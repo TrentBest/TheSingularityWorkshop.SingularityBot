@@ -139,9 +139,41 @@ public sealed class Sc2GameDataCatalog
     /// <summary>Command Center landing ability, resolved only when match data identifies it uniquely.</summary>
     public uint? LandAbilityId => ResolveUniqueAbilityId("Land");
     
-    /// <summary>Resolves the primary (LinkIndex=0) command for ordered canonical names.</summary>
-    public uint? ResolveUniquePrimaryAbilityId(params string[] linkNames) =>
-        ResolvePreferredPrimaryAbility(AbilitiesById.Values, linkNames);
+    /// <summary>
+    /// Resolves a primary SC2 command by its canonical name or display name.
+    /// SC2 data frequently exposes a command under a short LinkName while its
+    /// FriendlyName carries the semantic command name (for example SpawnLarva
+    /// / Effect InjectLarva).
+    /// </summary>
+    public uint? ResolveUniquePrimaryAbilityId(params string[] names)
+    {
+        foreach (var name in names)
+        {
+            var normalized = NormalizeAbilityName(name);
+            if (normalized.Length == 0)
+                continue;
+
+            var candidates = AbilitiesById.Values
+                .Where(ability => ability.LinkIndex == 0 &&
+                    (NormalizeAbilityName(ability.LinkName) == normalized ||
+                     NormalizeAbilityName(ability.FriendlyName) == normalized ||
+                     NormalizeAbilityName(ability.ButtonName) == normalized))
+                .Select(ability => ability.AbilityId)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToArray();
+
+            if (candidates.Length == 0)
+                continue;
+            return candidates.Length == 1 ? candidates[0] : null;
+        }
+
+        return null;
+    }
+
+    private static string NormalizeAbilityName(string value) =>
+        new((value ?? string.Empty).Where(char.IsLetterOrDigit)
+            .Select(char.ToUpperInvariant).ToArray());
 
     public uint? ResolveUniqueAbilityId(string linkName)
     {

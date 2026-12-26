@@ -79,16 +79,25 @@ public sealed class ZergExpansionScoutController
 
         if (bases.Length == 0)
             return Array.Empty<SC2APIProtocol.Action>();
-        var candidates = GetDistinctSiteTargets(
-            ExpansionSitePlanner.FindTownHallCandidates(observation, spatialMap));
+        var observedExpansionCandidates =
+            ExpansionSitePlanner.FindTownHallCandidates(observation, spatialMap);
+        var hasObservedExpansionEvidence = observedExpansionCandidates.Count > 0;
+        var candidates = hasObservedExpansionEvidence
+            ? GetDistinctSiteTargets(observedExpansionCandidates)
+            : ExpansionSitePlanner.FindNaturalSearchCandidates(spatialMap);
         if (candidates.Count == 0)
         {
             if (!_missingCandidateLogged)
             {
-                Console.WriteLine("[ZergExpansionScout] No ranked first-natural candidate: visible mineral-line evidence is insufficient.");
+                Console.WriteLine("[ZergExpansionScout] No map-derived first-natural search corridor is available; retaining scout rather than guessing a map coordinate.");
                 _missingCandidateLogged = true;
             }
             return Array.Empty<SC2APIProtocol.Action>();
+        }
+        if (!hasObservedExpansionEvidence && !_missingCandidateLogged)
+        {
+            Console.WriteLine($"[ZergExpansionScout] Mineral line is not yet visible; dispatching map-derived first-natural search waypoints from friendly start ({spatialMap.SpawnState.FriendlyStart.X:F1},{spatialMap.SpawnState.FriendlyStart.Y:F1}).");
+            _missingCandidateLogged = true;
         }
 
         // Existing movement orders and scouts already at a site reserve that
@@ -136,7 +145,7 @@ public sealed class ZergExpansionScoutController
             if (targetIndex < 0)
                 return Array.Empty<SC2APIProtocol.Action>();
             var target = candidates[targetIndex];
-            Console.WriteLine($"[ZergExpansionScout] Overlord {overlord.Tag} assigned expansion scout {assignedCount + 1}/{MaximumExpansionScouts} to distinct site ({target.X:F1},{target.Y:F1}).");
+            Console.WriteLine($"[ZergExpansionScout] Overlord {overlord.Tag} assigned {(hasObservedExpansionEvidence ? "confirmed expansion" : "map-derived first-natural search")} objective {assignedCount + 1}/{MaximumExpansionScouts} at ({target.X:F1},{target.Y:F1}).");
             return new[] { Move(overlord.Tag, target.X, target.Y) };
         }
 

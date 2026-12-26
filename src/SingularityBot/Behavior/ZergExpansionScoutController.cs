@@ -213,8 +213,6 @@ public sealed class ZergExpansionScoutController
     {
         foreach (var scout in scouts)
         {
-            if (_assignments.ContainsKey(scout.Tag))
-                continue;
             foreach (var order in scout.Orders.Where(order =>
                 order.AbilityId == _moveAbilityId &&
                 order.TargetPositionX.HasValue && order.TargetPositionY.HasValue))

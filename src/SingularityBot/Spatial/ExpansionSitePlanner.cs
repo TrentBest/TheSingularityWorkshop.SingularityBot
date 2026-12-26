@@ -16,6 +16,28 @@ public static class ExpansionSitePlanner
         float excludedAreaRadius = 0) =>
         FindTownHallCandidates(observation, map, excludedAreaCenter, excludedAreaRadius);
 
+    /// <summary>
+    /// Seeds first-natural search waypoints from match geometry when the resource
+    /// line is still hidden. These are scouting objectives, not claimed expansion
+    /// coordinates; visible resources and SC2 placement must confirm a real site.
+    /// </summary>
+    public static IReadOnlyList<MapPoint> FindNaturalSearchCandidates(SpatialMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        var origin = map.SpawnState.FriendlyStart;
+        var directionVector = map.Center - origin;
+        if (directionVector.LengthSquared <= 0.0001f)
+            return Array.Empty<MapPoint>();
+
+        // Map-relative waypoints adapt to map size and spawn orientation.
+        var fractions = new[] { 0.18f, 0.30f, 0.42f, 0.49f };
+        return fractions
+            .Select(fraction => origin + directionVector * fraction)
+            .Where(map.Bounds.Contains)
+            .Where(point => map.Side is null || map.Side.Assess(point) != MapSide.Enemy)
+            .Distinct()
+            .ToArray();
+    }
     public static IReadOnlyList<MapPoint> FindTownHallCandidates(
         NormalizedObservation observation,
         SpatialMap map,

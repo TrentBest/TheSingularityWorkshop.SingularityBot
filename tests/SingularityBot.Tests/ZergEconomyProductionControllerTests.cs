@@ -8,7 +8,7 @@ namespace SingularityBot.Tests;
 public sealed class ZergEconomyProductionControllerTests
 {
     [Fact]
-    public void Controller_UsesAvailableSupplyForDroneBeforeTrainingOverlord()
+    public void Controller_ProducesOverlordWhenSupplyReserveIsBelowFour()
     {
         var controller = CreateController();
         var opening = Observation(300, 13, 14, Units(12).Concat(new[]
@@ -18,9 +18,9 @@ public sealed class ZergEconomyProductionControllerTests
 
         var drone = controller.TryCreateAction(opening);
         Assert.NotNull(drone);
-        Assert.Equal(1345, drone!.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(1346, drone!.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(101ul, Assert.Single(drone.ActionRaw.UnitCommand.UnitTags));
-        Assert.Equal("Drone-economy-submitted", controller.LastDecision);
+        Assert.Equal("Overlord-supply-submitted", controller.LastDecision);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class ZergEconomyProductionControllerTests
     public void Controller_KeepsFourSupplyBufferBeforeReturningToDroneProduction()
     {
         var controller = CreateController();
-        var ready = Observation(200, 16, 20, Units(16).Concat(new[]
+        var ready = Observation(225, 16, 20, Units(16).Concat(new[]
         {
             Unit(100, "Hatchery"), Unit(101, "Larva")
         }).ToArray());

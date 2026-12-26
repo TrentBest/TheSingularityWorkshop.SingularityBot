@@ -191,6 +191,25 @@ public sealed class ZergExpansionScoutControllerTests
     }
 
     [Fact]
+    public void Advance_SeedsSectorCheckpointsAndNaturalSearchAlongsideVisibleExpansionSites()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19),
+            Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Unit(3, "Overlord", 12, 12, 200, 200));
+
+        controller.Advance(observation, Map());
+
+        Assert.Equal(4, controller.Catalog.Jobs.Count(job => job.Kind == "NaturalSearch"));
+        Assert.Equal(9, controller.Catalog.Jobs.Count(job => job.Kind == "SectorSweep"));
+        Assert.NotEmpty(controller.Catalog.Jobs.Where(job => job.Kind == "ObservedExpansion"));
+        Assert.All(controller.Catalog.Jobs.Where(job => job.Kind == "SectorSweep"),
+            job => Assert.Equal(100u, job.OpenedAtGameLoop));
+    }
+
+    [Fact]
     public void Advance_LeavesOpponentStartJobsUnassignedToOverlords()
     {
         var controller = new ZergExpansionScoutController(16);

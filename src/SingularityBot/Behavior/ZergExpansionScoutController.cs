@@ -162,33 +162,48 @@ public sealed class ZergExpansionScoutController
 
     private void SeedJobs(NormalizedObservation observation, SpatialMap map)
     {
+        // Seed the full baseline before considering visibility. Natural-search
+        // jobs are not a fallback: they coexist with observed expansion sites
+        // and remain in the catalog after those sites become known.
+        var naturalSearch = ExpansionSitePlanner.FindNaturalSearchCandidates(map);
+        for (var index = 0; index < naturalSearch.Count; index++)
+            OpenJob($"natural-search:{index}", "NaturalSearch", naturalSearch[index],
+                ScoutJobSide.Bot, map, observation.GameLoop,
+                ScoutUnitCapability.Flyer);
+
+        // The spatial map already partitions playable terrain into nine stable
+        // sectors. Open one durable checkpoint per sector so scouting expands
+        // beyond the first natural rather than stopping after expansion search.
+        foreach (var sector in map.Sectors)
+        {
+            var side = map.Side?.Assess(sector.Center) switch
+            {
+                MapSide.Friendly => ScoutJobSide.Bot,
+                MapSide.Enemy => ScoutJobSide.Opponent,
+                MapSide.Neutral => ScoutJobSide.Neutral,
+                _ => ScoutJobSide.Unknown
+            };
+            OpenJob($"sector:{sector.Id.Column}:{sector.Id.Row}", "SectorSweep",
+                sector.Center, side, map, observation.GameLoop,
+                ScoutUnitCapability.Flyer);
+        }
+
+        // Observed resource clusters become additional expansion intelligence;
+        // they never replace or erase the map-derived search objectives.
         var observedSites = GetDistinctSiteTargets(
             ExpansionSitePlanner.FindTownHallCandidates(observation, map));
-        if (observedSites.Count > 0)
+        foreach (var target in observedSites)
         {
-            foreach (var target in observedSites)
+            var side = map.Side?.Assess(target) switch
             {
-                var side = map.Side?.Assess(target) switch
-                {
-                    MapSide.Enemy => ScoutJobSide.Opponent,
-                    MapSide.Neutral => ScoutJobSide.Neutral,
-                    MapSide.Unknown => ScoutJobSide.Unknown,
-                    _ => ScoutJobSide.Bot
-                };
-                var id = $"expansion:{MathF.Round(target.X):F0}:{MathF.Round(target.Y):F0}";
-                OpenJob(id, "ObservedExpansion", target, side, map, observation.GameLoop,
-                    ScoutUnitCapability.Flyer);
-            }
-        }
-        else
-        {
-            // These jobs are opened from map geometry before resource clusters
-            // are visible, breaking the old scout/expansion-planner deadlock.
-            var naturalSearch = ExpansionSitePlanner.FindNaturalSearchCandidates(map);
-            for (var index = 0; index < naturalSearch.Count; index++)
-                OpenJob($"natural-search:{index}", "NaturalSearch", naturalSearch[index],
-                    ScoutJobSide.Bot, map, observation.GameLoop,
-                    ScoutUnitCapability.Flyer);
+                MapSide.Friendly => ScoutJobSide.Bot,
+                MapSide.Enemy => ScoutJobSide.Opponent,
+                MapSide.Neutral => ScoutJobSide.Neutral,
+                _ => ScoutJobSide.Unknown
+            };
+            var id = $"expansion:{MathF.Round(target.X):F0}:{MathF.Round(target.Y):F0}";
+            OpenJob(id, "ObservedExpansion", target, side, map, observation.GameLoop,
+                ScoutUnitCapability.Flyer);
         }
 
         // Spawn candidates on the far side are durable opponent-intelligence

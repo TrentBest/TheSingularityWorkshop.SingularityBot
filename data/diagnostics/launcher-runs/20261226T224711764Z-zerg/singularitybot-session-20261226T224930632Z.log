@@ -1,0 +1,71 @@
+[Diagnostics] Session log: <LOCAL_PATH>\SingularityBot\Runs\20261226T224711764Z-zerg\singularitybot-session-20261226T224930632Z.log
+[Diagnostics] Structured capture directory: <LOCAL_PATH>\SingularityBot\Runs\20261226T224711764Z-zerg
+[BotStrategy] Using compiled 'singularitybot.zerg.queen-progression' (SingularityBot — Zerg Queen Progression), race=Zerg, mode=zerg.queen.v1.
+[MatchConfiguration] Requested race=Zerg.
+[SC2 Window] StarCraft II brought to the foreground (startup).
+[SC2 Window] StarCraft II brought to the foreground (match ready).
+[Diagnostics] Complete OnStart protocol snapshot: <LOCAL_PATH>\SingularityBot\Runs\20261226T224711764Z-zerg\on-start-20261226T224944529Z.json.
+[Diagnostics] Terrain calibration capture: <LOCAL_PATH>\SingularityBot\Runs\20261226T224711764Z-zerg\terrain-calibration-20261226T224944545Z.json and <LOCAL_PATH>\SingularityBot\Runs\20261226T224711764Z-zerg\terrain-calibration-20261226T224944545Z.csv (168x200 raw samples).
+[Diagnostics] Capture directory: <LOCAL_PATH>\SingularityBot\Runs\20261226T224711764Z-zerg (override with SINGULARITYBOT_DIAGNOSTICS_DIR).
+[Diagnostics] Binary event timeline: <LOCAL_PATH>\SingularityBot\Runs\20261226T224711764Z-zerg\sc2-events-20261226T224944607Z.bin
+[RaceComposition] Player 1: requested=Zerg, actual=Zerg.
+[RaceComposition] Selected sc2.race.zerg.experimental-opener.v1; mode=ExperimentalOpener; capabilities=units.zergling,production.zergling,opening.zergling-pair,units.queen,production.queen,scouting.zerg.first-natural,structures.zerg.hatchery-expansion,structures.zerg.extractor,structures.zerg.lair,abilities.zerg.inject. Experimental expansion-first progression: starting Overlord scouts the natural; Spawning Pool → first Zergling pair → thirteen-Drone natural Hatchery → one Queen at main with stationary Inject → three Queens after natural (two trained there) → Extractor → Lair → fourth Queen. Queen tumor deployment/return and creep coverage, crawler defense, Overseer disruption, Nydus logistics, and follow-on composition remain pending.
+[BotMode] Selected Queen Mode (zerg.queen.v1); primary=Queen; executable=True. Experimental expansion-first opener: starting Overlord scouts the natural; the bot builds a thirteen-Drone natural Hatchery, trains one Queen at main and Queens two/three at the natural, builds an Extractor, morphs Lair, then trains Queen four. Queen tumor deployment/return and creep coverage remain pending.
+[RaceProduction] Resolved mode=zerg.queen.v1; target=Queen ability=1632 mineral=175 gas=0 food=2; producer=Hatchery; prerequisites=SpawningPool; poweredProducerRequired=False. Queen production requires a completed Spawning Pool and an available Hatchery, Lair, or Hive production context.
+[ZergInject] Disabled: authoritative Effect_InjectLarva ability was not uniquely resolved.
+[ZergQueenTumor] Disabled: authoritative Build_CreepTumor_Queen ability was not uniquely resolved as a building ability.
+[Opening] Initialized opener=zerg.queen.v1; state=BuildingPool.
+[Spatial] Terrain layers: pathing=True, placement=True, height=True.
+[Spatial] Pathing topology: 1 connected walkable regions.
+[Spatial] Acolyte LE: bounds=(16,8)-(152,176), center=(84.0,92.0), sectors=9.
+[Spatial] Friendly start=(138.5,162.5); enemy start=unresolved (1 candidate(s)); SC2 start candidates=1.
+[Runtime] SC2 game data: units=1070, buffs=185, smart=1, spray=3684, rally-workers=unavailable, train-SCV=524 (minerals=50, supply=1), move=16, build-Depot=319 (minerals=100), build-Barracks=321 (minerals=150), train-Marine=560 (minerals=50, supply=1).
+[ZergExpansionScout] Mineral line is not yet visible; dispatching map-derived first-natural search waypoints from friendly start (138.5,162.5).
+[ZergExpansionScout] Overlord 4350017537 assigned map-derived first-natural search objective 1/2 at (128.7,149.8).
+[ZergExpansionScout] Starting Overlord move to the first natural was accepted.
+[ZergOpening] SC2 approved Spawning Pool placement (134.6,166.4).
+[ZergOpening] SC2 approved Spawning Pool placement (134.6,166.4).
+[ZergOpening] Submitting Spawning Pool with Drone 4347133953 at (134.6,166.4).
+[ZergOpening] Spawning Pool build accepted; waiting for authoritative structure observation.
+[ZergOpening] Completed Spawning Pool observed; enabling Larva production.
+[ZergOpening] SC2 confirmed construction Drone 4347133953 consumed.
+[ZergOpening] Submitting one replacement Drone order from Larva 4346085377.
+[ZergOpening] Replacement Drone order accepted; waiting for its Egg observation.
+[ZergOpening] Replacement Drone Egg observed; replacement accounted exactly once.
+[ZergOpening] Submitting one Larva order from producer 4346347521; expected output=2.
+[ZergOpening] Target reached: completed=0, inProgress=2.
+[ZergEconomy] decision=Drone-economy-submitted; Drones=11, completedBases=1, minerals=460, gas=0, supply=13/14.
+[ZergEconomy] decision=Drone-order-observed; Drones=11, completedBases=1, minerals=410, gas=0, supply=14/14.
+[ZergEconomy] decision=Overlord-supply-blocked:No idle producer is currently available.; Drones=11, completedBases=1, minerals=415, gas=0, supply=14/14.
+[ZergQueen] Production blocked: Insufficient unreserved resources or supply for another production order.; minerals=415, gas=0, supply=14/14, desired=1, accounted=0.
+[ZergEconomy] decision=Overlord-supply-submitted; Drones=11, completedBases=1, minerals=520, gas=0, supply=14/14.
+[ZergEconomy] decision=Overlord-order-observed; Drones=11, completedBases=1, minerals=420, gas=0, supply=14/14.
+[ZergEconomy] decision=awaiting-overlord-supply; Drones=11, completedBases=1, minerals=420, gas=0, supply=14/14.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergEconomy] decision=base-worker-target-reached; Drones=13, completedBases=1, minerals=630, gas=0, supply=14/22.
+[ZergQueen] Submitting Queen order from town-hall producer tags [4345823233] (Hatchery/Lair/Hive); authoritative Queen cost=175 minerals/0 gas, bank=630/0, supply=14/22, accounted=0/1.
+[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[Diagnostics] SC2 run: start minerals=unknown, time to 300 minerals=not reached, samples=0, trace=<LOCAL_PATH>\SingularityBot\Runs\20261226T224711764Z-zerg\active-run-20261226T225019240Z.csv, worker-frame-rows=0, worker-trace=<LOCAL_PATH>\SingularityBot\Runs\20261226T224711764Z-zerg\active-run-workers-20261226T225019240Z.csv, resource-frame-rows=0, resource-trace=<LOCAL_PATH>\SingularityBot\Runs\20261226T224711764Z-zerg\active-run-resources-20261226T225019240Z.csv.
+[Diagnostics] Binary event timeline saved: <LOCAL_PATH>\SingularityBot\Runs\20261226T224711764Z-zerg\sc2-events-20261226T224944607Z.bin (49021 records).

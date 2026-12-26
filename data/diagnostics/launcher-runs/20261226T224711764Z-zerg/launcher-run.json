@@ -1,0 +1,13 @@
+{
+    "runId":  "20261226T224711764Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "LocalHostExitedSuccessfully",
+    "stage":  "Launch local match",
+    "detail":  "Process exited with code 0. This is not proof of a match win.",
+    "repository":  "<LOCAL_PATH>",
+    "sourceCommit":  "0f18e9a6028bb1726f38938afb5e151585ddf65f",
+    "sourceBranch":  "development",
+    "startedAtUtc":  "2026-12-26T22:47:11.7645511Z",
+    "finishedAtUtc":  "2026-12-26T22:50:21.1022938Z",
+    "localHostExitCode":  0
+}

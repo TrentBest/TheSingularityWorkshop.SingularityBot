@@ -11,9 +11,9 @@ public sealed class ScoutJobCatalogTests
     {
         var catalog = new ScoutJobCatalog();
         var opened = catalog.Open("sector:bot:nw", "SectorSweep", new MapPoint(10, 20),
-            ScoutJobSide.Bot, "NW", 100, 50);
+            ScoutJobSide.Bot, "NW", 100);
         var reopened = catalog.Open("sector:bot:nw", "SectorSweep", new MapPoint(10, 20),
-            ScoutJobSide.Bot, "NW", 150, 80);
+            ScoutJobSide.Bot, "NW", 150);
 
         Assert.Equal(100u, reopened.OpenedAtGameLoop);
         Assert.Equal(opened.QueueOrder, reopened.QueueOrder);
@@ -44,8 +44,8 @@ public sealed class ScoutJobCatalogTests
     public void Defer_KeepsJobAndMovesItBehindEqualPriorityWork()
     {
         var catalog = new ScoutJobCatalog();
-        catalog.Open("a", "SectorSweep", new MapPoint(10, 10), ScoutJobSide.Bot, "NW", 10, 50);
-        catalog.Open("b", "SectorSweep", new MapPoint(20, 20), ScoutJobSide.Bot, "NW", 11, 50);
+        catalog.Open("a", "SectorSweep", new MapPoint(10, 10), ScoutJobSide.Bot, "NW", 10);
+        catalog.Open("b", "SectorSweep", new MapPoint(20, 20), ScoutJobSide.Bot, "NW", 11);
         var scout = new ScoutUnitProfile(1, new MapPoint(0, 0),
             ScoutUnitCapability.Flyer, "NW");
 
@@ -61,7 +61,7 @@ public sealed class ScoutJobCatalogTests
     {
         var catalog = new ScoutJobCatalog();
         catalog.Open("enemy:start", "OpponentStart", new MapPoint(90, 90),
-            ScoutJobSide.Opponent, "SE", 5, 100);
+            ScoutJobSide.Opponent, "SE", 5);
         var overlord = new ScoutUnitProfile(1, new MapPoint(10, 10),
             ScoutUnitCapability.Flyer, "NW");
         var overseer = new ScoutUnitProfile(2, new MapPoint(10, 10),
@@ -77,9 +77,9 @@ public sealed class ScoutJobCatalogTests
     {
         var catalog = new ScoutJobCatalog();
         catalog.Open("bot:nw:perch", "OverlordPerch", new MapPoint(20, 20),
-            ScoutJobSide.Bot, "NW", 5, 40, ScoutUnitCapability.Flyer);
+            ScoutJobSide.Bot, "NW", 5, ScoutUnitCapability.Flyer);
         catalog.Open("bot:se:choke", "Chokepoint", new MapPoint(80, 20),
-            ScoutJobSide.Bot, "SE", 5, 60, ScoutUnitCapability.Ground);
+            ScoutJobSide.Bot, "SE", 5, ScoutUnitCapability.Ground);
         var flyer = new ScoutUnitProfile(1, new MapPoint(10, 10),
             ScoutUnitCapability.Flyer, "NW");
 
@@ -95,7 +95,7 @@ public sealed class ScoutJobCatalogTests
     {
         var catalog = new ScoutJobCatalog();
         catalog.Open("tower:1", "TowerObservation", new MapPoint(40, 40),
-            ScoutJobSide.Neutral, "Center", 25, 70);
+            ScoutJobSide.Neutral, "Center", 25);
 
         Assert.True(catalog.Complete("tower:1", 90));
         Assert.True(catalog.ReopenForVerification("tower:1", 120));

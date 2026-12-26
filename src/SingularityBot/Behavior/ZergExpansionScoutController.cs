@@ -122,7 +122,32 @@ public sealed class ZergExpansionScoutController
 
             var profile = CreateProfile(scout, spatialMap);
             var scope = isOverlord ? ScoutJobScope.BotSide : ScoutJobScope.OpponentsSide;
-            var job = _catalog.HighestPriority(scope, profile).FirstOrDefault();
+            var candidates = _catalog.HighestPriority(scope, profile);
+
+            // A second Overlord is useful only when it can cover another
+            // independently observed expansion. Do not send it to a generic
+            // sector/natural-search checkpoint merely because the first
+            // Overlord already has a move order.
+            if (isOverlord)
+            {
+                var existingOverlordTargets = scouts
+                    .Where(unit => unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase))
+                    .SelectMany(unit => unit.Orders
+                        .Where(order => order.AbilityId == _moveAbilityId &&
+                            order.TargetPositionX.HasValue && order.TargetPositionY.HasValue)
+                        .Select(order => new MapPoint(order.TargetPositionX!.Value, order.TargetPositionY!.Value)))
+                    .ToArray();
+
+                if (existingOverlordTargets.Length > 0)
+                {
+                    candidates = candidates.Where(candidate =>
+                        candidate.Kind == "ObservedExpansion" &&
+                        existingOverlordTargets.All(target =>
+                            candidate.Target.DistanceSquaredTo(target) > 100f));
+                }
+            }
+
+            var job = candidates.FirstOrDefault();
             if (job is null)
                 continue;
             if (!_catalog.Reserve(job.Id, scout.Tag))

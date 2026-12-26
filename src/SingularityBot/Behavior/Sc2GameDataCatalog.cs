@@ -139,6 +139,10 @@ public sealed class Sc2GameDataCatalog
     /// <summary>Command Center landing ability, resolved only when match data identifies it uniquely.</summary>
     public uint? LandAbilityId => ResolveUniqueAbilityId("Land");
     
+    /// <summary>Resolves the primary (LinkIndex=0) command for ordered canonical names.</summary>
+    public uint? ResolveUniquePrimaryAbilityId(params string[] linkNames) =>
+        ResolvePreferredPrimaryAbility(AbilitiesById.Values, linkNames);
+
     public uint? ResolveUniqueAbilityId(string linkName)
     {
         var matches = AbilitiesById.Values

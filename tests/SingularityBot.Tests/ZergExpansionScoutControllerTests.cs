@@ -100,12 +100,41 @@ public sealed class ZergExpansionScoutControllerTests
         Assert.Equal(10,action.TargetWorldSpacePos.X); Assert.Equal(10,action.TargetWorldSpacePos.Y);
     }
     [Fact]
-    public void Advance_FailsClosedWhenMapOrMineralLineEvidenceIsMissing()
+    public void Advance_UsesMapDerivedFirstNaturalSearchBeforeMineralLineIsVisible()
     {
-        var controller=new ZergExpansionScoutController(16);
-        var observation=Observation(Unit(1,"Hatchery",10,10,1500,1500),Unit(3,"Overlord",12,12,200,200));
-        Assert.Empty(controller.Advance(observation,null));
-        Assert.Empty(controller.Advance(observation,Map()));
+        var controller = new ZergExpansionScoutController(16);
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(3, "Overlord", 12, 12, 200, 200));
+
+        Assert.Empty(controller.Advance(observation, null));
+        var action = Assert.Single(controller.Advance(observation, Map())).ActionRaw.UnitCommand;
+
+        Assert.Equal(16, action.AbilityId);
+        Assert.Equal(3ul, Assert.Single(action.UnitTags));
+        var target = new MapPoint(action.TargetWorldSpacePos.X, action.TargetWorldSpacePos.Y);
+        Assert.True(target.DistanceTo(new MapPoint(10, 10)) > 8f);
+        Assert.True(target.DistanceTo(Map().Center) < new MapPoint(10, 10).DistanceTo(Map().Center));
+        Assert.Equal(MapSide.Friendly, Map().Side.Assess(target));
+    }
+
+    [Fact]
+    public void FindNaturalSearchCandidates_ScalesWithMapBoundsAndSpawnOrientation()
+    {
+        var map = new SpatialMap(
+            new MapBounds(-20, -10, 180, 90),
+            new MapSpawnState(new MapPoint(150, 70),
+                new[] { new StartLocationCandidate("enemy", new MapPoint(-10, 0)) },
+                resolvedEnemyStart: new MapPoint(-10, 0)));
+
+        var candidates = ExpansionSitePlanner.FindNaturalSearchCandidates(map);
+
+        Assert.Equal(4, candidates.Count);
+        Assert.All(candidates, point => Assert.Equal(MapSide.Friendly, map.Side.Assess(point)));
+        Assert.True(candidates.Zip(candidates.Skip(1),
+            (left, right) => right.DistanceTo(left) > 0).All(value => value));
+        Assert.True(candidates[0].X < 150);
+        Assert.True(candidates[0].Y < 70);
     }
     [Fact]
     public void Advance_UsesNearestNaturalWhenEnemyStartCannotBeResolved()

@@ -176,7 +176,7 @@ public sealed class ZergExpansionScoutController
                     _ => ScoutJobSide.Bot
                 };
                 var id = $"expansion:{MathF.Round(target.X):F0}:{MathF.Round(target.Y):F0}";
-                OpenJob(id, "ObservedExpansion", target, side, map, observation.GameLoop, 110,
+                OpenJob(id, "ObservedExpansion", target, side, map, observation.GameLoop,
                     ScoutUnitCapability.Flyer);
             }
         }
@@ -187,7 +187,7 @@ public sealed class ZergExpansionScoutController
             var naturalSearch = ExpansionSitePlanner.FindNaturalSearchCandidates(map);
             for (var index = 0; index < naturalSearch.Count; index++)
                 OpenJob($"natural-search:{index}", "NaturalSearch", naturalSearch[index],
-                    ScoutJobSide.Bot, map, observation.GameLoop, 90,
+                    ScoutJobSide.Bot, map, observation.GameLoop,
                     ScoutUnitCapability.Flyer);
         }
 
@@ -196,19 +196,19 @@ public sealed class ZergExpansionScoutController
         foreach (var candidate in map.SpawnState.OpponentCandidates.Where(candidate =>
             candidate.Position.DistanceSquaredTo(map.SpawnState.FriendlyStart) > 0.0001f))
             OpenJob("opponent-start:" + candidate.Id, "OpponentStart",
-                candidate.Position, ScoutJobSide.Opponent, map, observation.GameLoop, 130,
+                candidate.Position, ScoutJobSide.Opponent, map, observation.GameLoop,
                 ScoutUnitCapability.Flyer | ScoutUnitCapability.Overseer);
     }
 
     private void OpenJob(
         string id, string kind, MapPoint target, ScoutJobSide side,
-        SpatialMap map, uint gameLoop, int priority,
+        SpatialMap map, uint gameLoop,
         ScoutUnitCapability requiredCapabilities)
     {
         if (!map.Bounds.Contains(target))
             return;
         var quadrant = map.GetQuadrant(target).Kind.ToString();
-        _catalog.Open(id, kind, target, side, quadrant, gameLoop, priority,
+        _catalog.Open(id, kind, target, side, quadrant, gameLoop,
             requiredCapabilities);
     }
 

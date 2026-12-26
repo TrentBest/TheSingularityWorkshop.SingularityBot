@@ -145,7 +145,6 @@ public sealed class ZergQueenOpener : IOpener
     private bool _queenTumorActionSubmitted;
     private bool _extractorActionSubmitted;
     private bool _initialScoutActionSubmitted;
-    private bool _initialScoutOrderIssued;
     private bool _expansionBuildActionSubmitted;
     private string _state = "Uninitialized";
 
@@ -167,7 +166,6 @@ public sealed class ZergQueenOpener : IOpener
         _queenTumorActionSubmitted = false;
         _extractorActionSubmitted = false;
         _initialScoutActionSubmitted = false;
-        _initialScoutOrderIssued = false;
         _expansionBuildActionSubmitted = false;
         _queen = null;
         _hatchery = null;
@@ -317,9 +315,9 @@ public sealed class ZergQueenOpener : IOpener
         if (_zerglingRuntime is null || _queenProfile is null || _queen is null || _hatchery is null)
             return Array.Empty<SC2APIProtocol.Action>();
 
-        // The starting Overlord receives its first-natural move immediately,
-        // before Pool placement, Zergling production, or Queen scheduling.
-        if (!_initialScoutOrderIssued && !_initialScoutActionSubmitted && _expansionScout is not null)
+        // Keep the persistent scout-job dispatcher alive throughout the opener.
+        // It reserves one objective at a time and reconciles observed orders;
+        // it is not a one-shot first-natural command.
         {
             var initialScoutAction = _expansionScout.Advance(observation, spatialMap);
             if (initialScoutAction.Count > 0)
@@ -631,14 +629,8 @@ public sealed class ZergQueenOpener : IOpener
         {
             if (response?.Result is not { Count: > 0 })
                 return;
+            _expansionScout?.OnActionResult(response);
             _initialScoutActionSubmitted = false;
-            if (response.Result[0] == ActionResult.Success)
-            {
-                _initialScoutOrderIssued = true;
-                Console.WriteLine("[ZergExpansionScout] Starting Overlord move to the first natural was accepted.");
-            }
-            else
-                Console.WriteLine($"[ZergExpansionScout] Starting Overlord move was rejected: {response.Result[0]}; it will retry.");
             return;
         }
         if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)

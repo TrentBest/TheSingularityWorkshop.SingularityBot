@@ -14,7 +14,7 @@ namespace SingularityBot.Behavior;
 public sealed class ZergEconomyProductionController
 {
     public const int DronesPerCompletedBase = 18;
-    public const float OverlordSupplyReserve = 2f;
+    public const float OverlordSupplyReserve = 4f;
 
     private readonly Sc2UnitFacts _drone;
     private readonly Sc2UnitFacts _overlord;
@@ -99,7 +99,7 @@ public sealed class ZergEconomyProductionController
         var supplyRemaining = observation.FoodCap >= observation.FoodUsed
             ? observation.FoodCap - observation.FoodUsed
             : 0f;
-        if (observation.FoodCap < 200 && supplyRemaining < _drone.FoodRequired)
+        if (observation.FoodCap < 200 && supplyRemaining < Math.Max(_drone.FoodRequired, OverlordSupplyReserve))
         {
             if (overlordProgress.InProgressOrders > 0)
             {

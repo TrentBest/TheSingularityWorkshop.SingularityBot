@@ -1,3 +1,4 @@
+using SC2APIProtocol;
 using SingularityBot.Behavior;
 using SingularityBot.Observation;
 using SingularityBot.Spatial;
@@ -199,8 +200,9 @@ public sealed class ZergExpansionScoutControllerTests
             Unit(3, "Overlord", 12, 12, 200, 200));
 
         Assert.Single(controller.Advance(observation, Map()));
+        controller.OnActionResult(new ResponseAction { Result = { ActionResult.Success } });
         var assigned = Assert.Single(controller.Catalog.Jobs.Where(job =>
-            job.State == ScoutJobState.Reserved));
+            job.State == ScoutJobState.InProgress));
         var originalQueueOrder = assigned.QueueOrder;
 
         controller.SuspendForPreemption();

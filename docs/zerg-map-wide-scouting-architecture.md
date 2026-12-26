@@ -13,7 +13,7 @@ Implemented in the current runtime:
 - The dispatcher runs continuously during the Zerg Queen opener and reconciles assignments against action results and observed movement orders. A short order-visibility grace period prevents immediate reassignment while SC2 catches up.
 - Overlords query friendly-side work only. Opponent-start jobs carry an Overseer capability requirement and remain available until an Overseer exists. This is routing eligibility, not yet Overseer production.
 - Job-kind priority is assigned by the catalog's central policy; the unit dispatcher supplies scope and capability constraints rather than inventing its own priority ranking.
-- Queen Inject and creep-tumor ability resolution now selects the primary SC2 command variant (`LinkIndex=0`) by canonical link-name preference, avoiding false ambiguity from indexed variants. Live energy-spend/cast verification is still required.
+- Queen Inject and creep-tumor ability resolution now selects the primary SC2 command (`LinkIndex=0`) using normalized `LinkName`, `FriendlyName`, or `ButtonName`. This matches the captured game data (`SpawnLarva` / `Effect InjectLarva`; `QueenBuild` / `Build CreepTumor Queen`) instead of searching for nonexistent link names. Live energy-spend/cast verification is still required.
 - The economy controller uses a four-supply Overlord reserve. Drone production also preserves the resolved Queen mineral cost.
 
 Still outstanding before calling the whole scouting/economy system operational:

@@ -2,6 +2,21 @@
 
 ## Status and intent
 
+### Implementation boundary (December 26, 2026)
+
+The first reusable `ScoutJobCatalog` now exists in code. It retains stable job identity and the original opening game loop, supports Available/Reserved/InProgress/Suspended/Completed/Invalidated lifecycle states, moves deferred work behind equal-priority work without deleting it, and exposes `EntireMap`, `BotSide`, `OpponentsSide`, and `StartQuadrant` query scopes. It filters by movement capabilities and requires an Overseer for opponent-side jobs. These are unit-tested catalog semantics, not yet the live match's assignment pipeline.
+
+The Zerg economy controller also now uses its previously-unused `OverlordSupplyReserve` setting: it queues an Overlord with four supply remaining instead of waiting until the next Drone cannot fit. This is a proactive supply buffer, not yet a strategic target for total Overlord count.
+
+Still outstanding before calling the scouting system operational:
+- Seed the catalog from match geometry and observed landmarks during startup.
+- Replace the one-shot first-natural dispatcher with persistent catalog-backed assignment and action-result reconciliation.
+- Route idle Overlords only through friendly-side jobs; produce and route Overseers for opponent-side jobs.
+- Integrate military/survival preemption while preserving suspended scout work.
+- Connect job creation, priority changes, verification, and completion to observation evidence.
+- Verify Inject ability resolution and observed energy spend, Queen creep tumor placement, and natural Hatchery completion in a controlled match.
+
+
 This document defines the target scouting architecture and the first implementation sequence. It is a design contract, not a claim that every map feature, job producer, or unit behavior below is already implemented or match-verified.
 
 Scouting is a persistent map-intelligence service. It creates work from map geometry and observed events, keeps that work available independently of any particular unit, and lets capable idle units claim it. A scout is not sent to one fixed rally point and then forgotten. The bot continuously improves its knowledge of the entire map.

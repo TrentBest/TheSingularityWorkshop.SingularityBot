@@ -32,6 +32,18 @@ public sealed record ScoutUnitProfile(
     ScoutUnitCapability Capabilities,
     string StartQuadrantId);
 
+/// <summary>Central priority policy owned by the scout-job system, not by unit dispatchers.</summary>
+public static class ScoutJobPriorityPolicy
+{
+    public static int ForKind(string kind) => kind switch
+    {
+        "OpponentStart" => 130,
+        "ObservedExpansion" => 110,
+        "NaturalSearch" => 90,
+        _ => 50
+    };
+}
+
 /// <summary>
 /// Match-local persistent scout-job catalog. Jobs are never removed by normal
 /// lifecycle transitions: deferral moves them to the back, completion records
@@ -45,6 +57,13 @@ public sealed class ScoutJobCatalog
 
     public IReadOnlyCollection<ScoutJob> Jobs => _jobs.Values
         .OrderBy(job => job.QueueOrder).ToArray();
+
+    public ScoutJob Open(
+        string id, string kind, MapPoint target, ScoutJobSide side,
+        string quadrantId, uint gameLoop,
+        ScoutUnitCapability requiredCapabilities = ScoutUnitCapability.None) =>
+        Open(id, kind, target, side, quadrantId, gameLoop,
+            ScoutJobPriorityPolicy.ForKind(kind), requiredCapabilities);
 
     public ScoutJob Open(
         string id, string kind, MapPoint target, ScoutJobSide side,

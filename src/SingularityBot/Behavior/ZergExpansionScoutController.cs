@@ -5,18 +5,23 @@ using SingularityBot.Spatial;
 namespace SingularityBot.Behavior;
 
 /// <summary>
-/// Assigns distinct healthy Overlords to ranked, observed expansion footprints.
-/// This remains a scouting-only capability: it does not place or build Hatcheries.
+/// Live dispatcher for the match-local scout-job catalog. Map-derived and
+/// observed objectives are opened once, retained for the match, and assigned
+/// to capability-appropriate scouts. Overlords stay on the bot side;
+/// opponent-side objectives are reserved for Overseers.
 /// </summary>
 public sealed class ZergExpansionScoutController
 {
     public const float RetreatHealthFraction = 0.25f;
     private const float ArrivalRadius = 2.5f;
-    private const int MaximumExpansionScouts = 2;
+    private const int MaximumOverlordScouts = 2;
     private readonly uint _moveAbilityId;
+    private readonly ScoutJobCatalog _catalog = new();
+    private readonly Dictionary<ulong, string> _assignments = new();
+    private string _pendingJobId;
+    private ulong? _pendingUnitTag;
     private bool _missingMapSideLogged;
-    private bool _missingOverlordLogged;
-    private bool _missingCandidateLogged;
+    private bool _missingScoutLogged;
 
     public ZergExpansionScoutController(uint moveAbilityId)
     {
@@ -25,138 +30,301 @@ public sealed class ZergExpansionScoutController
         _moveAbilityId = moveAbilityId;
     }
 
-    public IReadOnlyList<SC2APIProtocol.Action> Advance(NormalizedObservation observation, SpatialMap spatialMap)
+    public ScoutJobCatalog Catalog => _catalog;
+
+    public IReadOnlyList<SC2APIProtocol.Action> Advance(
+        NormalizedObservation observation, SpatialMap spatialMap)
     {
         ArgumentNullException.ThrowIfNull(observation);
         if (spatialMap is null)
         {
             if (!_missingMapSideLogged)
             {
-                Console.WriteLine("[ZergExpansionScout] Waiting for playable map geometry and a friendly start before selecting the first natural.");
+                Console.WriteLine("[ZergScoutJobs] Waiting for playable map geometry and friendly start before opening map jobs.");
                 _missingMapSideLogged = true;
             }
             return Array.Empty<SC2APIProtocol.Action>();
         }
 
+        SeedJobs(observation, spatialMap);
+
         var friendlies = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
                 unit.HasPosition && !observation.DeadUnitTags.Contains(unit.Tag))
             .ToArray();
-        var overlords = friendlies
-            .Where(unit => unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(unit => unit.Tag).ToArray();
-        if (overlords.Length == 0)
+        var scouts = friendlies
+            .Where(unit => IsScout(unit.UnitKind))
+            .OrderBy(unit => unit.Tag)
+            .ToArray();
+        if (scouts.Length == 0)
         {
-            if (!_missingOverlordLogged)
+            if (!_missingScoutLogged)
             {
-                Console.WriteLine("[ZergExpansionScout] No live visible starting Overlord is available to receive the first-natural move.");
-                _missingOverlordLogged = true;
+                Console.WriteLine("[ZergScoutJobs] No live Overlord or Overseer is available; opened jobs remain queued.");
+                _missingScoutLogged = true;
             }
             return Array.Empty<SC2APIProtocol.Action>();
         }
 
         var bases = friendlies
-            .Where(unit => unit.BuildProgress >= 1f && IsBase(unit.UnitKind)).ToArray();
-        var home = bases.OrderBy(baseUnit => baseUnit.Tag).FirstOrDefault();
+            .Where(unit => unit.BuildProgress >= 1f && IsBase(unit.UnitKind))
+            .ToArray();
 
-        // Retreat damaged scouts before assigning new scouting work.
-        foreach (var overlord in overlords)
+        // Survival preemption suspends no objective permanently: the active
+        // job is deferred to the queue tail before the damaged scout retreats.
+        foreach (var scout in scouts.Where(unit =>
+            unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase)))
         {
-            if (overlord.HealthMax <= 0 ||
-                overlord.Health / overlord.HealthMax > RetreatHealthFraction)
+            if (scout.HealthMax <= 0 || scout.Health / scout.HealthMax > RetreatHealthFraction)
                 continue;
-            var nearestHome = bases.OrderBy(baseUnit => DistanceSquared(overlord.PositionX,
-                overlord.PositionY, baseUnit.PositionX, baseUnit.PositionY)).ThenBy(baseUnit => baseUnit.Tag)
+
+            DeferAssignment(scout.Tag);
+            var nearestHome = bases
+                .OrderBy(baseUnit => DistanceSquared(scout.PositionX, scout.PositionY,
+                    baseUnit.PositionX, baseUnit.PositionY))
+                .ThenBy(baseUnit => baseUnit.Tag)
                 .FirstOrDefault();
             if (nearestHome is null ||
-                DistanceSquared(overlord.PositionX, overlord.PositionY, nearestHome.PositionX,
-                    nearestHome.PositionY) <= ArrivalRadius * ArrivalRadius ||
-                HasMoveOrderNear(overlord, nearestHome.PositionX, nearestHome.PositionY))
-                continue;
-            Console.WriteLine($"[ZergExpansionScout] Damaged Overlord {overlord.Tag} retreating to base {nearestHome.Tag}.");
-            return new[] { Move(overlord.Tag, nearestHome.PositionX, nearestHome.PositionY) };
-        }
-
-        if (bases.Length == 0)
-            return Array.Empty<SC2APIProtocol.Action>();
-        var observedExpansionCandidates =
-            ExpansionSitePlanner.FindTownHallCandidates(observation, spatialMap);
-        var hasObservedExpansionEvidence = observedExpansionCandidates.Count > 0;
-        var candidates = hasObservedExpansionEvidence
-            ? GetDistinctSiteTargets(observedExpansionCandidates)
-            : ExpansionSitePlanner.FindNaturalSearchCandidates(spatialMap);
-        if (candidates.Count == 0)
-        {
-            if (!_missingCandidateLogged)
-            {
-                Console.WriteLine("[ZergExpansionScout] No map-derived first-natural search corridor is available; retaining scout rather than guessing a map coordinate.");
-                _missingCandidateLogged = true;
-            }
-            return Array.Empty<SC2APIProtocol.Action>();
-        }
-        if (!hasObservedExpansionEvidence && !_missingCandidateLogged)
-        {
-            Console.WriteLine($"[ZergExpansionScout] Mineral line is not yet visible; dispatching map-derived first-natural search waypoints from friendly start ({spatialMap.SpawnState.FriendlyStart.X:F1},{spatialMap.SpawnState.FriendlyStart.Y:F1}).");
-            _missingCandidateLogged = true;
-        }
-
-        // Existing movement orders and scouts already at a site reserve that
-        // candidate. Assign the next free Overlord to the next distinct site.
-        var claimed = new HashSet<int>();
-        foreach (var overlord in overlords)
-        {
-            foreach (var order in overlord.Orders.Where(order =>
-                order.AbilityId == _moveAbilityId && order.TargetPositionX.HasValue &&
-                order.TargetPositionY.HasValue))
-            {
-                var index = FindNearestCandidate(candidates, order.TargetPositionX.Value,
-                    order.TargetPositionY.Value);
-                if (index >= 0 && DistanceSquared(order.TargetPositionX.Value, order.TargetPositionY.Value,
-                    candidates[index].X, candidates[index].Y) <= 9f)
-                    claimed.Add(index);
-            }
-            for (var i = 0; i < candidates.Count; i++)
-            {
-                if (DistanceSquared(overlord.PositionX, overlord.PositionY,
-                    candidates[i].X, candidates[i].Y) <= ArrivalRadius * ArrivalRadius)
-                    claimed.Add(i);
-            }
-        }
-
-        var assignedCount = Math.Min(claimed.Count, MaximumExpansionScouts);
-        if (assignedCount >= MaximumExpansionScouts)
-            return Array.Empty<SC2APIProtocol.Action>();
-
-        foreach (var overlord in overlords)
-        {
-            if (overlord.HealthMax > 0 &&
-                overlord.Health / overlord.HealthMax <= RetreatHealthFraction)
-                continue;
-            var alreadyAssigned = overlord.Orders.Any(order => order.AbilityId == _moveAbilityId &&
-                order.TargetPositionX.HasValue && order.TargetPositionY.HasValue &&
-                candidates.Any(candidate => DistanceSquared(order.TargetPositionX.Value,
-                    order.TargetPositionY.Value, candidate.X, candidate.Y) <= 9f));
-            if (alreadyAssigned || candidates.Any(candidate =>
-                DistanceSquared(overlord.PositionX, overlord.PositionY, candidate.X, candidate.Y) <=
-                ArrivalRadius * ArrivalRadius))
+                DistanceSquared(scout.PositionX, scout.PositionY,
+                    nearestHome.PositionX, nearestHome.PositionY) <= ArrivalRadius * ArrivalRadius ||
+                HasMoveOrderNear(scout, nearestHome.PositionX, nearestHome.PositionY))
                 continue;
 
-            var targetIndex = Enumerable.Range(0, candidates.Count).FirstOrDefault(index => !claimed.Contains(index), -1);
-            if (targetIndex < 0)
-                return Array.Empty<SC2APIProtocol.Action>();
-            var target = candidates[targetIndex];
-            Console.WriteLine($"[ZergExpansionScout] Overlord {overlord.Tag} assigned {(hasObservedExpansionEvidence ? "confirmed expansion" : "map-derived first-natural search")} objective {assignedCount + 1}/{MaximumExpansionScouts} at ({target.X:F1},{target.Y:F1}).");
-            return new[] { Move(overlord.Tag, target.X, target.Y) };
+            Console.WriteLine($"[ZergScoutJobs] Damaged Overlord {scout.Tag} retreating to base {nearestHome.Tag}; its scout job returned to the queue tail.");
+            return new[] { Move(scout.Tag, nearestHome.PositionX, nearestHome.PositionY) };
+        }
+
+        ReconcileObservedOrders(scouts, observation);
+        ReconcileAssignments(scouts, observation);
+
+        // One outstanding action at a time keeps the SC2 action-result callback
+        // unambiguous. The reservation itself prevents a second unit taking it.
+        if (_pendingJobId is not null)
+            return Array.Empty<SC2APIProtocol.Action>();
+
+        var activeOverlordAssignments = _assignments.Keys.Count(tag =>
+            scouts.Any(unit => unit.Tag == tag &&
+                unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase)));
+        foreach (var scout in scouts)
+        {
+            var isOverlord = scout.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase);
+            if (isOverlord && activeOverlordAssignments >= MaximumOverlordScouts)
+                continue;
+            if (_assignments.ContainsKey(scout.Tag))
+                continue;
+
+            var profile = CreateProfile(scout, spatialMap);
+            var scope = isOverlord ? ScoutJobScope.BotSide : ScoutJobScope.OpponentsSide;
+            var job = _catalog.HighestPriority(scope, profile).FirstOrDefault();
+            if (job is null)
+                continue;
+            if (!_catalog.Reserve(job.Id, scout.Tag))
+                continue;
+
+            _assignments[scout.Tag] = job.Id;
+            _pendingJobId = job.Id;
+            _pendingUnitTag = scout.Tag;
+            Console.WriteLine($"[ZergScoutJobs] {scout.UnitKind} {scout.Tag} reserved {job.Kind} job '{job.Id}' (priority={job.Priority}, opened={job.OpenedAtGameLoop}) at ({job.Target.X:F1},{job.Target.Y:F1}).");
+            return new[] { Move(scout.Tag, job.Target.X, job.Target.Y) };
         }
 
         return Array.Empty<SC2APIProtocol.Action>();
     }
 
-    private static IReadOnlyList<MapPoint> GetDistinctSiteTargets(IReadOnlyList<MapPoint> placementCandidates)
+    /// <summary>Reconciles the one submitted scout command with SC2's result.</summary>
+    public void OnActionResult(ResponseAction response)
     {
-        // ExpansionSitePlanner emits several nearby footprint alternatives per
-        // mineral line. Collapse those alternatives so two scouts never cover
-        // the same resource cluster.
+        if (_pendingJobId is null || _pendingUnitTag is null ||
+            response?.Result is not { Count: > 0 })
+            return;
+
+        var jobId = _pendingJobId;
+        var unitTag = _pendingUnitTag.Value;
+        if (response.Result[0] == ActionResult.Success)
+        {
+            _catalog.Begin(jobId, unitTag);
+            Console.WriteLine($"[ZergScoutJobs] Move accepted for job '{jobId}' by scout {unitTag}; waiting for observed travel/arrival.");
+        }
+        else
+        {
+            _catalog.Defer(jobId);
+            _assignments.Remove(unitTag);
+            Console.WriteLine($"[ZergScoutJobs] Move rejected for job '{jobId}': {response.Result[0]}; job moved to queue tail.");
+        }
+
+        _pendingJobId = null;
+        _pendingUnitTag = null;
+    }
+
+    private void SeedJobs(NormalizedObservation observation, SpatialMap map)
+    {
+        var observedSites = GetDistinctSiteTargets(
+            ExpansionSitePlanner.FindTownHallCandidates(observation, map));
+        if (observedSites.Count > 0)
+        {
+            foreach (var target in observedSites)
+            {
+                var side = map.Side?.Assess(target) switch
+                {
+                    MapSide.Enemy => ScoutJobSide.Opponent,
+                    MapSide.Neutral => ScoutJobSide.Neutral,
+                    MapSide.Unknown => ScoutJobSide.Unknown,
+                    _ => ScoutJobSide.Bot
+                };
+                var id = $"expansion:{MathF.Round(target.X):F0}:{MathF.Round(target.Y):F0}";
+                OpenJob(id, "ObservedExpansion", target, side, map, observation.GameLoop, 110,
+                    ScoutUnitCapability.Flyer);
+            }
+        }
+        else
+        {
+            // These jobs are opened from map geometry before resource clusters
+            // are visible, breaking the old scout/expansion-planner deadlock.
+            var naturalSearch = ExpansionSitePlanner.FindNaturalSearchCandidates(map);
+            for (var index = 0; index < naturalSearch.Count; index++)
+                OpenJob($"natural-search:{index}", "NaturalSearch", naturalSearch[index],
+                    ScoutJobSide.Bot, map, observation.GameLoop, 90,
+                    ScoutUnitCapability.Flyer);
+        }
+
+        // Spawn candidates on the far side are durable opponent-intelligence
+        // jobs. The catalog itself enforces the Overseer capability gate.
+        foreach (var candidate in map.SpawnState.OpponentCandidates)
+            OpenJob("opponent-start:" + candidate.Id, "OpponentStart",
+                candidate.Position, ScoutJobSide.Opponent, map, observation.GameLoop, 130,
+                ScoutUnitCapability.Flyer | ScoutUnitCapability.Overseer);
+    }
+
+    private void OpenJob(
+        string id, string kind, MapPoint target, ScoutJobSide side,
+        SpatialMap map, uint gameLoop, int priority,
+        ScoutUnitCapability requiredCapabilities)
+    {
+        if (!map.Bounds.Contains(target))
+            return;
+        var quadrant = map.GetQuadrant(target).Kind.ToString();
+        _catalog.Open(id, kind, target, side, quadrant, gameLoop, priority,
+            requiredCapabilities);
+    }
+
+    private void ReconcileObservedOrders(
+        IReadOnlyList<UnitObservationFacts> scouts,
+        NormalizedObservation observation)
+    {
+        foreach (var scout in scouts)
+        {
+            if (_assignments.ContainsKey(scout.Tag))
+                continue;
+            foreach (var order in scout.Orders.Where(order =>
+                order.AbilityId == _moveAbilityId &&
+                order.TargetPositionX.HasValue && order.TargetPositionY.HasValue))
+            {
+                var target = new MapPoint(order.TargetPositionX.Value, order.TargetPositionY.Value);
+                var matching = _catalog.Jobs
+                    .Where(job => job.State == ScoutJobState.Available ||
+                        job.State == ScoutJobState.Reserved && job.AssignedUnitTag == scout.Tag)
+                    .Where(job => job.Target.DistanceSquaredTo(target) <= 9f)
+                    .OrderByDescending(job => job.Priority)
+                    .ThenBy(job => job.QueueOrder)
+                    .FirstOrDefault();
+                if (matching is null)
+                    continue;
+                if (matching.State == ScoutJobState.Available)
+                    _catalog.Reserve(matching.Id, scout.Tag);
+                _catalog.Begin(matching.Id, scout.Tag);
+                _assignments[scout.Tag] = matching.Id;
+                if (_pendingUnitTag == scout.Tag)
+                {
+                    _pendingJobId = null;
+                    _pendingUnitTag = null;
+                }
+                break;
+            }
+        }
+    }
+
+    private void ReconcileAssignments(
+        IReadOnlyList<UnitObservationFacts> scouts,
+        NormalizedObservation observation)
+    {
+        var byTag = scouts.ToDictionary(unit => unit.Tag);
+        foreach (var assignment in _assignments.ToArray())
+        {
+            var job = _catalog.Jobs.FirstOrDefault(candidate => candidate.Id == assignment.Value);
+            if (job is null)
+            {
+                _assignments.Remove(assignment.Key);
+                continue;
+            }
+            if (!byTag.TryGetValue(assignment.Key, out var scout))
+            {
+                _catalog.Defer(job.Id);
+                _assignments.Remove(assignment.Key);
+                if (_pendingUnitTag == assignment.Key)
+                {
+                    _pendingJobId = null;
+                    _pendingUnitTag = null;
+                }
+                continue;
+            }
+
+            if (DistanceSquared(scout.PositionX, scout.PositionY, job.Target.X, job.Target.Y) <=
+                ArrivalRadius * ArrivalRadius)
+            {
+                _catalog.Complete(job.Id, observation.GameLoop);
+                _assignments.Remove(assignment.Key);
+                if (_pendingUnitTag == assignment.Key)
+                {
+                    _pendingJobId = null;
+                    _pendingUnitTag = null;
+                }
+                Console.WriteLine($"[ZergScoutJobs] Scout {scout.Tag} reached '{job.Id}'; job retained as completed evidence.");
+                continue;
+            }
+
+            var hasTargetOrder = scout.Orders.Any(order =>
+                order.AbilityId == _moveAbilityId &&
+                order.TargetPositionX.HasValue && order.TargetPositionY.HasValue &&
+                DistanceSquared(order.TargetPositionX.Value, order.TargetPositionY.Value,
+                    job.Target.X, job.Target.Y) <= 9f);
+            if (hasTargetOrder || _pendingUnitTag == scout.Tag)
+                continue;
+
+            // A previously accepted assignment that has lost its move order
+            // without reaching the target is not deleted; it goes to the back.
+            if (job.State == ScoutJobState.InProgress)
+            {
+                _catalog.Defer(job.Id);
+                _assignments.Remove(assignment.Key);
+            }
+        }
+    }
+
+    private void DeferAssignment(ulong unitTag)
+    {
+        if (!_assignments.Remove(unitTag, out var jobId))
+            return;
+        _catalog.Defer(jobId);
+        if (_pendingUnitTag == unitTag)
+        {
+            _pendingJobId = null;
+            _pendingUnitTag = null;
+        }
+    }
+
+    private static ScoutUnitProfile CreateProfile(UnitObservationFacts scout, SpatialMap map)
+    {
+        var capabilities = ScoutUnitCapability.Flyer;
+        if (scout.UnitKind.Equals("Overseer", StringComparison.OrdinalIgnoreCase))
+            capabilities |= ScoutUnitCapability.Overseer;
+        var startQuadrant = map.GetQuadrant(map.SpawnState.FriendlyStart).Kind.ToString();
+        return new ScoutUnitProfile(scout.Tag,
+            new MapPoint(scout.PositionX, scout.PositionY), capabilities, startQuadrant);
+    }
+
+    private static IReadOnlyList<MapPoint> GetDistinctSiteTargets(
+        IReadOnlyList<MapPoint> placementCandidates)
+    {
         var remaining = placementCandidates.ToList();
         var sites = new List<MapPoint>();
         while (remaining.Count > 0)
@@ -181,22 +349,6 @@ public sealed class ZergExpansionScoutController
         return sites;
     }
 
-    private int FindNearestCandidate(IReadOnlyList<MapPoint> candidates, float x, float y)
-    {
-        var bestIndex = -1;
-        var bestDistance = float.MaxValue;
-        for (var i = 0; i < candidates.Count; i++)
-        {
-            var distance = DistanceSquared(x, y, candidates[i].X, candidates[i].Y);
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                bestIndex = i;
-            }
-        }
-        return bestIndex;
-    }
-
     private bool HasMoveOrderNear(UnitObservationFacts unit, float x, float y) =>
         unit.Orders.Any(order => order.AbilityId == _moveAbilityId &&
             order.TargetPositionX.HasValue && order.TargetPositionY.HasValue &&
@@ -215,6 +367,10 @@ public sealed class ZergExpansionScoutController
             }
         }
     };
+
+    private static bool IsScout(string kind) =>
+        kind.Equals("Overlord", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Overseer", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsBase(string kind) =>
         kind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) ||

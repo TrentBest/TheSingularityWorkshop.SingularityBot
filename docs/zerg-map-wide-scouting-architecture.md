@@ -4,18 +4,24 @@
 
 ### Implementation boundary (December 26, 2026)
 
-The first reusable `ScoutJobCatalog` now exists in code. It retains stable job identity and the original opening game loop, supports Available/Reserved/InProgress/Suspended/Completed/Invalidated lifecycle states, moves deferred work behind equal-priority work without deleting it, and exposes `EntireMap`, `BotSide`, `OpponentsSide`, and `StartQuadrant` query scopes. It filters by movement capabilities and requires an Overseer for opponent-side jobs. These are unit-tested catalog semantics, not yet the live match's assignment pipeline.
+The match-local `ScoutJobCatalog` is now wired into the Zerg scout dispatcher rather than existing only as a unit-tested model.
 
-The Zerg economy controller also now uses its previously-unused `OverlordSupplyReserve` setting: it queues an Overlord with four supply remaining instead of waiting until the next Drone cannot fit. This is a proactive supply buffer, not yet a strategic target for total Overlord count.
+Implemented in the current runtime:
+- Map-derived natural-search objectives are opened before hidden mineral clusters are required. When neutral resource clusters become visible, stable observed-expansion jobs are added without deleting the earlier search jobs.
+- Each job captures its original `NormalizedObservation.GameLoop` in `OpenedAtGameLoop`. Repeated discovery preserves the same ID and opening frame.
+- Jobs move through reservation, in-progress, deferral, and completion. Rejection, damaged-scout retreat, lost units, and lost movement orders return work to the queue tail; jobs remain in the catalog.
+- The dispatcher runs continuously during the Zerg Queen opener and reconciles assignments against action results and observed movement orders. A short order-visibility grace period prevents immediate reassignment while SC2 catches up.
+- Overlords query friendly-side work only. Opponent-start jobs carry an Overseer capability requirement and remain available until an Overseer exists. This is routing eligibility, not yet Overseer production.
+- The economy controller uses a four-supply Overlord reserve. Drone production also preserves the resolved Queen mineral cost.
 
-Still outstanding before calling the scouting system operational:
-- Seed the catalog from match geometry and observed landmarks during startup.
-- Replace the one-shot first-natural dispatcher with persistent catalog-backed assignment and action-result reconciliation.
-- Route idle Overlords only through friendly-side jobs; produce and route Overseers for opponent-side jobs.
-- Integrate military/survival preemption while preserving suspended scout work.
-- Connect job creation, priority changes, verification, and completion to observation evidence.
+Still outstanding before calling the whole scouting/economy system operational:
+- Expand job seeding beyond natural-search, observed expansion, and opponent-start objectives to sectors, destructibles, towers, terrain platforms, perches, chokepoints, and buildable regions.
+- Connect Zergling/military jobs to the same catalog and implement shared defense/attack preemption with resume semantics.
+- Add Overseer production and validate opponent-side routing in a live match.
+- Improve route/risk ranking beyond straight-line distance and add visibility freshness/contact uncertainty.
 - Verify Inject ability resolution and observed energy spend, Queen creep tumor placement, and natural Hatchery completion in a controlled match.
 
+The current catalog is match-local in-memory state. It is durable across assignment lifecycle transitions within a match, not serialized across matches.
 
 This document defines the target scouting architecture and the first implementation sequence. It is a design contract, not a claim that every map feature, job producer, or unit behavior below is already implemented or match-verified.
 

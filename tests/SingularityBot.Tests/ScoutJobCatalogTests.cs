@@ -1,0 +1,88 @@
+using SingularityBot.Behavior;
+using SingularityBot.Spatial;
+using Xunit;
+
+namespace SingularityBot.Tests;
+
+public sealed class ScoutJobCatalogTests
+{
+    [Fact]
+    public void Open_PreservesOriginalOpeningFrameAndIdentity()
+    {
+        var catalog = new ScoutJobCatalog();
+        var opened = catalog.Open("sector:bot:nw", "SectorSweep", new MapPoint(10, 20),
+            ScoutJobSide.Bot, "NW", 100, 50);
+        var reopened = catalog.Open("sector:bot:nw", "SectorSweep", new MapPoint(10, 20),
+            ScoutJobSide.Bot, "NW", 150, 80);
+
+        Assert.Equal(100u, reopened.OpenedAtGameLoop);
+        Assert.Equal(opened.QueueOrder, reopened.QueueOrder);
+        Assert.Single(catalog.Jobs);
+    }
+
+    [Fact]
+    public void Defer_KeepsJobAndMovesItBehindEqualPriorityWork()
+    {
+        var catalog = new ScoutJobCatalog();
+        catalog.Open("a", "SectorSweep", new MapPoint(10, 10), ScoutJobSide.Bot, "NW", 10, 50);
+        catalog.Open("b", "SectorSweep", new MapPoint(20, 20), ScoutJobSide.Bot, "NW", 11, 50);
+        var scout = new ScoutUnitProfile(1, new MapPoint(0, 0),
+            ScoutUnitCapability.Flyer, "NW");
+
+        Assert.True(catalog.Defer("a"));
+
+        var first = Assert.Single(catalog.HighestPriority(ScoutJobScope.BotSide, scout));
+        Assert.Equal("b", first.Id);
+        Assert.Contains(catalog.Jobs, job => job.Id == "a" && job.OpenedAtGameLoop == 10);
+    }
+
+    [Fact]
+    public void OpponentSideJobs_RequireOverseerCapability()
+    {
+        var catalog = new ScoutJobCatalog();
+        catalog.Open("enemy:start", "OpponentStart", new MapPoint(90, 90),
+            ScoutJobSide.Opponent, "SE", 5, 100);
+        var overlord = new ScoutUnitProfile(1, new MapPoint(10, 10),
+            ScoutUnitCapability.Flyer, "NW");
+        var overseer = new ScoutUnitProfile(2, new MapPoint(10, 10),
+            ScoutUnitCapability.Flyer | ScoutUnitCapability.Overseer, "NW");
+
+        Assert.Empty(catalog.HighestPriority(ScoutJobScope.OpponentsSide, overlord));
+        Assert.Equal("enemy:start",
+            Assert.Single(catalog.HighestPriority(ScoutJobScope.OpponentsSide, overseer)).Id);
+    }
+
+    [Fact]
+    public void ScopeAndUnitCapabilities_FilterTheSamePersistentCatalog()
+    {
+        var catalog = new ScoutJobCatalog();
+        catalog.Open("bot:nw:perch", "OverlordPerch", new MapPoint(20, 20),
+            ScoutJobSide.Bot, "NW", 5, 40, ScoutUnitCapability.Flyer);
+        catalog.Open("bot:se:choke", "Chokepoint", new MapPoint(80, 20),
+            ScoutJobSide.Bot, "SE", 5, 60, ScoutUnitCapability.Ground);
+        var flyer = new ScoutUnitProfile(1, new MapPoint(10, 10),
+            ScoutUnitCapability.Flyer, "NW");
+
+        Assert.Equal("bot:nw:perch",
+            Assert.Single(catalog.HighestPriority(ScoutJobScope.StartQuadrant, flyer)).Id);
+        Assert.Equal("bot:nw:perch",
+            Assert.Single(catalog.HighestPriority(ScoutJobScope.BotSide, flyer)).Id);
+        Assert.Equal(2, catalog.Jobs.Count);
+    }
+
+    [Fact]
+    public void CompletionRetainsJobAndReverificationKeepsItsOpeningFrame()
+    {
+        var catalog = new ScoutJobCatalog();
+        catalog.Open("tower:1", "TowerObservation", new MapPoint(40, 40),
+            ScoutJobSide.Neutral, "Center", 25, 70);
+
+        Assert.True(catalog.Complete("tower:1", 90));
+        Assert.True(catalog.ReopenForVerification("tower:1", 120));
+
+        var job = Assert.Single(catalog.Jobs);
+        Assert.Equal(25u, job.OpenedAtGameLoop);
+        Assert.Equal(120u, job.LastVerifiedGameLoop);
+        Assert.Equal(ScoutJobState.Available, job.State);
+    }
+}

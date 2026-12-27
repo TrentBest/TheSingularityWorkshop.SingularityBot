@@ -26,6 +26,7 @@ public sealed class ZergExpansionScoutController
     private bool _missingScoutLogged;
     private bool _preempted;
     private ulong? _openingScoutTag;
+    private string _openingSectorJobId;
     private MapPoint? _openingSectorTarget;
     private readonly List<(string Id, string Kind, MapPoint Target, ScoutJobSide Side, ScoutUnitCapability Capabilities)> _seedQueue = new();
     private bool _seedQueueInitialized;
@@ -249,7 +250,8 @@ public sealed class ZergExpansionScoutController
                 };
                 OpenJob("opening-transit:overlord-1", "OpeningTransit", target,
                     side, map, observation.GameLoop, ScoutUnitCapability.Flyer);
-                OpenJob($"opening-sector:{openingSector.Id.Column}:{openingSector.Id.Row}",
+                _openingSectorJobId = $"opening-sector:{openingSector.Id.Column}:{openingSector.Id.Row}";
+                OpenJob(_openingSectorJobId,
                     "OpeningSectorSweep", target, side, map, observation.GameLoop,
                     ScoutUnitCapability.Flyer);
             }
@@ -443,6 +445,8 @@ public sealed class ZergExpansionScoutController
                 ArrivalRadius * ArrivalRadius)
             {
                 _catalog.Complete(job.Id, observation.GameLoop);
+                if (job.Kind == "OpeningTransit" && _openingSectorJobId is not null)
+                    _catalog.Complete(_openingSectorJobId, observation.GameLoop);
                 _assignments.Remove(assignment.Key);
                 _orderMissingSince.Remove(assignment.Key);
                 if (_pendingUnitTag == assignment.Key)

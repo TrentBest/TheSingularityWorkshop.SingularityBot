@@ -7,8 +7,8 @@ Eight match launchers, a manual results recovery shortcut, and a separate Worksh
 | Run-SingularityBot-ForAssistant.cmd | Compiled default (currently Terran) | Recommended baseline run |
 | Run-SingularityBot-Terran.cmd | Terran | Explicit Terran run |
 | Run-SingularityBot-TerranTrainer.cmd | Terran | Terran trainer launcher |
-| Run-SingularityBot-Zerg.cmd | Zerg | Experimental Queen opener; runs from an isolated clean `origin/development` checkout |
-| Run-SingularityBot-ZergTrainer.cmd | Zerg | Alias for the isolated clean-source Queen trainer |
+| Run-SingularityBot-Zerg.cmd | Zerg | Experimental Queen opener through `Run-LocalMatch.ps1 -Mode Zerg` |
+| Run-SingularityBot-ZergTrainer.cmd | Zerg | Zerg trainer through `Run-LocalMatch.ps1 -Mode Zerg` |
 | Run-SingularityBot-Protoss.cmd | Protoss | Experimental Protoss Zealot opener |
 | Run-SingularityBot-Random.cmd | Random accepted race | Uses the host's race-selection acceptance gate |
 | Run-SingularityBot-Mimic.cmd | Zerg | Human-led Zerg match; bot manages mineral-worker assignments only |

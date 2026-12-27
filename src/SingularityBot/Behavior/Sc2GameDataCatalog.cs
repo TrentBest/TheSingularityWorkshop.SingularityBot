@@ -29,6 +29,7 @@ public sealed class Sc2GameDataCatalog
         uint marineMineralCost,
         float marineFoodRequired,
         uint? sprayAbilityId,
+        uint? generateCreepAbilityId,
         uint? rallyWorkersAbilityId,
         uint? orbitalUpgradeAbilityId,
         uint orbitalUpgradeMineralCost,
@@ -58,6 +59,7 @@ public sealed class Sc2GameDataCatalog
         MarineMineralCost = marineMineralCost;
         MarineFoodRequired = marineFoodRequired;
         SprayAbilityId = sprayAbilityId;
+        GenerateCreepAbilityId = generateCreepAbilityId;
         RallyWorkersAbilityId = rallyWorkersAbilityId;
         OrbitalUpgradeAbilityId = orbitalUpgradeAbilityId;
         OrbitalUpgradeMineralCost = orbitalUpgradeMineralCost;
@@ -124,6 +126,8 @@ public sealed class Sc2GameDataCatalog
     public uint MarineMineralCost { get; }
     public float MarineFoodRequired { get; }
     public uint? SprayAbilityId { get; }
+    /// <summary>Primary Overlord GenerateCreep command, resolved only from authoritative match ResponseData.</summary>
+    public uint? GenerateCreepAbilityId { get; }
     public uint? RallyWorkersAbilityId { get; }
     public uint? OrbitalUpgradeAbilityId { get; }
     public uint OrbitalUpgradeMineralCost { get; }
@@ -267,6 +271,7 @@ public sealed class Sc2GameDataCatalog
             marine?.MineralCost ?? 0,
             marine?.FoodRequired ?? 0,
             ResolveSprayAbility(data.Abilities),
+            ResolveUniquePrimaryAbilityIdFrom(data.Abilities, "GenerateCreep"),
             ResolveAbility(data.Abilities, "Rally_Workers"),
             ResolvePreferredPrimaryAbility(data.Abilities, "UpgradeToOrbitalCommand", "UpgradeToOrbital"),
             orbitalUpgradeMineralCost,
@@ -289,6 +294,17 @@ public sealed class Sc2GameDataCatalog
             .Distinct()
             .ToArray();
 
+        return candidates.Length == 1 ? candidates[0] : null;
+    }
+
+    private static uint? ResolveUniquePrimaryAbilityIdFrom(IEnumerable<AbilityData> abilities, string linkName)
+    {
+        var candidates = abilities
+            .Where(ability => ability.AbilityId != 0 && ability.LinkIndex == 0 &&
+                string.Equals(ability.LinkName, linkName, StringComparison.OrdinalIgnoreCase))
+            .Select(ability => ability.AbilityId)
+            .Distinct()
+            .ToArray();
         return candidates.Length == 1 ? candidates[0] : null;
     }
 

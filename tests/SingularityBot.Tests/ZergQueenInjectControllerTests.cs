@@ -95,9 +95,14 @@ public sealed class ZergQueenInjectControllerTests
         Assert.Single(controller.Advance(opening, 1));
         Assert.Equal(2ul, controller.InjectorQueenTag);
 
-        var replacement = Observation(
-            Unit(1, "Hatchery", 10, 10),
-            Queen(3, 14, 10, 50)) with { DeadUnitTags = new HashSet<ulong> { 2 } };
+        var replacement = new NormalizedObservation(
+            100, 1,
+            new[]
+            {
+                Unit(1, "Hatchery", 10, 10),
+                Queen(3, 14, 10, 50)
+            },
+            new HashSet<ulong> { 2 });
         var command = Assert.Single(controller.Advance(replacement, 1)).ActionRaw.UnitCommand;
 
         Assert.Equal(3ul, Assert.Single(command.UnitTags));

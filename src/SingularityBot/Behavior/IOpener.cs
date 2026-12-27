@@ -165,6 +165,7 @@ public sealed class ZergQueenOpener : IOpener
         _queenTumor = null;
         _queenInjectActionSubmitted = false;
         _queenTumorActionSubmitted = false;
+        _poolPhaseEconomyActionSubmitted = false;
         _extractorActionSubmitted = false;
         _initialScoutActionSubmitted = false;
         _expansionBuildActionSubmitted = false;

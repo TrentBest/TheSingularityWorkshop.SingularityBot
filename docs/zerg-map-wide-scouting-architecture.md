@@ -13,17 +13,18 @@ Implemented in the current runtime:
 - Jobs move through reservation, in-progress, deferral, suspension, resumption, and completion. Rejection, damaged-scout retreat, lost units, and lost movement orders return work to the queue tail; jobs remain in the catalog.
 - The Zergling military opener preempts scout dispatch. Active assignments are suspended while the military runtime owns the command channel, then resumed at the queue tail after that milestone completes.
 - The dispatcher runs continuously during the Zerg Queen opener and reconciles assignments against action results and observed movement orders. A short order-visibility grace period prevents immediate reassignment while SC2 catches up.
-- Overlord scouting has no unit-count cap or "second Overlord" exception. Every healthy idle Overlord may claim an available job. Overlords normally stay on the friendly side; they may scout opponent-side sectors only when a completed friendly Hatchery/Lair/Hive owns a sector on the opponent's half, and then only sectors adjacent (including diagonal neighbors) to that owned sector. A town hall in the opponent half is the explicit territorial proof; merely having an Overlord, a scout order, or an observed enemy start does not grant access.
+- Overlord scouting has no unit-count gate. The first Overlord receives an immediate start-axis sector-center transit job, then its matching sector sweep; the second receives a distinct uncovered sector; the third is deliberately eligible for opponent-half sector reconnaissance without requiring an enemy-side town hall. Later Overlords claim distinct uncovered work. Existing external orders remain authoritative.
 - Opponent-start jobs retain an Overseer capability requirement. Overseers can therefore take deeper opponent reconnaissance independently of Overlord territorial permissions. This is routing eligibility, not yet Overseer production.
 - Job-kind priority is assigned by the catalog's central policy; the unit dispatcher supplies scope and capability constraints rather than inventing its own priority ranking.
 - Queen Inject and creep-tumor ability resolution now selects the primary SC2 command (`LinkIndex=0`) using normalized `LinkName`, `FriendlyName`, or `ButtonName`. This matches the captured game data (`SpawnLarva` / `Effect InjectLarva`; `QueenBuild` / `Build CreepTumor Queen`) instead of searching for nonexistent link names. Live energy-spend/cast verification is still required.
 - The economy controller uses a four-supply Overlord reserve. Drone production also preserves the resolved Queen mineral cost.
 
 Still outstanding before calling the whole scouting/economy system operational:
-- Expand job seeding beyond natural-search, observed expansion, and opponent-start objectives to sectors, destructibles, towers, terrain platforms, perches, chokepoints, and buildable regions.
+- Expand incremental job seeding beyond natural-search, observed expansion, sector checkpoints, and opponent-start objectives to destructibles, towers, terrain platforms, perches, chokepoints, and buildable regions.
 - Connect Zergling/military jobs to the same catalog and implement shared defense/attack preemption with resume semantics.
 - Add Overseer production and validate opponent-side routing in a live match.
 - Improve route/risk ranking beyond straight-line distance and add visibility freshness/contact uncertainty.
+- Extend the bounded per-frame seed queue to all dynamic terrain/landmark producers and add measured maximum frame-cost acceptance thresholds.
 - Verify Inject ability resolution and observed energy spend, Queen creep tumor placement, and natural Hatchery completion in a controlled match.
 
 The current catalog is match-local in-memory state. It is durable across assignment lifecycle transitions within a match, not serialized across matches.
@@ -168,7 +169,7 @@ Every eligible unit should have useful work, but it must have only one authorita
 
 Scouting is the lowest-priority general assignment. It fills otherwise idle time:
 
-- The starting Overlord receives the first map-intelligence job immediately. In the normal opening, its first strategic destination is the map's middle / a useful central observation route. In our current acceptance experiment, send it to the best derived first-natural search/expansion candidate so we can verify that candidate and the discovery pipeline.
+- The starting Overlord receives an immediate opening-transit job to the center of the first adjacent sector along the start-location axis. On arrival it claims that sector's durable sweep job. Natural/expansion discovery continues independently in the background.
 - Newly morphed Zerglings and other military units become eligible for scouting when they have no higher-priority order.
 - Idle Mutalisks, Overlords/Overseers, and ground units claim only jobs compatible with their movement and vision capabilities.
 - Units spread across distinct jobs; avoid sending every scout to the same waypoint or sector.

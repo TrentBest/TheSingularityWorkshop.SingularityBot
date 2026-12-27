@@ -26,6 +26,11 @@ public sealed class ZergExpansionScoutController
     private bool _missingScoutLogged;
     private bool _preempted;
     private ulong? _openingScoutTag;
+    private MapPoint? _openingSectorTarget;
+    private readonly List<(string Id, string Kind, MapPoint Target, ScoutJobSide Side, ScoutUnitCapability Capabilities)> _seedQueue = new();
+    private bool _seedQueueInitialized;
+    private int _seedQueueCursor;
+    private uint _lastExpansionRefreshGameLoop;
 
     public ZergExpansionScoutController(uint moveAbilityId)
     {
@@ -140,6 +145,8 @@ public sealed class ZergExpansionScoutController
                 // Hatchery is not a prerequisite for reconnaissance.
                 candidates = candidates.Where(candidate =>
                     (candidate.Kind != "OpeningSectorSweep" || scout.Tag == _openingScoutTag) &&
+                    !(candidate.Kind == "SectorSweep" && _openingSectorTarget is MapPoint openingTarget &&
+                        candidate.Target.DistanceSquaredTo(openingTarget) <= 0.01f) &&
                     (overlordOrdinal >= 3 || candidate.Side != ScoutJobSide.Opponent))
                     .OrderByDescending(candidate =>
                         candidate.Side == ScoutJobSide.Opponent && overlordOrdinal >= 3
@@ -223,79 +230,95 @@ public sealed class ZergExpansionScoutController
         // The starting Overlord receives a direct, map-relative transit objective
         // before natural/resource discovery. Its next job is the same sector's
         // durable sweep checkpoint.
-        var openingSector = GetOpeningSector(map);
-        if (openingSector is not null)
+        if (_openingSectorTarget is null)
         {
-            var target = openingSector.Center;
-            var side = map.Side?.Assess(target) switch
+            var openingSector = GetOpeningSector(map);
+            if (openingSector is not null)
             {
-                MapSide.Friendly => ScoutJobSide.Bot,
-                MapSide.Enemy => ScoutJobSide.Opponent,
-                MapSide.Neutral => ScoutJobSide.Neutral,
-                _ => ScoutJobSide.Bot
-            };
-            OpenJob("opening-transit:overlord-1", "OpeningTransit", target,
-                side, map, observation.GameLoop, ScoutUnitCapability.Flyer);
-            OpenJob($"opening-sector:{openingSector.Id.Column}:{openingSector.Id.Row}",
-                "OpeningSectorSweep", target, side, map, observation.GameLoop,
-                ScoutUnitCapability.Flyer);
-        }
-        // Seed the full baseline before considering visibility. Natural-search
-        // jobs are not a fallback: they coexist with observed expansion sites
-        // and remain in the catalog after those sites become known.
-        var naturalSearch = ExpansionSitePlanner.FindNaturalSearchCandidates(map);
-        for (var index = 0; index < naturalSearch.Count; index++)
-            OpenJob($"natural-search:{index}", "NaturalSearch", naturalSearch[index],
-                ScoutJobSide.Bot, map, observation.GameLoop,
-                ScoutUnitCapability.Flyer);
-
-        // The spatial map already partitions playable terrain into nine stable
-        // sectors. Open one durable checkpoint per sector so scouting expands
-        // beyond the first natural rather than stopping after expansion search.
-        foreach (var sector in map.Sectors)
-        {
-            var side = map.Side?.Assess(sector.Center) switch
-            {
-                MapSide.Friendly => ScoutJobSide.Bot,
-                MapSide.Enemy => ScoutJobSide.Opponent,
-                MapSide.Neutral => ScoutJobSide.Neutral,
-                _ => ScoutJobSide.Unknown
-            };
-            OpenJob($"sector:{sector.Id.Column}:{sector.Id.Row}", "SectorSweep",
-                sector.Center, side, map, observation.GameLoop,
-                ScoutUnitCapability.Flyer);
+                var target = openingSector.Center;
+                _openingSectorTarget = target;
+                var side = map.Side?.Assess(target) switch
+                {
+                    MapSide.Friendly => ScoutJobSide.Bot,
+                    MapSide.Enemy => ScoutJobSide.Opponent,
+                    MapSide.Neutral => ScoutJobSide.Neutral,
+                    _ => ScoutJobSide.Bot
+                };
+                OpenJob("opening-transit:overlord-1", "OpeningTransit", target,
+                    side, map, observation.GameLoop, ScoutUnitCapability.Flyer);
+                OpenJob($"opening-sector:{openingSector.Id.Column}:{openingSector.Id.Row}",
+                    "OpeningSectorSweep", target, side, map, observation.GameLoop,
+                    ScoutUnitCapability.Flyer);
+            }
         }
 
-        // Observed resource clusters become additional expansion intelligence;
-        // they never replace or erase the map-derived search objectives.
-        var observedSites = GetDistinctSiteTargets(
-            ExpansionSitePlanner.FindTownHallCandidates(observation, map));
-        foreach (var target in observedSites)
+        // Build the static map-derived queue once, then materialize only one
+        // objective per observation frame. Dispatch never waits for the queue
+        // to finish; the first Overlord can move while the rest is prepared.
+        if (!_seedQueueInitialized)
         {
-            // The site estimate is derived from observed resource positions and
-            // can drift fractionally as visibility/observations change. The job
-            // ID is integer-quantized, so its stored geometry must use that same
-            // canonical point or a stable ID can be reopened with a new target.
-            var stableTarget = new MapPoint(MathF.Round(target.X), MathF.Round(target.Y));
-            var side = map.Side?.Assess(stableTarget) switch
+            var naturalSearch = ExpansionSitePlanner.FindNaturalSearchCandidates(map);
+            for (var index = 0; index < naturalSearch.Count; index++)
             {
-                MapSide.Friendly => ScoutJobSide.Bot,
-                MapSide.Enemy => ScoutJobSide.Opponent,
-                MapSide.Neutral => ScoutJobSide.Neutral,
-                _ => ScoutJobSide.Unknown
-            };
-            var id = $"expansion:{stableTarget.X:F0}:{stableTarget.Y:F0}";
-            OpenJob(id, "ObservedExpansion", stableTarget, side, map, observation.GameLoop,
-                ScoutUnitCapability.Flyer);
+                var target = naturalSearch[index];
+                _seedQueue.Add(($"natural-search:{index}", "NaturalSearch", target,
+                    ScoutJobSide.Bot, ScoutUnitCapability.Flyer));
+            }
+
+            foreach (var sector in map.Sectors)
+            {
+                var side = map.Side?.Assess(sector.Center) switch
+                {
+                    MapSide.Friendly => ScoutJobSide.Bot,
+                    MapSide.Enemy => ScoutJobSide.Opponent,
+                    MapSide.Neutral => ScoutJobSide.Neutral,
+                    _ => ScoutJobSide.Unknown
+                };
+                _seedQueue.Add(($"sector:{sector.Id.Column}:{sector.Id.Row}", "SectorSweep",
+                    sector.Center, side, ScoutUnitCapability.Flyer));
+            }
+
+            foreach (var candidate in map.SpawnState.OpponentCandidates.Where(candidate =>
+                candidate.Position.DistanceSquaredTo(map.SpawnState.FriendlyStart) > 0.0001f))
+                _seedQueue.Add(("opponent-start:" + candidate.Id, "OpponentStart",
+                    candidate.Position, ScoutJobSide.Opponent,
+                    ScoutUnitCapability.Flyer | ScoutUnitCapability.Overseer));
+
+            _seedQueueInitialized = true;
         }
 
-        // Spawn candidates on the far side are durable opponent-intelligence
-        // jobs. The catalog itself enforces the Overseer capability gate.
-        foreach (var candidate in map.SpawnState.OpponentCandidates.Where(candidate =>
-            candidate.Position.DistanceSquaredTo(map.SpawnState.FriendlyStart) > 0.0001f))
-            OpenJob("opponent-start:" + candidate.Id, "OpponentStart",
-                candidate.Position, ScoutJobSide.Opponent, map, observation.GameLoop,
-                ScoutUnitCapability.Flyer | ScoutUnitCapability.Overseer);
+        if (_seedQueueCursor < _seedQueue.Count)
+        {
+            var pending = _seedQueue[_seedQueueCursor++];
+            OpenJob(pending.Id, pending.Kind, pending.Target, pending.Side,
+                map, observation.GameLoop, pending.Capabilities);
+        }
+
+        // Resource clustering is deliberately lower-frequency work. Once the
+        // static map queue is ready, refresh observed expansion intelligence at
+        // a bounded cadence rather than reclustering every frame.
+        if (_seedQueueCursor >= _seedQueue.Count &&
+            (_lastExpansionRefreshGameLoop == 0 ||
+             observation.GameLoop - _lastExpansionRefreshGameLoop >= 32))
+        {
+            _lastExpansionRefreshGameLoop = observation.GameLoop;
+            var observedSites = GetDistinctSiteTargets(
+                ExpansionSitePlanner.FindTownHallCandidates(observation, map));
+            foreach (var target in observedSites)
+            {
+                var stableTarget = new MapPoint(MathF.Round(target.X), MathF.Round(target.Y));
+                var side = map.Side?.Assess(stableTarget) switch
+                {
+                    MapSide.Friendly => ScoutJobSide.Bot,
+                    MapSide.Enemy => ScoutJobSide.Opponent,
+                    MapSide.Neutral => ScoutJobSide.Neutral,
+                    _ => ScoutJobSide.Unknown
+                };
+                var id = $"expansion:{stableTarget.X:F0}:{stableTarget.Y:F0}";
+                OpenJob(id, "ObservedExpansion", stableTarget, side, map,
+                    observation.GameLoop, ScoutUnitCapability.Flyer);
+            }
+        }
     }
 
     private static Sector? GetOpeningSector(SpatialMap map)

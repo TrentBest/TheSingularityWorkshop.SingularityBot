@@ -363,3 +363,71 @@ cells, these are traversable elevation changes rather than arbitrary cliff
 boundaries. They are evidence for ramp discovery, not a complete ramp/choke
 classifier: transition edges still need clustering, route association from main
 to natural, and corridor-width measurement before the Pool preference changes.
+
+## 11. Frame-budgeted scouting and opening Overlord choreography
+
+The scout manager is a persistent, incremental planner. It must never rebuild, score, and sort the entire map catalog synchronously in one observation frame.
+
+### Planning budget
+
+- Separate immutable map preparation from observation-driven job discovery.
+- Cache the map's sector geometry, start-location axis, neighbor graph, and candidate sector centers once.
+- Advance job discovery through a deterministic cursor. Each game frame performs a bounded amount of work (for example, one sector or a small fixed batch of candidates), then yields.
+- Cache resource-cluster extraction and refresh it only when relevant neutral/resource observations change; do not repeatedly recluster every visible mineral field on every frame.
+- Keep the job board usable while it is being populated. Dispatch from the already-built portion immediately; later frames extend the queue.
+- Keep per-frame work bounded and predictable. No blocking wait, full-map rescan, or all-candidates sort in the action path.
+- Preserve stable job IDs and original opening game loops across incremental discovery. A partially built catalog is a valid state, not an error.
+- Add diagnostics for planning items processed, elapsed planning time, pending work, and maximum frame cost. Tests should prove the work budget is honored over multiple calls.
+
+### Opening Overlord assignments
+
+The starting Overlord is a live strategic asset from the first observation. It must receive a move command immediately when map geometry and the unit are available; it must not wait for the second Overlord, a complete job catalog, or the natural-expansion scan.
+
+1. Resolve the friendly and opponent start-location candidates and derive the start-to-start axis. If the enemy start is unresolved, use the candidate corridor rather than inventing a resolved enemy base.
+2. Select the center of the first traversable-by-flyer sector adjacent to the friendly start sector and lying along that axis toward the opponent. Create a dedicated opening-transit job at that sector center and dispatch it to Overlord 1.
+3. On arrival, complete the transit checkpoint and let the Overlord claim the corresponding normal `SectorSweep` job. This keeps opening movement and durable intelligence work in one job system.
+4. Overlord 2 receives a distinct next-best sector-center checkpoint, not the first Overlord's destination. Job selection must account for assignments already in progress so scouts spread out.
+5. Overlord 3 is the first deliberate opponent-half scout. Its initial target is the best safe sector center on the opponent side along the start axis, with a route/retreat policy and no requirement to own an enemy-side Hatchery first. Opponent-start confirmation remains a separate, higher-value intelligence job.
+6. Every subsequent Overlord receives the highest-value uncovered sector/expansion/perch job that is not already reserved or recently verified. Do not encode a permanent one-unit-per-sector limit; revisit stale or strategically important sectors when their evidence expires.
+7. A damaged scout, urgent threat, or explicit higher-priority order can preempt scouting. Preserve the job and return it to the queue rather than losing progress.
+
+The first three roles are opening priorities, not permanent hard-coded unit identities. If an Overlord dies or is unavailable, the next eligible Overlord fills the earliest uncovered role.
+
+## 12. Forward creep network
+
+Creep is a strategic map-control system. The desired result is fast, dense, connected coverage toward the opponent, with useful overlap from rearward sources rather than wasteful repeated casts in the same small area.
+
+### Queen doctrine
+
+- Keep a small home-defense reserve near mineral lines and town halls; do not park the entire Queen force there.
+- The forward Queen group advances with the creep edge. It places tumors at the maximum legal forward reach from existing creep, subject to placement validation, energy, safety, and spacing.
+- Prefer tumor locations that extend connected coverage toward the opponent and fill meaningful gaps. Avoid placing a new tumor where its useful coverage is almost entirely redundant with active tumors.
+- Use the actual resolved Queen tumor ability and SC2 placement/creep validation. Do not assume a fixed 10/11 range if game data or query results establish a different legal range.
+- Inject is still important: maintain enough Queens to inject productive town halls while assigning the majority of the available spread capacity to forward creep. Inject and creep roles should be explicit, observable, and reassignable as the map develops.
+- Queens should not be left idle after a tumor. Once their command/energy/safety state allows, they advance to the next frontier position or support the forward group.
+
+### Tumor lifecycle and coverage
+
+- Track every observed active Creep Tumor by tag, position, owner, build/active state, cooldown/ability readiness when observable, and last successful spread.
+- A newly planted tumor is not treated as immediately available for another cast. Keep its cooldown/planting lifecycle explicit.
+- As soon as a tumor is active, create a coverage task for its next useful spread opportunity. A rear tumor should help fill the gaps behind the forward edge while forward Queens establish new depth.
+- Reconcile predicted coverage with observed creep/placement evidence. Never claim a tile is covered merely because a cast was requested.
+- Prefer connected frontier growth and gap filling. Overlap is useful when it closes a gap or protects a corridor; otherwise score it as diminishing information/coverage value.
+- Reopen stale or invalidated coverage tasks when creep disappears, a tumor dies, or a previously legal location becomes unavailable.
+
+### Overlord-assisted creep (capability-gated)
+
+Create a dedicated Overlord creep-support manager, but activate it only when the active SC2 game data and researched/available abilities prove that the current Overlord can deploy creep. Standard Overlords must not be issued a guessed or unsupported ability.
+
+When that capability is present:
+- Assign eligible Overlords to active tumors or forward Queen tumor sites as mobile creep-support units.
+- For an active tumor, position the Overlord at the farthest legal useful point within its verified deployment range, while preserving a safe egress route. It should be in position before the tumor's cooldown/planting window ends so deployment does not add avoidable idle time.
+- For a forward Queen, position the Overlord near the maximum verified support range beyond the Queen's default reach, allowing the Queen and Overlord to create complementary coverage rather than identical circles.
+- Keep assignments distinct and persistent; do not send several Overlords to the same tumor unless the coverage planner demonstrates a real gap or threat.
+- Recompute the desired position when the tumor/Queen moves, the creep frontier changes, an enemy threat appears, or the ability/placement query rejects the candidate.
+- Record requested, accepted, and observed deployment separately. A successful command response is not proof that creep appeared.
+
+### Strategic operating picture
+
+The default posture is forward spread with a limited home-defense reserve. Inject sustains the Drone engine; forward Queens create the advancing tumor chain; rear tumors and, when capability exists, Overlord support fill coverage gaps and reduce wasted cooldown time. The objective is comprehensive connected creep coverage as quickly as safe placement and the available energy/cooldowns permit—not simply the largest count of Queens or tumors.
+

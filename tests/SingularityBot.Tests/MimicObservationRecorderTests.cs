@@ -18,10 +18,10 @@ public sealed class MimicObservationRecorderTests
         Assert.Contains(events, item =>
             item.Name == "ObservedStructurePlacement" &&
             item.UnitTag == 10 &&
-            item.Details.Contains("x=120.50;y=44.25", StringComparison.Ordinal));
+            item.Details.Contains("x=120.50;y=44.25"));
         Assert.Contains(events, item =>
             item.Name == "ObservedStructureProgress" &&
-            item.Details.Contains("progressBucket=1", StringComparison.Ordinal));
+            item.Details.Contains("progressBucket=1"));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class MimicObservationRecorderTests
         }), new HashSet<uint>());
 
         var orderEvent = Assert.Single(first.Where(item => item.Name == "ObservedUnitOrder"));
-        Assert.Contains("16::40.5:55.3", orderEvent.Details, StringComparison.Ordinal);
+        Assert.Contains("16::40.5:55.3", orderEvent.Details);
         Assert.Empty(unchanged);
         Assert.Single(changed.Where(item => item.Name == "ObservedUnitOrder"));
     }

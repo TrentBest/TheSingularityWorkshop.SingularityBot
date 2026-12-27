@@ -10,6 +10,7 @@ namespace SingularityBot.Behavior;
 public static class ZergQueenProductionTargetPolicy
 {
     public const int QueensPerAdditionalBase = 2;
+    public const int StrategicQueenTarget = 16;
 
     public static int GetDesiredQueenCount(NormalizedObservation observation)
     {
@@ -38,6 +39,7 @@ public static class ZergQueenProductionTargetPolicy
             unit.BuildProgress >= 1f &&
             (unit.UnitKind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
              unit.UnitKind.Equals("Hive", StringComparison.OrdinalIgnoreCase)));
-        return checked(3 + (lairCompleted ? 1 : 0) + (completedBases - 2) * QueensPerAdditionalBase);
+        return Math.Min(StrategicQueenTarget,
+            checked(3 + (lairCompleted ? 1 : 0) + (completedBases - 2) * QueensPerAdditionalBase));
     }
 }

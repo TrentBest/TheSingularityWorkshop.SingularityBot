@@ -393,6 +393,7 @@ The starting Overlord is a live strategic asset from the first observation. It m
 3. On arrival, complete the transit checkpoint and let the Overlord claim the corresponding normal `SectorSweep` job. This keeps opening movement and durable intelligence work in one job system.
 4. Overlord 2 receives a distinct next-best sector-center checkpoint, not the first Overlord's destination. Job selection must account for assignments already in progress so scouts spread out.
 5. Overlord 3 is the first deliberate opponent-half scout. Its initial target is the best safe sector center on the opponent side along the start axis, with a route/retreat policy and no requirement to own an enemy-side Hatchery first. Opponent-start confirmation remains a separate, higher-value intelligence job.
+   If the enemy spawn is not resolved, derive a provisional axis from the remaining SC2 start candidates and mark the corresponding far-side sectors as candidate-opponent intelligence; do not claim that a candidate is the confirmed enemy base.
 6. Every subsequent Overlord receives the highest-value uncovered sector/expansion/perch job that is not already reserved or recently verified. Do not encode a permanent one-unit-per-sector limit; revisit stale or strategically important sectors when their evidence expires.
 7. A damaged scout, urgent threat, or explicit higher-priority order can preempt scouting. Preserve the job and return it to the queue rather than losing progress.
 

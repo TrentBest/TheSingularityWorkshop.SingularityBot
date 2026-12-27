@@ -33,6 +33,7 @@ public static class Program
             Sc2Diagnostics.StartSessionLog();
 
         var passiveBaseline = args.Contains("--passive-baseline", StringComparer.Ordinal);
+        var mimicWorkersOnly = args.Contains("--mimic-workers-only", StringComparer.Ordinal);
         var diagnostics = !args.Contains("--no-diagnostics", StringComparer.Ordinal);
         var diagnosticsRequested = args.Contains("--diagnostics", StringComparer.Ordinal);
         var designatedAreaArgument = args.FirstOrDefault(argument =>
@@ -82,6 +83,7 @@ public static class Program
             !string.Equals(argument, "--passive-baseline", StringComparison.Ordinal) &&
             !string.Equals(argument, "--diagnostics", StringComparison.Ordinal) &&
             !string.Equals(argument, "--no-diagnostics", StringComparison.Ordinal) &&
+            !string.Equals(argument, "--mimic-workers-only", StringComparison.Ordinal) &&
             !(index > 0 && args[index - 1] == "--Map")).ToArray();
         // Never infer ladder mode from the presence of connection arguments. IDE
         // launch profiles and host processes can contribute arguments; local Play
@@ -127,6 +129,9 @@ public static class Program
             throw new ArgumentException("--diagnostics-dir and --match-output-dir are local-run options, not ladder arguments.", nameof(args));
         if (passiveBaseline && !localRun)
             throw new ArgumentException("--passive-baseline is a local-run option, not a ladder argument.", nameof(args));
+        if (mimicWorkersOnly && (!localRun || explicitRace != Race.Zerg ||
+            !string.Equals(selectedModeId, "zerg.queen.v1", StringComparison.Ordinal)))
+            throw new ArgumentException("--mimic-workers-only requires a local Zerg match using zerg.queen.v1.", nameof(args));
         if (args.Contains("--no-diagnostics", StringComparer.Ordinal) && !localRun)
             throw new ArgumentException("--no-diagnostics is a local-run option, not a ladder argument.", nameof(args));
 
@@ -193,7 +198,8 @@ public static class Program
         var bot = new SingularityBot(
             passiveBaseline: passiveBaseline,
             writeDiagnostics: writeDiagnostics,
-            botDefinition: selectedDefinition);
+            botDefinition: selectedDefinition,
+            mimicWorkersOnly: mimicWorkersOnly);
         // The local GameConnection supports real SC2 query requests. Keep the
         // compatibility fallback for external ladder hosts that only implement Bot.
         bot.UseHostQueryTransport = localRun;
@@ -221,7 +227,8 @@ public static class Program
             beforeConnect?.Invoke(bot);
             if (localRun)
                 connection.RunSinglePlayer(bot, selectedConfiguration.MapName, requestedRace,
-                    selectedConfiguration.OpponentRace, selectedConfiguration.OpponentDifficulty).GetAwaiter().GetResult();
+                    selectedConfiguration.OpponentRace, selectedConfiguration.OpponentDifficulty,
+                    realtime: mimicWorkersOnly).GetAwaiter().GetResult();
             else
                 connection.RunLadder(bot, requestedRace, connectionArgs).GetAwaiter().GetResult();
         }

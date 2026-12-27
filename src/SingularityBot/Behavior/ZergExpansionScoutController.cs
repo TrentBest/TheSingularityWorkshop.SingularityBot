@@ -7,14 +7,15 @@ namespace SingularityBot.Behavior;
 /// <summary>
 /// Live dispatcher for the match-local scout-job catalog. Map-derived and
 /// observed objectives are opened once, retained for the match, and assigned
-/// to capability-appropriate scouts. Overlords stay on the bot side;
-/// opponent-side objectives are reserved for Overseers.
+/// to capability-appropriate scouts. Overlords cover the friendly side and
+/// expand into opponent-side sectors only when a completed friendly town hall
+/// establishes ownership of a sector across the map divider. Overseers own
+/// unrestricted opponent-side reconnaissance.
 /// </summary>
 public sealed class ZergExpansionScoutController
 {
     public const float RetreatHealthFraction = 0.25f;
     private const float ArrivalRadius = 2.5f;
-    private const int MaximumOverlordScouts = 2;
     private readonly uint _moveAbilityId;
     private readonly ScoutJobCatalog _catalog = new();
     private readonly Dictionary<ulong, string> _assignments = new();
@@ -106,45 +107,37 @@ public sealed class ZergExpansionScoutController
         if (_pendingJobId is not null)
             return Array.Empty<SC2APIProtocol.Action>();
 
-        var activeOverlordAssignments = _assignments.Keys.Count(tag =>
-            scouts.Any(unit => unit.Tag == tag &&
-                unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase)));
         foreach (var scout in scouts)
         {
             var isOverlord = scout.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase);
             if (isOverlord && (scout.HealthMax <= 0 ||
                 scout.Health / scout.HealthMax <= RetreatHealthFraction))
                 continue;
-            if (isOverlord && activeOverlordAssignments >= MaximumOverlordScouts)
-                continue;
             if (_assignments.ContainsKey(scout.Tag))
                 continue;
 
             var profile = CreateProfile(scout, spatialMap);
-            var scope = isOverlord ? ScoutJobScope.BotSide : ScoutJobScope.OpponentsSide;
-            var candidates = _catalog.HighestPriority(scope, profile);
+            var candidates = _catalog.HighestPriority(
+                isOverlord ? ScoutJobScope.EntireMap : ScoutJobScope.OpponentsSide,
+                profile);
 
-            // A second Overlord is useful only when it can cover another
-            // independently observed expansion. Do not send it to a generic
-            // sector/natural-search checkpoint merely because the first
-            // Overlord already has a move order.
             if (isOverlord)
             {
-                var existingOverlordTargets = scouts
-                    .Where(unit => unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase))
-                    .SelectMany(unit => unit.Orders
-                        .Where(order => order.AbilityId == _moveAbilityId &&
-                            order.TargetPositionX.HasValue && order.TargetPositionY.HasValue)
-                        .Select(order => new MapPoint(order.TargetPositionX!.Value, order.TargetPositionY!.Value)))
-                    .ToArray();
+                // Overlord count never gates scouting. The only opponent-side
+                // exception is territorial: a completed friendly town hall must
+                // own a sector on the opponent's half, and the scout may work
+                // sectors immediately adjacent to that owned sector.
+                var ownedOpponentSectors = GetOwnedOpponentSectors(friendlies, spatialMap);
+                candidates = candidates.Where(candidate =>
+                    candidate.Side != ScoutJobSide.Opponent ||
+                    IsAdjacentToOwnedSector(candidate.Target, ownedOpponentSectors, spatialMap));
 
-                if (existingOverlordTargets.Length > 0)
-                {
-                    candidates = candidates.Where(candidate =>
-                        candidate.Kind == "ObservedExpansion" &&
-                        existingOverlordTargets.All(target =>
-                            candidate.Target.DistanceSquaredTo(target) > 100f));
-                }
+                candidates = candidates
+                    .OrderByDescending(candidate =>
+                        candidate.Side == ScoutJobSide.Opponent ? 120 : candidate.Priority)
+                    .ThenBy(candidate => candidate.QueueOrder)
+                    .ThenBy(candidate => candidate.Target.DistanceSquaredTo(profile.Position))
+                    .ToArray();
             }
 
             var job = candidates.FirstOrDefault();
@@ -399,6 +392,37 @@ public sealed class ZergExpansionScoutController
             _pendingJobId = null;
             _pendingUnitTag = null;
         }
+    }
+
+    private static HashSet<SectorId> GetOwnedOpponentSectors(
+        IReadOnlyList<UnitObservationFacts> friendlies, SpatialMap map)
+    {
+        var owned = new HashSet<SectorId>();
+        if (map.Side is null)
+            return owned;
+
+        foreach (var townHall in friendlies.Where(unit =>
+            unit.BuildProgress >= 1f && IsBase(unit.UnitKind)))
+        {
+            var position = new MapPoint(townHall.PositionX, townHall.PositionY);
+            if (map.Side.Assess(position) == MapSide.Enemy)
+                owned.Add(map.GetSector(position).Id);
+        }
+
+        return owned;
+    }
+
+    private static bool IsAdjacentToOwnedSector(
+        MapPoint target, IReadOnlySet<SectorId> ownedOpponentSectors, SpatialMap map)
+    {
+        if (ownedOpponentSectors.Count == 0 || map.Side?.Assess(target) != MapSide.Enemy)
+            return false;
+
+        var targetSector = map.GetSector(target).Id;
+        return ownedOpponentSectors.Any(owned =>
+            Math.Abs(owned.Column - targetSector.Column) <= 1 &&
+            Math.Abs(owned.Row - targetSector.Row) <= 1 &&
+            (owned.Column != targetSector.Column || owned.Row != targetSector.Row));
     }
 
     private static ScoutUnitProfile CreateProfile(UnitObservationFacts scout, SpatialMap map)

@@ -71,6 +71,30 @@ public sealed class ZergOverlordCreepScreenControllerTests
     }
 
     [Fact]
+    public void Advance_LatchesRejectedCommandsAndRetriesOnlyAfterBackoff()
+    {
+        var controller = new ZergOverlordCreepScreenController(16, 1692);
+        var units = new[]
+        {
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(4, "Lair", 10, 10, 1500, 1500),
+            Unit(2, "Zergling", 30, 30, 35, 35),
+            Unit(3, "Overlord", 20, 20, 200, 200)
+        };
+        var opening = ObservationAt(100, units);
+
+        Assert.Single(controller.Advance(opening));
+        Assert.Empty(controller.Advance(opening));
+
+        var rejected = new SC2APIProtocol.ResponseAction();
+        rejected.Result.Add(SC2APIProtocol.ActionResult.CantBuildLocationInvalid);
+        controller.OnActionResult(rejected);
+        Assert.Empty(controller.Advance(opening));
+
+        Assert.Single(controller.Advance(ObservationAt(324, units)));
+    }
+
+    [Fact]
     public void Advance_DoesNotToggleAnOverlordAlreadyGeneratingCreep()
     {
         var controller = new ZergOverlordCreepScreenController(16, 1692);
@@ -89,7 +113,10 @@ public sealed class ZergOverlordCreepScreenControllerTests
     }
 
     private static NormalizedObservation Observation(params UnitObservationFacts[] units) =>
-        new(100, 1, units, new HashSet<ulong>());
+        ObservationAt(100, units);
+
+    private static NormalizedObservation ObservationAt(uint gameLoop, params UnitObservationFacts[] units) =>
+        new(gameLoop, 1, units, new HashSet<ulong>());
 
     private static UnitObservationFacts Unit(
         ulong tag, string kind, float x, float y, float health, float healthMax) =>

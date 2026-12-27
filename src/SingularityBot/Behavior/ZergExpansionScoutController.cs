@@ -144,6 +144,7 @@ public sealed class ZergExpansionScoutController
                 // The third is deliberately sent across the map divider; an enemy-side
                 // Hatchery is not a prerequisite for reconnaissance.
                 candidates = candidates.Where(candidate =>
+                    (candidate.Kind != "OpeningTransit" || overlordOrdinal <= 2) &&
                     (candidate.Kind != "OpeningSectorSweep" || scout.Tag == _openingScoutTag) &&
                     !(candidate.Kind == "SectorSweep" && _openingSectorTarget is MapPoint openingTarget &&
                         candidate.Target.DistanceSquaredTo(openingTarget) <= 0.01f) &&

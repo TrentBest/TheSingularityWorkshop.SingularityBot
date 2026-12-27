@@ -183,6 +183,23 @@ public sealed class ZergEconomyProductionControllerTests
     }
 
     [Fact]
+    public void Controller_MimicWorkerEconomyDoesNotReserveMineralsForQueens()
+    {
+        var controller = CreateController();
+        var ready = Observation(50, 13, 30, Units(12).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
+        }).ToArray());
+
+        var drone = controller.TryCreateAction(
+            ready, desiredDroneCount: 30, reserveQueenMinerals: false);
+
+        Assert.NotNull(drone);
+        Assert.Equal(1345, drone!.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal("Drone-economy-submitted", controller.LastDecision);
+    }
+
+    [Fact]
     public void Controller_UsesLowerQueenCostWhenAuthoritativeGameDataReports150()
     {
         var controller = CreateController(150);

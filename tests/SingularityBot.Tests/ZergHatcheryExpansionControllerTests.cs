@@ -33,6 +33,7 @@ public sealed class ZergHatcheryExpansionControllerTests
         for (var index = 1; index < query.Placements.Count; index++)
             approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         controller.OnQueryResult(approved);
+        Assert.True(controller.HasReservedBuilder);
 
         var move = Assert.Single(controller.Advance(opening, Map()));
         Assert.Equal(16, move.ActionRaw.UnitCommand.AbilityId);
@@ -75,6 +76,7 @@ public sealed class ZergHatcheryExpansionControllerTests
         controller.OnActionResult(accepted);
         Assert.True(controller.IsStarted);
         Assert.False(controller.IsComplete);
+        Assert.False(controller.HasReservedBuilder);
 
         var constructing = Observation(
             Unit(1, "Hatchery", 10, 10, 1500, 1500),

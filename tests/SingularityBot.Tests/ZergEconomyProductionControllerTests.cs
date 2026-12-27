@@ -162,6 +162,27 @@ public sealed class ZergEconomyProductionControllerTests
     }
 
     [Fact]
+    public void Controller_CanYieldOneDroneOrderForExpansionPrepositioning()
+    {
+        var controller = CreateController();
+        var ready = Observation(300, 17, 30, Units(17).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
+        }).ToArray());
+
+        var yielded = controller.TryCreateAction(
+            ready, desiredDroneCount: 14, allowDroneProduction: false);
+
+        Assert.Null(yielded);
+        Assert.False(controller.HasPendingAction);
+        Assert.Equal("yielding-worker-order-for-expansion-preposition", controller.LastDecision);
+
+        var drone = controller.TryCreateAction(ready, desiredDroneCount: 14);
+        Assert.NotNull(drone);
+        Assert.Equal(1345, drone!.ActionRaw.UnitCommand.AbilityId);
+    }
+
+    [Fact]
     public void Controller_UsesLowerQueenCostWhenAuthoritativeGameDataReports150()
     {
         var controller = CreateController(150);

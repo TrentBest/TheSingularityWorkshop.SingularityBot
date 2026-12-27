@@ -16,12 +16,14 @@ The launcher:
 - does **not** advance the Queen opener or issue automatic construction,
   production, army, or tactical actions;
 - keeps the shared worker-to-mineral assignment planner active for Drones;
+- assigns up to three Drones to each completed Extractor, counting gas workers
+  you assigned manually toward the same saturation target;
 - writes the ordinary run evidence and binary event timeline.
 
-The worker manager only owns its mineral assignments. A Drone with a non-mineral
-order is not overwritten, so player-issued construction, movement, and other
-orders remain in control. Gas-worker saturation is not yet automated in this
-first slice; that is a follow-on worker-economy capability.
+The worker manager owns mineral reservations and gas assignments. A Drone with
+a non-mineral order is not overwritten, so player-issued construction, movement,
+and other orders remain in control. Gas assignments are released if you issue a
+different order or the Extractor disappears.
 
 ## Captured evidence
 
@@ -62,8 +64,8 @@ authoring pass can interpret the event sequence into higher-level intent:
 - SC2 real-time mode is enabled for human interaction; it is not the accelerated
   non-realtime trainer.
 - The bot's autonomous authority is limited to mineral-worker assignments.
-- Gas saturation, explicit human-input provenance, high-level intent extraction,
-  strategy replay, and optimization are future increments.
+- Explicit human-input provenance, high-level intent extraction, strategy replay,
+  and optimization are future increments.
 - A clean launcher exit is not proof of a won match. Use the captured run evidence
   to assess whether the player and worker manager completed the intended session.
 

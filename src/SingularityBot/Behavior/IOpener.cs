@@ -584,7 +584,11 @@ public sealed class ZergQueenOpener : IOpener
             !observation.DeadUnitTags.Contains(unit.Tag) &&
             (unit.UnitKind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
              unit.UnitKind.Equals("Hive", StringComparison.OrdinalIgnoreCase))))
+        {
+            _lairMorphAcceptedAwaitingObservation = true;
+            _state = "LairMorphObserved";
             return Array.Empty<SC2APIProtocol.Action>();
+        }
 
         var mainHatcheryTag = _hatcheryExpansion?.MainHatcheryTag;
         var hatchery = observation.Units.FirstOrDefault(unit =>

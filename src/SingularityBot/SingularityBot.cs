@@ -60,6 +60,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private readonly GameStateContext _gameState = new();
     private readonly bool _passiveBaseline;
     private readonly bool _writeDiagnostics;
+    private readonly bool _mimicWorkersOnly;
     private readonly Sc2PassiveBaselineRecorder _baselineRecorder = new();
     private readonly Sc2OpeningTraceRecorder _openingTrace = new();
     private readonly WorkerRouteTraceRecorder _workerRouteTrace = new();
@@ -79,8 +80,13 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         BotDefinition botDefinition = null,
         ICompiledBotStrategy compiledStrategy = null,
         BotDoctrineDefinition doctrineDefinition = null,
-        BotDoctrineRuntimeCatalog doctrineCatalog = null)
+        BotDoctrineRuntimeCatalog doctrineCatalog = null,
+        bool mimicWorkersOnly = false)
     {
+        _mimicWorkersOnly = mimicWorkersOnly;
+        if (mimicWorkersOnly && botDefinition?.Race != "Zerg")
+            throw new ArgumentException("Mimic worker-management mode currently requires a Zerg definition.", nameof(mimicWorkersOnly));
+
         if ((doctrineDefinition is null) != (doctrineCatalog is null))
             throw new ArgumentException("A doctrine definition and trusted runtime catalog must be supplied together.");
 
@@ -873,30 +879,37 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             // the shared worker economy. Allocate the opening mineral line in
             // the same planner used by Terran and Protoss, then translate those
             // reservations into immediate race-neutral gather commands.
-            var raceActions = _activeOpener is ZergQueenOpener zergQueenOpener
-                ? zergQueenOpener.Advance(normalized, SpatialMap).ToList()
-                : _activeOpener.Advance(normalized).ToList();
+            var raceActions = _mimicWorkersOnly
+                ? new List<SC2APIProtocol.Action>()
+                : _activeOpener is ZergQueenOpener zergQueenOpener
+                    ? zergQueenOpener.Advance(normalized, SpatialMap).ToList()
+                    : _activeOpener.Advance(normalized).ToList();
             _activeOpenerSubmittedActions = raceActions.ToArray();
 
-            // The opener path returns early below, before the general gameplay
-            // query pump. Resolve its placement request here or a Zerg opener can
-            // remain in NeedPlacement forever without ever submitting a Pool build.
-            Sc2OpenerQueryDispatcher.TryDispatch(
-                _activeOpener,
-                UseHostQueryTransport,
-                query => Sc2QueryFallback.Resolve(query, _gameData, SpatialTerrain, normalized),
-                (query, response) =>
-                {
-                    if (_writeDiagnostics)
+            // Mimic leaves construction, production, army control and tactical
+            // choices to the human. The shared worker allocator remains active;
+            // its commands are limited to Drones it currently owns for mining.
+            if (!_mimicWorkersOnly)
+            {
+                Sc2OpenerQueryDispatcher.TryDispatch(
+                    _activeOpener,
+                    UseHostQueryTransport,
+                    query => Sc2QueryFallback.Resolve(query, _gameData, SpatialTerrain, normalized),
+                    (query, response) =>
                     {
-                        _binaryTrace.RecordDecision(
-                            normalized.GameLoop,
-                            "OpenerQueryResolved",
-                            $"mode={_activeOpener.ModeId};placements={query.Placements.Count};" +
-                            $"success={response.Placements.Count(item => item.Result == ActionResult.Success)};" +
-                            $"results={string.Join("|", response.Placements.Select(item => item.Result))}");
-                    }
-                });
+                        if (_writeDiagnostics)
+                        {
+                            _binaryTrace.RecordDecision(
+                                normalized.GameLoop,
+                                "OpenerQueryResolved",
+                                $"mode={_activeOpener.ModeId};placements={query.Placements.Count};" +
+                                $"success={response.Placements.Count(item => item.Result == ActionResult.Success)};" +
+                                $"results={string.Join("|", response.Placements.Select(item => item.Result))}");
+                        }
+                    });
+                if (_writeDiagnostics)
+                    _binaryTrace.RecordDecision(normalized.GameLoop, "Mimic", "worker-manager=disabled-for-strategy-actions");
+            }
 
             var openerWorkerPathingQuery = _workerAssignments.PrepareInitialPathingQuery(normalized);
             if (openerWorkerPathingQuery is not null)

@@ -382,9 +382,11 @@ public sealed class ZergQueenOpener : IOpener
         // The old Zerg slice stopped after its first pair and left no macro
         // producer behind. Match Terran's one-order/evidence-gated discipline:
         // restore supply, grow the Drone line, then resume Queen coverage.
-        // Hold the worker line at thirteen until the expansion, three-Queen
-        // natural assignment, Extractor and first Lair have all landed. Then
-        // resume the normal per-base worker target.
+        // The Pool-construction window may first restore the worker line to
+        // fourteen after its builder replacement is observed. Once the Pool is
+        // complete, hold the staged macro target at thirteen until the expansion,
+        // three-Queen natural assignment, Extractor and first Lair have landed;
+        // then resume the normal per-base worker target.
         var desiredQueens = ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation);
         var progress = Sc2RaceProductionProgressReconciler.Reconcile(_queenProfile, _queen, observation);
         var lairCompleteForEconomy = observation.Units.Any(unit =>

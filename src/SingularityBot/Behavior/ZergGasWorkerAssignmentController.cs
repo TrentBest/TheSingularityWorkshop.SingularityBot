@@ -55,11 +55,6 @@ public sealed class ZergGasWorkerAssignmentController
 
             var orderTargetsExtractor = worker.Orders.Any(order =>
                 order.TargetUnitTag == pair.Value.ExtractorTag);
-            var orderTargetsTownHall = worker.Orders.Any(order =>
-                order.TargetUnitTag is ulong targetTag &&
-                observation.Units.Any(target =>
-                    target.Tag == targetTag && target.Alliance == UnitAlliance.Self &&
-                    IsTownHall(target.UnitKind)));
             var hasExplicitOverrideOrder = worker.Orders.Any(order =>
                 order.TargetPositionX.HasValue ||
                 order.TargetUnitTag is ulong targetTag &&

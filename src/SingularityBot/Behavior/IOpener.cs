@@ -444,9 +444,16 @@ public sealed class ZergQueenOpener : IOpener
             return expansionActions;
         }
 
-        // If placement validation is pending, let the normal Drone economy run
-        // while the SC2 query is in flight. A reserved builder is excluded by the
-        // expansion controller, so the worker line cannot steal it back.
+        if (_hatcheryExpansion?.HasReservedBuilder == true)
+        {
+            // Do not spend the final Hatchery bank on another Drone while the
+            // reserved builder is validating, travelling, or waiting at the site.
+            _state = "Expansion:" + _hatcheryExpansion.State;
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+
+        // If no builder could be reserved or the placement sweep was rejected,
+        // let the normal Drone economy continue while the next attempt is prepared.
 
         var economyAction = _economyProduction?.TryCreateAction(observation, desiredWorkerCount);
         LogEconomyDecision(observation);

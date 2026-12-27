@@ -49,6 +49,14 @@ public readonly record struct SpatialRouteCell(MapPoint Center, float TravelDist
     public float ThreatExposureDpsDistance { get; init; }
 }
 
+/// <summary>An adjacent pair of walkable cells with an observed terrain-height step.</summary>
+public readonly record struct SpatialHeightTransition(
+    MapPoint First, MapPoint Second, byte FirstHeight, byte SecondHeight)
+{
+    public int HeightDelta => Math.Abs((int)FirstHeight - SecondHeight);
+    public MapPoint Midpoint => new((First.X + Second.X) * 0.5f, (First.Y + Second.Y) * 0.5f);
+}
+
 /// <summary>
 /// Extracts deterministic four-connected walkable regions and their actual cell-edge boundaries.
 /// Diagonal contact alone never creates a traversable connection.
@@ -58,18 +66,70 @@ public sealed class SpatialTopology
     private readonly SpatialPathingRegion[] _regions;
     private readonly int[] _regionLabels;
     private readonly SpatialGridSnapshot _pathingGrid;
+    private readonly SpatialGridSnapshot _terrainHeightGrid;
 
     private SpatialTopology(
         SpatialPathingRegion[] regions,
         int[] regionLabels,
-        SpatialGridSnapshot pathingGrid)
+        SpatialGridSnapshot pathingGrid,
+        SpatialGridSnapshot terrainHeightGrid)
     {
         _regions = regions;
         _regionLabels = regionLabels;
         _pathingGrid = pathingGrid;
+        _terrainHeightGrid = terrainHeightGrid;
     }
 
     public IReadOnlyList<SpatialPathingRegion> Regions => _regions;
+
+    /// <summary>
+    /// Enumerates height changes across directly adjacent walkable pathing cells.
+    /// These are traversable elevation transitions, not merely cliff edges;
+    /// a map-specific ramp classifier can cluster them and measure corridor width.
+    /// </summary>
+    public IReadOnlyList<SpatialHeightTransition> GetHeightTransitions(byte minimumHeightDelta = 2)
+    {
+        if (_pathingGrid is null || _terrainHeightGrid is null)
+            return Array.Empty<SpatialHeightTransition>();
+
+        var transitions = new List<SpatialHeightTransition>();
+        for (var y = 0; y < _pathingGrid.Height; y++)
+        for (var x = 0; x < _pathingGrid.Width; x++)
+        {
+            var index = y * _pathingGrid.Width + x;
+            if (_regionLabels[index] < 0)
+                continue;
+
+            var first = CellCenter(_pathingGrid, x, y);
+            if (!_terrainHeightGrid.TryGetValue(first, out var firstHeight))
+                continue;
+
+            AddNeighbor(x + 1, y);
+            AddNeighbor(x, y + 1);
+
+            void AddNeighbor(int nextX, int nextY)
+            {
+                if (nextX >= _pathingGrid.Width || nextY >= _pathingGrid.Height)
+                    return;
+                var nextIndex = nextY * _pathingGrid.Width + nextX;
+                if (_regionLabels[nextIndex] < 0)
+                    return;
+                var second = CellCenter(_pathingGrid, nextX, nextY);
+                if (!_terrainHeightGrid.TryGetValue(second, out var secondHeight))
+                    return;
+                var delta = Math.Abs((int)firstHeight - secondHeight);
+                if (delta < minimumHeightDelta)
+                    return;
+                transitions.Add(new SpatialHeightTransition(first, second, firstHeight, secondHeight));
+            }
+        }
+
+        return transitions
+            .OrderByDescending(transition => transition.HeightDelta)
+            .ThenBy(transition => transition.Midpoint.X)
+            .ThenBy(transition => transition.Midpoint.Y)
+            .ToArray();
+    }
 
     /// <summary>Returns the four-connected pathing region containing a world point.</summary>
     public bool TryGetRegionId(MapPoint point, out int regionId)
@@ -367,7 +427,7 @@ public sealed class SpatialTopology
                 TraceContours(cells, labels, id, width, height, grid)));
         }
 
-        return new SpatialTopology(regions.ToArray(), labels, grid);
+        return new SpatialTopology(regions.ToArray(), labels, grid, terrain.TerrainHeight);
     }
 
     private static IReadOnlyList<SpatialBoundaryContour> TraceContours(

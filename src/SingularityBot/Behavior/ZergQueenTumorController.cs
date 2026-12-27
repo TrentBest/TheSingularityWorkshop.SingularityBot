@@ -367,20 +367,26 @@ public sealed class ZergQueenTumorController
             // local injector. This prevents the tumor planner from stealing a
             // secondary-base injector while the opener's injector controller
             // maintains the per-town-hall assignments.
-            var allQueens = observation.Units.Where(unit =>
+            var unassignedQueens = observation.Units.Where(unit =>
                     unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.HasPosition &&
                     !observation.DeadUnitTags.Contains(unit.Tag) && unit.BuildProgress >= 1f &&
-                    unit.UnitKind.Equals("Queen", StringComparison.OrdinalIgnoreCase))
-                .ToArray();
-            foreach (var townHall in bases)
+                    unit.UnitKind.Equals("Queen", StringComparison.OrdinalIgnoreCase) &&
+                    unit.Tag != mainInjectorTag)
+                .ToList();
+            foreach (var townHall in bases
+                         .OrderBy(unit => unit.Tag == mainHatcheryTag ? 0 : 1)
+                         .ThenBy(unit => unit.Tag))
             {
-                var localInjector = allQueens
+                var localInjector = unassignedQueens
                     .OrderBy(unit => DistanceSquared(unit.PositionX, unit.PositionY,
                         townHall.PositionX, townHall.PositionY))
                     .ThenBy(unit => unit.Tag)
                     .FirstOrDefault();
-                if (localInjector is not null)
-                    reservedInjectorTags.Add(localInjector.Tag);
+                if (localInjector is null)
+                    continue;
+
+                reservedInjectorTags.Add(localInjector.Tag);
+                unassignedQueens.Remove(localInjector);
             }
         }
 

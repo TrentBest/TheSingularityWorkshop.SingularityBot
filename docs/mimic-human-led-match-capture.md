@@ -19,7 +19,9 @@ The launcher:
   Overlords when supply needs them, without reserving minerals for Queens;
 - keeps the shared worker-to-mineral assignment planner active for Drones;
 - assigns up to three Drones to each completed Extractor, counting gas workers
-  you assigned manually toward the same saturation target;
+  you assigned manually toward the same saturation target; if you deliberately
+  pull a managed gas worker away, automatic replacement pauses for that Extractor
+  until you manually assign a Drone back to gas;
 - writes the ordinary run evidence and binary event timeline.
 
 The worker manager owns Drone/Overlord production, mineral reservations, and gas

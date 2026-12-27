@@ -295,7 +295,7 @@ The next strategic acceptance target is:
 13. Grow toward approximately 16 Queens, using the natural and later bases as production locations while preserving the stationary Inject assignment at each base as appropriate.
 14. Evolution Chamber, then Spores and Spine/Sunken defenses according to observed threats.
 
-The order is a priority schedule, not a blind fixed script: supply, resources, prerequisites, placement validation, and action-result/observation reconciliation remain authoritative. A queued action is not a completed structure or unit. The 30-Drone and ~16-Queen values are current strategic targets, not claims that the current production controllers already enforce them.
+The order is a priority schedule, not a blind fixed script: supply, resources, prerequisites, placement validation, and action-result/observation reconciliation remain authoritative. A queued action is not a completed structure or unit. The production target policies now enforce a global ceiling of 30 Drones and a strategic ceiling of 16 Queens. These are total army-wide targets, not per-base quotas; resource, supply, prerequisite, and action-evidence gates still determine when an order can be issued.
 
 ### Overseer contamination and overwatch FSM doctrine
 

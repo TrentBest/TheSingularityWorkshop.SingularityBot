@@ -11,7 +11,7 @@ namespace SingularityBot.Behavior;
 /// </summary>
 public sealed class ZergOverlordCreepScreenController
 {
-    public const float RetreatHealthFraction = 0.25f;
+    public const float RetreatHealthFraction = 0.5f;
     private const float ArrivalRadius = 2.5f;
     private const float BehindArmyDistance = 2.5f;
     private const uint RetryDelayGameLoops = 224;
@@ -106,7 +106,7 @@ public sealed class ZergOverlordCreepScreenController
                 overlord.PositionY, baseUnit.PositionX, baseUnit.PositionY)).FirstOrDefault();
 
             if (overlord.HealthMax > 0 &&
-                overlord.Health / overlord.HealthMax <= RetreatHealthFraction)
+                overlord.Health / overlord.HealthMax < RetreatHealthFraction)
             {
                 if (home is null || DistanceSquared(overlord.PositionX, overlord.PositionY,
                         home.PositionX, home.PositionY) <= ArrivalRadius * ArrivalRadius ||

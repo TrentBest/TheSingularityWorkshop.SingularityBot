@@ -37,6 +37,8 @@ public static class ScoutJobPriorityPolicy
 {
     public static int ForKind(string kind) => kind switch
     {
+        "OpeningTransit" => 150,
+        "OpeningSectorSweep" => 140,
         "OpponentStart" => 130,
         "ObservedExpansion" => 110,
         "NaturalSearch" => 90,

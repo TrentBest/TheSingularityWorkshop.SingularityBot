@@ -76,6 +76,38 @@ public sealed class ZerglingOpeningRuntimeTests
     }
 
     [Fact]
+    public void Runtime_PrefersPoolPlacementBesideMineralLineGeyser()
+    {
+        var runtime = CreateRuntime();
+        var hatchery = Unit(1, "Hatchery") with { PositionX = 20, PositionY = 20 };
+        var drone = Unit(2, "Drone") with { PositionX = 20, PositionY = 20 };
+        var minerals = Enumerable.Range(10, 8)
+            .Select(tag => Unit((ulong)tag, "MineralField") with
+            {
+                Alliance = UnitAlliance.Neutral,
+                PositionX = 21 + (tag % 2),
+                PositionY = 22 + (tag % 3)
+            })
+            .ToArray();
+        var geyser = Unit(30, "VespeneGeyser") with
+        {
+            Alliance = UnitAlliance.Neutral,
+            PositionX = 25,
+            PositionY = 20,
+            VespeneContents = 2250
+        };
+        var opening = Observation(300, 0, 12, 14, new[] { hatchery, drone, geyser }.Concat(minerals).ToArray());
+
+        Assert.Empty(runtime.OnFrame(opening));
+        var query = runtime.TakeQueryRequest();
+
+        Assert.NotNull(query);
+        Assert.Equal(48, query.Placements.Count);
+        Assert.True(query.Placements[0].TargetPos.X > hatchery.PositionX + 5f);
+        Assert.InRange(Math.Abs(query.Placements[0].TargetPos.Y - hatchery.PositionY), 0f, 1.5f);
+    }
+
+    [Fact]
     public void Runtime_DoesNotBuildUntilPlacementQueryApprovesASite()
     {
         var runtime = CreateRuntime();
@@ -159,6 +191,7 @@ public sealed class ZerglingOpeningRuntimeTests
         Assert.Empty(runtime.OnFrame(eggObserved));
         Assert.Empty(runtime.OnFrame(eggObserved));
         Assert.Equal("AwaitingPool", runtime.State);
+        Assert.True(runtime.CanProduceWorkersWhilePoolConstructs);
     }
 
     [Fact]

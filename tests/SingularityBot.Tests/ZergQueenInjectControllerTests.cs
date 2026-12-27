@@ -104,7 +104,8 @@ public sealed class ZergQueenInjectControllerTests
         Assert.Equal(1ul, command.TargetUnitTag);
         Assert.Equal(3ul, controller.InjectorQueenTag);
     }
-\n    private static NormalizedObservation Observation(params UnitObservationFacts[] units) =>
+
+    private static NormalizedObservation Observation(params UnitObservationFacts[] units) =>
         new(100, 1, units, new HashSet<ulong>());
 
     private static UnitObservationFacts Unit(ulong tag, string kind, float x, float y) =>

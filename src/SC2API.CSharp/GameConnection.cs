@@ -113,10 +113,10 @@ namespace SC2API_CSharp
             throw new Exception("Unable to make a connection.");
         }
 
-        public async Task CreateGame(String mapName, Race opponentRace, Difficulty opponentDifficulty)
+        public async Task CreateGame(String mapName, Race opponentRace, Difficulty opponentDifficulty, bool realtime = false)
         {
             RequestCreateGame createGame = new RequestCreateGame();
-            createGame.Realtime = false;
+            createGame.Realtime = realtime;
 
             string mapPath = Path.Combine(starcraftDir, "Maps", mapName);
             if (!File.Exists(mapPath))
@@ -310,12 +310,14 @@ namespace SC2API_CSharp
             }
         }
 
-        public async Task RunSinglePlayer(Bot bot, string map, Race myRace, Race opponentRace, Difficulty opponentDifficulty)
+        public async Task RunSinglePlayer(
+            Bot bot, string map, Race myRace, Race opponentRace,
+            Difficulty opponentDifficulty, bool realtime = false)
         {
             readSettings();
             StartSC2Instance(5678);
             await Connect(5678);
-            await CreateGame(map, opponentRace, opponentDifficulty);
+            await CreateGame(map, opponentRace, opponentDifficulty, realtime);
             uint playerId = await JoinGame(myRace);
             // CreateGame/JoinGame can switch SC2 from its loading shell into the
             // playable match after the first focus request; activate it again now.

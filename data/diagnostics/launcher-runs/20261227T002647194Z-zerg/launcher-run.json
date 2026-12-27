@@ -1,0 +1,13 @@
+{
+    "runId":  "20261227T002647194Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "StoppedOrFailed",
+    "stage":  "Regression tests",
+    "detail":  "Regression tests failed; LocalHost was not launched. Exit code: 1",
+    "repository":  "<LOCAL_PATH>",
+    "sourceCommit":  "b91a96fb9d484066226ada906f905ec89aca5232",
+    "sourceBranch":  "development",
+    "startedAtUtc":  "2026-12-27T00:26:47.2076118Z",
+    "finishedAtUtc":  "2026-12-27T00:29:12.0038876Z",
+    "localHostExitCode":  null
+}

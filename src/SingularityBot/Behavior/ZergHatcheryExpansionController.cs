@@ -11,6 +11,8 @@ namespace SingularityBot.Behavior;
 /// </summary>
 public sealed class ZergHatcheryExpansionController
 {
+    private const uint ExpansionMineralBuffer = 50;
+
     private readonly Sc2UnitFacts _drone;
     private readonly Sc2UnitFacts _hatchery;
     private readonly Sc2AbilityFacts _buildAbility;
@@ -113,7 +115,8 @@ public sealed class ZergHatcheryExpansionController
             // Pull the reserved Drone off its mineral line as soon as the
             // placement is approved. The travel time overlaps resource banking;
             // the Hatchery command is issued only once the Drone has arrived and
-            // the full authoritative cost is available.
+            // the 350-mineral opening threshold (300 cost plus a 50-mineral buffer)
+            // is available.
             if (!_moveAccepted)
             {
                 if (_moveActionPending)
@@ -149,7 +152,7 @@ public sealed class ZergHatcheryExpansionController
                 return Array.Empty<SC2APIProtocol.Action>();
             }
 
-            if (observation.Minerals < _hatchery.MineralCost ||
+            if (observation.Minerals < checked(_hatchery.MineralCost + ExpansionMineralBuffer) ||
                 observation.Vespene < _hatchery.VespeneCost)
             {
                 State = "ExpansionDroneAtSiteAwaiting350";

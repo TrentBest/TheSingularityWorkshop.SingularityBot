@@ -145,7 +145,9 @@ public sealed class ZergEconomyProductionController
                 (reserveQueenMinerals ? _queen.MineralCost : 0u);
             if ((ulong)observation.Minerals < droneAndQueenReserve)
             {
-                LastDecision = "preserving-queen-mineral-reserve";
+                LastDecision = reserveQueenMinerals
+                    ? "preserving-queen-mineral-reserve"
+                    : "awaiting-drone-minerals";
                 return null;
             }
 

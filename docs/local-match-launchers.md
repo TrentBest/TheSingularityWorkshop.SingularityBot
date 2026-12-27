@@ -20,7 +20,7 @@ Eight match launchers, a manual results recovery shortcut, and a separate Worksh
 1. Locates the repository relative to the clicked `.cmd` file. It does not depend on the current PowerShell directory.
 2. Checks the .NET 10 SDK and StarCraft II's local `ExecuteInfo.txt`; the LocalHost resolves the executable and configured map using the game installation data.
 3. Evaluates the selected LocalHost project's actual MSBuild `ProjectReference` graph recursively and records repository branch/commit/dirty status in `workshop-project-graph.json`.
-5. Restores the test and LocalHost projects from the source checkouts already present on this machine.
+4. Restores the test and LocalHost projects from the source checkouts already present on this machine.
 5. Runs the Release regression suite.
 6. Builds `SingularityBot.LocalHost` in Release.
 7. Starts the local bot-vs-computer session with the selected race.

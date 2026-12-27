@@ -38,6 +38,8 @@ public sealed class ZergOverlordCreepScreenController
         _generateCreepAbilityId = generateCreepAbilityId;
     }
 
+    public bool HasPendingAction => _pendingKind != PendingKind.None;
+
     public IReadOnlyList<SC2APIProtocol.Action> Advance(NormalizedObservation observation)
     {
         ArgumentNullException.ThrowIfNull(observation);

@@ -61,6 +61,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private readonly bool _passiveBaseline;
     private readonly bool _writeDiagnostics;
     private readonly bool _mimicWorkersOnly;
+    private bool _mimicModeAnnounced;
     private readonly Sc2PassiveBaselineRecorder _baselineRecorder = new();
     private readonly Sc2OpeningTraceRecorder _openingTrace = new();
     private readonly WorkerRouteTraceRecorder _workerRouteTrace = new();
@@ -874,6 +875,14 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         }
         if (openerEnabled)
         {
+            if (_mimicWorkersOnly && !_mimicModeAnnounced)
+            {
+                _mimicModeAnnounced = true;
+                if (_writeDiagnostics)
+                    _binaryTrace.RecordDecision(normalized.GameLoop, "MimicModeStarted",
+                        "human-controls=construction,production,army,tactics;bot-controls=mineral-worker-assignments");
+                Console.WriteLine("[Mimic] Human controls the match; SingularityBot is limited to mineral-worker management.");
+            }
             // Experimental race openers remain the only construction/production
             // authority for their bounded capability, but they must not bypass
             // the shared worker economy. Allocate the opening mineral line in
@@ -907,8 +916,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                                 $"results={string.Join("|", response.Placements.Select(item => item.Result))}");
                         }
                     });
-                if (_writeDiagnostics)
-                    _binaryTrace.RecordDecision(normalized.GameLoop, "Mimic", "worker-manager=disabled-for-strategy-actions");
             }
 
             var openerWorkerPathingQuery = _workerAssignments.PrepareInitialPathingQuery(normalized);

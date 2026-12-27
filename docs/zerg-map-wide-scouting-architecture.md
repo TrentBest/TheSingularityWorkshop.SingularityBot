@@ -13,7 +13,8 @@ Implemented in the current runtime:
 - Jobs move through reservation, in-progress, deferral, suspension, resumption, and completion. Rejection, damaged-scout retreat, lost units, and lost movement orders return work to the queue tail; jobs remain in the catalog.
 - The Zergling military opener preempts scout dispatch. Active assignments are suspended while the military runtime owns the command channel, then resumed at the queue tail after that milestone completes.
 - The dispatcher runs continuously during the Zerg Queen opener and reconciles assignments against action results and observed movement orders. A short order-visibility grace period prevents immediate reassignment while SC2 catches up.
-- Overlords query friendly-side work only. Opponent-start jobs carry an Overseer capability requirement and remain available until an Overseer exists. This is routing eligibility, not yet Overseer production.
+- Overlord scouting has no unit-count cap or "second Overlord" exception. Every healthy idle Overlord may claim an available job. Overlords normally stay on the friendly side; they may scout opponent-side sectors only when a completed friendly Hatchery/Lair/Hive owns a sector on the opponent's half, and then only sectors adjacent (including diagonal neighbors) to that owned sector. A town hall in the opponent half is the explicit territorial proof; merely having an Overlord, a scout order, or an observed enemy start does not grant access.
+- Opponent-start jobs retain an Overseer capability requirement. Overseers can therefore take deeper opponent reconnaissance independently of Overlord territorial permissions. This is routing eligibility, not yet Overseer production.
 - Job-kind priority is assigned by the catalog's central policy; the unit dispatcher supplies scope and capability constraints rather than inventing its own priority ranking.
 - Queen Inject and creep-tumor ability resolution now selects the primary SC2 command (`LinkIndex=0`) using normalized `LinkName`, `FriendlyName`, or `ButtonName`. This matches the captured game data (`SpawnLarva` / `Effect InjectLarva`; `QueenBuild` / `Build CreepTumor Queen`) instead of searching for nonexistent link names. Live energy-spend/cast verification is still required.
 - The economy controller uses a four-supply Overlord reserve. Drone production also preserves the resolved Queen mineral cost.
@@ -261,3 +262,53 @@ A live controlled match must show, with game-loop evidence:
 - Terran regression behavior remains unchanged.
 
 A build or passing unit test proves only the software contract exercised. Persistent map vision, safe opponent-side sweeps, and successful combat response require recorded-observation and live-match evidence.
+
+
+## 9. Zerg territorial scouting and air-superiority doctrine
+
+The live Overlord rule is deliberately simple and does not depend on how many Overlords exist:
+
+1. An Overlord may claim friendly-side and neutral scouting jobs.
+2. An Overlord may not claim an opponent-side job merely because it is idle or because another Overlord is already scouting.
+3. A completed friendly Hatchery, Lair, or Hive in an opponent-side sector establishes that sector as bot-owned.
+4. Once that ownership exists, Overlords may claim scouting jobs in sectors immediately adjacent to the owned sector, including diagonal neighbors. The rule is recalculated from current observed town halls each frame.
+5. Overseers retain the deeper opponent-side reconnaissance role; their greater speed and sight range should be represented as explicit movement/vision capabilities in the job cost and observation model, not as a guessed fixed bonus.
+
+This is not an Overlord-count policy. The only Overlord restriction is territorial eligibility plus survival and higher-priority action arbitration.
+
+### Desired Zerg macro sequence
+
+The next strategic acceptance target is:
+
+1. Spawning Pool early, justified by the need to start Queen Injects.
+2. Two Drones.
+3. Natural expansion.
+4. One Drone.
+5. First Queen.
+6. Overlord supply as required by actual free supply.
+7. Extractor.
+8. Two Drones.
+9. Queen at the new expansion.
+10. Morph the primary Hatchery to Lair as soon as the authoritative mineral/gas costs and prerequisite state allow.
+11. Research Zergling speed.
+12. Grow toward 30 Drones.
+13. Grow toward approximately 16 Queens, using the natural and later bases as production locations while preserving the stationary Inject assignment at each base as appropriate.
+14. Evolution Chamber, then Spores and Spine/Sunken defenses according to observed threats.
+
+The order is a priority schedule, not a blind fixed script: supply, resources, prerequisites, placement validation, and action-result/observation reconciliation remain authoritative. A queued action is not a completed structure or unit. The 30-Drone and ~16-Queen values are current strategic targets, not claims that the current production controllers already enforce them.
+
+### Overseer contamination and overwatch FSM doctrine
+
+Overseers are the preferred deep reconnaissance and production-disruption aircraft because they are faster and have longer sight than Overlords. The intended behavior is an FSM-driven operation, not a one-shot attack command:
+
+- Maintain a live map of enemy structures, their production value, defensive coverage, anti-air threats, and last-verified visibility.
+- Estimate the number of Overseers needed per target building; the current planning heuristic is eight Overseers per building for a coordinated suppression attempt. This is a planning target to validate, not a hard-coded SC2 ability mechanic.
+- An energy-bearing caster Overseer is the strike unit. Other Overseers and, when justified, Overlords form a disposable/rotating screen to draw defensive fire and open a short safe approach window.
+- Before entry, estimate the target's defensive envelope and a survivable exit route. If the target cannot be approached and exited within the risk budget, abort the cast and continue overwatch; do not feed the caster into certain loss.
+- After Contamination is accepted, immediately transition the caster to egress. Choose the safest route among map corner, map-edge midpoint, or map center using current anti-air threat, path distance, and observed visibility.
+- Once outside the immediate threat envelope, follow the map perimeter to the map midline, traverse the midline, then sweep the opponent half while avoiding known attack ranges and maximizing vision.
+- Use the Overseer's longer-range vision mode for observation and route planning. Advance by bounded legs: move roughly halfway toward the next useful observation point, re-evaluate threats and visibility, then continue or divert.
+- Screen units peel away when their health falls below 50%, return to a safe recovery area, and resume scouting after recovery. Overlords may participate as screen/vision units only when their territorial and survival policies permit it.
+- Every movement, cast, screen, retreat, and resume transition is owned by an explicit FSM state with observation-confirmed completion, action-result reconciliation, timeout/recovery behavior, and a single command owner per unit.
+
+The eight-per-building estimate, bait/screen behavior, 50% peel threshold, map-edge escape choices, and overwatch sweep are strategic doctrine to implement and tune. They are not yet implemented or match-verified. In particular, the current code must not claim Contamination, Overseer production, long-range vision mode, or healing/recharge cycles are operational until a controlled match demonstrates them.

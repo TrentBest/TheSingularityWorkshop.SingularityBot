@@ -21,7 +21,7 @@ public sealed class ZergHatcheryExpansionControllerTests
         Assert.Empty(controller.Advance(opening, Map()));
         var query = controller.TakeQueryRequest();
         Assert.NotNull(query);
-        Assert.NotEmpty(query.Placements);
+        Assert.Equal(25, query.Placements.Count);
         Assert.All(query.Placements, placement =>
         {
             Assert.Equal(1152, placement.AbilityId);
@@ -103,7 +103,17 @@ public sealed class ZergHatcheryExpansionControllerTests
         Assert.Empty(controller.Advance(opening, Map()));
         Assert.False(controller.IsStarted);
         Assert.Null(controller.ExpansionSite);
+        Assert.Equal("WaitingForPlacementRetry", controller.State);
+
+        var retryObservation = new NormalizedObservation(
+            132, 1, opening.Units, new HashSet<ulong>())
+        {
+            Minerals = 600,
+            Vespene = 0
+        };
+        Assert.Empty(controller.Advance(retryObservation, Map()));
         Assert.Equal("QueryingFirstExpansionPlacement", controller.State);
+        Assert.NotNull(controller.TakeQueryRequest());
     }
 
     private static ZergHatcheryExpansionController CreateController() =>

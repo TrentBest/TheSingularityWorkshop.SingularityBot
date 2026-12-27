@@ -34,14 +34,34 @@ public sealed class ZergHatcheryExpansionControllerTests
             approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         controller.OnQueryResult(approved);
 
-        var build = Assert.Single(controller.Advance(opening, Map()));
+        var move = Assert.Single(controller.Advance(opening, Map()));
+        Assert.Equal(16, move.ActionRaw.UnitCommand.AbilityId);
+        Assert.Equal(7ul, Assert.Single(move.ActionRaw.UnitCommand.UnitTags));
+        Assert.Equal(controller.ExpansionSite!.Value.X, move.ActionRaw.UnitCommand.TargetWorldSpacePos.X);
+        Assert.Equal(controller.ExpansionSite!.Value.Y, move.ActionRaw.UnitCommand.TargetWorldSpacePos.Y);
+
+        var accepted = new ResponseAction();
+        accepted.Result.Add(ActionResult.Success);
+        controller.OnActionResult(accepted);
+
+        var atSiteBefore350 = ObservationAt(349,
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Drone", controller.ExpansionSite!.Value.X,
+                controller.ExpansionSite!.Value.Y, 40, 40));
+        Assert.Empty(controller.Advance(atSiteBefore350, Map()));
+        Assert.Equal("ExpansionDroneAtSiteAwaiting350", controller.State);
+        Assert.False(controller.IsStarted);
+
+        var atSiteAt350 = ObservationAt(350,
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Drone", controller.ExpansionSite!.Value.X,
+                controller.ExpansionSite!.Value.Y, 40, 40));
+        var build = Assert.Single(controller.Advance(atSiteAt350, Map()));
         Assert.Equal(1152, build.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(7ul, Assert.Single(build.ActionRaw.UnitCommand.UnitTags));
         Assert.Equal(controller.ExpansionSite!.Value.X, build.ActionRaw.UnitCommand.TargetWorldSpacePos.X);
         Assert.Equal(controller.ExpansionSite!.Value.Y, build.ActionRaw.UnitCommand.TargetWorldSpacePos.Y);
 
-        var accepted = new ResponseAction();
-        accepted.Result.Add(ActionResult.Success);
         controller.OnActionResult(accepted);
         Assert.True(controller.IsStarted);
         Assert.False(controller.IsComplete);
@@ -122,13 +142,17 @@ public sealed class ZergHatcheryExpansionControllerTests
             new Sc2UnitFacts(86, "Hatchery", 1152, 300, 0, 0, 0),
             new Sc2AbilityFacts(1152, "Build_Hatchery", 0, "BuildHatchery",
                 "Build Hatchery", 0, true, default, true, false, 2.5f, 0),
+            16,
             new HashSet<uint> { 777 });
 
     private static SpatialMap Map() =>
         new(new MapBounds(0, 0, 100, 100), new MapPoint(10, 10), new MapPoint(90, 90));
 
     private static NormalizedObservation Observation(params UnitObservationFacts[] units) =>
-        new(100, 1, units, new HashSet<ulong>()) { Minerals = 600, Vespene = 0 };
+        ObservationAt(600, units);
+
+    private static NormalizedObservation ObservationAt(int minerals, params UnitObservationFacts[] units) =>
+        new(100, 1, units, new HashSet<ulong>()) { Minerals = minerals, Vespene = 0 };
 
     private static UnitObservationFacts Mineral(ulong tag, float x, float y) =>
         Unit(tag, "MineralField750", x, y, 0, 0, UnitAlliance.Neutral);

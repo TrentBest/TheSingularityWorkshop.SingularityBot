@@ -18,12 +18,15 @@ public sealed class ZergQueenInjectController
         public float EnergyBeforeSubmission { get; set; }
         public bool ActionPending { get; set; }
         public bool AwaitingEnergySpend { get; set; }
+        public uint RetryAfterGameLoop { get; set; }
     }
 
     private readonly uint _injectAbilityId;
     private readonly Dictionary<ulong, InjectorAssignment> _assignments = new();
     private ulong? _mainHatcheryTag;
     private ulong? _pendingHatcheryTag;
+    private ulong? _lastServedHatcheryTag;
+    private uint _lastGameLoop;
 
     public ZergQueenInjectController(uint injectAbilityId)
     {
@@ -50,6 +53,7 @@ public sealed class ZergQueenInjectController
         ulong? mainHatcheryTag)
     {
         ArgumentNullException.ThrowIfNull(observation);
+        _lastGameLoop = observation.GameLoop;
 
         var bases = observation.Units.Where(unit =>
                 unit.Alliance == UnitAlliance.Self &&
@@ -75,7 +79,19 @@ public sealed class ZergQueenInjectController
         foreach (var staleBaseTag in _assignments.Keys.Where(tag => !liveBaseTags.Contains(tag)).ToArray())
             _assignments.Remove(staleBaseTag);
 
-        foreach (var hatchery in bases)
+        var orderedBases = bases;
+        if (_lastServedHatcheryTag is ulong lastServedTag)
+        {
+            var lastIndex = Array.FindIndex(bases, unit => unit.Tag == lastServedTag);
+            if (lastIndex >= 0 && bases.Length > 1)
+            {
+                orderedBases = Enumerable.Range(1, bases.Length)
+                    .Select(offset => bases[(lastIndex + offset) % bases.Length])
+                    .ToArray();
+            }
+        }
+
+        foreach (var hatchery in orderedBases)
         {
             if (!_assignments.TryGetValue(hatchery.Tag, out var assignment) ||
                 FindQueen(observation, assignment.QueenTag) is not UnitObservationFacts queen)
@@ -124,6 +140,8 @@ public sealed class ZergQueenInjectController
                     assignment.EnergyBeforeSubmission = 0;
                     assignment.ActionPending = false;
                     assignment.AwaitingEnergySpend = false;
+                    if (_pendingHatcheryTag == hatchery.Tag)
+                        _pendingHatcheryTag = null;
                     State = "InjectEnergySpentAwaitingRecharge";
                 }
                 else
@@ -131,6 +149,12 @@ public sealed class ZergQueenInjectController
                     State = "AwaitingInjectEnergySpend";
                     continue;
                 }
+            }
+
+            if (observation.GameLoop < assignment.RetryAfterGameLoop)
+            {
+                State = "InjectAbilityRetryBackoff";
+                continue;
             }
 
             if (queen.Energy + 0.01f < InjectEnergyCost)
@@ -142,6 +166,7 @@ public sealed class ZergQueenInjectController
             assignment.EnergyBeforeSubmission = queen.Energy;
             assignment.ActionPending = true;
             _pendingHatcheryTag = hatchery.Tag;
+            _lastServedHatcheryTag = hatchery.Tag;
             State = "InjectSubmitted";
             Console.WriteLine($"[ZergInject] Queen {queen.Tag} injecting town hall {hatchery.Tag}; energy={queen.Energy:F0}, threshold={InjectEnergyCost:F0}.");
             return new[]
@@ -188,6 +213,7 @@ public sealed class ZergQueenInjectController
 
         assignment.EnergyBeforeSubmission = 0;
         assignment.AwaitingEnergySpend = false;
+        assignment.RetryAfterGameLoop = checked(_lastGameLoop + 112);
         State = "InjectRejected:" + response.Result[0];
         Console.WriteLine($"[ZergInject] Inject command for town hall {hatcheryTag} rejected: {response.Result[0]}.");
     }

@@ -152,15 +152,13 @@ public sealed class ZergExpansionScoutController
                     !(candidate.Kind == "SectorSweep" &&
                         spatialMap.GetSector(candidate.Target).Id == spatialMap.GetSector(spatialMap.SpawnState.FriendlyStart).Id) &&
                     (overlordOrdinal >= 3 || candidate.Side != ScoutJobSide.Opponent))
-                    .OrderByDescending(candidate =>
-                        candidate.Side == ScoutJobSide.Opponent && overlordOrdinal >= 3
-                            ? 120 : candidate.Priority)
-                    .ThenBy(candidate => candidate.QueueOrder)
-                    .ThenBy(candidate => candidate.Target.DistanceSquaredTo(profile.Position))
                     .ToArray();
             }
 
-            var job = candidates.FirstOrDefault();
+            var job = isOverlord && overlordOrdinal >= 3
+                ? candidates.FirstOrDefault(candidate => candidate.Side == ScoutJobSide.Opponent)
+                    ?? candidates.FirstOrDefault()
+                : candidates.FirstOrDefault();
             if (job is null)
                 continue;
             if (!_catalog.Reserve(job.Id, scout.Tag))

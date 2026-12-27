@@ -14,6 +14,7 @@ public sealed class ZergHatcheryExpansionController
     private readonly Sc2UnitFacts _drone;
     private readonly Sc2UnitFacts _hatchery;
     private readonly Sc2AbilityFacts _buildAbility;
+    private readonly uint _moveAbilityId;
     private readonly IReadOnlySet<uint> _interruptibleGatherAbilityIds;
     private readonly HashSet<ulong> _reservedWorkerTags = new();
     private readonly HashSet<ulong> _preexistingHatcheryTags = new();
@@ -25,6 +26,8 @@ public sealed class ZergHatcheryExpansionController
     private bool _queryInFlight;
     private bool _buildActionPending;
     private bool _buildAccepted;
+    private bool _moveActionPending;
+    private bool _moveAccepted;
     private uint _lastNoSiteLogLoop;
     private uint _lastObservedGameLoop;
     private uint _retryAfterGameLoop;
@@ -33,17 +36,19 @@ public sealed class ZergHatcheryExpansionController
         Sc2UnitFacts drone,
         Sc2UnitFacts hatchery,
         Sc2AbilityFacts buildAbility,
+        uint moveAbilityId,
         IReadOnlySet<uint> interruptibleGatherAbilityIds)
     {
         _drone = drone ?? throw new ArgumentNullException(nameof(drone));
         _hatchery = hatchery ?? throw new ArgumentNullException(nameof(hatchery));
         _buildAbility = buildAbility ?? throw new ArgumentNullException(nameof(buildAbility));
+        _moveAbilityId = moveAbilityId;
         _interruptibleGatherAbilityIds = interruptibleGatherAbilityIds
             ?? throw new ArgumentNullException(nameof(interruptibleGatherAbilityIds));
         if (!_drone.Name.Equals("Drone", StringComparison.OrdinalIgnoreCase) ||
             !_hatchery.Name.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) ||
             _hatchery.AbilityId == 0 || _buildAbility.AbilityId != _hatchery.AbilityId ||
-            !_buildAbility.IsBuilding || _hatchery.MineralCost == 0)
+            !_buildAbility.IsBuilding || _hatchery.MineralCost == 0 || _moveAbilityId == 0)
             throw new ArgumentException("Authoritative Drone, Hatchery and Hatchery build ability data are inconsistent.");
     }
 
@@ -97,14 +102,53 @@ public sealed class ZergHatcheryExpansionController
                 _reservedWorkerTags.Remove(_builderTag);
                 _builderTag = 0;
                 _site = null;
+                _moveAccepted = false;
                 State = "ReacquiringBuilder";
+                return Array.Empty<SC2APIProtocol.Action>();
+            }
+
+            // Pull the reserved Drone off its mineral line as soon as the
+            // placement is approved. The travel time overlaps resource banking;
+            // the Hatchery command is issued only once the Drone has arrived and
+            // the full authoritative cost is available.
+            if (!_moveAccepted)
+            {
+                if (_moveActionPending)
+                {
+                    State = "PrepositioningExpansionDrone";
+                    return Array.Empty<SC2APIProtocol.Action>();
+                }
+                _moveActionPending = true;
+                State = "ExpansionDroneMoveSubmitted";
+                Console.WriteLine($"[ZergExpansion] Prepositioning reserved Drone {worker.Tag} at approved Hatchery site ({_site.Value.X:F1},{_site.Value.Y:F1}) while minerals bank.");
+                return new[]
+                {
+                    new SC2APIProtocol.Action
+                    {
+                        ActionRaw = new ActionRaw
+                        {
+                            UnitCommand = new ActionRawUnitCommand
+                            {
+                                AbilityId = checked((int)_moveAbilityId),
+                                UnitTags = { worker.Tag },
+                                TargetWorldSpacePos = new Point2D { X = _site.Value.X, Y = _site.Value.Y },
+                                QueueCommand = false
+                            }
+                        }
+                    }
+                };
+            }
+
+            if (DistanceSquared(worker.PositionX, worker.PositionY, _site.Value.X, _site.Value.Y) > 2.25f)
+            {
+                State = "PrepositioningExpansionDrone";
                 return Array.Empty<SC2APIProtocol.Action>();
             }
 
             if (observation.Minerals < _hatchery.MineralCost ||
                 observation.Vespene < _hatchery.VespeneCost)
             {
-                State = "AwaitingHatcheryResources";
+                State = "ExpansionDroneAtSiteAwaiting350";
                 return Array.Empty<SC2APIProtocol.Action>();
             }
 
@@ -121,6 +165,7 @@ public sealed class ZergHatcheryExpansionController
                     _reservedWorkerTags.Remove(_builderTag);
                     _builderTag = 0;
                     _site = null;
+                    _moveAccepted = false;
                     State = "ReacquiringBuilder";
                 }
                 else
@@ -224,7 +269,25 @@ public sealed class ZergHatcheryExpansionController
 
     public void OnActionResult(ResponseAction response)
     {
-        if (!_buildActionPending || response?.Result is not { Count: > 0 })
+        if (response?.Result is not { Count: > 0 })
+            return;
+        if (_moveActionPending)
+        {
+            _moveActionPending = false;
+            if (response.Result[0] == ActionResult.Success)
+            {
+                _moveAccepted = true;
+                State = "ExpansionDroneMovingToSite";
+                return;
+            }
+            _reservedWorkerTags.Remove(_builderTag);
+            _builderTag = 0;
+            _site = null;
+            _moveAccepted = false;
+            State = "ExpansionDroneMoveRejected:" + response.Result[0];
+            return;
+        }
+        if (!_buildActionPending)
             return;
         _buildActionPending = false;
         if (response.Result[0] == ActionResult.Success)
@@ -239,6 +302,7 @@ public sealed class ZergHatcheryExpansionController
         _reservedWorkerTags.Remove(_builderTag);
         _builderTag = 0;
         _site = null;
+        _moveAccepted = false;
         State = "HatcheryBuildRejected:" + response.Result[0];
         Console.WriteLine($"[ZergExpansion] Hatchery build command rejected: {response.Result[0]}.");
     }

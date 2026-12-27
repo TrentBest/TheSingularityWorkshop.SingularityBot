@@ -312,3 +312,19 @@ Overseers are the preferred deep reconnaissance and production-disruption aircra
 - Every movement, cast, screen, retreat, and resume transition is owned by an explicit FSM state with observation-confirmed completion, action-result reconciliation, timeout/recovery behavior, and a single command owner per unit.
 
 The eight-per-building estimate, bait/screen behavior, 50% peel threshold, map-edge escape choices, and overwatch sweep are strategic doctrine to implement and tune. They are not yet implemented or match-verified. In particular, the current code must not claim Contamination, Overseer production, long-range vision mode, or healing/recharge cycles are operational until a controlled match demonstrates them.
+
+
+## Expansion placement retries and stable scout identity
+
+Observed expansion scout jobs use integer-quantized coordinates for both their
+stable ID and stored target. Resource-cluster estimates can move fractionally
+between observations; storing a raw floating-point target under a rounded ID
+would reopen the same job with conflicting geometry.
+
+Hatchery placement now sweeps a 5×5 candidate grid around each resource-derived
+anchor, preserving the original 3×3 near-site order before testing the wider
+ring. SC2 remains authoritative: a Hatchery is submitted only at a candidate
+accepted by the placement query. If the full sweep is rejected, the controller
+records each candidate/result and waits 32 game loops before reacquiring a
+Drone and retrying, rather than flooding the host with the same query every
+frame.

@@ -39,6 +39,28 @@ public sealed class ZergExpansionScoutControllerTests
 
 
     [Fact]
+    public void Advance_CompletesOpeningSectorCheckpointWhenFirstOverlordArrives()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var initial = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(3, "Overlord", 12, 12, 200, 200));
+        var firstMove = Assert.Single(controller.Advance(initial, Map())).ActionRaw.UnitCommand;
+
+        var arrival = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(3, "Overlord", 50, 50, 200, 200));
+        var nextMove = Assert.Single(controller.Advance(arrival, Map())).ActionRaw.UnitCommand;
+
+        var transit = Assert.Single(controller.Catalog.Jobs.Where(job => job.Kind == "OpeningTransit"));
+        var sector = Assert.Single(controller.Catalog.Jobs.Where(job => job.Kind == "OpeningSectorSweep"));
+        Assert.Equal(ScoutJobState.Completed, transit.State);
+        Assert.Equal(ScoutJobState.Completed, sector.State);
+        Assert.NotEqual(firstMove.TargetWorldSpacePos.X, nextMove.TargetWorldSpacePos.X);
+        Assert.NotEqual(firstMove.TargetWorldSpacePos.Y, nextMove.TargetWorldSpacePos.Y);
+    }
+
+    [Fact]
     public void Advance_UsesNearestNaturalEvenWhenEnemyStartIsUnresolved()
     {
         var controller = new ZergExpansionScoutController(16);

@@ -329,3 +329,29 @@ accepted by the placement query. If the full sweep is rejected, the controller
 records each candidate/result and waits 32 game loops before reacquiring a
 Drone and retrying, rather than flooding the host with the same query every
 frame.
+
+
+## Opening timing: pre-position the natural Drone and accelerate Lair
+
+The first natural expansion controller begins preparation when the mineral bank
+is approximately 50 minerals below the authoritative Hatchery cost (350 on the
+current ruleset), or when the staged worker milestone is reached. It reserves a
+Drone, requests SC2 placement validation, and issues a Move order to the approved
+site while the remaining minerals accumulate. It waits for the Drone to arrive
+and its Move order to clear before submitting the Hatchery command at the full
+cost. This overlaps travel with resource banking instead of starting the trip
+after the bank reaches 350.
+
+After the first Queen is actually completed, the opener starts the main-base
+Extractor as soon as the natural Hatchery is observed constructing. Once that
+Extractor is complete and the primary Hatchery can afford the morph, it submits
+the Lair upgrade before queuing Queens two and three. The fourth-Queen milestone
+still follows the first completed Lair.
+
+The current Pool site policy is only a geyser/mineral-line preference. It does
+not yet know whether the selected geyser faces the main ramp, the natural, or a
+pocket-expansion approach. A future map-layout pass must classify the main ramp
+and natural route from SC2 pathing/height topology before claiming the Pool
+forms a defensive wall. The owner's Acolyte LE run is specifically useful for
+testing whether the nearest geyser-side Pool site was oriented toward a pocket
+rather than the natural/main access.

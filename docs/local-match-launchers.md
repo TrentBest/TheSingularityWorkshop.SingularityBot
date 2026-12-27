@@ -1,15 +1,17 @@
 # One-click Windows local match launchers
 
-Seven match launchers, a manual results recovery shortcut, and a separate Workshop-wide development updater live in `launchers`. Match launchers now automatically sync their run evidence when the local process exits; the manual sync shortcut remains available for recovery. The updater is a separate one-click operation.
+Eight match launchers, a manual results recovery shortcut, and a separate Workshop-wide development updater live in `launchers`. Match launchers now automatically sync their run evidence when the local process exits; the manual sync shortcut remains available for recovery. The updater is a separate one-click operation.
 
 | Launcher | Bot race | Purpose |
 |---|---|---|
 | Run-SingularityBot-ForAssistant.cmd | Compiled default (currently Terran) | Recommended baseline run |
 | Run-SingularityBot-Terran.cmd | Terran | Explicit Terran run |
+| Run-SingularityBot-TerranTrainer.cmd | Terran | Terran trainer launcher |
 | Run-SingularityBot-Zerg.cmd | Zerg | Experimental Queen opener; runs from an isolated clean `origin/development` checkout |
 | Run-SingularityBot-ZergTrainer.cmd | Zerg | Alias for the isolated clean-source Queen trainer |
 | Run-SingularityBot-Protoss.cmd | Protoss | Experimental Protoss Zealot opener |
 | Run-SingularityBot-Random.cmd | Random accepted race | Uses the host's race-selection acceptance gate |
+| Run-SingularityBot-Mimic.cmd | Zerg | Human-led Zerg match; bot manages mineral-worker assignments only |
 | Sync-SingularityBot-Results.cmd | N/A | Manually retries/packages a selected local run when automatic sync could not complete |
 | Update-Workshop-Development.cmd | N/A | Fetches and safely fast-forwards local `development` branches for immediate child repositories under the shared `Source` folder |
 
@@ -18,7 +20,6 @@ Seven match launchers, a manual results recovery shortcut, and a separate Worksh
 1. Locates the repository relative to the clicked `.cmd` file. It does not depend on the current PowerShell directory.
 2. Checks the .NET 10 SDK and StarCraft II's local `ExecuteInfo.txt`; the LocalHost resolves the executable and configured map using the game installation data.
 3. Evaluates the selected LocalHost project's actual MSBuild `ProjectReference` graph recursively and records repository branch/commit/dirty status in `workshop-project-graph.json`.
-4. Runs a conservative dependency readiness gate against only those resolved project repositories. Every referenced project must exist; every required repository must be clean, checked out on `development`, have a fetched `origin/development` ref that exactly matches the live remote branch, and be at that same commit. The gate is read-only and stops before restore if any check fails.
 5. Restores the test and LocalHost projects from the source checkouts already present on this machine.
 5. Runs the Release regression suite.
 6. Builds `SingularityBot.LocalHost` in Release.
@@ -67,4 +68,4 @@ Diverged branches, locally-ahead branches, dirty checked-out `development` workt
 - A restore/build error is a real source/dependency issue; the launcher does not hide it by switching to NuGet packages or changing project references.
 - A successful LocalHost exit is not proof of a match win. Review game outcome, replay agreement, and strategy behavior separately.
 
-The Windows Studio Build parses the local-match launcher, read-only dependency inspector, dependency readiness gate, results-sync and updater PowerShell scripts, and verifies the match-wrapper mode mappings plus both double-click utility wrappers. This validates syntax and wrapper wiring, not an end-to-end local SC2 match or authenticated Git push. A live operator run is still required to verify this machine's SC2 installation, API configuration, and map.
+The Windows Studio Build parses the local-match launcher, read-only dependency inspector, dependency readiness gate, results-sync and updater PowerShell scripts, and verifies the match-wrapper mode mappings—including both Queen clean-source wrappers—plus both double-click utility wrappers. This validates syntax and wrapper wiring, not an end-to-end local SC2 match or authenticated Git push. A live operator run is still required to verify this machine's SC2 installation, API configuration, and map.

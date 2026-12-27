@@ -640,7 +640,13 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             ? SpatialTopology.Build(SpatialTerrain)
             : null;
         if (PathingTopology is not null)
+        {
             Console.WriteLine($"[Spatial] Pathing topology: {PathingTopology.Regions.Count} connected walkable regions.");
+            var heightTransitions = PathingTopology.GetHeightTransitions();
+            Console.WriteLine($"[Spatial] Traversable height transitions (adjacent pathable cells, delta >= 2): {heightTransitions.Count}.");
+            foreach (var transition in heightTransitions.Take(8))
+                Console.WriteLine($"[Spatial] Height step {transition.FirstHeight}->{transition.SecondHeight} at ({transition.Midpoint.X:F1},{transition.Midpoint.Y:F1}); delta={transition.HeightDelta}.");
+        }
 
         if (SpatialMapFactory.TryCreate(gameInfo, observation, out var spatialMap))
         {

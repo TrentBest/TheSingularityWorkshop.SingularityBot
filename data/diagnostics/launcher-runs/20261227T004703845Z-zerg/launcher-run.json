@@ -1,0 +1,13 @@
+{
+    "runId":  "20261227T004703845Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "StoppedOrFailed",
+    "stage":  "Launch local match",
+    "detail":  "[LaunchDiagnostics] SC2 host loop failed: System.InvalidOperationException: Scout job \u0027expansion:46:50\u0027 was reopened with conflicting identity or geometry.",
+    "repository":  "<LOCAL_PATH>",
+    "sourceCommit":  "b097fa72194d978664aefbd6c198d93a92f69042",
+    "sourceBranch":  "development",
+    "startedAtUtc":  "2026-12-27T00:47:03.8615669Z",
+    "finishedAtUtc":  "2026-12-27T00:49:59.0509932Z",
+    "localHostExitCode":  null
+}

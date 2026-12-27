@@ -270,13 +270,13 @@ public sealed class ZergQueenOpener : IOpener
 
         try
         {
-            if (context.GameData.MoveAbilityId is not uint expansionMoveAbilityId || expansionMoveAbilityId == 0)
+            if (context.GameData.MoveAbilityId is not uint requiredExpansionMoveAbilityId || requiredExpansionMoveAbilityId == 0)
             {
                 error = "Authoritative Move ability is required to preposition the natural-expansion Drone.";
                 return false;
             }
             _hatcheryExpansion = new ZergHatcheryExpansionController(
-                drone, hatchery, hatcheryBuildAbility, expansionMoveAbilityId, gatherAbilityIds);
+                drone, hatchery, hatcheryBuildAbility, requiredExpansionMoveAbilityId, gatherAbilityIds);
             _extractor = new ZergExtractorController(
                 drone, extractor, extractorBuildAbility, gatherAbilityIds);
             _queenInject = injectAbilityId is uint resolvedInjectAbilityId

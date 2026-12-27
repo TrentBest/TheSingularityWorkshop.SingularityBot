@@ -376,6 +376,7 @@ The scout manager is a persistent, incremental planner. It must never rebuild, s
 - Separate immutable map preparation from observation-driven job discovery.
 - Cache the map's sector geometry, start-location axis, neighbor graph, and candidate sector centers once.
 - Advance job discovery through a deterministic cursor. Each game frame performs a bounded amount of work (for example, one sector or a small fixed batch of candidates), then yields.
+- Maintain cached queue-order and priority indexes for the job board. Rebuild those indexes only when a job is opened or changes lifecycle state; scouts filter the cached order instead of sorting the full board on every observation.
 - Cache resource-cluster extraction and refresh it only when relevant neutral/resource observations change; do not repeatedly recluster every visible mineral field on every frame.
 - Keep the job board usable while it is being populated. Dispatch from the already-built portion immediately; later frames extend the queue.
 - Keep per-frame work bounded and predictable. No blocking wait, full-map rescan, or all-candidates sort in the action path.

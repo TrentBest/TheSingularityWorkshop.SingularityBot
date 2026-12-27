@@ -270,8 +270,13 @@ public sealed class ZergQueenOpener : IOpener
 
         try
         {
+            if (context.GameData.MoveAbilityId is not uint expansionMoveAbilityId || expansionMoveAbilityId == 0)
+            {
+                error = "Authoritative Move ability is required to preposition the natural-expansion Drone.";
+                return false;
+            }
             _hatcheryExpansion = new ZergHatcheryExpansionController(
-                drone, hatchery, hatcheryBuildAbility, gatherAbilityIds);
+                drone, hatchery, hatcheryBuildAbility, expansionMoveAbilityId, gatherAbilityIds);
             _extractor = new ZergExtractorController(
                 drone, extractor, extractorBuildAbility, gatherAbilityIds);
             _queenInject = injectAbilityId is uint resolvedInjectAbilityId
@@ -419,7 +424,15 @@ public sealed class ZergQueenOpener : IOpener
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
             !observation.DeadUnitTags.Contains(unit.Tag) &&
             unit.UnitKind.Equals("Drone", StringComparison.OrdinalIgnoreCase));
-        var expansionActions = liveDroneCount >= 13 || _hatcheryExpansion?.IsStarted == true
+        // Start the expansion reservation roughly 50 minerals before the
+        // Hatchery is affordable. Placement validation and Drone travel then
+        // happen while the final minerals bank, rather than after reaching 350.
+        var expansionPreparationThreshold = _hatchery.MineralCost > 50
+            ? _hatchery.MineralCost - 50
+            : _hatchery.MineralCost;
+        var expansionPreparationReady = observation.Minerals >= expansionPreparationThreshold ||
+            liveDroneCount >= 13 || _hatcheryExpansion?.IsStarted == true;
+        var expansionActions = expansionPreparationReady
             ? _hatcheryExpansion?.Advance(observation, spatialMap) ?? Array.Empty<SC2APIProtocol.Action>()
             : Array.Empty<SC2APIProtocol.Action>();
         if (expansionActions.Count > 0)

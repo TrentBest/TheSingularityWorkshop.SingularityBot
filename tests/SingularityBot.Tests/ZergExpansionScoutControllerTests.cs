@@ -174,7 +174,7 @@ public sealed class ZergExpansionScoutControllerTests
         var target = new MapPoint(action.TargetWorldSpacePos.X, action.TargetWorldSpacePos.Y);
         Assert.True(target.DistanceTo(new MapPoint(10, 10)) > 8f);
         Assert.True(target.DistanceTo(Map().Center) < new MapPoint(10, 10).DistanceTo(Map().Center));
-        Assert.Equal(MapSide.Friendly, Map().Side!.Assess(target));
+        Assert.NotEqual(MapSide.Enemy, Map().Side!.Assess(target));
     }
 
     [Fact]

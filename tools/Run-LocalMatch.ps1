@@ -121,16 +121,6 @@ try {
     }
     Write-Host '[OK] .NET 10 SDK found.'
 
-    Write-Stage 'Synchronize Workshop development repositories'
-    $workspaceUpdater = Join-Path $repoRoot 'tools\Update-WorkshopDevelopmentBranches.ps1'
-    if (-not (Test-Path -LiteralPath $workspaceUpdater -PathType Leaf)) {
-        throw "Workshop development updater is missing: $workspaceUpdater"
-    }
-    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $workspaceUpdater
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Workshop synchronization reported fetch or Git errors. Review the repository-by-repository report; no local work was discarded.'
-    }
-
     Write-Stage 'Dependency graph (read-only)'
     $graphScript = Join-Path $repoRoot 'tools\Inspect-WorkshopProjectGraph.ps1'
     $graphReport = Join-Path $runDirectory 'workshop-project-graph.json'
@@ -177,8 +167,8 @@ try {
     catch { Write-Host '[Source] Git revision metadata unavailable; continuing without it.' }
     if ($sourceCommit) { Write-Host "[Source] Local source commit: $sourceCommit ($sourceBranch)" }
 
-    Write-Host '[Source] Workshop development synchronization completed before restore/test/build.'
-    Write-Host '[Source] Dirty tracked work, untracked files, non-development checkouts and divergent commits were preserved.'
+    Write-Host '[Source] Using the existing local source checkout; no Workshop repositories were fetched or updated.'
+    Write-Host '[Source] Dirty tracked work, untracked files, non-development checkouts and divergent commits remain untouched.'
 
     Write-Stage 'Restore'
     Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $testProject) -FailureMessage 'Test-project restore failed.' -LogPath $testRestoreLog

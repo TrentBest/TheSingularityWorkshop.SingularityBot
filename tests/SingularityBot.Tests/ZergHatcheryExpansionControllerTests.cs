@@ -163,7 +163,7 @@ public sealed class ZergHatcheryExpansionControllerTests
     private static NormalizedObservation Observation(params UnitObservationFacts[] units) =>
         ObservationAt(600, units);
 
-    private static NormalizedObservation ObservationAt(int minerals, params UnitObservationFacts[] units) =>
+    private static NormalizedObservation ObservationAt(uint minerals, params UnitObservationFacts[] units) =>
         new(100, 1, units, new HashSet<ulong>()) { Minerals = minerals, Vespene = 0 };
 
     private static UnitObservationFacts Mineral(ulong tag, float x, float y) =>

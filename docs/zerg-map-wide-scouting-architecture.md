@@ -321,9 +321,10 @@ stable ID and stored target. Resource-cluster estimates can move fractionally
 between observations; storing a raw floating-point target under a rounded ID
 would reopen the same job with conflicting geometry.
 
-Hatchery placement now sweeps a 5×5 candidate grid around each resource-derived
-anchor, preserving the original 3×3 near-site order before testing the wider
-ring. SC2 remains authoritative: a Hatchery is submitted only at a candidate
+Hatchery placement now sweeps 33 candidates around each resource-derived
+anchor: the original 3×3 near-site order, followed by a coarse 5×5 outer grid
+reaching eight world units along both axes. This reaches buildable footprints
+that can sit beyond an unbuildable mineral-line anchor. SC2 remains authoritative: a Hatchery is submitted only at a candidate
 accepted by the placement query. If the full sweep is rejected, the controller
 records each candidate/result and waits 32 game loops before reacquiring a
 Drone and retrying, rather than flooding the host with the same query every

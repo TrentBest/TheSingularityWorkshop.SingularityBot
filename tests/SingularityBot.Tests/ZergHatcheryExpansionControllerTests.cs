@@ -44,6 +44,16 @@ public sealed class ZergHatcheryExpansionControllerTests
         accepted.Result.Add(ActionResult.Success);
         controller.OnActionResult(accepted);
 
+        var stillMoving = Unit(7, "Drone", controller.ExpansionSite!.Value.X,
+            controller.ExpansionSite!.Value.Y, 40, 40) with
+        {
+            HasOrders = true,
+            Orders = new[] { new UnitOrderObservationFacts(16, null,
+                controller.ExpansionSite!.Value.X, controller.ExpansionSite!.Value.Y) }
+        };
+        Assert.Empty(controller.Advance(Observation(stillMoving), Map()));
+        Assert.Equal("PrepositioningExpansionDrone", controller.State);
+
         var atSiteBefore350 = ObservationAt(349,
             Unit(1, "Hatchery", 10, 10, 1500, 1500),
             Unit(7, "Drone", controller.ExpansionSite!.Value.X,

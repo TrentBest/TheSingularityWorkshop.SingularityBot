@@ -186,6 +186,14 @@ public sealed class ZergEconomyProductionControllerTests
     public void Controller_MimicWorkerEconomyDoesNotReserveMineralsForQueens()
     {
         var controller = CreateController();
+        var waiting = Observation(49, 13, 30, Units(12).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
+        }).ToArray());
+        Assert.Null(controller.TryCreateAction(
+            waiting, desiredDroneCount: 30, reserveQueenMinerals: false));
+        Assert.Equal("awaiting-drone-minerals", controller.LastDecision);
+
         var ready = Observation(50, 13, 30, Units(12).Concat(new[]
         {
             Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")

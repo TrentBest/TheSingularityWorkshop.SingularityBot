@@ -79,6 +79,18 @@ public sealed class ZergGasWorkerAssignmentControllerTests
         Assert.Empty(controller.Advance(gasObservation, assignments, planner, 1));
         Assert.Equal(3, controller.ManagedWorkerTags.Count);
 
+        var returning = gasObservation.Units.Select(unit => unit.Tag == 20
+            ? unit with
+            {
+                HasCargo = true,
+                Orders = new[] { new UnitOrderObservationFacts(3667, 1, null, null) }
+            }
+            : unit).ToArray();
+        var returnObservation = Observation(115, returning);
+        assignments = planner.Reconcile(returnObservation);
+        Assert.Empty(controller.Advance(returnObservation, assignments, planner, 1));
+        Assert.Equal(3, controller.ManagedWorkerTags.Count);
+
         var overridden = gasObservation.Units.Select(unit => unit.Tag == 20
             ? unit with
             {

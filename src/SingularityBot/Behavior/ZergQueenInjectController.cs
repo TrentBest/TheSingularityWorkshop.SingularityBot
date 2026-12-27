@@ -143,6 +143,10 @@ public sealed class ZergQueenInjectController
                     if (_pendingHatcheryTag == hatchery.Tag)
                         _pendingHatcheryTag = null;
                     State = "InjectEnergySpentAwaitingRecharge";
+                    // Do not submit a second Inject in the same observation that
+                    // confirms the previous command's energy spend. Let the next
+                    // observation establish the Queen's ready state.
+                    continue;
                 }
                 else
                 {

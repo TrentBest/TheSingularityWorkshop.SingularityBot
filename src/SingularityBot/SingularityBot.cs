@@ -73,6 +73,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private long _studioSnapshotSequence;
     private BotStudioSnapshot _latestStudioSnapshot;
     private readonly BotStudioEventJournal _studioEvents = new();
+    private readonly MimicObservationRecorder _mimicObservationRecorder = new();
     private string _studioMapName = string.Empty;
 
     public SingularityBot(
@@ -888,6 +889,18 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             // the shared worker economy. Allocate the opening mineral line in
             // the same planner used by Terran and Protoss, then translate those
             // reservations into immediate race-neutral gather commands.
+            if (_mimicWorkersOnly && _writeDiagnostics)
+            {
+                foreach (var mimicEvent in _mimicObservationRecorder.Observe(
+                    normalized, _gameData.StructureUnitTypeIds))
+                {
+                    _binaryTrace.RecordDecision(
+                        normalized.GameLoop,
+                        mimicEvent.Name,
+                        $"unit={mimicEvent.UnitTag};{mimicEvent.Details}");
+                }
+            }
+
             var raceActions = _mimicWorkersOnly
                 ? new List<SC2APIProtocol.Action>()
                 : _activeOpener is ZergQueenOpener zergQueenOpener

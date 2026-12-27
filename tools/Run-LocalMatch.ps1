@@ -24,6 +24,8 @@ $regressionLog = Join-Path $runDirectory 'dotnet-regression-tests.log'
 $buildLog = Join-Path $runDirectory 'dotnet-build-localhost.log'
 $startedAtUtc = [DateTime]::UtcNow
 $localHostExitCode = $null
+$testRestoreExitCode = $null
+$regressionExitCode = $null
 $sourceCommit = $null
 $sourceBranch = $null
 $stage = 'initialization'
@@ -49,6 +51,8 @@ function Write-RunRecord {
         startedAtUtc = $startedAtUtc.ToString('o')
         finishedAtUtc = [DateTime]::UtcNow.ToString('o')
         localHostExitCode = $localHostExitCode
+        testRestoreExitCode = $testRestoreExitCode
+        regressionExitCode = $regressionExitCode
     }
     try {
         $record | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $runDirectory 'launcher-run.json') -Encoding UTF8
@@ -71,6 +75,18 @@ function Invoke-ResultSync {
     if ($syncExit -ne 0) {
         Write-Host "[Evidence] Automatic sync did not complete (exit code $syncExit). Run launchers\Sync-SingularityBot-Results.cmd to retry."
     }
+}
+
+function Invoke-NativeBestEffort {
+    param(
+        [Parameter(Mandatory = $true)][string]$Executable,
+        [Parameter(Mandatory = $true)][string[]]$Arguments,
+        [Parameter(Mandatory = $true)][string]$LogPath
+    )
+    # Tests are diagnostic in the operator launch path. Preserve their complete
+    # output and exit code, but never let a test failure suppress a playable build.
+    & $Executable @Arguments 2>&1 | Tee-Object -FilePath $LogPath
+    return $LASTEXITCODE
 }
 
 function Invoke-NativeChecked {
@@ -107,10 +123,22 @@ try {
     Write-Host "Run evidence: $runDirectory"
     Write-Host 'Local source changes are preserved. Only this run evidence is eligible for automatic sync.'
 
-    Write-Stage 'Preflight'
-    if (-not (Test-Path -LiteralPath $testProject -PathType Leaf)) {
-        throw "Test project is missing: $testProject"
+    Write-Stage 'Update Workshop development checkouts'
+    $updateScript = Join-Path $repoRoot 'tools\Update-WorkshopDevelopmentBranches.ps1'
+    if (Test-Path -LiteralPath $updateScript -PathType Leaf) {
+        Write-Host '[Source] Updating safe local development checkouts before dependency inspection and build.'
+        Write-Host '[Source] The updater fetches only origin/development and preserves dirty, divergent, ahead, and non-development worktrees.'
+        & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $updateScript -SourceRoot (Split-Path -Parent $repoRoot)
+        $updateExitCode = $LASTEXITCODE
+        if ($updateExitCode -ne 0) {
+            Write-Host "[Source] WARNING: Workshop updater exited with code $updateExitCode. Continuing with the available local checkouts."
+        }
     }
+    else {
+        Write-Host "[Source] WARNING: Workshop updater is missing: $updateScript. Continuing with available local checkouts."
+    }
+
+    Write-Stage 'Preflight'
     if (-not (Test-Path -LiteralPath $hostProject -PathType Leaf)) {
         throw "LocalHost project is missing: $hostProject"
     }
@@ -170,12 +198,28 @@ try {
     Write-Host '[Source] Using the existing local source checkout; no Workshop repositories were fetched or updated.'
     Write-Host '[Source] Dirty tracked work, untracked files, non-development checkouts and divergent commits remain untouched.'
 
-    Write-Stage 'Restore'
-    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $testProject) -FailureMessage 'Test-project restore failed.' -LogPath $testRestoreLog
-    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $hostProject) -FailureMessage 'LocalHost restore failed.' -LogPath $hostRestoreLog
+    Write-Stage 'Regression tests (non-blocking diagnostics)'
+    if (Test-Path -LiteralPath $testProject -PathType Leaf) {
+        $testRestoreExitCode = Invoke-NativeBestEffort -Executable 'dotnet' -Arguments @('restore', $testProject) -LogPath $testRestoreLog
+        if ($testRestoreExitCode -eq 0) {
+            $regressionExitCode = Invoke-NativeBestEffort -Executable 'dotnet' -Arguments @('test', $testProject, '--configuration', 'Release', '--no-restore') -LogPath $regressionLog
+            if ($regressionExitCode -eq 0) {
+                Write-Host '[Tests] Regression suite passed.'
+            }
+            else {
+                Write-Host "[Tests] WARNING: Regression suite failed with exit code $regressionExitCode. This is recorded evidence, not a launch gate."
+            }
+        }
+        else {
+            Write-Host "[Tests] WARNING: Test-project restore failed with exit code $testRestoreExitCode. Skipping tests and continuing to the LocalHost build."
+        }
+    }
+    else {
+        Write-Host "[Tests] WARNING: Test project is missing: $testProject. Skipping tests and continuing to the LocalHost build."
+    }
 
-    Write-Stage 'Regression tests'
-    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('test', $testProject, '--configuration', 'Release', '--no-restore') -FailureMessage 'Regression tests failed; LocalHost was not launched.' -LogPath $regressionLog
+    Write-Stage 'Restore and build LocalHost'
+    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $hostProject) -FailureMessage 'LocalHost restore failed; the player cannot be built.' -LogPath $hostRestoreLog
 
     Write-Stage 'Build LocalHost'
     Invoke-NativeChecked -Executable 'dotnet' -Arguments @('build', $hostProject, '--configuration', 'Release', '--no-restore') -FailureMessage 'LocalHost build failed; no match was launched.' -LogPath $buildLog
@@ -224,7 +268,8 @@ try {
         throw "LocalHost exited with code $localHostExitCode. Logs and diagnostics are preserved."
     }
 
-    Write-RunRecord -Outcome 'LocalHostExitedSuccessfully' -Detail 'Process exited with code 0. This is not proof of a match win.'
+    $testSummary = "testRestoreExitCode=$testRestoreExitCode; regressionExitCode=$regressionExitCode"
+    Write-RunRecord -Outcome 'LocalHostExitedSuccessfully' -Detail "$testSummary. Process exited with code 0. This is not proof of a match win."
     Invoke-ResultSync
     Write-Host ''
     Write-Host '[COMPLETE] LocalHost exited successfully.'

@@ -1,5 +1,6 @@
 using SC2APIProtocol;
 using SingularityBot.Observation;
+using SingularityBot.Spatial;
 
 namespace SingularityBot.Behavior;
 

@@ -26,6 +26,8 @@ public sealed class ZergHatcheryExpansionController
     private bool _buildActionPending;
     private bool _buildAccepted;
     private uint _lastNoSiteLogLoop;
+    private uint _lastObservedGameLoop;
+    private uint _retryAfterGameLoop;
 
     public ZergHatcheryExpansionController(
         Sc2UnitFacts drone,
@@ -62,6 +64,7 @@ public sealed class ZergHatcheryExpansionController
         SpatialMap spatialMap)
     {
         ArgumentNullException.ThrowIfNull(observation);
+        _lastObservedGameLoop = observation.GameLoop;
         if (!_baselineCaptured)
         {
             foreach (var unit in observation.Units.Where(unit =>
@@ -74,6 +77,11 @@ public sealed class ZergHatcheryExpansionController
         ObserveExpansion(observation);
         if (IsComplete || IsStarted || _buildAccepted || _buildActionPending || _queryInFlight || _queryPending)
             return Array.Empty<SC2APIProtocol.Action>();
+        if (observation.GameLoop < _retryAfterGameLoop)
+        {
+            State = "WaitingForPlacementRetry";
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
 
         if (_site is not null && _builderTag != 0)
         {
@@ -204,10 +212,14 @@ public sealed class ZergHatcheryExpansionController
             return;
         }
 
+        var outcomes = Enumerable.Range(0, count)
+            .Select(index => $"({_candidates[index].X:F1},{_candidates[index].Y:F1})={response.Placements[index].Result}");
+        Console.WriteLine($"[ZergExpansion] Hatchery placement sweep rejected {count} candidates: {string.Join(", ", outcomes)}.");
         _builderTag = 0;
         _site = null;
+        _retryAfterGameLoop = _lastObservedGameLoop + 32;
         State = "HatcheryPlacementRejected";
-        Console.WriteLine($"[ZergExpansion] SC2 rejected all {count} Hatchery placement candidates; a fresh Drone/site query will be attempted.");
+        Console.WriteLine($"[ZergExpansion] Placement retry deferred until game loop {_retryAfterGameLoop}; next sweep will reacquire a Drone.");
     }
 
     public void OnActionResult(ResponseAction response)

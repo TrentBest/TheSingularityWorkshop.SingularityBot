@@ -143,6 +143,7 @@ public sealed class ZergQueenOpener : IOpener
     private ZergQueenTumorController _queenTumor;
     private bool _queenInjectActionSubmitted;
     private bool _queenTumorActionSubmitted;
+    private bool _poolPhaseEconomyActionSubmitted;
     private bool _extractorActionSubmitted;
     private bool _initialScoutActionSubmitted;
     private bool _expansionBuildActionSubmitted;
@@ -344,8 +345,37 @@ public sealed class ZergQueenOpener : IOpener
 
         if (!_zerglingRuntime.IsComplete)
         {
+            var zerglingActions = _zerglingRuntime.OnFrame(observation);
+            if (zerglingActions.Count > 0)
+            {
+                _state = "Zergling:" + _zerglingRuntime.State;
+                return zerglingActions;
+            }
+
+            // The construction Drone has now been authoritatively replaced.
+            // Use the Pool's construction window to restore one or two workers
+            // before the first Zergling pair, without competing with the builder,
+            // replacement Egg, or an unresolved production submission.
+            if (_zerglingRuntime.CanProduceWorkersWhilePoolConstructs &&
+                _economyProduction is not null)
+            {
+                var earlyDroneAction = _economyProduction.TryCreateAction(observation, 14);
+                LogEconomyDecision(observation);
+                if (earlyDroneAction is not null)
+                {
+                    _poolPhaseEconomyActionSubmitted = true;
+                    _state = "PoolConstruction:" + _economyProduction.LastDecision;
+                    return new[] { earlyDroneAction };
+                }
+                if (_economyProduction.HasPendingAction)
+                {
+                    _state = "PoolConstruction:" + _economyProduction.LastDecision;
+                    return Array.Empty<SC2APIProtocol.Action>();
+                }
+            }
+
             _state = "Zergling:" + _zerglingRuntime.State;
-            return _zerglingRuntime.OnFrame(observation);
+            return Array.Empty<SC2APIProtocol.Action>();
         }
 
         // The old Zerg slice stopped after its first pair and left no macro
@@ -645,6 +675,14 @@ public sealed class ZergQueenOpener : IOpener
                 return;
             _expansionScout?.OnActionResult(response);
             _initialScoutActionSubmitted = false;
+            return;
+        }
+        if (_poolPhaseEconomyActionSubmitted)
+        {
+            if (response?.Result is not { Count: > 0 })
+                return;
+            _economyProduction?.OnActionResult(response);
+            _poolPhaseEconomyActionSubmitted = false;
             return;
         }
         if (_zerglingRuntime is not null && !_zerglingRuntime.IsComplete)

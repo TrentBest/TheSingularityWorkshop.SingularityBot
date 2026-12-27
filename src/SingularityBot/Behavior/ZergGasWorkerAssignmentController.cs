@@ -83,7 +83,10 @@ public sealed class ZergGasWorkerAssignmentController
 
         foreach (var extractor in extractors)
         {
-            var assignedCount = _assignments.Values.Count(item => item.ExtractorTag == extractor.Tag);
+            var assignedCount = _assignments.Values.Count(item => item.ExtractorTag == extractor.Tag) +
+                liveDrones.Values.Count(worker =>
+                    !_assignments.ContainsKey(worker.Tag) &&
+                    worker.Orders.Any(order => order.TargetUnitTag == extractor.Tag));
             while (assignedCount < 3)
             {
                 var worker = mineralAssignments.Values

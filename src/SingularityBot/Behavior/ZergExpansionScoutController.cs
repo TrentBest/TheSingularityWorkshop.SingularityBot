@@ -331,6 +331,7 @@ public sealed class ZergExpansionScoutController
         if (enemyStart is null)
         {
             var candidate = map.SpawnState.OpponentCandidates
+                .Where(item => item.Position.DistanceSquaredTo(friendlyStart) > 0.0001f)
                 .OrderBy(item => item.Position.DistanceSquaredTo(map.Center))
                 .ThenBy(item => item.Id, StringComparer.Ordinal)
                 .FirstOrDefault();

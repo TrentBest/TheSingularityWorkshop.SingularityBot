@@ -273,7 +273,65 @@ public sealed class ZerglingOpeningRuntime
                 });
             }
         }
+
+        // Prefer a Pool site at the mineral-line edge beside its nearest geyser.
+        // The point is deliberately biased into the corridor between that geyser
+        // and the Hatchery: a legal 3x3 Pool there can act as a first defensive
+        // obstruction instead of being dropped at an arbitrary radial location.
+        // SC2's placement query remains authoritative for footprint legality.
+        var mineralFields = observation.Units.Where(unit =>
+            unit.Alliance == UnitAlliance.Neutral && unit.IsLiveVisible && unit.HasPosition &&
+            !observation.DeadUnitTags.Contains(unit.Tag) &&
+            unit.UnitKind.Contains("MineralField", StringComparison.OrdinalIgnoreCase)).ToArray();
+        var geysers = observation.Units.Where(unit =>
+            unit.Alliance == UnitAlliance.Neutral && unit.IsLiveVisible && unit.HasPosition &&
+            !observation.DeadUnitTags.Contains(unit.Tag) &&
+            unit.UnitKind.Contains("Geyser", StringComparison.OrdinalIgnoreCase) &&
+            unit.VespeneContents > 0).ToArray();
+
+        if (mineralFields.Length > 0 && geysers.Length > 0)
+        {
+            var mineralLineCenter = new MapPoint(
+                mineralFields.Average(unit => unit.PositionX),
+                mineralFields.Average(unit => unit.PositionY));
+            var selectedGeyser = geysers
+                .OrderBy(unit => DistanceSquared(
+                    unit.PositionX, unit.PositionY,
+                    mineralLineCenter.X, mineralLineCenter.Y))
+                .ThenBy(unit => unit.Tag)
+                .First();
+            var geyserPoint = new MapPoint(selectedGeyser.PositionX, selectedGeyser.PositionY);
+            var hatcheryPoint = new MapPoint(hatchery.PositionX, hatchery.PositionY);
+            var towardHatchery = hatcheryPoint - geyserPoint;
+            if (towardHatchery.LengthSquared > 0.0001f)
+            {
+                var preferredSite = geyserPoint + towardHatchery.Normalize() * 1.5f;
+                var ordered = _candidatePoints
+                    .OrderBy(point => DistanceSquared(
+                        point.X, point.Y, preferredSite.X, preferredSite.Y))
+                    .ThenBy(point => DistanceSquared(
+                        point.X, point.Y, geyserPoint.X, geyserPoint.Y))
+                    .ThenBy(point => point.X)
+                    .ThenBy(point => point.Y)
+                    .ToArray();
+                _candidatePoints.Clear();
+                _candidatePoints.AddRange(ordered);
+                Console.WriteLine($"[ZergOpening] Pool placement preference: mineral-line geyser {selectedGeyser.Tag}; preferred edge site=({preferredSite.X:F1},{preferredSite.Y:F1}).");
+            }
+        }
+        else
+        {
+            Console.WriteLine("[ZergOpening] Pool placement fallback: no visible mineral-line geyser evidence; using map-relative radial candidates.");
+        }
+
         _queryPending = true;
+    }
+
+    private static float DistanceSquared(float x1, float y1, float x2, float y2)
+    {
+        var dx = x1 - x2;
+        var dy = y1 - y2;
+        return dx * dx + dy * dy;
     }
 
     private bool HasOnlyInterruptibleGatherOrders(UnitObservationFacts unit) =>

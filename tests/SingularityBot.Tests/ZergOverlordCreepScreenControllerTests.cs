@@ -60,7 +60,7 @@ public sealed class ZergOverlordCreepScreenControllerTests
             Unit(1, "Hatchery", 10, 10, 1500, 1500),
             Unit(4, "Lair", 10, 10, 1500, 1500),
             Unit(2, "Zergling", 30, 30, 35, 35),
-            Unit(3, "Overlord", 40, 40, 50, 200));
+            Unit(3, "Overlord", 40, 40, 90, 200));
 
         var action = Assert.Single(controller.Advance(observation)).ActionRaw.UnitCommand;
 
@@ -92,6 +92,23 @@ public sealed class ZergOverlordCreepScreenControllerTests
         Assert.Empty(controller.Advance(opening));
 
         Assert.Single(controller.Advance(ObservationAt(324, units)));
+    }
+
+    [Fact]
+    public void Advance_DoesNotRetreatOverlordAtExactlyHalfHealth()
+    {
+        var controller = new ZergOverlordCreepScreenController(16, 1692);
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(4, "Lair", 10, 10, 1500, 1500),
+            Unit(2, "Zergling", 30, 30, 35, 35),
+            Unit(3, "Overlord", 20, 20, 100, 200));
+
+        var action = Assert.Single(controller.Advance(observation)).ActionRaw.UnitCommand;
+
+        Assert.Equal(16, action.AbilityId);
+        Assert.True(action.TargetWorldSpacePos.X > 20);
+        Assert.True(action.TargetWorldSpacePos.Y > 20);
     }
 
     [Fact]

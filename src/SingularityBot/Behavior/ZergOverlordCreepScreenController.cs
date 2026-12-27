@@ -14,9 +14,19 @@ public sealed class ZergOverlordCreepScreenController
     public const float RetreatHealthFraction = 0.25f;
     private const float ArrivalRadius = 2.5f;
     private const float BehindArmyDistance = 2.5f;
+    private const uint RetryDelayGameLoops = 224;
+
+    private enum PendingKind { None, Move, GenerateCreep }
 
     private readonly uint _moveAbilityId;
     private readonly uint _generateCreepAbilityId;
+    private PendingKind _pendingKind;
+    private ulong _pendingUnitTag;
+    private float _pendingTargetX;
+    private float _pendingTargetY;
+    private uint _lastGameLoop;
+    private uint _pendingSubmittedGameLoop;
+    private uint _retryAfterGameLoop;
 
     public ZergOverlordCreepScreenController(uint moveAbilityId, uint generateCreepAbilityId)
     {
@@ -31,6 +41,7 @@ public sealed class ZergOverlordCreepScreenController
     public IReadOnlyList<SC2APIProtocol.Action> Advance(NormalizedObservation observation)
     {
         ArgumentNullException.ThrowIfNull(observation);
+        _lastGameLoop = observation.GameLoop;
         var friendlies = observation.Units
             .Where(unit => unit.Alliance == UnitAlliance.Self &&
                 unit.IsLiveVisible && unit.HasPosition &&
@@ -40,6 +51,35 @@ public sealed class ZergOverlordCreepScreenController
             .Where(unit => unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase))
             .OrderBy(unit => unit.Tag)
             .ToArray();
+
+        if (_pendingKind != PendingKind.None)
+        {
+            var pendingOverlord = friendlies.FirstOrDefault(unit => unit.Tag == _pendingUnitTag);
+            var pendingObserved = pendingOverlord is not null &&
+                (_pendingKind == PendingKind.GenerateCreep
+                    ? pendingOverlord.Orders.Any(order => order.AbilityId == _generateCreepAbilityId)
+                    : HasMoveOrderNear(pendingOverlord, _pendingTargetX, _pendingTargetY) ||
+                      DistanceSquared(pendingOverlord.PositionX, pendingOverlord.PositionY,
+                          _pendingTargetX, _pendingTargetY) <= ArrivalRadius * ArrivalRadius);
+            if (pendingObserved || pendingOverlord is null)
+            {
+                ClearPending();
+            }
+            else if (observation.GameLoop < _pendingSubmittedGameLoop + RetryDelayGameLoops)
+            {
+                return Array.Empty<SC2APIProtocol.Action>();
+            }
+            else
+            {
+                ClearPending();
+                _retryAfterGameLoop = checked(observation.GameLoop + RetryDelayGameLoops);
+                return Array.Empty<SC2APIProtocol.Action>();
+            }
+        }
+
+        if (observation.GameLoop < _retryAfterGameLoop)
+            return Array.Empty<SC2APIProtocol.Action>();
+
         if (overlords.Length == 0 ||
             !friendlies.Any(unit => unit.BuildProgress >= 1f &&
                 (unit.UnitKind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
@@ -64,7 +104,7 @@ public sealed class ZergOverlordCreepScreenController
                         home.PositionX, home.PositionY) <= ArrivalRadius * ArrivalRadius ||
                     HasMoveOrderNear(overlord, home.PositionX, home.PositionY))
                     continue;
-                return new[] { Move(overlord.Tag, home.PositionX, home.PositionY) };
+                return SubmitMove(overlord.Tag, home.PositionX, home.PositionY);
             }
 
             if (overlord.Orders.Any(order => order.AbilityId == _generateCreepAbilityId))
@@ -84,14 +124,55 @@ public sealed class ZergOverlordCreepScreenController
             var targetY = armyCenter.Y.Value + dyHome / homeDistance * BehindArmyDistance;
             if (DistanceSquared(overlord.PositionX, overlord.PositionY, targetX, targetY) <=
                 ArrivalRadius * ArrivalRadius)
-                return new[] { CreateUnitCommand(overlord.Tag, _generateCreepAbilityId) };
+                return SubmitGenerateCreep(overlord.Tag);
 
             if (HasMoveOrderNear(overlord, targetX, targetY))
                 continue;
-            return new[] { Move(overlord.Tag, targetX, targetY) };
+            return SubmitMove(overlord.Tag, targetX, targetY);
         }
 
         return Array.Empty<SC2APIProtocol.Action>();
+    }
+
+    public void OnActionResult(ResponseAction response)
+    {
+        if (_pendingKind == PendingKind.None || response?.Result is not { Count: > 0 })
+            return;
+        if (response.Result[0] == ActionResult.Success)
+            return;
+
+        ClearPending();
+        _retryAfterGameLoop = checked(_lastGameLoop + RetryDelayGameLoops);
+        Console.WriteLine($"[ZergOverlordCreep] Command rejected: {response.Result[0]}; delaying retry.");
+    }
+
+    private IReadOnlyList<SC2APIProtocol.Action> SubmitMove(ulong tag, float x, float y)
+    {
+        _pendingKind = PendingKind.Move;
+        _pendingUnitTag = tag;
+        _pendingTargetX = x;
+        _pendingTargetY = y;
+        _pendingSubmittedGameLoop = _lastGameLoop;
+        return new[] { Move(tag, x, y) };
+    }
+
+    private IReadOnlyList<SC2APIProtocol.Action> SubmitGenerateCreep(ulong tag)
+    {
+        _pendingKind = PendingKind.GenerateCreep;
+        _pendingUnitTag = tag;
+        _pendingTargetX = 0;
+        _pendingTargetY = 0;
+        _pendingSubmittedGameLoop = _lastGameLoop;
+        return new[] { CreateUnitCommand(tag, _generateCreepAbilityId) };
+    }
+
+    private void ClearPending()
+    {
+        _pendingKind = PendingKind.None;
+        _pendingUnitTag = 0;
+        _pendingTargetX = 0;
+        _pendingTargetY = 0;
+        _pendingSubmittedGameLoop = 0;
     }
 
     private bool HasMoveOrderNear(UnitObservationFacts unit, float x, float y) =>

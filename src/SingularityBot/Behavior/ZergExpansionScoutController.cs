@@ -239,13 +239,7 @@ public sealed class ZergExpansionScoutController
             {
                 var target = openingSector.Center;
                 _openingSectorTarget = target;
-                var side = map.Side?.Assess(target) switch
-                {
-                    MapSide.Friendly => ScoutJobSide.Bot,
-                    MapSide.Enemy => ScoutJobSide.Opponent,
-                    MapSide.Neutral => ScoutJobSide.Neutral,
-                    _ => ScoutJobSide.Bot
-                };
+                var side = ToScoutJobSide(AssessScoutSide(map, target));
                 OpenJob("opening-transit:overlord-1", "OpeningTransit", target,
                     side, map, observation.GameLoop, ScoutUnitCapability.Flyer);
                 _openingSectorJobId = $"opening-sector:{openingSector.Id.Column}:{openingSector.Id.Row}";
@@ -270,13 +264,7 @@ public sealed class ZergExpansionScoutController
 
             foreach (var sector in map.Sectors)
             {
-                var side = map.Side?.Assess(sector.Center) switch
-                {
-                    MapSide.Friendly => ScoutJobSide.Bot,
-                    MapSide.Enemy => ScoutJobSide.Opponent,
-                    MapSide.Neutral => ScoutJobSide.Neutral,
-                    _ => ScoutJobSide.Unknown
-                };
+                var side = ToScoutJobSide(AssessScoutSide(map, sector.Center));
                 _seedQueue.Add(($"sector:{sector.Id.Column}:{sector.Id.Row}", "SectorSweep",
                     sector.Center, side, ScoutUnitCapability.Flyer));
             }
@@ -310,18 +298,45 @@ public sealed class ZergExpansionScoutController
             foreach (var target in observedSites)
             {
                 var stableTarget = new MapPoint(MathF.Round(target.X), MathF.Round(target.Y));
-                var side = map.Side?.Assess(stableTarget) switch
-                {
-                    MapSide.Friendly => ScoutJobSide.Bot,
-                    MapSide.Enemy => ScoutJobSide.Opponent,
-                    MapSide.Neutral => ScoutJobSide.Neutral,
-                    _ => ScoutJobSide.Unknown
-                };
+                var side = ToScoutJobSide(AssessScoutSide(map, stableTarget));
                 var id = $"expansion:{stableTarget.X:F0}:{stableTarget.Y:F0}";
                 OpenJob(id, "ObservedExpansion", stableTarget, side, map,
                     observation.GameLoop, ScoutUnitCapability.Flyer);
             }
         }
+    }
+
+    private static ScoutJobSide ToScoutJobSide(MapSide side) => side switch
+    {
+        MapSide.Friendly => ScoutJobSide.Bot,
+        MapSide.Enemy => ScoutJobSide.Opponent,
+        MapSide.Neutral => ScoutJobSide.Neutral,
+        _ => ScoutJobSide.Unknown
+    };
+
+    private static MapSide AssessScoutSide(SpatialMap map, MapPoint point)
+    {
+        if (map.Side is not null)
+            return map.Side.Assess(point);
+
+        var friendlyStart = map.SpawnState.FriendlyStart;
+        var candidate = map.SpawnState.OpponentCandidates
+            .Where(item => item.Position.DistanceSquaredTo(friendlyStart) > 0.0001f)
+            .OrderBy(item => item.Position.DistanceSquaredTo(map.Center))
+            .ThenBy(item => item.Id, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (string.IsNullOrEmpty(candidate.Id))
+            return MapSide.Unknown;
+
+        var direction = candidate.Position - friendlyStart;
+        if (direction.LengthSquared <= 0.0001f)
+            return MapSide.Unknown;
+        direction = direction.Normalize();
+        var midpoint = (candidate.Position + friendlyStart) * 0.5f;
+        var signedDistance = MapPoint.Dot(point - midpoint, direction);
+        if (MathF.Abs(signedDistance) <= 0.25f)
+            return MapSide.Neutral;
+        return signedDistance < 0 ? MapSide.Friendly : MapSide.Enemy;
     }
 
     private static Sector? GetOpeningSector(SpatialMap map)

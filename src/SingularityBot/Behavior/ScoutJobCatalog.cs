@@ -176,9 +176,6 @@ public sealed class ScoutJobCatalog
                 ScoutJobScope.StartQuadrant => string.Equals(job.QuadrantId, scout.StartQuadrantId, StringComparison.Ordinal),
                 _ => true
             })
-            // Opponent-side intelligence is deliberately reserved for Overseers.
-            .Where(job => job.Side != ScoutJobSide.Opponent ||
-                scout.Capabilities.HasFlag(ScoutUnitCapability.Overseer))
             .Where(job => (scout.Capabilities & job.RequiredCapabilities) == job.RequiredCapabilities)
             .OrderByDescending(job => job.Priority)
             .ThenBy(job => job.QueueOrder)

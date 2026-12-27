@@ -142,6 +142,8 @@ public sealed class ZergQueenOpener : IOpener
     private ZergExtractorController _extractor;
     private ZergQueenInjectController _queenInject;
     private ZergQueenTumorController _queenTumor;
+    private ZergOverlordCreepScreenController _overlordCreepScreen;
+    private bool _overlordCreepScreenActionSubmitted;
     private bool _queenInjectActionSubmitted;
     private bool _queenTumorActionSubmitted;
     private bool _poolPhaseEconomyActionSubmitted;
@@ -164,6 +166,8 @@ public sealed class ZergQueenOpener : IOpener
         _extractor = null;
         _queenInject = null;
         _queenTumor = null;
+        _overlordCreepScreen = null;
+        _overlordCreepScreenActionSubmitted = false;
         _queenInjectActionSubmitted = false;
         _queenTumorActionSubmitted = false;
         _poolPhaseEconomyActionSubmitted = false;
@@ -288,6 +292,10 @@ public sealed class ZergQueenOpener : IOpener
                 context.GameData.MoveAbilityId is uint resolvedMoveAbilityId
                     ? new ZergQueenTumorController(resolvedMoveAbilityId, resolvedTumorAbilityId)
                     : null;
+            _overlordCreepScreen = context.GameData.MoveAbilityId is uint creepMoveAbilityId &&
+                context.GameData.GenerateCreepAbilityId is uint generateCreepAbilityId
+                    ? new ZergOverlordCreepScreenController(creepMoveAbilityId, generateCreepAbilityId)
+                    : null;
         }
         catch (ArgumentException exception)
         {
@@ -308,6 +316,8 @@ public sealed class ZergQueenOpener : IOpener
             Console.WriteLine("[ZergExpansionScout] Disabled: authoritative Move ability data was not resolved.");
         if (_queenTumor is null && tumorAbilityId is not null)
             Console.WriteLine("[ZergQueenTumor] Disabled: authoritative Move ability data was not uniquely resolved.");
+        if (_overlordCreepScreen is null)
+            Console.WriteLine("[ZergOverlordCreep] Disabled: authoritative GenerateCreep or Move ability data was not uniquely resolved.");
         _state = "BuildingPool";
         error = string.Empty;
         return true;
@@ -774,9 +784,25 @@ public sealed class ZergQueenOpener : IOpener
 
         _lairMorphSubmitted = false;
         _lairMorphAcceptedAwaitingObservation = false;
-        // Queen-owned Inject and tumor controllers replace the old Overlord
-        // GenerateCreep screen. Do not misreport Overlord creep as Queen spread.
-        return AdvanceQueenTumor(observation, spatialMap);
+        // Queen tumors establish the connected frontier first. When the Queen
+        // controller has no command/query in flight, a verified Overlord can
+        // extend the screen behind the visible force without being mistaken for
+        // a Queen-laid tumor.
+        var tumorActions = AdvanceQueenTumor(observation, spatialMap);
+        if (tumorActions.Count > 0 || _queenTumor?.HasPendingPlacementQuery == true ||
+            _queenTumorActionSubmitted)
+            return tumorActions;
+
+        var creepActions = _overlordCreepScreen?.Advance(observation) ?? Array.Empty<SC2APIProtocol.Action>();
+        if (_overlordCreepScreenActionSubmitted && _overlordCreepScreen?.HasPendingAction != true)
+            _overlordCreepScreenActionSubmitted = false;
+        if (creepActions.Count > 0)
+        {
+            _overlordCreepScreenActionSubmitted = true;
+            _state = "OverlordCreepScreen:CommandSubmitted";
+            return creepActions;
+        }
+        return Array.Empty<SC2APIProtocol.Action>();
     }
 
     public RequestQuery TakeQueryRequest()
@@ -845,6 +871,14 @@ public sealed class ZergQueenOpener : IOpener
                 return;
             _queenTumor?.OnActionResult(response);
             _queenTumorActionSubmitted = false;
+            return;
+        }
+        if (_overlordCreepScreenActionSubmitted)
+        {
+            if (response?.Result is not { Count: > 0 })
+                return;
+            _overlordCreepScreen?.OnActionResult(response);
+            _overlordCreepScreenActionSubmitted = false;
             return;
         }
         if (_extractorActionSubmitted)

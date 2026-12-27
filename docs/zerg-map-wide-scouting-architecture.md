@@ -280,8 +280,8 @@ This is not an Overlord-count policy. The only Overlord restriction is territori
 
 The next strategic acceptance target is:
 
-1. Spawning Pool early, justified by the need to start Queen Injects.
-2. Two Drones.
+1. Spawning Pool early, justified by the need to start Queen Injects. Prefer a legal 3x3 site on the outside edge of the mineral line beside the geyser, biased into the corridor between that geyser and the Hatchery so the Pool can serve as an initial obstruction against units approaching the worker line.
+2. While the Pool constructs, once the construction Drone is confirmed consumed and its replacement Drone Egg is observed, resume Larva production toward 14 total Drones (one or two additional workers depending on the live count and supply). Supply restoration and the Queen mineral reserve remain higher-priority gates.
 3. Natural expansion.
 4. One Drone.
 5. First Queen.
@@ -295,7 +295,7 @@ The next strategic acceptance target is:
 13. Grow toward approximately 16 Queens, using the natural and later bases as production locations while preserving the stationary Inject assignment at each base as appropriate.
 14. Evolution Chamber, then Spores and Spine/Sunken defenses according to observed threats.
 
-The order is a priority schedule, not a blind fixed script: supply, resources, prerequisites, placement validation, and action-result/observation reconciliation remain authoritative. A queued action is not a completed structure or unit. The production target policies now enforce a global ceiling of 30 Drones and a strategic ceiling of 16 Queens. These are total army-wide targets, not per-base quotas; resource, supply, prerequisite, and action-evidence gates still determine when an order can be issued.
+The Spawning Pool placement planner generates map-relative candidates, then ranks them toward the observed mineral-line geyser and the corridor between that geyser and the main Hatchery. SC2's placement query remains the final legality check. This is a geyser-side placement preference, not yet a proven ramp/chokepoint blocker: exact ramp-facing orientation and pathing-based choke coverage still require terrain/pathing evidence and controlled-match validation. The order is a priority schedule, not a blind fixed script: supply, resources, prerequisites, placement validation, and action-result/observation reconciliation remain authoritative. A queued action is not a completed structure or unit. The production target policies now enforce a global ceiling of 30 Drones and a strategic ceiling of 16 Queens. These are total army-wide targets, not per-base quotas; resource, supply, prerequisite, and action-evidence gates still determine when an order can be issued.
 
 ### Overseer contamination and overwatch FSM doctrine
 

@@ -1,0 +1,198 @@
+[Diagnostics] Session log: <LOCAL_PATH>\SingularityBot\Runs\20261227T005903166Z-zerg\singularitybot-session-20261227T010202456Z.log
+[Diagnostics] Structured capture directory: <LOCAL_PATH>\SingularityBot\Runs\20261227T005903166Z-zerg
+[BotStrategy] Using compiled 'singularitybot.zerg.queen-progression' (SingularityBot — Zerg Queen Progression), race=Zerg, mode=zerg.queen.v1.
+[MatchConfiguration] Requested race=Zerg.
+[SC2 Window] Windows did not grant foreground activation; use Alt+Tab to bring StarCraft II forward.
+[SC2 Window] StarCraft II brought to the foreground (match ready).
+[Diagnostics] Complete OnStart protocol snapshot: <LOCAL_PATH>\SingularityBot\Runs\20261227T005903166Z-zerg\on-start-20261227T010229709Z.json.
+[Diagnostics] Terrain calibration capture: <LOCAL_PATH>\SingularityBot\Runs\20261227T005903166Z-zerg\terrain-calibration-20261227T010229738Z.json and <LOCAL_PATH>\SingularityBot\Runs\20261227T005903166Z-zerg\terrain-calibration-20261227T010229738Z.csv (168x200 raw samples).
+[Diagnostics] Capture directory: <LOCAL_PATH>\SingularityBot\Runs\20261227T005903166Z-zerg (override with SINGULARITYBOT_DIAGNOSTICS_DIR).
+[Diagnostics] Binary event timeline: <LOCAL_PATH>\SingularityBot\Runs\20261227T005903166Z-zerg\sc2-events-20261227T010229848Z.bin
+[RaceComposition] Player 1: requested=Zerg, actual=Zerg.
+[RaceComposition] Selected sc2.race.zerg.experimental-opener.v1; mode=ExperimentalOpener; capabilities=units.zergling,production.zergling,opening.zergling-pair,units.queen,production.queen,scouting.zerg.first-natural,structures.zerg.hatchery-expansion,structures.zerg.extractor,structures.zerg.lair,abilities.zerg.inject. Experimental expansion-first progression: starting Overlord scouts the natural; Spawning Pool → first Zergling pair → thirteen-Drone natural Hatchery → one Queen at main with stationary Inject → three Queens after natural (two trained there) → Extractor → Lair → fourth Queen. Queen tumor deployment/return and creep coverage, crawler defense, Overseer disruption, Nydus logistics, and follow-on composition remain pending.
+[BotMode] Selected Queen Mode (zerg.queen.v1); primary=Queen; executable=True. Experimental expansion-first opener: starting Overlord scouts the natural; the bot builds a thirteen-Drone natural Hatchery, trains one Queen at main and Queens two/three at the natural, builds an Extractor, morphs Lair, then trains Queen four. Queen tumor deployment/return and creep coverage remain pending.
+[RaceProduction] Resolved mode=zerg.queen.v1; target=Queen ability=1632 mineral=175 gas=0 food=2; producer=Hatchery; prerequisites=SpawningPool; poweredProducerRequired=False. Queen production requires a completed Spawning Pool and an available Hatchery, Lair, or Hive production context.
+[Opening] Initialized opener=zerg.queen.v1; state=BuildingPool.
+[Spatial] Terrain layers: pathing=True, placement=True, height=True.
+[Spatial] Pathing topology: 1 connected walkable regions.
+[Spatial] Acolyte LE: bounds=(16,8)-(152,176), center=(84.0,92.0), sectors=9.
+[Spatial] Friendly start=(138.5,162.5); enemy start=unresolved (1 candidate(s)); SC2 start candidates=1.
+[Runtime] SC2 game data: units=1070, buffs=185, smart=1, spray=3684, rally-workers=unavailable, train-SCV=524 (minerals=50, supply=1), move=16, build-Depot=319 (minerals=100), build-Barracks=321 (minerals=150), train-Marine=560 (minerals=50, supply=1).
+[ZergOpening] Pool placement preference: mineral-line geyser 4299161601; preferred edge site=(144.1,160.1).
+[ZergOpening] SC2 approved Spawning Pool placement (142.4,158.6).
+[ZergOpening] Submitting Spawning Pool with Drone 4348182529 at (142.4,158.6).
+[ZergOpening] Spawning Pool build accepted; waiting for authoritative structure observation.
+[ZergOpening] Completed Spawning Pool observed; enabling Larva production.
+[ZergOpening] SC2 confirmed construction Drone 4348182529 consumed.
+[ZergOpening] Submitting one replacement Drone order from Larva 4346085377.
+[ZergOpening] Replacement Drone order accepted; waiting for its Egg observation.
+[ZergOpening] Replacement Drone Egg observed; replacement accounted exactly once.
+[ZergOpening] Submitting one Larva order from producer 4346347521; expected output=2.
+[ZergOpening] Target reached: completed=0, inProgress=2.
+[ZergScoutJobs] Overlord 4350017537 reserved NaturalSearch job 'natural-search:0' (priority=90, opened=0) at (128.7,149.8).
+[ZergScoutJobs] Move accepted for job 'natural-search:0' by scout 4350017537; waiting for observed travel/arrival.
+[ZergEconomy] decision=Overlord-supply-submitted; Drones=11, completedBases=1, minerals=450, gas=0, supply=13/14.
+[ZergEconomy] decision=Overlord-order-observed; Drones=11, completedBases=1, minerals=350, gas=0, supply=13/14.
+[ZergEconomy] decision=awaiting-overlord-supply; Drones=11, completedBases=1, minerals=350, gas=0, supply=13/14.
+[ZergQueen] Production blocked: Insufficient unreserved resources or supply for another production order.; minerals=350, gas=0, supply=13/14, desired=1, accounted=0.
+[ZergScoutJobs] Scout 4350017537 reached 'sector:2:2'; job retained as completed evidence.
+[ZergScoutJobs] Overlord 4350017537 reserved NaturalSearch job 'natural-search:1' (priority=90, opened=0) at (122.2,141.4).
+[ZergScoutJobs] Move accepted for job 'natural-search:1' by scout 4350017537; waiting for observed travel/arrival.
+[ZergScoutJobs] Overlord 4346347522 reserved NaturalSearch job 'natural-search:2' (priority=90, opened=0) at (115.6,132.9).
+[ZergScoutJobs] Move accepted for job 'natural-search:2' by scout 4346347522; waiting for observed travel/arrival.
+[ZergEconomy] decision=Drone-economy-submitted; Drones=12, completedBases=1, minerals=540, gas=0, supply=13/22.
+[ZergEconomy] decision=Drone-order-observed; Drones=12, completedBases=1, minerals=490, gas=0, supply=14/22.
+[ZergEconomy] decision=base-worker-target-reached; Drones=12, completedBases=1, minerals=495, gas=0, supply=14/22.
+[ZergQueen] Submitting Queen order from town-hall producer tags [4345823233] (Hatchery/Lair/Hive); authoritative Queen cost=175 minerals/0 gas, bank=495/0, supply=14/22, accounted=0/1.
+[ZergQueen] Queen order accepted; waiting for authoritative Egg/unit observation.
+[ZergScoutJobs] Scout 4350017537 reached 'natural-search:1'; job retained as completed evidence.
+[ZergScoutJobs] Overlord 4350017537 reserved NaturalSearch job 'natural-search:3' (priority=90, opened=0) at (111.8,128.0).
+[ZergScoutJobs] Move accepted for job 'natural-search:3' by scout 4350017537; waiting for observed travel/arrival.
+[ZergExpansion] First natural selected at (121.2,134.5); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.2,134.5); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.2,134.5); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.2,134.5); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.2,134.5); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.2,134.5); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.2,134.5); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.2,134.5); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.2,134.5); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.2,134.5); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.2,134.5); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4356833281 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4347133953 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349231105 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349231105 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349231105 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.
+[ZergExpansion] First natural selected at (121.8,134.1); Drone 4349755393 reserved for SC2 placement validation.
+[ZergExpansion] SC2 rejected all 9 Hatchery placement candidates; a fresh Drone/site query will be attempted.

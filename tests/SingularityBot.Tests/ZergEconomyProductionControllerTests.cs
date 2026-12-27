@@ -190,6 +190,26 @@ public sealed class ZergEconomyProductionControllerTests
         Assert.Equal(1345, drone!.ActionRaw.UnitCommand.AbilityId);
     }
 
+    [Fact]
+    public void Controller_CapsGlobalDroneTargetAtThirtyAcrossMultipleBases()
+    {
+        var controller = CreateController();
+        var atTwentyNine = Observation(300, 29, 200, Units(29).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Hatchery"), Unit(102, "Larva")
+        }).ToArray());
+
+        var finalDrone = controller.TryCreateAction(atTwentyNine);
+        Assert.NotNull(finalDrone);
+        Assert.Equal(1345, finalDrone!.ActionRaw.UnitCommand.AbilityId);
+
+        var atThirty = Observation(300, 30, 200, Units(30).Concat(new[]
+        {
+            Unit(100, "Hatchery"), Unit(101, "Hatchery"), Unit(102, "Larva")
+        }).ToArray());
+        Assert.Null(CreateController().TryCreateAction(atThirty));
+    }
+
     private static ZergEconomyProductionController CreateController(uint queenMineralCost = 175) =>
         new(
             new Sc2UnitFacts(104, "Drone", 1345, 50, 0, 1, 0),

@@ -136,17 +136,37 @@ public sealed class ZergQueenTumorControllerTests
     }
 
     [Fact]
-    public void Advance_DoesNotQueryUntilAQueenHasTumorEnergy()
+    public void Advance_MovesIdleQueenToTheFrontierBeforeSheHasTumorEnergy()
     {
         var controller = new ZergQueenTumorController(16, 900);
+        var map = Map();
         var opening = Observation(
             Unit(1, "Hatchery", 10, 10),
-            Queen(2, 11, 10, 24),
+            Queen(2, 11, 10, 0),
             Mineral(100, 14, 20));
 
-        Assert.Empty(controller.Advance(opening, Map(), injectorQueenTag: null, mainHatcheryTag: 1));
-        Assert.Equal("WaitingForNonInjectorQueenWithEnergy", controller.State);
-        Assert.Null(controller.TakeQueryRequest());
+        Assert.Empty(controller.Advance(opening, map, injectorQueenTag: null, mainHatcheryTag: 1));
+        var query = controller.TakeQueryRequest();
+        Assert.NotNull(query);
+        var approved = new ResponseQuery();
+        approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
+        controller.OnQueryResult(approved);
+
+        var move = Assert.Single(controller.Advance(opening, map, null, 1)).ActionRaw.UnitCommand;
+        Assert.Equal(16, move.AbilityId);
+        Assert.Equal(2ul, Assert.Single(move.UnitTags));
+
+        var staging = controller.FrontierStagingPoint!.Value;
+        var accepted = new ResponseAction();
+        accepted.Result.Add(ActionResult.Success);
+        controller.OnActionResult(accepted);
+        var atFrontier = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Queen(2, staging.X, staging.Y, 0),
+            Mineral(100, 14, 20));
+
+        Assert.Empty(controller.Advance(atFrontier, map, null, 1));
+        Assert.Equal("FrontierQueenAwaitingTumorEnergy", controller.State);
     }
 
     [Fact]

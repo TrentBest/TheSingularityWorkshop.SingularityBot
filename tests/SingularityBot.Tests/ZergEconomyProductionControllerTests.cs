@@ -165,7 +165,7 @@ public sealed class ZergEconomyProductionControllerTests
     public void Controller_CanYieldOneDroneOrderForExpansionPrepositioning()
     {
         var controller = CreateController();
-        var ready = Observation(300, 17, 30, Units(17).Concat(new[]
+        var ready = Observation(300, 13, 30, Units(12).Concat(new[]
         {
             Unit(100, "Hatchery"), Unit(101, "Overlord"), Unit(102, "Larva")
         }).ToArray());

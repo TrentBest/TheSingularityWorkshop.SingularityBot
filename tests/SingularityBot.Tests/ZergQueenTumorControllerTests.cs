@@ -136,6 +136,24 @@ public sealed class ZergQueenTumorControllerTests
     }
 
     [Fact]
+    public void Advance_ReservesTheNearestQueenAtEveryTownHallForInject()
+    {
+        var controller = new ZergQueenTumorController(16, 900);
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Unit(4, "Hatchery", 50, 50),
+            Queen(2, 11, 10, 100),
+            Queen(3, 49, 50, 100),
+            Queen(5, 30, 30, 75),
+            Mineral(100, 14, 20));
+
+        Assert.Empty(controller.Advance(opening, Map(), injectorQueenTag: 2, mainHatcheryTag: 1));
+        var query = controller.TakeQueryRequest();
+        Assert.NotNull(query);
+        Assert.All(query.Placements, placement => Assert.Equal(5ul, placement.PlacingUnitTag));
+    }
+
+    [Fact]
     public void Advance_MovesIdleQueenToTheFrontierBeforeSheHasTumorEnergy()
     {
         var controller = new ZergQueenTumorController(16, 900);

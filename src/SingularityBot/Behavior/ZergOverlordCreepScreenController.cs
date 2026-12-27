@@ -88,6 +88,12 @@ public sealed class ZergOverlordCreepScreenController
                  unit.UnitKind.Equals("Hive", StringComparison.OrdinalIgnoreCase))))
             return Array.Empty<SC2APIProtocol.Action>();
 
+        // One stationary creep source per force for this first integrated
+        // slice. Do not stack every idle Overlord at the same army centroid;
+        // tumor-aware multi-source assignment is a later capability.
+        if (overlords.Any(unit => unit.Orders.Any(order => order.AbilityId == _generateCreepAbilityId)))
+            return Array.Empty<SC2APIProtocol.Action>();
+
         var bases = friendlies.Where(unit => unit.BuildProgress >= 1f &&
             IsBase(unit.UnitKind)).ToArray();
         var army = friendlies.Where(IsFrontlineUnit).ToArray();
@@ -124,6 +130,8 @@ public sealed class ZergOverlordCreepScreenController
             // Keep the creep source behind the force rather than on its leading edge.
             var targetX = armyCenter.X.Value + dxHome / homeDistance * BehindArmyDistance;
             var targetY = armyCenter.Y.Value + dyHome / homeDistance * BehindArmyDistance;
+            if (overlord.HasOrders && !HasMoveOrderNear(overlord, targetX, targetY))
+                continue;
             if (DistanceSquared(overlord.PositionX, overlord.PositionY, targetX, targetY) <=
                 ArrivalRadius * ArrivalRadius)
                 return SubmitGenerateCreep(overlord.Tag);

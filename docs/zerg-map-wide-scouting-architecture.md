@@ -355,3 +355,11 @@ and natural route from SC2 pathing/height topology before claiming the Pool
 forms a defensive wall. The owner's Acolyte LE run is specifically useful for
 testing whether the nearest geyser-side Pool site was oriented toward a pocket
 rather than the natural/main access.
+
+The spatial topology now also exposes adjacent walkable-cell height transitions.
+At match start the bot reports their count and the strongest eight height steps,
+including world-space midpoints. Because each reported edge joins two pathable
+cells, these are traversable elevation changes rather than arbitrary cliff
+boundaries. They are evidence for ramp discovery, not a complete ramp/choke
+classifier: transition edges still need clustering, route association from main
+to natural, and corridor-width measurement before the Pool preference changes.

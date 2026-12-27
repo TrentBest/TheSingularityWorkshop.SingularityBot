@@ -14,6 +14,7 @@ public sealed class ZergGasWorkerAssignmentController
 
     private readonly Dictionary<ulong, Assignment> _assignments = new();
     private readonly HashSet<ulong> _managedWorkerTags = new();
+    private readonly HashSet<ulong> _manualOverrideExtractorTags = new();
 
     public IReadOnlySet<ulong> ManagedWorkerTags => _managedWorkerTags;
 
@@ -70,6 +71,9 @@ public sealed class ZergGasWorkerAssignmentController
             {
                 // Keep gas workers through the normal return-to-town-hall cycle.
                 // A move/build/mineral/attack order is an explicit human override.
+                // Do not immediately replace a worker the player deliberately pulled
+                // off gas; resume saturation only after the player assigns a Drone to gas.
+                _manualOverrideExtractorTags.Add(pair.Value.ExtractorTag);
                 Release(pair.Key, workerPlanner);
             }
             else if (!pair.Value.Confirmed &&
@@ -95,10 +99,17 @@ public sealed class ZergGasWorkerAssignmentController
 
         foreach (var extractor in extractors)
         {
+            var manuallyAssignedCount = liveDrones.Values.Count(worker =>
+                !_assignments.ContainsKey(worker.Tag) &&
+                worker.Orders.Any(order => order.TargetUnitTag == extractor.Tag));
+            if (manuallyAssignedCount > 0)
+                _manualOverrideExtractorTags.Remove(extractor.Tag);
+
             var assignedCount = _assignments.Values.Count(item => item.ExtractorTag == extractor.Tag) +
-                liveDrones.Values.Count(worker =>
-                    !_assignments.ContainsKey(worker.Tag) &&
-                    worker.Orders.Any(order => order.TargetUnitTag == extractor.Tag));
+                manuallyAssignedCount;
+            if (_manualOverrideExtractorTags.Contains(extractor.Tag))
+                continue;
+
             while (assignedCount < 3)
             {
                 var worker = mineralAssignments.Values
@@ -148,6 +159,7 @@ public sealed class ZergGasWorkerAssignmentController
             workerPlanner.Unreserve(workerTag);
         _assignments.Clear();
         _managedWorkerTags.Clear();
+        _manualOverrideExtractorTags.Clear();
     }
 
     private void Release(ulong workerTag, WorkerResourceAssignmentPlanner workerPlanner)

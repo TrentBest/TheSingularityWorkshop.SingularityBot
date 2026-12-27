@@ -21,7 +21,7 @@ public sealed class ZergHatcheryExpansionControllerTests
         Assert.Empty(controller.Advance(opening, Map()));
         var query = controller.TakeQueryRequest();
         Assert.NotNull(query);
-        Assert.Equal(25, query.Placements.Count);
+        Assert.Equal(33, query.Placements.Count);
         Assert.All(query.Placements, placement =>
         {
             Assert.Equal(1152, placement.AbilityId);

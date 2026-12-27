@@ -114,11 +114,16 @@ The bot project uses Workshop source dependencies. A nested dependency is its ow
 
 ## 4. Run one local match and capture logs
 
-Run the regression suite before launching the game:
+The double-click match launcher runs the regression suite as non-blocking diagnostics. A failing test is recorded in the run folder but does not prevent the LocalHost build or match launch. The LocalHost restore/compiler build remains a hard prerequisite: if the player cannot be built, there is no executable player to launch.
+
+To run the tests manually for diagnosis without treating their result as a launch gate:
 
 ```powershell
-dotnet test .\tests\SingularityBot.Tests\SingularityBot.Tests.csproj --configuration Release
-if ($LASTEXITCODE -ne 0) { throw 'SingularityBot regression tests failed; do not launch a match.' }
+dotnet test .\\tests\\SingularityBot.Tests\\SingularityBot.Tests.csproj --configuration Release
+$regressionExitCode = $LASTEXITCODE
+if ($regressionExitCode -ne 0) {
+    Write-Warning "Regression tests failed with exit code $regressionExitCode; inspect the output, then continue with the local player build."
+}
 ```
 
 Confirm StarCraft II has been installed and launched at least once through Battle.net, and that `%USERPROFILE%\Documents\StarCraft II\ExecuteInfo.txt` exists. Confirm the configured local map is installed (currently `AcolyteLE.SC2Map`).

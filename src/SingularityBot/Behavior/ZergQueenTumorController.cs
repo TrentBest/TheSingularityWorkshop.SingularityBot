@@ -334,7 +334,7 @@ public sealed class ZergQueenTumorController
                 direction = direction.Normalize();
 
             var lateral = new MapPoint(-direction.Y, direction.X);
-            foreach (var radius in new[] { 7f, 9f, 11f })
+            foreach (var radius in new[] { 11f, 9f, 7f })
             foreach (var offset in new[] { -2f, 0f, 2f })
             {
                 var point = source + direction * radius + lateral * offset;
@@ -362,7 +362,7 @@ public sealed class ZergQueenTumorController
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.HasPosition &&
             !observation.DeadUnitTags.Contains(unit.Tag) && unit.BuildProgress >= 1f &&
             unit.UnitKind.Equals("Queen", StringComparison.OrdinalIgnoreCase) &&
-            unit.Energy + 0.01f >= TumorEnergyCost && unit.Tag != injectorQueenTag &&
+            unit.Tag != injectorQueenTag &&
             (!_queenCooldownUntil.TryGetValue(unit.Tag, out var cooldownUntil) || observation.GameLoop >= cooldownUntil) &&
             !unit.HasOrders && unit.Orders.Count == 0).ToArray();
         if (completedQueens.Length == 0)

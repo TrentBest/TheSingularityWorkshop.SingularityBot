@@ -215,13 +215,26 @@ public sealed class ZergQueenTumorControllerTests
         Assert.Empty(controller.Advance(withTumor, map, 2, 1));
         Assert.Equal("WaitingForNonInjectorQueenWithEnergy", controller.State);
         Assert.Null(controller.AssignedQueenTag);
+
+        var afterCooldown = ObservationAt(324,
+            Unit(1, "Hatchery", 10, 10),
+            Queen(3, staging.X, staging.Y, 50),
+            Unit(4, "CreepTumor", target.X, target.Y),
+            Mineral(100, 14, 20),
+            Mineral(101, 16, 20));
+        Assert.Empty(controller.Advance(afterCooldown, map, injectorQueenTag: null, mainHatcheryTag: 1));
+        Assert.Equal("QueryingCreepFrontierPlacement", controller.State);
+        Assert.NotNull(controller.TakeQueryRequest());
     }
 
     private static SpatialMap Map() =>
         new(new MapBounds(0, 0, 100, 100), new MapPoint(10, 10), new MapPoint(90, 90));
 
     private static NormalizedObservation Observation(params UnitObservationFacts[] units) =>
-        new(100, 1, units, new HashSet<ulong>());
+        ObservationAt(100, units);
+
+    private static NormalizedObservation ObservationAt(uint gameLoop, params UnitObservationFacts[] units) =>
+        new(gameLoop, 1, units, new HashSet<ulong>());
 
     private static UnitObservationFacts Queen(ulong tag, float x, float y, float energy) =>
         Unit(tag, "Queen", x, y) with { Energy = energy };

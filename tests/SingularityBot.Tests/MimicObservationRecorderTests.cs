@@ -32,7 +32,7 @@ public sealed class MimicObservationRecorderTests
         {
             Orders = new[]
             {
-                new UnitOrderObservationFacts(16, null, 40.5f, 55.25f)
+                new UnitOrderObservationFacts(16, null, 40.5f, 55.26f)
             }
         };
 

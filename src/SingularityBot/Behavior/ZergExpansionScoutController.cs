@@ -25,6 +25,7 @@ public sealed class ZergExpansionScoutController
     private bool _missingMapSideLogged;
     private bool _missingScoutLogged;
     private bool _preempted;
+    private ulong? _openingScoutTag;
 
     public ZergExpansionScoutController(uint moveAbilityId)
     {
@@ -120,6 +121,11 @@ public sealed class ZergExpansionScoutController
                 continue;
 
             var profile = CreateProfile(scout, spatialMap);
+            var overlordOrdinal = scout.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase)
+                ? scouts.Where(unit => unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(unit => unit.Tag).Select((unit, index) => (unit.Tag, Ordinal: index + 1))
+                    .First(item => item.Tag == scout.Tag).Ordinal
+                : int.MaxValue;
             // Retrieve the full eligible queue before applying territorial
             // policy. Filtering only the single top candidate can hide a valid
             // lower-priority job behind an ineligible opponent-side objective.
@@ -129,19 +135,15 @@ public sealed class ZergExpansionScoutController
 
             if (isOverlord)
             {
-                // Overlord count never gates scouting. The only opponent-side
-                // exception is territorial: a completed friendly town hall must
-                // own a sector on the opponent's half, and the scout may work
-                // sectors immediately adjacent to that owned sector.
-                var ownedOpponentSectors = GetOwnedOpponentSectors(friendlies, spatialMap);
+                // The first two Overlords establish distinct home/center coverage.
+                // The third is deliberately sent across the map divider; an enemy-side
+                // Hatchery is not a prerequisite for reconnaissance.
                 candidates = candidates.Where(candidate =>
-                    candidate.Side != ScoutJobSide.Opponent ||
-                    IsAdjacentToOwnedSector(candidate.Target, ownedOpponentSectors, spatialMap))
-                    .ToArray();
-
-                candidates = candidates
+                    (candidate.Kind != "OpeningSectorSweep" || scout.Tag == _openingScoutTag) &&
+                    (overlordOrdinal >= 3 || candidate.Side != ScoutJobSide.Opponent))
                     .OrderByDescending(candidate =>
-                        candidate.Side == ScoutJobSide.Opponent ? 120 : candidate.Priority)
+                        candidate.Side == ScoutJobSide.Opponent && overlordOrdinal >= 3
+                            ? 120 : candidate.Priority)
                     .ThenBy(candidate => candidate.QueueOrder)
                     .ThenBy(candidate => candidate.Target.DistanceSquaredTo(profile.Position))
                     .ToArray();
@@ -154,6 +156,8 @@ public sealed class ZergExpansionScoutController
                 continue;
 
             _assignments[scout.Tag] = job.Id;
+            if (job.Kind == "OpeningTransit")
+                _openingScoutTag = scout.Tag;
             _pendingJobId = job.Id;
             _pendingUnitTag = scout.Tag;
             Console.WriteLine($"[ZergScoutJobs] {scout.UnitKind} {scout.Tag} reserved {job.Kind} job '{job.Id}' (priority={job.Priority}, opened={job.OpenedAtGameLoop}) at ({job.Target.X:F1},{job.Target.Y:F1}).");
@@ -216,6 +220,26 @@ public sealed class ZergExpansionScoutController
 
     private void SeedJobs(NormalizedObservation observation, SpatialMap map)
     {
+        // The starting Overlord receives a direct, map-relative transit objective
+        // before natural/resource discovery. Its next job is the same sector's
+        // durable sweep checkpoint.
+        var openingSector = GetOpeningSector(map);
+        if (openingSector is not null)
+        {
+            var target = openingSector.Center;
+            var side = map.Side?.Assess(target) switch
+            {
+                MapSide.Friendly => ScoutJobSide.Bot,
+                MapSide.Enemy => ScoutJobSide.Opponent,
+                MapSide.Neutral => ScoutJobSide.Neutral,
+                _ => ScoutJobSide.Bot
+            };
+            OpenJob("opening-transit:overlord-1", "OpeningTransit", target,
+                side, map, observation.GameLoop, ScoutUnitCapability.Flyer);
+            OpenJob($"opening-sector:{openingSector.Id.Column}:{openingSector.Id.Row}",
+                "OpeningSectorSweep", target, side, map, observation.GameLoop,
+                ScoutUnitCapability.Flyer);
+        }
         // Seed the full baseline before considering visibility. Natural-search
         // jobs are not a fallback: they coexist with observed expansion sites
         // and remain in the catalog after those sites become known.
@@ -272,6 +296,45 @@ public sealed class ZergExpansionScoutController
             OpenJob("opponent-start:" + candidate.Id, "OpponentStart",
                 candidate.Position, ScoutJobSide.Opponent, map, observation.GameLoop,
                 ScoutUnitCapability.Flyer | ScoutUnitCapability.Overseer);
+    }
+
+    private static Sector? GetOpeningSector(SpatialMap map)
+    {
+        var friendlyStart = map.SpawnState.FriendlyStart;
+        var enemyStart = map.SpawnState.ResolvedEnemyStart;
+        if (enemyStart is null)
+        {
+            var candidate = map.SpawnState.OpponentCandidates
+                .OrderBy(item => item.Position.DistanceSquaredTo(map.Center))
+                .ThenBy(item => item.Id, StringComparer.Ordinal)
+                .FirstOrDefault();
+            if (!string.IsNullOrEmpty(candidate.Id))
+                enemyStart = candidate.Position;
+        }
+
+        var direction = enemyStart is MapPoint resolved
+            ? resolved - friendlyStart
+            : map.Center - friendlyStart;
+        if (direction.LengthSquared <= 0.0001f)
+            direction = new MapPoint(1, 0);
+        direction = direction.Normalize();
+        var friendlySector = map.GetSector(friendlyStart);
+
+        return map.GetNeighbors(friendlySector.Id)
+            .Select(sector =>
+            {
+                var offset = sector.Center - friendlyStart;
+                var projection = MapPoint.Dot(offset, direction);
+                var perpendicular = MathF.Abs(offset.X * direction.Y - offset.Y * direction.X);
+                return (Sector: sector, Projection: projection, Perpendicular: perpendicular);
+            })
+            .Where(candidate => candidate.Projection > 0)
+            .OrderBy(candidate => candidate.Perpendicular)
+            .ThenBy(candidate => candidate.Projection)
+            .ThenBy(candidate => candidate.Sector.Id.Row)
+            .ThenBy(candidate => candidate.Sector.Id.Column)
+            .Select(candidate => candidate.Sector)
+            .FirstOrDefault();
     }
 
     private void OpenJob(
@@ -336,6 +399,8 @@ public sealed class ZergExpansionScoutController
             }
             if (!byTag.TryGetValue(assignment.Key, out var scout))
             {
+                if (_openingScoutTag == assignment.Key)
+                    _openingScoutTag = null;
                 _catalog.Defer(job.Id);
                 _assignments.Remove(assignment.Key);
                 _orderMissingSince.Remove(assignment.Key);

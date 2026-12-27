@@ -528,6 +528,8 @@ public sealed class ZergQueenOpener : IOpener
         if (progress.AccountedUnits >= 1 && _queenInject is not null)
         {
             var injectAction = _queenInject.Advance(observation, _hatcheryExpansion?.MainHatcheryTag);
+            if (_queenInjectActionSubmitted && !_queenInject.HasPendingAction)
+                _queenInjectActionSubmitted = false;
             if (injectAction.Count > 0)
             {
                 _queenInjectActionSubmitted = true;
@@ -695,6 +697,8 @@ public sealed class ZergQueenOpener : IOpener
         var tumorAction = _queenTumor.Advance(
             observation, spatialMap, _queenInject?.InjectorQueenTag,
             _hatcheryExpansion?.MainHatcheryTag);
+        if (_queenTumorActionSubmitted && !_queenTumor.HasPendingAction)
+            _queenTumorActionSubmitted = false;
         if (tumorAction.Count > 0)
         {
             _queenTumorActionSubmitted = true;

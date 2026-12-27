@@ -248,15 +248,20 @@ public sealed class ZergExpansionScoutController
             ExpansionSitePlanner.FindTownHallCandidates(observation, map));
         foreach (var target in observedSites)
         {
-            var side = map.Side?.Assess(target) switch
+            // The site estimate is derived from observed resource positions and
+            // can drift fractionally as visibility/observations change. The job
+            // ID is integer-quantized, so its stored geometry must use that same
+            // canonical point or a stable ID can be reopened with a new target.
+            var stableTarget = new MapPoint(MathF.Round(target.X), MathF.Round(target.Y));
+            var side = map.Side?.Assess(stableTarget) switch
             {
                 MapSide.Friendly => ScoutJobSide.Bot,
                 MapSide.Enemy => ScoutJobSide.Opponent,
                 MapSide.Neutral => ScoutJobSide.Neutral,
                 _ => ScoutJobSide.Unknown
             };
-            var id = $"expansion:{MathF.Round(target.X):F0}:{MathF.Round(target.Y):F0}";
-            OpenJob(id, "ObservedExpansion", target, side, map, observation.GameLoop,
+            var id = $"expansion:{stableTarget.X:F0}:{stableTarget.Y:F0}";
+            OpenJob(id, "ObservedExpansion", stableTarget, side, map, observation.GameLoop,
                 ScoutUnitCapability.Flyer);
         }
 

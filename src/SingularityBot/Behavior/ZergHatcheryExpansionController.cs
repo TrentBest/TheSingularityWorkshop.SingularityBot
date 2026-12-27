@@ -97,7 +97,9 @@ public sealed class ZergHatcheryExpansionController
                 unit.UnitKind.Equals(_drone.Name, StringComparison.OrdinalIgnoreCase));
             if (worker is null || worker.HasCargo ||
                 (worker.HasOrders && (worker.Orders.Count == 0 ||
-                    worker.Orders.Any(order => !_interruptibleGatherAbilityIds.Contains(order.AbilityId)))))
+                    worker.Orders.Any(order =>
+                        !_interruptibleGatherAbilityIds.Contains(order.AbilityId) &&
+                        !(_moveAccepted && order.AbilityId == _moveAbilityId)))))
             {
                 _reservedWorkerTags.Remove(_builderTag);
                 _builderTag = 0;
@@ -139,7 +141,8 @@ public sealed class ZergHatcheryExpansionController
                 };
             }
 
-            if (DistanceSquared(worker.PositionX, worker.PositionY, _site.Value.X, _site.Value.Y) > 2.25f)
+            if (DistanceSquared(worker.PositionX, worker.PositionY, _site.Value.X, _site.Value.Y) > 2.25f ||
+                worker.Orders.Any(order => order.AbilityId == _moveAbilityId))
             {
                 State = "PrepositioningExpansionDrone";
                 return Array.Empty<SC2APIProtocol.Action>();

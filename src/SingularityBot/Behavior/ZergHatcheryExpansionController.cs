@@ -56,7 +56,7 @@ public sealed class ZergHatcheryExpansionController
     public bool IsComplete { get; private set; }
     public string State { get; private set; } = "WaitingForExpansionSite";
     public ulong? BuilderTag => _builderTag == 0 ? null : _builderTag;
-    public bool HasReservedBuilder => _builderTag != 0;
+    public bool HasReservedBuilder => !IsStarted && !_buildAccepted && _builderTag != 0;
     public ulong? MainHatcheryTag => _preexistingHatcheryTags.Count == 0
         ? null
         : _preexistingHatcheryTags.OrderBy(tag => tag).First();

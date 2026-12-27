@@ -14,6 +14,7 @@ namespace SingularityBot.Behavior;
 public sealed class ZergEconomyProductionController
 {
     public const int DronesPerCompletedBase = 18;
+    public const int StrategicDroneTarget = 30;
     public const float OverlordSupplyReserve = 4f;
 
     private readonly Sc2UnitFacts _drone;
@@ -119,9 +120,12 @@ public sealed class ZergEconomyProductionController
             (unit.UnitKind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) ||
              unit.UnitKind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
              unit.UnitKind.Equals("Hive", StringComparison.OrdinalIgnoreCase)));
-        var baseDesiredDrones = Math.Max(
-            DronesPerCompletedBase,
-            checked(completedBases * DronesPerCompletedBase));
+        // Keep the first-base worker milestone intact, then expand the global
+        // economy target toward the current 30-Drone doctrine. This is a total
+        // army-wide worker cap, not 30 workers per town hall.
+        var baseDesiredDrones = Math.Min(
+            StrategicDroneTarget,
+            checked(DronesPerCompletedBase + Math.Max(0, completedBases - 1) * 12));
         var desiredDrones = desiredDroneCount is int requestedDroneCount
             ? Math.Max(0, requestedDroneCount)
             : baseDesiredDrones;

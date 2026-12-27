@@ -65,6 +65,7 @@ public sealed class ZergQueenTumorController
     public MapPoint? TumorTarget => _target;
     public MapPoint? FrontierStagingPoint => _staging;
     public bool HasPendingPlacementQuery => _queryInFlight;
+    public bool HasPendingAction => _pendingAction != PendingAction.None;
 
     public IReadOnlyList<SC2APIProtocol.Action> Advance(
         NormalizedObservation observation,

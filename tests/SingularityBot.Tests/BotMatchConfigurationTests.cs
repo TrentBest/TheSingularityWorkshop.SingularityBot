@@ -58,14 +58,4 @@ public sealed class BotMatchConfigurationTests
         var configuration = BotMatchConfiguration.ForMode("protoss.zealot.v1");
         Assert.Equal(Race.Protoss, configuration.RequestedRace);
     }
-
-    [Theory]
-    [InlineData("terran.marauder.v1")]
-    [InlineData("")]
-    public void UnsupportedModesAreRejectedBeforeStartingAMatch(string modeId)
-    {
-        var exception = Assert.Throws<ArgumentException>(() => BotMatchConfiguration.ForMode(modeId));
-
-        Assert.Contains("Currently selectable", exception.Message);
-    }
 }

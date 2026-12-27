@@ -74,6 +74,54 @@ public sealed class ZergQueenTumorControllerTests
     }
 
     [Fact]
+    public void Advance_ReconcilesMoveAndCastFromObservationWithoutActionCallbacks()
+    {
+        var controller = new ZergQueenTumorController(16, 900);
+        var map = Map();
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Queen(2, 12, 10, 75));
+
+        Assert.Empty(controller.Advance(opening, map, injectorQueenTag: null, mainHatcheryTag: 1));
+        var query = controller.TakeQueryRequest();
+        var approved = new ResponseQuery();
+        approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
+        controller.OnQueryResult(approved);
+
+        Assert.Single(controller.Advance(opening, map, null, 1));
+        var staging = controller.FrontierStagingPoint!.Value;
+        var moving = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Queen(2, 12, 10, 75) with
+            {
+                HasOrders = true,
+                Orders = new[] { new UnitOrderObservationFacts(16, null, staging.X, staging.Y) }
+            });
+        Assert.Empty(controller.Advance(moving, map, null, 1));
+        Assert.False(controller.HasPendingAction);
+
+        var atFrontier = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Queen(2, staging.X, staging.Y, 75));
+        Assert.Equal(900, Assert.Single(controller.Advance(atFrontier, map, null, 1)).ActionRaw.UnitCommand.AbilityId);
+        Assert.True(controller.HasPendingAction);
+
+        var energySpent = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Queen(2, staging.X, staging.Y, 50));
+        Assert.Empty(controller.Advance(energySpent, map, null, 1));
+        Assert.False(controller.HasPendingAction);
+
+        var target = controller.TumorTarget!.Value;
+        var tumorObserved = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Queen(2, staging.X, staging.Y, 50),
+            Unit(3, "CreepTumor", target.X, target.Y));
+        Assert.Empty(controller.Advance(tumorObserved, map, null, 1));
+        Assert.Null(controller.AssignedQueenTag);
+    }
+
+    [Fact]
     public void Advance_NeverSelectsTheStationaryInjectQueen()
     {
         var controller = new ZergQueenTumorController(16, 900);

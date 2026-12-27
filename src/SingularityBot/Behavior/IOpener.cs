@@ -452,9 +452,32 @@ public sealed class ZergQueenOpener : IOpener
             return Array.Empty<SC2APIProtocol.Action>();
         }
 
-        // If no builder could be reserved or the placement sweep was rejected,
-        // let the normal Drone economy continue while the next attempt is prepared.
+        // Once Queen one is complete and the natural Hatchery is observed
+        // constructing, begin the main Extractor before spending on optional
+        // worker growth. This is the gas prerequisite for the immediate Lair.
+        if (_hatcheryExpansion?.IsStarted == true && progress.CompletedUnits >= 1 &&
+            _extractor is not null && !_extractor.IsComplete)
+        {
+            var extractorAction = _extractor.Advance(observation, _hatcheryExpansion.MainHatcheryTag);
+            if (extractorAction.Count > 0)
+            {
+                _extractorActionSubmitted = true;
+                _state = "Extractor:BuildSubmitted";
+                return extractorAction;
+            }
+        }
 
+        // The first completed Queen plus a completed Extractor unlocks the
+        // primary Lair. Keep the Drone queue from consuming its mineral reserve
+        // while the required 150/100 bank accumulates.
+        var lairAction = AdvancePrimaryLairMorph(observation, progress);
+        if (lairAction.Count > 0)
+            return lairAction;
+        if (string.Equals(_state, "AwaitingLairResources", StringComparison.Ordinal))
+            return Array.Empty<SC2APIProtocol.Action>();
+
+        // If no builder could be reserved or placement was rejected, let normal
+        // worker production continue while the next expansion attempt is prepared.
         var economyAction = _economyProduction?.TryCreateAction(observation, desiredWorkerCount);
         LogEconomyDecision(observation);
         if (economyAction is not null)
@@ -479,29 +502,6 @@ public sealed class ZergQueenOpener : IOpener
                 return injectAction;
             }
         }
-
-        // Once the natural is complete, build the main-base Extractor while
-        // Queens two and three are assigned to the natural Hatchery.
-        if (_hatcheryExpansion?.IsStarted == true && progress.CompletedUnits >= 1 &&
-            _extractor is not null && !_extractor.IsComplete)
-        {
-            var extractorAction = _extractor.Advance(observation, _hatcheryExpansion.MainHatcheryTag);
-            if (extractorAction.Count > 0)
-            {
-                _extractorActionSubmitted = true;
-                _state = "Extractor:BuildSubmitted";
-                return extractorAction;
-            }
-        }
-
-        // Once Queen one is actually complete, finish the main Extractor
-        // and morph the primary Hatchery immediately. Do this before queueing
-        // Queens two and three: the gas/tech milestone is now an explicit
-        // opening priority rather than something deferred until Queen coverage
-        // happens to reach its later target.
-        var lairAction = AdvancePrimaryLairMorph(observation, progress);
-        if (lairAction.Count > 0)
-            return lairAction;
 
         // Queen one belongs to the main. The natural raises the target to three;
         // the first completed Lair raises it to four.

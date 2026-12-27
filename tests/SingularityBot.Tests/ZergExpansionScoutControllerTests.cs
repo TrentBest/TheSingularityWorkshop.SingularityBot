@@ -87,17 +87,37 @@ public sealed class ZergExpansionScoutControllerTests
             HasOrders = true,
             Orders = new[] { new UnitOrderObservationFacts(16, null, 29, 17) }
         };
+        var secondOverlord = Unit(4, "Overlord", 13, 13, 200, 200) with
+        {
+            HasOrders = true,
+            Orders = new[] { new UnitOrderObservationFacts(16, null, 28, 16) }
+        };
         var observation = Observation(
             Unit(1, "Hatchery", 10, 10, 1500, 1500),
             Mineral(200, 34, 19), Mineral(201, 35, 19),
             Mineral(202, 36, 19), Mineral(203, 37, 19),
             firstOverlord,
-            Unit(4, "Overlord", 13, 13, 200, 200));
+            secondOverlord,
+            Unit(5, "Overlord", 14, 14, 200, 200));
 
         var action = Assert.Single(controller.Advance(observation, Map())).ActionRaw.UnitCommand;
 
         Assert.Equal(16, action.AbilityId);
-        Assert.Equal(4ul, Assert.Single(action.UnitTags));
+        Assert.Equal(5ul, Assert.Single(action.UnitTags));
+    }
+
+    [Fact]
+    public void Advance_OverlordStaysOffOpponentSideUntilBotOwnsAnOpponentSector()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(3, "Overlord", 12, 12, 200, 200));
+
+        var action = Assert.Single(controller.Advance(observation, Map())).ActionRaw.UnitCommand;
+        var target = new MapPoint(action.TargetWorldSpacePos.X, action.TargetWorldSpacePos.Y);
+
+        Assert.Equal(MapSide.Friendly, Map().Side!.Assess(target));
     }
 
     [Fact]

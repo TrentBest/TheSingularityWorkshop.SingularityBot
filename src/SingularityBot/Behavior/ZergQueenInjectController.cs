@@ -15,7 +15,6 @@ public sealed class ZergQueenInjectController
     private readonly uint _injectAbilityId;
     private ulong _injectorQueenTag;
     private float _energyBeforeSubmission;
-    private float _nextInjectEnergyThreshold = InjectEnergyCost;
     private bool _actionPending;
     private bool _awaitingEnergySpend;
 
@@ -66,7 +65,7 @@ public sealed class ZergQueenInjectController
                     !observation.DeadUnitTags.Contains(unit.Tag) &&
                     unit.BuildProgress >= 1f &&
                     unit.UnitKind.Equals("Queen", StringComparison.OrdinalIgnoreCase) &&
-                    unit.HasPosition)
+                    unit.HasPosition && !unit.HasOrders && unit.Orders.Count == 0)
                 .OrderBy(unit => DistanceSquared(unit.PositionX, unit.PositionY,
                     hatchery.PositionX, hatchery.PositionY))
                 .ThenBy(unit => unit.Tag)
@@ -78,7 +77,6 @@ public sealed class ZergQueenInjectController
             }
 
             _injectorQueenTag = queen.Tag;
-            _nextInjectEnergyThreshold = InjectEnergyCost;
             _energyBeforeSubmission = 0;
             _actionPending = false;
             _awaitingEnergySpend = false;
@@ -90,7 +88,8 @@ public sealed class ZergQueenInjectController
             if (_energyBeforeSubmission > 0 &&
                 queen.Energy <= _energyBeforeSubmission - InjectEnergyCost + 0.5f)
             {
-                _nextInjectEnergyThreshold = _energyBeforeSubmission;
+                // Inject as soon as this Queen has the ability's actual 25-energy cost again.
+                // Requiring the previous pre-cast energy caused needless idle time.
                 _energyBeforeSubmission = 0;
                 _actionPending = false;
                 _awaitingEnergySpend = false;
@@ -104,7 +103,7 @@ public sealed class ZergQueenInjectController
             }
         }
 
-        if (queen.Energy + 0.01f < _nextInjectEnergyThreshold)
+        if (queen.Energy + 0.01f < InjectEnergyCost)
         {
             State = "InjectQueenRecharging";
             return Array.Empty<SC2APIProtocol.Action>();
@@ -113,7 +112,7 @@ public sealed class ZergQueenInjectController
         _energyBeforeSubmission = queen.Energy;
         _actionPending = true;
         State = "InjectSubmitted";
-        Console.WriteLine($"[ZergInject] Queen {queen.Tag} injecting main town hall {hatchery.Tag}; energy={queen.Energy:F0}, next threshold={_nextInjectEnergyThreshold:F0}.");
+        Console.WriteLine($"[ZergInject] Queen {queen.Tag} injecting main town hall {hatchery.Tag}; energy={queen.Energy:F0}, next threshold={InjectEnergyCost:F0}.");
         return new[]
         {
             new SC2APIProtocol.Action

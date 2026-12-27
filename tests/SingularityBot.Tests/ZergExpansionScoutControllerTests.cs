@@ -187,6 +187,41 @@ public sealed class ZergExpansionScoutControllerTests
         Assert.Equal(MapSide.Enemy, Map().Side!.Assess(target));
     }
     [Fact]
+    public void Advance_ThirdOverlordUsesOpponentCandidateAxisBeforeEnemyStartIsResolved()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var unresolvedMap = new SpatialMap(
+            new MapBounds(0, 0, 100, 100),
+            new MapSpawnState(new MapPoint(10, 10),
+                new[] { new StartLocationCandidate("possible-enemy", new MapPoint(90, 90)) }));
+        var first = Unit(3, "Overlord", 12, 12, 200, 200) with
+        {
+            HasOrders = true,
+            Orders = new[] { new UnitOrderObservationFacts(16, null, 20, 20) }
+        };
+        var second = Unit(4, "Overlord", 13, 13, 200, 200) with
+        {
+            HasOrders = true,
+            Orders = new[] { new UnitOrderObservationFacts(16, null, 30, 30) }
+        };
+        var firstTwo = Observation(Unit(1, "Hatchery", 10, 10, 1500, 1500), first, second);
+        for (var frame = 0; frame < 20; frame++)
+            controller.Advance(firstTwo, unresolvedMap);
+
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            first, second, Unit(5, "Overlord", 75, 75, 200, 200));
+        var action = Assert.Single(controller.Advance(observation, unresolvedMap)).ActionRaw.UnitCommand;
+        var target = new MapPoint(action.TargetWorldSpacePos.X, action.TargetWorldSpacePos.Y);
+        var candidateAxis = (new MapPoint(90, 90) - new MapPoint(10, 10)).Normalize();
+        var midpoint = new MapPoint(50, 50);
+
+        Assert.Equal(5ul, Assert.Single(action.UnitTags));
+        Assert.True(MapPoint.Dot(target - midpoint, candidateAxis) > 0,
+            "The third Overlord should scout beyond the midpoint toward the unresolved opponent candidate.");
+    }
+
+    [Fact]
     public void Advance_RetreatsDamagedOverlordToNearestCompletedBase()
     {
         var controller=new ZergExpansionScoutController(16);

@@ -49,6 +49,41 @@ public sealed class ZergQueenInjectControllerTests
     }
 
     [Fact]
+    public void Advance_AssignsAndInjectsASeparateQueenAtEveryCompletedTownHall()
+    {
+        var controller = new ZergQueenInjectController(251);
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Unit(4, "Hatchery", 50, 50),
+            Queen(2, 11, 10, 25),
+            Queen(3, 49, 50, 25),
+            Queen(5, 30, 30, 75));
+
+        var mainInject = Assert.Single(controller.Advance(opening, 1)).ActionRaw.UnitCommand;
+        Assert.Equal(2ul, Assert.Single(mainInject.UnitTags));
+        Assert.Equal(1ul, mainInject.TargetUnitTag);
+
+        var accepted = new ResponseAction();
+        accepted.Result.Add(ActionResult.Success);
+        controller.OnActionResult(accepted);
+
+        var naturalInject = Assert.Single(controller.Advance(
+            Observation(
+                Unit(1, "Hatchery", 10, 10),
+                Unit(4, "Hatchery", 50, 50),
+                Queen(2, 11, 10, 0),
+                Queen(3, 49, 50, 25),
+                Queen(5, 30, 30, 75)),
+            1)).ActionRaw.UnitCommand;
+
+        Assert.Equal(3ul, Assert.Single(naturalInject.UnitTags));
+        Assert.Equal(4ul, naturalInject.TargetUnitTag);
+        Assert.Contains(2ul, controller.InjectorQueenTags);
+        Assert.Contains(3ul, controller.InjectorQueenTags);
+        Assert.Equal(2ul, controller.InjectorQueenTag);
+    }
+
+    [Fact]
     public void Advance_DoesNotInjectUntilTheQueenHasTwentyFiveEnergy()
     {
         var controller = new ZergQueenInjectController(251);

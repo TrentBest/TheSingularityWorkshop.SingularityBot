@@ -455,7 +455,7 @@ public sealed class ZergQueenOpener : IOpener
 
         // Once the natural is complete, build the main-base Extractor while
         // Queens two and three are assigned to the natural Hatchery.
-        if (_hatcheryExpansion?.IsComplete == true && progress.AccountedUnits >= 1 &&
+        if (_hatcheryExpansion?.IsStarted == true && progress.CompletedUnits >= 1 &&
             _extractor is not null && !_extractor.IsComplete)
         {
             var extractorAction = _extractor.Advance(observation, _hatcheryExpansion.MainHatcheryTag);
@@ -466,6 +466,15 @@ public sealed class ZergQueenOpener : IOpener
                 return extractorAction;
             }
         }
+
+        // Once Queen one is actually complete, finish the main Extractor
+        // and morph the primary Hatchery immediately. Do this before queueing
+        // Queens two and three: the gas/tech milestone is now an explicit
+        // opening priority rather than something deferred until Queen coverage
+        // happens to reach its later target.
+        var lairAction = AdvancePrimaryLairMorph(observation, progress);
+        if (lairAction.Count > 0)
+            return lairAction;
 
         // Queen one belongs to the main. The natural raises the target to three;
         // the first completed Lair raises it to four.
@@ -533,6 +542,63 @@ public sealed class ZergQueenOpener : IOpener
         _state = "QueenSubmitted";
         Console.WriteLine($"[ZergQueen] Submitting Queen order from town-hall producer tags [{string.Join(",", translation.ProducerTags)}] (Hatchery/Lair/Hive); authoritative Queen cost={_queen.MineralCost} minerals/{_queen.VespeneCost} gas, bank={observation.Minerals}/{observation.Vespene}, supply={observation.FoodUsed}/{observation.FoodCap}, accounted={progress.AccountedUnits}/{desiredQueens}.");
         return new[] { translation.Actions[0] };
+    }
+
+    private IReadOnlyList<SC2APIProtocol.Action> AdvancePrimaryLairMorph(
+        NormalizedObservation observation,
+        Sc2RaceProductionProgress progress)
+    {
+        if (progress.CompletedUnits < 1 || _extractor?.IsComplete != true ||
+            _lairMorphSubmitted || _lairMorphAcceptedAwaitingObservation)
+            return Array.Empty<SC2APIProtocol.Action>();
+
+        if (observation.Units.Any(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            !observation.DeadUnitTags.Contains(unit.Tag) &&
+            (unit.UnitKind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
+             unit.UnitKind.Equals("Hive", StringComparison.OrdinalIgnoreCase))))
+            return Array.Empty<SC2APIProtocol.Action>();
+
+        var mainHatcheryTag = _hatcheryExpansion?.MainHatcheryTag;
+        var hatchery = observation.Units.FirstOrDefault(unit =>
+            unit.Tag == mainHatcheryTag && unit.Alliance == UnitAlliance.Self &&
+            unit.IsLiveVisible && !observation.DeadUnitTags.Contains(unit.Tag) &&
+            unit.BuildProgress >= 1f &&
+            unit.UnitKind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase));
+        if (hatchery is null)
+            return Array.Empty<SC2APIProtocol.Action>();
+
+        if (hatchery.Orders.Any(order => order.AbilityId == _lairMorphAbilityId))
+        {
+            _lairMorphAcceptedAwaitingObservation = true;
+            _state = "LairMorphObserved";
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+        if (observation.Minerals < _lairMineralCost ||
+            observation.Vespene < _lairVespeneCost)
+        {
+            _state = "AwaitingLairResources";
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+
+        _lairMorphSubmitted = true;
+        _state = "LairMorphSubmitted";
+        Console.WriteLine($"[ZergTech] First Queen complete and main Extractor online; submitting Lair morph from primary Hatchery {hatchery.Tag}; cost={_lairMineralCost} minerals/{_lairVespeneCost} gas.");
+        return new[]
+        {
+            new SC2APIProtocol.Action
+            {
+                ActionRaw = new ActionRaw
+                {
+                    UnitCommand = new ActionRawUnitCommand
+                    {
+                        AbilityId = checked((int)_lairMorphAbilityId),
+                        UnitTags = { hatchery.Tag },
+                        QueueCommand = false
+                    }
+                }
+            }
+        };
     }
 
     private void LogEconomyDecision(NormalizedObservation observation)

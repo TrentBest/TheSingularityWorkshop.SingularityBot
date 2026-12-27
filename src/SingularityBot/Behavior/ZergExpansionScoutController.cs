@@ -113,13 +113,19 @@ public sealed class ZergExpansionScoutController
             if (isOverlord && (scout.HealthMax <= 0 ||
                 scout.Health / scout.HealthMax <= RetreatHealthFraction))
                 continue;
-            if (_assignments.ContainsKey(scout.Tag))
+            // Never commandeer a scout that already has an observed order.
+            // Orders not created by this catalog (opening, transport, retreat,
+            // or externally-issued movement) are still authoritative.
+            if (_assignments.ContainsKey(scout.Tag) || scout.HasOrders)
                 continue;
 
             var profile = CreateProfile(scout, spatialMap);
+            // Retrieve the full eligible queue before applying territorial
+            // policy. Filtering only the single top candidate can hide a valid
+            // lower-priority job behind an ineligible opponent-side objective.
             var candidates = _catalog.HighestPriority(
                 isOverlord ? ScoutJobScope.EntireMap : ScoutJobScope.OpponentsSide,
-                profile);
+                profile, int.MaxValue);
 
             if (isOverlord)
             {

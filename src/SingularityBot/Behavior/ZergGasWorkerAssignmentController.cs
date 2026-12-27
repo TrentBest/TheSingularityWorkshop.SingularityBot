@@ -55,16 +55,33 @@ public sealed class ZergGasWorkerAssignmentController
 
             var orderTargetsExtractor = worker.Orders.Any(order =>
                 order.TargetUnitTag == pair.Value.ExtractorTag);
+            var orderTargetsTownHall = worker.Orders.Any(order =>
+                order.TargetUnitTag is ulong targetTag &&
+                observation.Units.Any(target =>
+                    target.Tag == targetTag && target.Alliance == UnitAlliance.Self &&
+                    IsTownHall(target.UnitKind)));
+            var hasExplicitOverrideOrder = worker.Orders.Any(order =>
+                order.TargetPositionX.HasValue ||
+                order.TargetUnitTag is ulong targetTag &&
+                targetTag != pair.Value.ExtractorTag &&
+                !observation.Units.Any(target =>
+                    target.Tag == targetTag && target.Alliance == UnitAlliance.Self &&
+                    IsTownHall(target.UnitKind)));
             if (orderTargetsExtractor)
             {
                 _assignments[pair.Key] = pair.Value with { Confirmed = true };
             }
-            else if (pair.Value.Confirmed ||
+            else if (pair.Value.Confirmed && hasExplicitOverrideOrder)
+            {
+                // Keep gas workers through the normal return-to-town-hall cycle.
+                // A move/build/mineral/attack order is an explicit human override.
+                Release(pair.Key, workerPlanner);
+            }
+            else if (!pair.Value.Confirmed &&
                 observation.GameLoop >= pair.Value.SubmittedAtGameLoop + 22)
             {
-                // A confirmed gas worker receiving a different order is a
-                // deliberate human override. A pending assignment that never
-                // appears in observations is also released after one game-second.
+                // A pending assignment that never appears in observations is
+                // released after one game-second.
                 Release(pair.Key, workerPlanner);
             }
             else
@@ -144,6 +161,11 @@ public sealed class ZergGasWorkerAssignmentController
         _managedWorkerTags.Remove(workerTag);
         workerPlanner.Unreserve(workerTag);
     }
+
+    private static bool IsTownHall(string kind) =>
+        kind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Hive", StringComparison.OrdinalIgnoreCase);
 
     private static float DistanceSquared(float x1, float y1, float x2, float y2)
     {

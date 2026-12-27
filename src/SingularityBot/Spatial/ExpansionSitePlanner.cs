@@ -115,8 +115,15 @@ public static class ExpansionSitePlanner
             var lateral = new MapPoint(-towardResources.Y, towardResources.X);
             foreach (var offset in new (float Forward, float Side)[]
             {
+                // Preserve the original near-site sweep first, then expand
+                // outward along both the mineral-line and lateral axes. A
+                // single legal footprint can be missed by a tight 3x3 grid.
                 (0, 0), (-2, 0), (2, 0), (0, 2), (0, -2),
-                (-2, 2), (-2, -2), (2, 2), (2, -2)
+                (-2, 2), (-2, -2), (2, 2), (2, -2),
+                (-4, 0), (4, 0), (0, 4), (0, -4),
+                (-4, 2), (-4, -2), (4, 2), (4, -2),
+                (-2, 4), (-2, -4), (2, 4), (2, -4),
+                (-4, 4), (-4, -4), (4, 4), (4, -4)
             })
             {
                 var point = anchor + towardResources * offset.Forward + lateral * offset.Side;

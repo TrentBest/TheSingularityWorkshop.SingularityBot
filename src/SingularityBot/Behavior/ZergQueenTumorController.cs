@@ -101,7 +101,7 @@ public sealed class ZergQueenTumorController
             }
 
             var bases = GetCompletedBases(observation);
-            var queen = SelectMobileQueen(observation, bases, injectorQueenTag);
+            var queen = SelectMobileQueen(observation, bases, injectorQueenTag, mainHatcheryTag);
             if (queen is null)
             {
                 State = "WaitingForNonInjectorQueenWithEnergy";
@@ -356,7 +356,8 @@ public sealed class ZergQueenTumorController
     private UnitObservationFacts SelectMobileQueen(
         NormalizedObservation observation,
         IReadOnlyList<UnitObservationFacts> bases,
-        ulong? injectorQueenTag)
+        ulong? injectorQueenTag,
+        ulong? mainHatcheryTag)
     {
         var reservedInjectorTags = new HashSet<ulong>();
         if (injectorQueenTag is ulong mainInjectorTag)

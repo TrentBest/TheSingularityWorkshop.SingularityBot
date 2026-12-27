@@ -375,8 +375,8 @@ public sealed class ZergQueenTumorController
                     unit.Tag != mainInjectorTag)
                 .ToList();
             foreach (var townHall in bases
-                         .OrderBy(unit => unit.Tag == mainHatcheryTag ? 0 : 1)
-                         .ThenBy(unit => unit.Tag))
+                         .Where(unit => unit.Tag != mainHatcheryTag)
+                         .OrderBy(unit => unit.Tag))
             {
                 var localInjector = unassignedQueens
                     .OrderBy(unit => DistanceSquared(unit.PositionX, unit.PositionY,

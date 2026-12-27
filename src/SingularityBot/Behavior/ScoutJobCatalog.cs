@@ -57,9 +57,18 @@ public sealed class ScoutJobCatalog
 {
     private readonly Dictionary<string, ScoutJob> _jobs = new(StringComparer.Ordinal);
     private ulong _nextQueueOrder;
+    private ScoutJob[] _orderedJobs = Array.Empty<ScoutJob>();
+    private ScoutJob[] _availableByPriority = Array.Empty<ScoutJob>();
+    private bool _jobIndexesDirty = true;
 
-    public IReadOnlyCollection<ScoutJob> Jobs => _jobs.Values
-        .OrderBy(job => job.QueueOrder).ToArray();
+    public IReadOnlyCollection<ScoutJob> Jobs
+    {
+        get
+        {
+            RefreshIndexes();
+            return _orderedJobs;
+        }
+    }
 
     public ScoutJob Open(
         string id, string kind, MapPoint target, ScoutJobSide side,
@@ -85,6 +94,7 @@ public sealed class ScoutJobCatalog
             priority, requiredCapabilities, ScoutJobState.Available, null,
             _nextQueueOrder++, null);
         _jobs.Add(id, job);
+        _jobIndexesDirty = true;
         return job;
     }
 
@@ -93,6 +103,7 @@ public sealed class ScoutJobCatalog
         if (!_jobs.TryGetValue(id, out var job) || job.State is ScoutJobState.Completed or ScoutJobState.Invalidated)
             return false;
         _jobs[id] = job with { State = ScoutJobState.Reserved, AssignedUnitTag = unitTag };
+        _jobIndexesDirty = true;
         return true;
     }
 
@@ -102,6 +113,7 @@ public sealed class ScoutJobCatalog
             job.AssignedUnitTag != unitTag)
             return false;
         _jobs[id] = job with { State = ScoutJobState.InProgress };
+        _jobIndexesDirty = true;
         return true;
     }
 
@@ -115,6 +127,7 @@ public sealed class ScoutJobCatalog
             AssignedUnitTag = null,
             QueueOrder = _nextQueueOrder++
         };
+        _jobIndexesDirty = true;
         return true;
     }
 
@@ -123,6 +136,7 @@ public sealed class ScoutJobCatalog
         if (!_jobs.TryGetValue(id, out var job) || job.State is ScoutJobState.Completed or ScoutJobState.Invalidated)
             return false;
         _jobs[id] = job with { State = ScoutJobState.Suspended, AssignedUnitTag = null };
+        _jobIndexesDirty = true;
         return true;
     }
 
@@ -135,6 +149,7 @@ public sealed class ScoutJobCatalog
             State = ScoutJobState.Available,
             QueueOrder = _nextQueueOrder++
         };
+        _jobIndexesDirty = true;
         return true;
     }
 
@@ -147,6 +162,7 @@ public sealed class ScoutJobCatalog
             AssignedUnitTag = null,
             LastVerifiedGameLoop = verifiedAtGameLoop
         };
+        _jobIndexesDirty = true;
         return true;
     }
 
@@ -160,6 +176,7 @@ public sealed class ScoutJobCatalog
             QueueOrder = _nextQueueOrder++,
             LastVerifiedGameLoop = gameLoop
         };
+        _jobIndexesDirty = true;
         return true;
     }
 
@@ -169,8 +186,8 @@ public sealed class ScoutJobCatalog
         ArgumentNullException.ThrowIfNull(scout);
         if (maximum <= 0) return Array.Empty<ScoutJob>();
 
-        return _jobs.Values
-            .Where(job => job.State == ScoutJobState.Available)
+        RefreshIndexes();
+        return _availableByPriority
             .Where(job => scope switch
             {
                 ScoutJobScope.BotSide => job.Side == ScoutJobSide.Bot,
@@ -179,11 +196,23 @@ public sealed class ScoutJobCatalog
                 _ => true
             })
             .Where(job => (scout.Capabilities & job.RequiredCapabilities) == job.RequiredCapabilities)
-            .OrderByDescending(job => job.Priority)
-            .ThenBy(job => job.QueueOrder)
-            .ThenBy(job => job.Target.DistanceSquaredTo(scout.Position))
-            .ThenBy(job => job.Id, StringComparer.Ordinal)
             .Take(maximum)
             .ToArray();
+    }
+
+    private void RefreshIndexes()
+    {
+        if (!_jobIndexesDirty)
+            return;
+
+        _orderedJobs = _jobs.Values
+            .OrderBy(job => job.QueueOrder)
+            .ToArray();
+        _availableByPriority = _jobs.Values
+            .Where(job => job.State == ScoutJobState.Available)
+            .OrderByDescending(job => job.Priority)
+            .ThenBy(job => job.QueueOrder)
+            .ToArray();
+        _jobIndexesDirty = false;
     }
 }

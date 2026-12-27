@@ -206,6 +206,34 @@ public sealed class SpatialTopologyTests
     }
 
     [Fact]
+    public void HeightTransitionsRequireAdjacentWalkableCellsAndAreOrderedByDelta()
+    {
+        var pathing = new SpatialGridSnapshot(3, 2, 3, 2, new byte[]
+        {
+            1, 1, 0,
+            1, 1, 1
+        });
+        var heights = new SpatialGridSnapshot(3, 2, 3, 2, new byte[]
+        {
+            1, 5, 9,
+            1, 3, 9
+        });
+        var topology = SpatialTopology.Build(new SpatialTerrain(pathing, null, heights));
+
+        var transitions = topology.GetHeightTransitions(minimumHeightDelta: 2);
+
+        Assert.NotEmpty(transitions);
+        Assert.Equal(transitions.OrderByDescending(item => item.HeightDelta)
+            .ThenBy(item => item.Midpoint.X)
+            .ThenBy(item => item.Midpoint.Y), transitions);
+        Assert.All(transitions, transition => Assert.True(transition.HeightDelta >= 2));
+        Assert.DoesNotContain(transitions, transition =>
+            transition.First == new MapPoint(1.5f, 0.5f) &&
+            transition.Second == new MapPoint(2.5f, 0.5f));
+        Assert.Empty(SpatialTopology.Build(new SpatialTerrain(pathing, null, null)).GetHeightTransitions());
+    }
+
+    [Fact]
     public void TerrainHeightRangeIsMeasuredAcrossRegionCells()
     {
         var pathing = new SpatialGridSnapshot(2, 1, 2, 1, new byte[] { 1, 1 });

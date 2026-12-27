@@ -41,6 +41,39 @@ public sealed class ScoutJobCatalogTests
     }
 
     [Fact]
+    public void CachedIndexesRefreshAfterScoutJobLifecycleChanges()
+    {
+        var catalog = new ScoutJobCatalog();
+        catalog.Open("low", "SectorSweep", new MapPoint(10, 10),
+            ScoutJobSide.Bot, "NW", 10);
+        catalog.Open("high", "ObservedExpansion", new MapPoint(20, 20),
+            ScoutJobSide.Bot, "NW", 11);
+        var scout = new ScoutUnitProfile(7, new MapPoint(0, 0),
+            ScoutUnitCapability.Flyer, "NW");
+
+        Assert.Equal("high", Assert.Single(
+            catalog.HighestPriority(ScoutJobScope.BotSide, scout)).Id);
+
+        Assert.True(catalog.Reserve("high", 7));
+        Assert.Equal(ScoutJobState.Reserved,
+            Assert.Single(catalog.Jobs.Where(job => job.Id == "high")).State);
+        Assert.Equal("low", Assert.Single(
+            catalog.HighestPriority(ScoutJobScope.BotSide, scout)).Id);
+
+        Assert.True(catalog.Begin("high", 7));
+        Assert.Equal(ScoutJobState.InProgress,
+            Assert.Single(catalog.Jobs.Where(job => job.Id == "high")).State);
+
+        Assert.True(catalog.Complete("high", 20));
+        Assert.Equal("low", Assert.Single(
+            catalog.HighestPriority(ScoutJobScope.BotSide, scout)).Id);
+
+        Assert.True(catalog.ReopenForVerification("high", 30));
+        Assert.Equal("high", Assert.Single(
+            catalog.HighestPriority(ScoutJobScope.BotSide, scout)).Id);
+    }
+
+    [Fact]
     public void Defer_KeepsJobAndMovesItBehindEqualPriorityWork()
     {
         var catalog = new ScoutJobCatalog();

@@ -57,11 +57,12 @@ public sealed class ScoutJobCatalogTests
     }
 
     [Fact]
-    public void OpponentSideJobs_RequireOverseerCapability()
+    public void OpponentStartJobs_RequireExplicitOverseerCapability()
     {
         var catalog = new ScoutJobCatalog();
         catalog.Open("enemy:start", "OpponentStart", new MapPoint(90, 90),
-            ScoutJobSide.Opponent, "SE", 5);
+            ScoutJobSide.Opponent, "SE", 5,
+            ScoutUnitCapability.Flyer | ScoutUnitCapability.Overseer);
         var overlord = new ScoutUnitProfile(1, new MapPoint(10, 10),
             ScoutUnitCapability.Flyer, "NW");
         var overseer = new ScoutUnitProfile(2, new MapPoint(10, 10),

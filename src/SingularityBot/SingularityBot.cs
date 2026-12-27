@@ -130,6 +130,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         _writeDiagnostics = writeDiagnostics;
     }
     private readonly WorkerResourceAssignmentPlanner _workerAssignments = new();
+    private readonly ZergGasWorkerAssignmentController _zergGasWorkers = new();
     private readonly WorkerScoutCoordinator _workerScoutCoordinator = new();
     private readonly Sc2WorkerProgressWatchdog _workerProgressWatchdog = new();
     private Sc2GameDataCatalog _gameData;
@@ -498,6 +499,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         _terranUpgrades.Reset();
         _terranModes.Reset();
         _techStructurePlacementCount = 0;
+        _zergGasWorkers.Reset(_workerAssignments);
         _workerAssignments.Clear();
         _currentWorkerAssignmentGenerations.Clear();
         if (_writeDiagnostics)
@@ -940,6 +942,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             }
 
             var workerAssignments = _workerAssignments.Reconcile(normalized);
+            if (_mimicWorkersOnly)
+            {
+                var gasWorkerActions = _zergGasWorkers.Advance(
+                    normalized, workerAssignments, _workerAssignments, _gameData.SmartAbilityId);
+                raceActions.AddRange(gasWorkerActions);
+            }
             var raceCommandedWorkerTags = raceActions
                 .Where(action => action.ActionRaw?.UnitCommand is not null)
                 .SelectMany(action => action.ActionRaw.UnitCommand.UnitTags)

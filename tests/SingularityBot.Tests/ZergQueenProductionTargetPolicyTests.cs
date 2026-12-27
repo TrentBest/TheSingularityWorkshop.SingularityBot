@@ -58,6 +58,16 @@ public sealed class ZergQueenProductionTargetPolicyTests
     }
 
     [Fact]
+    public void DesiredQueenCount_CapsStrategicCoverageAtSixteenQueens()
+    {
+        var observation = new NormalizedObservation(1, 1,
+            Enumerable.Range(1, 10).Select(index => Unit((ulong)index, "Hatchery", 1f))
+                .ToArray(), new HashSet<ulong>());
+
+        Assert.Equal(16, ZergQueenProductionTargetPolicy.GetDesiredQueenCount(observation));
+    }
+
+    [Fact]
     public void DesiredQueenCount_IsZeroWithoutCompletedVisibleBases()
     {
         var observation = new NormalizedObservation(1, 1, new[]

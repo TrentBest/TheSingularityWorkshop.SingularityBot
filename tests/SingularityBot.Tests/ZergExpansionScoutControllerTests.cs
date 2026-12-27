@@ -306,6 +306,35 @@ public sealed class ZergExpansionScoutControllerTests
         Assert.True(opponentJob.RequiredCapabilities.HasFlag(ScoutUnitCapability.Overseer));
     }
 
+    [Fact]
+    public void Advance_QuantizesObservedExpansionGeometryToItsStableJobIdentity()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var map = Map();
+        var first = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34.0f, 19), Mineral(101, 35.0f, 19),
+            Mineral(102, 36.0f, 19), Mineral(103, 37.0f, 19),
+            Unit(3, "Overlord", 12, 12, 200, 200));
+        var slightlyShifted = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34.1f, 19), Mineral(101, 35.1f, 19),
+            Mineral(102, 36.1f, 19), Mineral(103, 37.1f, 19),
+            Unit(3, "Overlord", 12, 12, 200, 200));
+
+        controller.Advance(first, map);
+        var original = Assert.Single(controller.Catalog.Jobs.Where(job =>
+            job.Kind == "ObservedExpansion"));
+
+        var exception = Record.Exception(() => controller.Advance(slightlyShifted, map));
+
+        Assert.Null(exception);
+        var retained = Assert.Single(controller.Catalog.Jobs.Where(job =>
+            job.Kind == "ObservedExpansion"));
+        Assert.Equal(original.Id, retained.Id);
+        Assert.Equal(original.Target, retained.Target);
+    }
+
     private static SpatialMap Map()=>new(new MapBounds(0,0,100,100),new MapPoint(10,10),new MapPoint(90,90));
     private static NormalizedObservation Observation(params UnitObservationFacts[] units)=>new(100,1,units,new HashSet<ulong>());
     private static UnitObservationFacts Mineral(ulong tag,float x,float y)=>Unit(tag,"MineralField750",x,y,0,0,UnitAlliance.Neutral);

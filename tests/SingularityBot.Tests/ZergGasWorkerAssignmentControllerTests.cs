@@ -102,6 +102,25 @@ public sealed class ZergGasWorkerAssignmentControllerTests
         Assert.Empty(controller.Advance(overrideObservation, assignments, planner, 1));
         Assert.Equal(2, controller.ManagedWorkerTags.Count);
         Assert.True(planner.TryGet(20, out _));
+
+        // A deliberate pullback suppresses automatic replacement on later frames.
+        var stillOverridden = Observation(125, overridden);
+        assignments = planner.Reconcile(stillOverridden);
+        Assert.Empty(controller.Advance(stillOverridden, assignments, planner, 1));
+        Assert.Equal(2, controller.ManagedWorkerTags.Count);
+
+        // The player can resume gas saturation by manually assigning another Drone.
+        var manuallyRestored = overridden.Select(unit => unit.Tag == 23
+            ? unit with
+            {
+                HasOrders = true,
+                Orders = new[] { new UnitOrderObservationFacts(1, 30, null, null) }
+            }
+            : unit).ToArray();
+        var restoredObservation = Observation(130, manuallyRestored);
+        assignments = planner.Reconcile(restoredObservation);
+        Assert.Empty(controller.Advance(restoredObservation, assignments, planner, 1));
+        Assert.Equal(2, controller.ManagedWorkerTags.Count);
     }
 
     private static NormalizedObservation Observation(uint loop, params UnitObservationFacts[] units) =>

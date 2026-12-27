@@ -883,8 +883,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 _mimicModeAnnounced = true;
                 if (_writeDiagnostics)
                     _binaryTrace.RecordDecision(normalized.GameLoop, "MimicModeStarted",
-                        "human-controls=construction,production,army,tactics;bot-controls=mineral-worker-assignments");
-                Console.WriteLine("[Mimic] Human controls the match; SingularityBot is limited to mineral-worker management.");
+                        "human-controls=construction,army,tactics;bot-controls=drone-overlord-production,mineral-and-gas-worker-assignments");
+                Console.WriteLine("[Mimic] Human controls construction, army and tactics; SingularityBot manages Drones, Overlords, mineral assignments and gas saturation.");
             }
             // Experimental race openers remain the only construction/production
             // authority for their bounded capability, but they must not bypass
@@ -908,6 +908,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 : _activeOpener is ZergQueenOpener zergQueenOpener
                     ? zergQueenOpener.Advance(normalized, SpatialMap).ToList()
                     : _activeOpener.Advance(normalized).ToList();
+            if (_mimicWorkersOnly && _activeOpener is ZergQueenOpener mimicOpener)
+                raceActions.AddRange(mimicOpener.AdvanceMimicWorkers(normalized));
             _activeOpenerSubmittedActions = raceActions.ToArray();
 
             // Mimic leaves construction, production, army control and tactical

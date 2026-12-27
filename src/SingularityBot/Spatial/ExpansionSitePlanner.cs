@@ -113,18 +113,25 @@ public static class ExpansionSitePlanner
             // start, then let SC2's placement query choose a legal footprint.
             var anchor = site.Center - towardResources * 7f;
             var lateral = new MapPoint(-towardResources.Y, towardResources.X);
-            foreach (var offset in new (float Forward, float Side)[]
+            var offsets = new List<(float Forward, float Side)>
             {
-                // Preserve the original near-site sweep first, then expand
-                // outward along both the mineral-line and lateral axes. A
-                // single legal footprint can be missed by a tight 3x3 grid.
+                // Preserve the original near-site sweep first.
                 (0, 0), (-2, 0), (2, 0), (0, 2), (0, -2),
-                (-2, 2), (-2, -2), (2, 2), (2, -2),
-                (-4, 0), (4, 0), (0, 4), (0, -4),
-                (-4, 2), (-4, -2), (4, 2), (4, -2),
-                (-2, 4), (-2, -4), (2, 4), (2, -4),
-                (-4, 4), (-4, -4), (4, 4), (4, -4)
-            })
+                (-2, 2), (-2, -2), (2, 2), (2, -2)
+            };
+            // A natural's mineral-line-derived anchor can lie on a cliff or
+            // other unbuildable cells. Add a coarse 5x5 outer sweep reaching
+            // eight world units along both axes so legal footprints behind or
+            // beside the resource line are still queried.
+            foreach (var forward in new[] { -8f, -4f, 0f, 4f, 8f })
+            foreach (var side in new[] { -8f, -4f, 0f, 4f, 8f })
+            {
+                var offset = (Forward: forward, Side: side);
+                if (!offsets.Contains(offset))
+                    offsets.Add(offset);
+            }
+
+            foreach (var offset in offsets)
             {
                 var point = anchor + towardResources * offset.Forward + lateral * offset.Side;
                 if (map.Bounds.Contains(point))

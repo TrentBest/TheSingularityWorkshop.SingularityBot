@@ -1,12 +1,13 @@
 # One-click Windows local match launchers
 
-Five match launchers, a manual results recovery shortcut, and a Workshop-wide development updater live in `launchers`. Match launchers now automatically sync their run evidence when the local process exits; the manual sync shortcut remains available for recovery. The updater is a separate one-click operation.
+Seven match launchers, a manual results recovery shortcut, and a separate Workshop-wide development updater live in `launchers`. Match launchers now automatically sync their run evidence when the local process exits; the manual sync shortcut remains available for recovery. The updater is a separate one-click operation.
 
 | Launcher | Bot race | Purpose |
 |---|---|---|
 | Run-SingularityBot-ForAssistant.cmd | Compiled default (currently Terran) | Recommended baseline run |
 | Run-SingularityBot-Terran.cmd | Terran | Explicit Terran run |
-| Run-SingularityBot-Zerg.cmd | Zerg | Experimental Zergling opener |
+| Run-SingularityBot-Zerg.cmd | Zerg | Experimental Queen opener; runs from an isolated clean `origin/development` checkout |
+| Run-SingularityBot-ZergTrainer.cmd | Zerg | Alias for the isolated clean-source Queen trainer |
 | Run-SingularityBot-Protoss.cmd | Protoss | Experimental Protoss Zealot opener |
 | Run-SingularityBot-Random.cmd | Random accepted race | Uses the host's race-selection acceptance gate |
 | Sync-SingularityBot-Results.cmd | N/A | Manually retries/packages a selected local run when automatic sync could not complete |
@@ -24,7 +25,7 @@ Five match launchers, a manual results recovery shortcut, and a Workshop-wide de
 7. Starts the local bot-vs-computer session with the selected race.
 8. Saves console output, LocalHost diagnostics, the dependency graph, and a launcher result record under `%LOCALAPPDATA%\SingularityBot\Runs\<run-id>`.
 
-**Most important reliability change:** this is now a launch workflow, not a Git maintenance workflow. It does not fetch, pull, switch branches, require clean working trees, or update sibling dependencies. It builds the exact local source tree that MSBuild resolves. A local change or untracked folder in `FSM_API` (including `SingularityWarehouse\`) is not, by itself, a reason to block startup. If that source is actually incompatible, restore/build will report the real compiler or project-reference error.
+**Most important reliability change:** the standard match launcher is a launch workflow, not a Git maintenance workflow. It does not fetch, pull, switch branches, require clean working trees, or update sibling dependencies. It builds the exact local source tree that MSBuild resolves. The Zerg Queen launchers are the deliberate exception: they create a temporary isolated clone of `origin/development`, verify that both runtime registries contain `zerg.queen.v1`, and run the standard Zerg launch path there. This protects the operator's existing checkout, including staged and untracked work, from accidentally selecting stale Queen-mode source. A local change or untracked folder in `FSM_API` (including `SingularityWarehouse\`) is not, by itself, a reason to block startup. If that source is actually incompatible, restore/build will report the real compiler or project-reference error.
 
 When LocalHost exits (successfully or with a failure), the launcher automatically invokes the evidence sync in noninteractive mode. It packages that exact run, redacts text paths, commits only its evidence folder, and pushes `development`. If automatic sync fails, the run remains local and the manual sync shortcut can retry it. The launcher never resets, stashes, discards, or commits unrelated source files. It does not touch `master`, publish packages, run ladder mode, or deploy Pages.
 
@@ -47,12 +48,12 @@ The sync command requires Git, an `origin` remote, and configured `user.name` / 
 
 From any repo containing the launcher, double-click `launchers\\Update-Workshop-Development.cmd`. It scans immediate child directories of the shared `Source` folder and fetches only `origin/development` for Git worktrees with an `origin` remote. It fast-forwards an existing local `development` branch only when the remote is strictly ahead and the update is safe. If `development` is checked out, the worktree must be clean; if another branch is checked out, only the local `development` ref is advanced without checkout. Missing branches can be created without checkout.
 
-Diverged branches, locally-ahead branches, dirty checked-out `development` worktrees, missing remotes, and fetch errors are reported and preserved for manual review. The separate updater remains available for a Workshop-wide refresh. The match launcher itself updates only repositories actually referenced by its evaluated MSBuild graph. Neither path switches branches, resets, cleans, stashes, commits source, pushes source, changes `master`, publishes NuGet, or deploys Pages.
+Diverged branches, locally-ahead branches, dirty checked-out `development` worktrees, missing remotes, and fetch errors are reported and preserved for manual review. The separate updater remains available for a Workshop-wide refresh. The match launcher does not invoke the Workshop-wide updater. Neither path switches branches, resets, cleans, stashes, commits source, pushes source, changes `master`, publishes NuGet, or deploys Pages.
 
 ## Race-selection truth
 
 - Assistant baseline launches the compiled default without a race override (currently the Terran Marine strategy); explicit Terran passes `--race=Terran`.
-- Zerg and Protoss are explicit experimental opener modes, not complete sustainable race strategies.
+- Zerg launches the experimental `zerg.queen.v1` opener from a temporary clean `origin/development` checkout; it is not a complete sustainable race strategy. Protoss is also an experimental opener, not a complete sustainable race strategy.
 - Random loads the authored BotDefinition and intersects its declared race list with the host's race-selection acceptance catalogue. At this checkpoint, Terran is the only accepted race, so Random currently resolves to Terran.
 
 ## Requirements and recovery

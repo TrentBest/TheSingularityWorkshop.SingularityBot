@@ -66,6 +66,10 @@ authoring pass can interpret the event sequence into higher-level intent:
 - The first launcher is Zerg-only and local-match-only.
 - SC2 real-time mode is enabled for human interaction; it is not the accelerated
   non-realtime trainer.
+- The first local acceptance run must verify that mouse/keyboard orders from the
+  visible SC2 client are accepted while the API participant is connected. CI can
+  validate compilation and launcher wiring, but cannot prove interactive input
+  on the operator's desktop.
 - The bot's autonomous authority is limited to Drone/Overlord production and
   worker resource assignments.
 - Explicit human-input provenance, high-level intent extraction, strategy replay,

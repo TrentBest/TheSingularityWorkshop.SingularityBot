@@ -19,6 +19,7 @@ Implemented in the current runtime:
 - Opponent-start jobs retain an Overseer capability requirement. Overseers can therefore take deeper opponent reconnaissance independently of Overlord territorial permissions. This is routing eligibility, not yet Overseer production.
 - Job-kind priority is assigned by the catalog's central policy; the unit dispatcher supplies scope and capability constraints rather than inventing its own priority ranking.
 - Queen Inject and creep-tumor ability resolution now selects the primary SC2 command (`LinkIndex=0`) using normalized `LinkName`, `FriendlyName`, or `ButtonName`. This matches the captured game data (`SpawnLarva` / `Effect InjectLarva`; `QueenBuild` / `Build CreepTumor Queen`) instead of searching for nonexistent link names. Live energy-spend/cast verification is still required.
+- The match `ResponseData` snapshot also exposes Overlord `GenerateCreep` as the primary `LinkName=GenerateCreep`, `LinkIndex=0` command (the paired `LinkIndex=1` command is StopGenerateCreep). The controller's current test ID matches this captured data, but its runtime ability must still be resolved dynamically; no numeric ID is assumed.
 - The economy controller uses a four-supply Overlord reserve. Drone production also preserves the resolved Queen mineral cost.
 
 Still outstanding before calling the whole scouting/economy system operational:

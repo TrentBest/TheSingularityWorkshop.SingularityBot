@@ -130,7 +130,8 @@ public sealed class ZergExpansionScoutController
                 var ownedOpponentSectors = GetOwnedOpponentSectors(friendlies, spatialMap);
                 candidates = candidates.Where(candidate =>
                     candidate.Side != ScoutJobSide.Opponent ||
-                    IsAdjacentToOwnedSector(candidate.Target, ownedOpponentSectors, spatialMap));
+                    IsAdjacentToOwnedSector(candidate.Target, ownedOpponentSectors, spatialMap))
+                    .ToArray();
 
                 candidates = candidates
                     .OrderByDescending(candidate =>

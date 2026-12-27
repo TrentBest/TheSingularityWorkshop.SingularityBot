@@ -297,9 +297,16 @@ public sealed class ZerglingOpeningRuntime
 
         if (mineralFields.Length > 0 && geysers.Length > 0)
         {
+            var mainMineralLine = mineralFields
+                .OrderBy(unit => DistanceSquared(
+                    unit.PositionX, unit.PositionY,
+                    hatchery.PositionX, hatchery.PositionY))
+                .ThenBy(unit => unit.Tag)
+                .Take(8)
+                .ToArray();
             var mineralLineCenter = new MapPoint(
-                mineralFields.Average(unit => unit.PositionX),
-                mineralFields.Average(unit => unit.PositionY));
+                mainMineralLine.Average(unit => unit.PositionX),
+                mainMineralLine.Average(unit => unit.PositionY));
             var selectedGeyser = geysers
                 .OrderBy(unit => DistanceSquared(
                     unit.PositionX, unit.PositionY,

@@ -13,17 +13,20 @@ The launcher:
 - restores, tests, and builds the normal LocalHost;
 - starts the existing local Zerg Queen-mode match on the selected map;
 - enables SC2 real-time mode so the player can interact with the game;
-- does **not** advance the Queen opener or issue automatic construction,
-  production, army, or tactical actions;
+- does **not** advance the Queen opener or issue automatic construction, army,
+  or tactical actions;
+- automatically produces Drones toward the 30-worker strategic target and
+  Overlords when supply needs them, without reserving minerals for Queens;
 - keeps the shared worker-to-mineral assignment planner active for Drones;
 - assigns up to three Drones to each completed Extractor, counting gas workers
   you assigned manually toward the same saturation target;
 - writes the ordinary run evidence and binary event timeline.
 
-The worker manager owns mineral reservations and gas assignments. A Drone with
-a non-mineral order is not overwritten, so player-issued construction, movement,
-and other orders remain in control. Gas assignments are released if you issue a
-different order or the Extractor disappears.
+The worker manager owns Drone/Overlord production, mineral reservations, and gas
+assignments. A Drone with a non-mineral order is not overwritten, so player-issued
+construction, movement, and other orders remain in control. Gas assignments are
+released if you issue a different order or the Extractor disappears. Queens,
+Zerglings, upgrades, buildings, and army tactics remain under human control.
 
 ## Captured evidence
 
@@ -63,7 +66,8 @@ authoring pass can interpret the event sequence into higher-level intent:
 - The first launcher is Zerg-only and local-match-only.
 - SC2 real-time mode is enabled for human interaction; it is not the accelerated
   non-realtime trainer.
-- The bot's autonomous authority is limited to mineral-worker assignments.
+- The bot's autonomous authority is limited to Drone/Overlord production and
+  worker resource assignments.
 - Explicit human-input provenance, high-level intent extraction, strategy replay,
   and optimization are future increments.
 - A clean launcher exit is not proof of a won match. Use the captured run evidence

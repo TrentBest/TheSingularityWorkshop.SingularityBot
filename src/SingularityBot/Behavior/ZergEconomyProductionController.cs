@@ -76,7 +76,8 @@ public sealed class ZergEconomyProductionController
     public SC2APIProtocol.Action? TryCreateAction(
         NormalizedObservation observation,
         int? desiredDroneCount = null,
-        bool allowDroneProduction = true)
+        bool allowDroneProduction = true,
+        bool reserveQueenMinerals = true)
     {
         ArgumentNullException.ThrowIfNull(observation);
 
@@ -140,7 +141,8 @@ public sealed class ZergEconomyProductionController
                 return null;
             }
 
-            var droneAndQueenReserve = (ulong)_drone.MineralCost + _queen.MineralCost;
+            var droneAndQueenReserve = (ulong)_drone.MineralCost +
+                (reserveQueenMinerals ? _queen.MineralCost : 0u);
             if ((ulong)observation.Minerals < droneAndQueenReserve)
             {
                 LastDecision = "preserving-queen-mineral-reserve";

@@ -7,7 +7,7 @@ namespace SingularityBot.Tests;
 public sealed class ZergExpansionScoutControllerTests
 {
     [Fact]
-    public void Advance_MovesOneOverlordToTheNearestUnoccupiedZergMineralLine()
+    public void Advance_MovesFirstOverlordImmediatelyToStartCorridorSectorCenter()
     {
         var controller=new ZergExpansionScoutController(16);
         var observation=Observation(Unit(1,"Hatchery",10,10,1500,1500),
@@ -16,8 +16,8 @@ public sealed class ZergExpansionScoutControllerTests
             Unit(3,"Overlord",12,12,200,200));
         var action=Assert.Single(controller.Advance(observation,Map())).ActionRaw.UnitCommand;
         Assert.Equal(16,action.AbilityId); Assert.Equal(3ul,Assert.Single(action.UnitTags));
-        Assert.InRange(action.TargetWorldSpacePos.X,25f,35f);
-        Assert.InRange(action.TargetWorldSpacePos.Y,10f,22f);
+        Assert.Equal(50f, action.TargetWorldSpacePos.X);
+        Assert.Equal(50f, action.TargetWorldSpacePos.Y);
     }
 
 
@@ -107,7 +107,7 @@ public sealed class ZergExpansionScoutControllerTests
     }
 
     [Fact]
-    public void Advance_OverlordStaysOffOpponentSideUntilBotOwnsAnOpponentSector()
+    public void Advance_FirstOverlordUsesTheCentralStartCorridorBeforeOpponentSide()
     {
         var controller = new ZergExpansionScoutController(16);
         var observation = Observation(
@@ -117,7 +117,7 @@ public sealed class ZergExpansionScoutControllerTests
         var action = Assert.Single(controller.Advance(observation, Map())).ActionRaw.UnitCommand;
         var target = new MapPoint(action.TargetWorldSpacePos.X, action.TargetWorldSpacePos.Y);
 
-        Assert.Equal(MapSide.Friendly, Map().Side!.Assess(target));
+        Assert.NotEqual(MapSide.Enemy, Map().Side!.Assess(target));
     }
 
     [Fact]
@@ -220,6 +220,8 @@ public sealed class ZergExpansionScoutControllerTests
             Unit(3, "Overlord", 12, 12, 200, 200));
 
         Assert.Single(controller.Advance(initial, map));
+        for (var frame = 0; frame < 20; frame++)
+            controller.Advance(initial, map);
         var originalJobs = controller.Catalog.Jobs
             .Where(job => job.Kind == "NaturalSearch").ToArray();
         Assert.Equal(4, originalJobs.Length);
@@ -279,7 +281,8 @@ public sealed class ZergExpansionScoutControllerTests
             Mineral(102, 36, 19), Mineral(103, 37, 19),
             Unit(3, "Overlord", 12, 12, 200, 200));
 
-        controller.Advance(observation, Map());
+        for (var frame = 0; frame < 20; frame++)
+            controller.Advance(observation, Map());
 
         Assert.Equal(4, controller.Catalog.Jobs.Count(job => job.Kind == "NaturalSearch"));
         Assert.Equal(9, controller.Catalog.Jobs.Count(job => job.Kind == "SectorSweep"));
@@ -296,7 +299,8 @@ public sealed class ZergExpansionScoutControllerTests
             Unit(1, "Hatchery", 10, 10, 1500, 1500),
             Unit(3, "Overlord", 12, 12, 200, 200));
 
-        controller.Advance(observation, Map());
+        for (var frame = 0; frame < 20; frame++)
+            controller.Advance(observation, Map());
 
         var opponentJob = Assert.Single(controller.Catalog.Jobs.Where(job =>
             job.Kind == "OpponentStart"));
@@ -322,11 +326,13 @@ public sealed class ZergExpansionScoutControllerTests
             Mineral(102, 36.1f, 19), Mineral(103, 37.1f, 19),
             Unit(3, "Overlord", 12, 12, 200, 200));
 
-        controller.Advance(first, map);
+        for (var frame = 0; frame < 20; frame++)
+            controller.Advance(first, map);
         var original = Assert.Single(controller.Catalog.Jobs.Where(job =>
             job.Kind == "ObservedExpansion"));
 
-        var exception = Record.Exception(() => controller.Advance(slightlyShifted, map));
+        var shiftedAtLaterLoop = new NormalizedObservation(200, 1, slightlyShifted.Units, new HashSet<ulong>());
+        var exception = Record.Exception(() => controller.Advance(shiftedAtLaterLoop, map));
 
         Assert.Null(exception);
         var retained = Assert.Single(controller.Catalog.Jobs.Where(job =>

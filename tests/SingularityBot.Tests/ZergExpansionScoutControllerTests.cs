@@ -121,24 +121,31 @@ public sealed class ZergExpansionScoutControllerTests
     }
 
     [Fact]
-    public void Advance_AllowsOverlordToScoutEnemySectorAdjacentToOwnedOpponentSideSector()
+    public void Advance_ThirdOverlordScoutsOpponentSideWithoutEnemyExpansionOwnership()
     {
         var controller = new ZergExpansionScoutController(16);
+        var first = Unit(3, "Overlord", 12, 12, 200, 200) with
+        {
+            HasOrders = true,
+            Orders = new[] { new UnitOrderObservationFacts(16, null, 20, 20) }
+        };
+        var second = Unit(4, "Overlord", 13, 13, 200, 200) with
+        {
+            HasOrders = true,
+            Orders = new[] { new UnitOrderObservationFacts(16, null, 30, 30) }
+        };
+        var firstTwo = Observation(Unit(1, "Hatchery", 10, 10, 1500, 1500), first, second);
+        for (var frame = 0; frame < 20; frame++)
+            controller.Advance(firstTwo, Map());
+
         var observation = Observation(
             Unit(1, "Hatchery", 10, 10, 1500, 1500),
-            Unit(2, "Hatchery", 70, 70, 1500, 1500),
-            Unit(3, "Overlord", 75, 75, 200, 200));
-
+            first, second, Unit(5, "Overlord", 75, 75, 200, 200));
         var action = Assert.Single(controller.Advance(observation, Map())).ActionRaw.UnitCommand;
         var target = new MapPoint(action.TargetWorldSpacePos.X, action.TargetWorldSpacePos.Y);
 
-        Assert.Equal(3ul, Assert.Single(action.UnitTags));
+        Assert.Equal(5ul, Assert.Single(action.UnitTags));
         Assert.Equal(MapSide.Enemy, Map().Side!.Assess(target));
-        var ownedSector = Map().GetSector(new MapPoint(70, 70)).Id;
-        var targetSector = Map().GetSector(target).Id;
-        Assert.InRange(Math.Abs(ownedSector.Column - targetSector.Column), 0, 1);
-        Assert.InRange(Math.Abs(ownedSector.Row - targetSector.Row), 0, 1);
-        Assert.NotEqual(ownedSector, targetSector);
     }
     [Fact]
     public void Advance_RetreatsDamagedOverlordToNearestCompletedBase()

@@ -47,6 +47,7 @@ public sealed class ZergQueenTumorController
     private MapPoint? _staging;
     private uint _lastGameLoop;
     private uint _retryAfterGameLoop;
+    private float _queenEnergyBeforeCast;
 
     public ZergQueenTumorController(uint moveAbilityId, uint tumorAbilityId)
     {
@@ -80,8 +81,8 @@ public sealed class ZergQueenTumorController
             return Array.Empty<SC2APIProtocol.Action>();
         }
 
-        if (_phase == Phase.AwaitingTumor && _target is MapPoint observedTarget &&
-            HasObservedTumor(observation, observedTarget))
+        if (_phase is Phase.MovingToFrontier or Phase.AwaitingTumor &&
+            _target is MapPoint observedTarget && HasObservedTumor(observation, observedTarget))
         {
             _queenCooldownUntil[_queenTag] = checked(observation.GameLoop + RetryDelayGameLoops);
             Console.WriteLine($"[ZergQueenTumor] Creep tumor observed near ({observedTarget.X:F1},{observedTarget.Y:F1}); Queen {_queenTag} remains forward and is cooling down.");
@@ -143,6 +144,23 @@ public sealed class ZergQueenTumorController
             if (_target is not MapPoint target || _staging is not MapPoint staging)
                 return Array.Empty<SC2APIProtocol.Action>();
 
+            if (_pendingAction == PendingAction.MoveToFrontier && HasMoveOrderNear(assignedQueen, staging))
+            {
+                _pendingAction = PendingAction.None;
+                _frontierMoveAccepted = true;
+                State = "FrontierMoveObservedAwaitingArrival";
+            }
+            if (_pendingAction == PendingAction.CastTumor &&
+                assignedQueen.Energy <= _queenEnergyBeforeCast - TumorEnergyCost + 0.5f)
+            {
+                _pendingAction = PendingAction.None;
+                _phase = Phase.AwaitingTumor;
+                State = "TumorEnergySpendObservedAwaitingStructure";
+            }
+
+            if (_phase == Phase.AwaitingTumor)
+                return Array.Empty<SC2APIProtocol.Action>();
+
             if (DistanceSquared(assignedQueen.PositionX, assignedQueen.PositionY, staging.X, staging.Y) <=
                 ArrivalRadius * ArrivalRadius)
             {
@@ -154,6 +172,7 @@ public sealed class ZergQueenTumorController
                 if (_pendingAction != PendingAction.None)
                     return Array.Empty<SC2APIProtocol.Action>();
 
+                _queenEnergyBeforeCast = assignedQueen.Energy;
                 _pendingAction = PendingAction.CastTumor;
                 State = "TumorCastSubmitted";
                 Console.WriteLine($"[ZergQueenTumor] Queen {_queenTag} submitting tumor at ({target.X:F1},{target.Y:F1}); energy={assignedQueen.Energy:F0}.");
@@ -434,6 +453,7 @@ public sealed class ZergQueenTumorController
         _queenTag = 0;
         _target = null;
         _staging = null;
+        _queenEnergyBeforeCast = 0;
         _candidates.Clear();
         State = state;
     }

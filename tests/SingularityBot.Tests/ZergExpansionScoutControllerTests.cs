@@ -7,6 +7,23 @@ namespace SingularityBot.Tests;
 public sealed class ZergExpansionScoutControllerTests
 {
     [Fact]
+    public void Advance_MaterializesMapScoutJobsIncrementallyAcrossFrames()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var observation = Observation(Unit(1, "Hatchery", 10, 10, 1500, 1500));
+
+        controller.Advance(observation, Map());
+        var afterFirstFrame = controller.Catalog.Jobs.Count;
+        controller.Advance(observation, Map());
+        var afterSecondFrame = controller.Catalog.Jobs.Count;
+
+        // The two opening checkpoints are created immediately; the static
+        // map queue contributes only one additional job on each frame.
+        Assert.Equal(3, afterFirstFrame);
+        Assert.Equal(4, afterSecondFrame);
+    }
+
+    [Fact]
     public void Advance_MovesFirstOverlordImmediatelyToStartCorridorSectorCenter()
     {
         var controller=new ZergExpansionScoutController(16);

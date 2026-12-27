@@ -403,6 +403,51 @@ public sealed class ZergQueenOpener : IOpener
             _extractor?.IsComplete == true && lairCompleteForEconomy &&
             progress.AccountedUnits >= desiredQueens;
         var desiredWorkerCount = techMilestoneComplete ? (int?)null : 13;
+
+        // First let the economy controller reconcile any outstanding order and
+        // restore urgent Overlord supply. Temporarily suppress only a *new Drone*
+        // order so the expansion can reserve and dispatch its builder before the
+        // mineral bank reaches the Hatchery's 350-mineral cost.
+        var supplyOrPendingAction = _economyProduction?.TryCreateAction(
+            observation, desiredWorkerCount, allowDroneProduction: false);
+        LogEconomyDecision(observation);
+        if (supplyOrPendingAction is not null)
+        {
+            _state = "Economy:" + _economyProduction!.LastDecision;
+            return new[] { supplyOrPendingAction };
+        }
+        if (_economyProduction?.HasPendingAction == true ||
+            _economyProduction?.LastDecision.EndsWith("-order-observed", StringComparison.Ordinal) == true)
+        {
+            _state = "Economy:" + _economyProduction.LastDecision;
+            return Array.Empty<SC2APIProtocol.Action>();
+        }
+
+        // Once the staged worker target is met, or as soon as the bank is within
+        // 50 minerals of the Hatchery cost, preposition the natural builder.
+        var liveDroneCount = observation.Units.Count(unit =>
+            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+            !observation.DeadUnitTags.Contains(unit.Tag) &&
+            unit.UnitKind.Equals("Drone", StringComparison.OrdinalIgnoreCase));
+        var expansionPreparationThreshold = _hatchery.MineralCost > 50
+            ? _hatchery.MineralCost - 50
+            : _hatchery.MineralCost;
+        var expansionPreparationReady = observation.Minerals >= expansionPreparationThreshold ||
+            liveDroneCount >= 13 || _hatcheryExpansion?.IsStarted == true;
+        var expansionActions = expansionPreparationReady
+            ? _hatcheryExpansion?.Advance(observation, spatialMap) ?? Array.Empty<SC2APIProtocol.Action>()
+            : Array.Empty<SC2APIProtocol.Action>();
+        if (expansionActions.Count > 0)
+        {
+            _expansionBuildActionSubmitted = true;
+            _state = "Expansion:DronePrepositionOrHatcheryBuild";
+            return expansionActions;
+        }
+
+        // If placement validation is pending, let the normal Drone economy run
+        // while the SC2 query is in flight. A reserved builder is excluded by the
+        // expansion controller, so the worker line cannot steal it back.
+
         var economyAction = _economyProduction?.TryCreateAction(observation, desiredWorkerCount);
         LogEconomyDecision(observation);
         if (economyAction is not null)
@@ -415,31 +460,6 @@ public sealed class ZergQueenOpener : IOpener
         {
             _state = "Economy:" + _economyProduction.LastDecision;
             return Array.Empty<SC2APIProtocol.Action>();
-        }
-
-        // Once the staged worker target is met, place the natural Hatchery.
-        // Queen production may continue while it constructs, but the target
-        // expands only when the second base is authoritatively complete.
-        var liveDroneCount = observation.Units.Count(unit =>
-            unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
-            !observation.DeadUnitTags.Contains(unit.Tag) &&
-            unit.UnitKind.Equals("Drone", StringComparison.OrdinalIgnoreCase));
-        // Start the expansion reservation roughly 50 minerals before the
-        // Hatchery is affordable. Placement validation and Drone travel then
-        // happen while the final minerals bank, rather than after reaching 350.
-        var expansionPreparationThreshold = _hatchery.MineralCost > 50
-            ? _hatchery.MineralCost - 50
-            : _hatchery.MineralCost;
-        var expansionPreparationReady = observation.Minerals >= expansionPreparationThreshold ||
-            liveDroneCount >= 13 || _hatcheryExpansion?.IsStarted == true;
-        var expansionActions = expansionPreparationReady
-            ? _hatcheryExpansion?.Advance(observation, spatialMap) ?? Array.Empty<SC2APIProtocol.Action>()
-            : Array.Empty<SC2APIProtocol.Action>();
-        if (expansionActions.Count > 0)
-        {
-            _expansionBuildActionSubmitted = true;
-            _state = "Expansion:HatcheryBuildSubmitted";
-            return expansionActions;
         }
 
         if (progress.AccountedUnits >= 1 && _queenInject is not null)

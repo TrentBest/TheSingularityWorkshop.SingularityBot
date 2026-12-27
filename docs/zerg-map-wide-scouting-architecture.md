@@ -388,6 +388,7 @@ The starting Overlord is a live strategic asset from the first observation. It m
 
 1. Resolve the friendly and opponent start-location candidates and derive the start-to-start axis. If the enemy start is unresolved, use the candidate corridor rather than inventing a resolved enemy base.
 2. Select the center of the first traversable-by-flyer sector adjacent to the friendly start sector and lying along that axis toward the opponent. Create a dedicated opening-transit job at that sector center and dispatch it to Overlord 1.
+3. Arrival at that center completes both the opening-transit record and its matching sector-center checkpoint in the same observation. The Overlord then moves on to the next uncovered intelligence objective; it must not receive a redundant Move command to the same point.
 3. On arrival, complete the transit checkpoint and let the Overlord claim the corresponding normal `SectorSweep` job. This keeps opening movement and durable intelligence work in one job system.
 4. Overlord 2 receives a distinct next-best sector-center checkpoint, not the first Overlord's destination. Job selection must account for assignments already in progress so scouts spread out.
 5. Overlord 3 is the first deliberate opponent-half scout. Its initial target is the best safe sector center on the opponent side along the start axis, with a route/retreat policy and no requirement to own an enemy-side Hatchery first. Opponent-start confirmation remains a separate, higher-value intelligence job.

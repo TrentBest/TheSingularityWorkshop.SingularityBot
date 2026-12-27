@@ -7,8 +7,9 @@ namespace SingularityBot.Behavior;
 /// <summary>
 /// Runs one evidence-gated Queen creep-tumor cycle at a time:
 /// query legal creep placement, move a non-injector Queen to the frontier,
-/// cast, confirm the observed tumor, then return that Queen to a visible
-/// mineral-line staging point. SC2 placement-query results are the authority
+/// cast, confirm the observed tumor, then keep that Queen forward. A per-Queen
+/// cooldown prevents an immediate recast while other mobile Queens can advance.
+/// SC2 placement-query results are the authority
 /// for creep and footprint legality; missing evidence never becomes a blind cast.
 /// </summary>
 public sealed class ZergQueenTumorController
@@ -22,16 +23,14 @@ public sealed class ZergQueenTumorController
         WaitingForQueen,
         QueryingPlacement,
         MovingToFrontier,
-        AwaitingTumor,
-        ReturningToMineralLine
+        AwaitingTumor
     }
 
     private enum PendingAction
     {
         None,
         MoveToFrontier,
-        CastTumor,
-        ReturnToMineralLine
+        CastTumor
     }
 
     private readonly uint _moveAbilityId;
@@ -42,12 +41,11 @@ public sealed class ZergQueenTumorController
     private bool _queryPending;
     private bool _queryInFlight;
     private bool _frontierMoveAccepted;
-    private bool _returnMoveAccepted;
+    private readonly Dictionary<ulong, uint> _queenCooldownUntil = new();
     private ulong _queenTag;
     private ulong _homeBaseTag;
     private MapPoint? _target;
     private MapPoint? _staging;
-    private MapPoint? _returnTarget;
     private uint _lastGameLoop;
     private uint _retryAfterGameLoop;
 
@@ -66,7 +64,6 @@ public sealed class ZergQueenTumorController
     public ulong? AssignedQueenTag => _queenTag == 0 ? null : _queenTag;
     public MapPoint? TumorTarget => _target;
     public MapPoint? FrontierStagingPoint => _staging;
-    public MapPoint? ReturnTarget => _returnTarget;
     public bool HasPendingPlacementQuery => _queryInFlight;
 
     public IReadOnlyList<SC2APIProtocol.Action> Advance(
@@ -87,10 +84,9 @@ public sealed class ZergQueenTumorController
         if (_phase == Phase.AwaitingTumor && _target is MapPoint observedTarget &&
             HasObservedTumor(observation, observedTarget))
         {
-            State = "TumorObservedReturningToMineralLine";
-            _phase = Phase.ReturningToMineralLine;
-            _returnMoveAccepted = false;
-            Console.WriteLine($"[ZergQueenTumor] Creep tumor observed near ({observedTarget.X:F1},{observedTarget.Y:F1}); Queen {_queenTag} returning to mineral line.");
+            _queenCooldownUntil[_queenTag] = checked(observation.GameLoop + RetryDelayGameLoops);
+            Console.WriteLine($"[ZergQueenTumor] Creep tumor observed near ({observedTarget.X:F1},{observedTarget.Y:F1}); Queen {_queenTag} remains forward and is cooling down.");
+            ResetCycle("TumorObservedQueenHoldingForward");
         }
 
         if (_phase == Phase.WaitingForQueen)
@@ -188,40 +184,6 @@ public sealed class ZergQueenTumorController
             return Array.Empty<SC2APIProtocol.Action>();
         }
 
-        if (_phase == Phase.ReturningToMineralLine)
-        {
-            if (_returnTarget is null)
-                _returnTarget = FindMineralLineCenter(observation, _homeBaseTag);
-            if (_returnTarget is not MapPoint returnPoint)
-            {
-                State = "WaitingForVisibleMineralLineEvidence";
-                return Array.Empty<SC2APIProtocol.Action>();
-            }
-
-            if (DistanceSquared(assignedQueen.PositionX, assignedQueen.PositionY,
-                returnPoint.X, returnPoint.Y) <= ArrivalRadius * ArrivalRadius)
-            {
-                Console.WriteLine($"[ZergQueenTumor] Queen {_queenTag} returned to mineral-line staging at ({returnPoint.X:F1},{returnPoint.Y:F1}).");
-                ResetCycle("ReturnedToMineralLine");
-                return Array.Empty<SC2APIProtocol.Action>();
-            }
-
-            if (HasMoveOrderNear(assignedQueen, returnPoint))
-            {
-                State = "QueenReturningToMineralLine";
-                return Array.Empty<SC2APIProtocol.Action>();
-            }
-            if (_returnMoveAccepted || _pendingAction != PendingAction.None)
-            {
-                State = "AwaitingMineralLineReturnObservation";
-                return Array.Empty<SC2APIProtocol.Action>();
-            }
-
-            _pendingAction = PendingAction.ReturnToMineralLine;
-            State = "QueenReturnToMineralLineSubmitted";
-            return new[] { Move(_queenTag, returnPoint) };
-        }
-
         return Array.Empty<SC2APIProtocol.Action>();
     }
 
@@ -296,10 +258,6 @@ public sealed class ZergQueenTumorController
             case PendingAction.CastTumor:
                 _phase = Phase.AwaitingTumor;
                 State = "TumorCastAcceptedAwaitingObservedStructure";
-                break;
-            case PendingAction.ReturnToMineralLine:
-                _returnMoveAccepted = true;
-                State = "MineralLineReturnAcceptedAwaitingArrival";
                 break;
         }
     }
@@ -387,6 +345,7 @@ public sealed class ZergQueenTumorController
             !observation.DeadUnitTags.Contains(unit.Tag) && unit.BuildProgress >= 1f &&
             unit.UnitKind.Equals("Queen", StringComparison.OrdinalIgnoreCase) &&
             unit.Energy + 0.01f >= TumorEnergyCost && unit.Tag != injectorQueenTag &&
+            (!_queenCooldownUntil.TryGetValue(unit.Tag, out var cooldownUntil) || observation.GameLoop >= cooldownUntil) &&
             !unit.HasOrders && unit.Orders.Count == 0).ToArray();
         if (completedQueens.Length == 0)
             return null;
@@ -425,28 +384,6 @@ public sealed class ZergQueenTumorController
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.HasPosition &&
             !observation.DeadUnitTags.Contains(unit.Tag) && IsCreepTumor(unit.UnitKind) &&
             DistanceSquared(unit.PositionX, unit.PositionY, target.X, target.Y) <= 16f);
-
-    private static MapPoint? FindMineralLineCenter(NormalizedObservation observation, ulong homeBaseTag)
-    {
-        var home = observation.Units.FirstOrDefault(unit =>
-            unit.Tag == homeBaseTag && unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
-            unit.HasPosition && !observation.DeadUnitTags.Contains(unit.Tag) && IsBase(unit.UnitKind));
-        if (home is null)
-            return null;
-
-        var minerals = observation.Units.Where(unit =>
-                unit.Alliance == UnitAlliance.Neutral && unit.IsLiveVisible && unit.HasPosition &&
-                unit.UnitKind.Contains("MineralField", StringComparison.OrdinalIgnoreCase) &&
-                DistanceSquared(unit.PositionX, unit.PositionY, home.PositionX, home.PositionY) <= 400f)
-            .OrderBy(unit => DistanceSquared(unit.PositionX, unit.PositionY, home.PositionX, home.PositionY))
-            .ThenBy(unit => unit.Tag)
-            .Take(8)
-            .ToArray();
-        if (minerals.Length == 0)
-            return null;
-
-        return new MapPoint(minerals.Average(unit => unit.PositionX), minerals.Average(unit => unit.PositionY));
-    }
 
     private static bool IsBase(string kind) =>
         kind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) ||
@@ -496,12 +433,10 @@ public sealed class ZergQueenTumorController
         _queryPending = false;
         _queryInFlight = false;
         _frontierMoveAccepted = false;
-        _returnMoveAccepted = false;
         _queenTag = 0;
         _homeBaseTag = 0;
         _target = null;
         _staging = null;
-        _returnTarget = null;
         _candidates.Clear();
         State = state;
     }

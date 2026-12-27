@@ -73,7 +73,10 @@ public sealed class ZergEconomyProductionController
     /// Worker demand scales with completed town halls rather than stopping at a
     /// fixed first-base cap.
     /// </summary>
-    public SC2APIProtocol.Action? TryCreateAction(NormalizedObservation observation, int? desiredDroneCount = null)
+    public SC2APIProtocol.Action? TryCreateAction(
+        NormalizedObservation observation,
+        int? desiredDroneCount = null,
+        bool allowDroneProduction = true)
     {
         ArgumentNullException.ThrowIfNull(observation);
 
@@ -131,6 +134,12 @@ public sealed class ZergEconomyProductionController
             : baseDesiredDrones;
         if (droneProgress.AccountedUnits < desiredDrones)
         {
+            if (!allowDroneProduction)
+            {
+                LastDecision = "yielding-worker-order-for-expansion-preposition";
+                return null;
+            }
+
             var droneAndQueenReserve = (ulong)_drone.MineralCost + _queen.MineralCost;
             if ((ulong)observation.Minerals < droneAndQueenReserve)
             {

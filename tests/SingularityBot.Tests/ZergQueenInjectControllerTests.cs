@@ -25,7 +25,7 @@ public sealed class ZergQueenInjectControllerTests
     }
 
     [Fact]
-    public void Advance_WaitsForEnergySpendThenRequiresFullRechargeBeforeAnotherInject()
+    public void Advance_InjectsAgainAsSoonAsTheQueenReachesTwentyFiveEnergy()
     {
         var controller = new ZergQueenInjectController(251);
         var ready = Observation(Unit(1, "Hatchery", 10, 10), Queen(2, 12, 10, 75));
@@ -40,9 +40,9 @@ public sealed class ZergQueenInjectControllerTests
         Assert.Equal("InjectEnergySpentAwaitingRecharge", controller.State);
 
         Assert.Empty(controller.Advance(
-            Observation(Unit(1, "Hatchery", 10, 10), Queen(2, 12, 10, 74)), 1));
+            Observation(Unit(1, "Hatchery", 10, 10), Queen(2, 12, 10, 24)), 1));
 
-        var recharged = Observation(Unit(1, "Hatchery", 10, 10), Queen(2, 12, 10, 75));
+        var recharged = Observation(Unit(1, "Hatchery", 10, 10), Queen(2, 12, 10, 25));
         var next = Assert.Single(controller.Advance(recharged, 1)).ActionRaw.UnitCommand;
         Assert.Equal(2ul, Assert.Single(next.UnitTags));
         Assert.Equal(1ul, next.TargetUnitTag);
@@ -82,7 +82,29 @@ public sealed class ZergQueenInjectControllerTests
         Assert.Equal(2ul, controller.InjectorQueenTag);
     }
 
-    private static NormalizedObservation Observation(params UnitObservationFacts[] units) =>
+
+    [Fact]
+    public void Advance_ReassignsInjectionImmediatelyWhenTheAssignedQueenDies()
+    {
+        var controller = new ZergQueenInjectController(251);
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Queen(2, 12, 10, 25),
+            Queen(3, 14, 10, 50));
+
+        Assert.Single(controller.Advance(opening, 1));
+        Assert.Equal(2ul, controller.InjectorQueenTag);
+
+        var replacement = Observation(
+            Unit(1, "Hatchery", 10, 10),
+            Queen(3, 14, 10, 50)) with { DeadUnitTags = new HashSet<ulong> { 2 } };
+        var command = Assert.Single(controller.Advance(replacement, 1)).ActionRaw.UnitCommand;
+
+        Assert.Equal(3ul, Assert.Single(command.UnitTags));
+        Assert.Equal(1ul, command.TargetUnitTag);
+        Assert.Equal(3ul, controller.InjectorQueenTag);
+    }
+\n    private static NormalizedObservation Observation(params UnitObservationFacts[] units) =>
         new(100, 1, units, new HashSet<ulong>());
 
     private static UnitObservationFacts Unit(ulong tag, string kind, float x, float y) =>

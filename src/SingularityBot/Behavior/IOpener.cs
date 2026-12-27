@@ -136,6 +136,7 @@ public sealed class ZergQueenOpener : IOpener
     private string _lastEconomyDecision;
     private string _lastQueenBlockReason;
     private bool _complete;
+    private bool _mimicWorkerMode;
     private ZergExpansionScoutController _expansionScout;
     private ZergHatcheryExpansionController _hatcheryExpansion;
     private ZergExtractorController _extractor;
@@ -182,6 +183,7 @@ public sealed class ZergQueenOpener : IOpener
         _lastEconomyDecision = null;
         _lastQueenBlockReason = null;
         _complete = false;
+        _mimicWorkerMode = false;
         _state = "Uninitialized";
 
         if (context is null || context.Mode is null || context.GameData is null ||
@@ -309,6 +311,27 @@ public sealed class ZergQueenOpener : IOpener
         _state = "BuildingPool";
         error = string.Empty;
         return true;
+    }
+
+    /// <summary>
+    /// Mimic mode delegates construction, production, army and tactical choices
+    /// to the human while maintaining a 30-Drone economy and Overlord supply.
+    /// </summary>
+    public IReadOnlyList<SC2APIProtocol.Action> AdvanceMimicWorkers(NormalizedObservation observation)
+    {
+        ArgumentNullException.ThrowIfNull(observation);
+        _mimicWorkerMode = true;
+        if (_economyProduction is null)
+            return Array.Empty<SC2APIProtocol.Action>();
+
+        var action = _economyProduction.TryCreateAction(
+            observation,
+            ZergEconomyProductionController.StrategicDroneTarget,
+            reserveQueenMinerals: false);
+        _state = "MimicWorkers:" + _economyProduction.LastDecision;
+        return action is null
+            ? Array.Empty<SC2APIProtocol.Action>()
+            : new[] { action };
     }
 
     public IReadOnlyList<SC2APIProtocol.Action> Advance(NormalizedObservation observation) =>
@@ -782,6 +805,11 @@ public sealed class ZergQueenOpener : IOpener
 
     public void OnActionResult(ResponseAction response)
     {
+        if (_mimicWorkerMode)
+        {
+            _economyProduction?.OnActionResult(response);
+            return;
+        }
         if (_initialScoutActionSubmitted)
         {
             if (response?.Result is not { Count: > 0 })

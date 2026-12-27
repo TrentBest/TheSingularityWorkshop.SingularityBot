@@ -407,6 +407,46 @@ public sealed class Sc2GameDataCatalogTests
     }
 
     [Fact]
+    public void Create_ResolvesOverlordGenerateCreepFromPrimaryCommandOnly()
+    {
+        var data = new ResponseData();
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 1692,
+            LinkName = "GenerateCreep",
+            LinkIndex = 0,
+            ButtonName = "GenerateCreep",
+            FriendlyName = "Behavior GenerateCreepOn",
+            Target = AbilityData.Types.Target.None
+        });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 1693,
+            LinkName = "GenerateCreep",
+            LinkIndex = 1,
+            ButtonName = "StopGenerateCreep",
+            FriendlyName = "Behavior GenerateCreepOff",
+            Target = AbilityData.Types.Target.None
+        });
+
+        var catalog = Sc2GameDataCatalog.Create(data);
+
+        Assert.Equal((uint)1692, catalog.GenerateCreepAbilityId);
+    }
+
+    [Fact]
+    public void Create_DisablesOverlordGenerateCreepWhenPrimaryIsAmbiguous()
+    {
+        var data = new ResponseData();
+        data.Abilities.Add(new AbilityData { AbilityId = 1692, LinkName = "GenerateCreep", LinkIndex = 0 });
+        data.Abilities.Add(new AbilityData { AbilityId = 1700, LinkName = "GenerateCreep", LinkIndex = 0 });
+
+        var catalog = Sc2GameDataCatalog.Create(data);
+
+        Assert.Null(catalog.GenerateCreepAbilityId);
+    }
+
+    [Fact]
     public void Create_LeavesMissingAbilityMetadataUnavailable()
     {
         var catalog = Sc2GameDataCatalog.Create(new ResponseData());

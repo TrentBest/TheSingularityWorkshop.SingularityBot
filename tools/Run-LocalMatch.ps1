@@ -85,7 +85,7 @@ function Invoke-NativeBestEffort {
     )
     # Tests are diagnostic in the operator launch path. Preserve their complete
     # output and exit code, but never let a test failure suppress a playable build.
-    & $Executable @Arguments 2>&1 | Tee-Object -FilePath $LogPath
+    & $Executable @Arguments 2>&1 | Tee-Object -FilePath $LogPath | Out-Host
     return $LASTEXITCODE
 }
 

@@ -142,8 +142,10 @@ public sealed class ZergQueenTumorControllerTests
         var opening = Observation(
             Unit(1, "Hatchery", 10, 10),
             Unit(4, "Hatchery", 50, 50),
+            Unit(6, "Hatchery", 80, 80),
             Queen(2, 11, 10, 100),
             Queen(3, 49, 50, 100),
+            Queen(7, 79, 80, 100),
             Queen(5, 30, 30, 75),
             Mineral(100, 14, 20));
 

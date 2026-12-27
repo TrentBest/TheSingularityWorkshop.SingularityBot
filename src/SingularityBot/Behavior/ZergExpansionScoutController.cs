@@ -147,6 +147,8 @@ public sealed class ZergExpansionScoutController
                     (candidate.Kind != "OpeningSectorSweep" || scout.Tag == _openingScoutTag) &&
                     !(candidate.Kind == "SectorSweep" && _openingSectorTarget is MapPoint openingTarget &&
                         candidate.Target.DistanceSquaredTo(openingTarget) <= 0.01f) &&
+                    !(candidate.Kind == "SectorSweep" &&
+                        spatialMap.GetSector(candidate.Target).Id == spatialMap.GetSector(spatialMap.SpawnState.FriendlyStart).Id) &&
                     (overlordOrdinal >= 3 || candidate.Side != ScoutJobSide.Opponent))
                     .OrderByDescending(candidate =>
                         candidate.Side == ScoutJobSide.Opponent && overlordOrdinal >= 3

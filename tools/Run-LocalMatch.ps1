@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Assistant', 'Terran', 'Zerg', 'Protoss', 'Random')]
+    [ValidateSet('Assistant', 'Terran', 'Zerg', 'Mimic', 'Protoss', 'Random')]
     [string]$Mode
 )
 
@@ -183,6 +183,7 @@ try {
         'Assistant' { $launchArguments = @() }
         'Terran'    { $launchArguments = @('--race=Terran') }
         'Zerg'      { $launchArguments = @('--race=Zerg', '--mode=zerg.queen.v1') }
+        'Mimic'     { $launchArguments = @('--race=Zerg', '--mode=zerg.queen.v1', '--mimic-workers-only') }
         'Protoss'   { $launchArguments = @('--race=Protoss') }
         'Random'    {
             $definition = Join-Path $repoRoot 'examples\bot-definitions\random-race-selection.v1.json'
@@ -198,6 +199,11 @@ try {
     }
     elseif ($Mode -eq 'Random') {
         Write-Host '[Mode] Random selection uses the host acceptance gate; the currently accepted pool is Terran.'
+    }
+    elseif ($Mode -eq 'Mimic') {
+        Write-Host '[Mode] Human-led Zerg match: SingularityBot manages mineral-worker assignments only.'
+        Write-Host '[Mode] Match runs in real time so you can control construction, production, army and tactics.'
+        Write-Host '[Mode] Structure positions and observed unit orders are captured in the binary match timeline.'
     }
     elseif ($Mode -in @('Zerg', 'Protoss')) {
         Write-Host "[Mode] $Mode is an experimental opener, not a complete race-wide strategy."

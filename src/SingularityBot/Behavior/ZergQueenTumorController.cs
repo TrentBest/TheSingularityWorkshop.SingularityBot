@@ -43,7 +43,6 @@ public sealed class ZergQueenTumorController
     private bool _frontierMoveAccepted;
     private readonly Dictionary<ulong, uint> _queenCooldownUntil = new();
     private ulong _queenTag;
-    private ulong _homeBaseTag;
     private MapPoint? _target;
     private MapPoint? _staging;
     private uint _lastGameLoop;
@@ -115,7 +114,6 @@ public sealed class ZergQueenTumorController
             }
 
             _queenTag = queen.Tag;
-            _homeBaseTag = home.Tag;
             BuildCandidates(observation, spatialMap, home);
             if (_candidates.Count == 0)
             {
@@ -335,7 +333,7 @@ public sealed class ZergQueenTumorController
             !observation.DeadUnitTags.Contains(unit.Tag) && unit.BuildProgress >= 1f &&
             IsBase(unit.UnitKind)).ToArray();
 
-    private static UnitObservationFacts SelectMobileQueen(
+    private UnitObservationFacts SelectMobileQueen(
         NormalizedObservation observation,
         IReadOnlyList<UnitObservationFacts> bases,
         ulong? injectorQueenTag)
@@ -434,7 +432,6 @@ public sealed class ZergQueenTumorController
         _queryInFlight = false;
         _frontierMoveAccepted = false;
         _queenTag = 0;
-        _homeBaseTag = 0;
         _target = null;
         _staging = null;
         _candidates.Clear();

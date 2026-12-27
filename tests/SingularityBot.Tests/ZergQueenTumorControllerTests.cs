@@ -9,7 +9,7 @@ namespace SingularityBot.Tests;
 public sealed class ZergQueenTumorControllerTests
 {
     [Fact]
-    public void Advance_QueriesCreepPlacementMovesCastsConfirmsTumorAndReturnsToMineralLine()
+    public void Advance_QueriesCreepPlacementMovesCastsConfirmsTumorAndKeepsQueenForward()
     {
         var controller = new ZergQueenTumorController(16, 900);
         var map = Map();
@@ -68,23 +68,8 @@ public sealed class ZergQueenTumorControllerTests
             Unit(4, "CreepTumor", target.X, target.Y),
             Mineral(100, 14, 20),
             Mineral(101, 16, 20));
-        var returnMove = Assert.Single(controller.Advance(
-            tumorObserved, map, injectorQueenTag: 2, mainHatcheryTag: 1)).ActionRaw.UnitCommand;
-        Assert.Equal(16, returnMove.AbilityId);
-        Assert.Equal(3ul, Assert.Single(returnMove.UnitTags));
-        Assert.Equal(15f, controller.ReturnTarget!.Value.X);
-        Assert.Equal(20f, controller.ReturnTarget!.Value.Y);
-
-        controller.OnActionResult(accepted);
-        var returned = Observation(
-            Unit(1, "Hatchery", 10, 10),
-            Queen(2, 11, 10, 100),
-            Queen(3, 15, 20, 50),
-            Unit(4, "CreepTumor", target.X, target.Y),
-            Mineral(100, 14, 20),
-            Mineral(101, 16, 20));
-        Assert.Empty(controller.Advance(returned, map, injectorQueenTag: 2, mainHatcheryTag: 1));
-        Assert.Equal("ReturnedToMineralLine", controller.State);
+        Assert.Empty(controller.Advance(tumorObserved, map, injectorQueenTag: 2, mainHatcheryTag: 1));
+        Assert.Equal("WaitingForNonInjectorQueenWithEnergy", controller.State);
         Assert.Null(controller.AssignedQueenTag);
     }
 
@@ -143,7 +128,7 @@ public sealed class ZergQueenTumorControllerTests
     }
 
     [Fact]
-    public void Advance_WaitsForMineralLineEvidenceBeforeReturningQueen()
+    public void Advance_KeepsTumorQueenForwardWithoutNeedingMineralLineEvidence()
     {
         var controller = new ZergQueenTumorController(16, 900);
         var map = Map();
@@ -154,7 +139,7 @@ public sealed class ZergQueenTumorControllerTests
         var approved = new ResponseQuery();
         approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
         controller.OnQueryResult(approved);
-        var move = Assert.Single(controller.Advance(opening, map, null, 1)).ActionRaw.UnitCommand;
+        Assert.Single(controller.Advance(opening, map, null, 1));
         var staging = controller.FrontierStagingPoint!.Value;
         var accepted = new ResponseAction();
         accepted.Result.Add(ActionResult.Success);
@@ -171,11 +156,12 @@ public sealed class ZergQueenTumorControllerTests
             Queen(2, staging.X, staging.Y, 50),
             Unit(3, "CreepTumor", target.X, target.Y));
         Assert.Empty(controller.Advance(observedWithoutMinerals, map, null, 1));
-        Assert.Equal("WaitingForVisibleMineralLineEvidence", controller.State);
+        Assert.Equal("WaitingForNonInjectorQueenWithEnergy", controller.State);
+        Assert.Null(controller.AssignedQueenTag);
     }
 
     [Fact]
-    public void Advance_ReturnsQueenToTheMineralLineOfHerNearestTownHall()
+    public void Advance_UsesNearestTownHallForForwardTumorChainAndKeepsQueenThere()
     {
         var controller = new ZergQueenTumorController(16, 900);
         var map = Map();
@@ -226,9 +212,9 @@ public sealed class ZergQueenTumorControllerTests
             Mineral(101, 16, 20),
             Mineral(102, 44, 50),
             Mineral(103, 46, 50));
-        Assert.Single(controller.Advance(withTumor, map, 2, 1));
-        Assert.Equal(45f, controller.ReturnTarget!.Value.X);
-        Assert.Equal(50f, controller.ReturnTarget!.Value.Y);
+        Assert.Empty(controller.Advance(withTumor, map, 2, 1));
+        Assert.Equal("WaitingForNonInjectorQueenWithEnergy", controller.State);
+        Assert.Null(controller.AssignedQueenTag);
     }
 
     private static SpatialMap Map() =>

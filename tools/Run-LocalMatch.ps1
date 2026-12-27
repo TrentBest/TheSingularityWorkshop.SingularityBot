@@ -18,6 +18,10 @@ $runDirectory = Join-Path $localRunRoot $runId
 $consoleLog = Join-Path $runDirectory "powershell-match-$runId.log"
 $testProject = Join-Path $repoRoot 'tests\SingularityBot.Tests\SingularityBot.Tests.csproj'
 $hostProject = Join-Path $repoRoot 'src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj'
+$testRestoreLog = Join-Path $runDirectory 'dotnet-restore-tests.log'
+$hostRestoreLog = Join-Path $runDirectory 'dotnet-restore-localhost.log'
+$regressionLog = Join-Path $runDirectory 'dotnet-regression-tests.log'
+$buildLog = Join-Path $runDirectory 'dotnet-build-localhost.log'
 $startedAtUtc = [DateTime]::UtcNow
 $localHostExitCode = $null
 $sourceCommit = $null
@@ -73,12 +77,20 @@ function Invoke-NativeChecked {
     param(
         [Parameter(Mandatory = $true)][string]$Executable,
         [Parameter(Mandatory = $true)][string[]]$Arguments,
-        [Parameter(Mandatory = $true)][string]$FailureMessage
+        [Parameter(Mandatory = $true)][string]$FailureMessage,
+        [Parameter()][string]$LogPath
     )
-    & $Executable @Arguments
+    if ([string]::IsNullOrWhiteSpace($LogPath)) {
+        & $Executable @Arguments
+    }
+    else {
+        # Preserve the complete native output, including xUnit failure names and
+        # assertion details, while still displaying it in the launch window.
+        & $Executable @Arguments 2>&1 | Tee-Object -FilePath $LogPath
+    }
     $code = $LASTEXITCODE
     if ($code -ne 0) {
-        throw "$FailureMessage Exit code: $code"
+        throw "$FailureMessage Exit code: $code. Full command output: $LogPath"
     }
 }
 
@@ -169,14 +181,14 @@ try {
     Write-Host '[Source] Dirty tracked work, untracked files, non-development checkouts and divergent commits were preserved.'
 
     Write-Stage 'Restore'
-    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $testProject) -FailureMessage 'Test-project restore failed.'
-    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $hostProject) -FailureMessage 'LocalHost restore failed.'
+    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $testProject) -FailureMessage 'Test-project restore failed.' -LogPath $testRestoreLog
+    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $hostProject) -FailureMessage 'LocalHost restore failed.' -LogPath $hostRestoreLog
 
     Write-Stage 'Regression tests'
-    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('test', $testProject, '--configuration', 'Release', '--no-restore') -FailureMessage 'Regression tests failed; LocalHost was not launched.'
+    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('test', $testProject, '--configuration', 'Release', '--no-restore') -FailureMessage 'Regression tests failed; LocalHost was not launched.' -LogPath $regressionLog
 
     Write-Stage 'Build LocalHost'
-    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('build', $hostProject, '--configuration', 'Release', '--no-restore') -FailureMessage 'LocalHost build failed; no match was launched.'
+    Invoke-NativeChecked -Executable 'dotnet' -Arguments @('build', $hostProject, '--configuration', 'Release', '--no-restore') -FailureMessage 'LocalHost build failed; no match was launched.' -LogPath $buildLog
 
     $launchArguments = @()
     switch ($Mode) {

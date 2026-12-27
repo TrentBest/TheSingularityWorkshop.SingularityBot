@@ -73,6 +73,11 @@ public sealed class ZerglingOpeningRuntime
     public bool IsComplete => _state == OpeningState.Complete;
     public string State => _state.ToString();
     public int PlacementAttempts => _placementAttempts;
+    public bool CanProduceWorkersWhilePoolConstructs =>
+        _state == OpeningState.AwaitingPool &&
+        _consumedBuilderTag != 0 && _replacementEggObserved &&
+        !_replacementResultPending && !_replacementAwaitingEgg && !_buildResultPending;
+
 
     public IReadOnlyList<SC2APIProtocol.Action> OnFrame(NormalizedObservation observation)
     {

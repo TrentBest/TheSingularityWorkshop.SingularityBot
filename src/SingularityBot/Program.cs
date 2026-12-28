@@ -59,13 +59,7 @@ public static class Program
                 throw new ArgumentException("--race must be one of: terran, zerg, protoss.", nameof(args));
             explicitRace = parsedRace;
             if (string.IsNullOrWhiteSpace(selectedModeId))
-                selectedModeId = parsedRace switch
-                {
-                    Race.Terran => "terran.marine.v1",
-                    Race.Zerg => "zerg.zergling.v1",
-                    Race.Protoss => ProtossZealotOpener.Id,
-                    _ => throw new ArgumentOutOfRangeException(nameof(parsedRace), parsedRace, "Unsupported StarCraft II race.")
-                };
+                selectedModeId = BotMatchConfiguration.DefaultModeForRace(parsedRace);
         }
         var connectionArgs = args.Where((argument, index) =>
             !argument.StartsWith("--cc-area=", StringComparison.Ordinal) &&

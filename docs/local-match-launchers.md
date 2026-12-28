@@ -22,7 +22,7 @@ The match launchers in `launchers` update safe Workshop development checkouts, c
 3. Builds `src/SingularityBot.LocalHost/SingularityBot.LocalHost.csproj` in Release with `--no-incremental`, so the build does not reuse stale incremental outputs. Restore is part of this build operation.
 4. Verifies that the expected `src/SingularityBot.LocalHost/bin/Release/net10.0/SingularityBot.LocalHost.dll` exists, then executes that exact assembly with `dotnet`. It does not ask `dotnet run --no-build` to resolve an output a second time.
 5. Starts LocalHost with the requested race/mode. No regression suite, dependency-graph inspector, clean-source Queen clone, or optional preflight script sits between a successful build and match launch.
-6. Saves console output, LocalHost diagnostics, and a launcher result record under `%LOCALAPPDATA%\SingularityBot\Runs\<run-id>`.
+6. Saves console output, LocalHost diagnostics, a launcher result record, and `launch-provenance.json` under the run folder. The provenance file records source HEAD, working-tree status, SHA-256 hashes of the launcher and mode-selection sources, the built host assembly, and the exact intended arguments.
 7. Attempts to sync this run's evidence to `origin/development` when LocalHost exits. A sync failure is reported and does not change the match result.
 
 **Launch contract:** update safe local Workshop checkouts, build the actual LocalHost project, then run. Do not require a clean Git tree. Do not turn updater, restore, test, dependency-inspection, diagnostics, or evidence-sync failures into launch gates. Only a failed LocalHost build prevents the run attempt; runtime failures are reported after LocalHost has been started.
@@ -61,7 +61,7 @@ From any repo containing the launcher, double-click `launchers\Update-Workshop-D
 - The launcher does not preflight `ExecuteInfo.txt`, the installed map, or auxiliary tools. LocalHost is started after a successful build and reports any runtime/game-installation problem itself.
 - Run the launcher from the repository's `launchers` folder or copy the shortcut; each wrapper resolves the repository relative to its own location.
 - A failed LocalHost build is reported with its full log and prevents the match attempt. A LocalHost runtime failure is captured after the process has started.
-- Original logs and structured diagnostics remain under `%LOCALAPPDATA%\SingularityBot\Runs`.
+- Original logs, `launch-provenance.json`, and structured diagnostics remain under the run folder.
 - A successful LocalHost exit is not proof of a match win. Review game outcome, replay agreement, and strategy behavior separately.
 
 The Windows Studio Build may validate PowerShell syntax and wrapper wiring, but that is not a substitute for starting the local StarCraft II client and observing a live match.

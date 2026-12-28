@@ -34,12 +34,15 @@ public sealed record BotMatchConfiguration(
         _ => throw new ArgumentException($"Unsupported runner mode '{modeId}'. Currently selectable: terran.marine.v1, zerg.zergling.v1, zerg.queen.v1, protoss.zealot.v1.", nameof(modeId))
     };
 
-    /// <summary>Maps an explicit host race choice to its bounded executable opening.</summary>
-    public static BotMatchConfiguration ForRace(Race race) => race switch
+    /// <summary>Returns the registered default executable mode for an explicit race choice.</summary>
+    public static string DefaultModeForRace(Race race) => race switch
     {
-        Race.Terran => ForMode("terran.marine.v1"),
-        Race.Zerg => ForMode("zerg.zergling.v1"),
-        Race.Protoss => ForMode("protoss.zealot.v1"),
+        Race.Terran => "terran.marine.v1",
+        Race.Zerg => "zerg.zergling.v1",
+        Race.Protoss => "protoss.zealot.v1",
         _ => throw new ArgumentException($"Race '{race}' does not have an explicit executable opening.", nameof(race))
     };
+
+    /// <summary>Maps an explicit host race choice to its bounded executable opening.</summary>
+    public static BotMatchConfiguration ForRace(Race race) => ForMode(DefaultModeForRace(race));
 }

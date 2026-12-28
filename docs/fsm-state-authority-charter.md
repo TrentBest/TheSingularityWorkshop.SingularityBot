@@ -82,9 +82,9 @@ The following are known audit findings and migration targets, not a claim that t
 
 | Area | Required direction |
 |---|---|
-| Zergling opening runtime | Replace private opening-phase enum as lifecycle authority with integer-backed FSM_API; retain SC2 facts, reservations, and action/observation evidence in context. |
-| Protoss Zealot opening runtime | Replace private stage enum as lifecycle authority with FSM_API and context guards. |
-| Production action coordinator | Move batch lifecycle authority into FSM_API; retain immutable intent, reservations, action correlation, and evidence in context. Derive diagnostic status from the FSM. |
+| Zergling opening runtime | **Lifecycle already uses integer-backed FSM_API in the current source.** `ZerglingOpeningRuntime` registers `NeedPlacement`, `PlacementReady`, `BuildSubmitted`, `AwaitingPool`, `Producing`, and `Complete` through `BotFsmApi`; the adapter delegates definitions, handles, and updates to FSM_API's integer runtime. `OpeningFsmContext` retains SC2 evidence and reservations rather than a competing phase enum. `ZerglingOpeningRuntimeTests` exercise placement, submission, observation reconciliation, and terminal transitions. Continue auditing pending-operation flags and preserve the single frame scheduler. |
+| Protoss Zealot opening runtime | **Lifecycle already uses integer-backed FSM_API in the current source.** `ProtossZealotOpeningRuntime` registers Pylon, Gateway, production, and completion phases through `BotFsmApi`; SC2 query/action/observation evidence remains in its context. `ProtossZealotOpeningRuntimeTests.Runtime_UsesFsmApiForPylonGatewayAndPoweredZealotLifecycle` verifies the lifecycle and fail-closed progression. Continue auditing pending-operation flags and preserve the single frame scheduler. |
+| Production action coordinator | **Batch lifecycle already uses integer-backed FSM_API.** `ProductionActionCoordinator` owns a handle per `PendingBatch` and derives snapshot status from `Handle.CurrentState`; intent identity, producer/resource reservations, per-action correlation, and observation evidence remain context data. `ProductionActionCoordinatorTests` cover lifecycle transitions, handle retirement, and reservation release. Important remaining boundary: the coordinator is still an isolated preparation/reservation subsystem, not yet wired into live `OnFrame` submission and per-action result routing. |
 | Second Barracks controller | Migrated on 2026-12-28: integer-backed FSM_API lifecycle for selecting, query, move/build, observed construction, sequential targets, and terminal four-Barracks completion; SC2 facts and callback correlation remain in context. |
 | Expansion Command Center controller | Migrated on 2026-12-28: integer-backed FSM_API lifecycle with a fresh handle per completed expansion cycle; query/action facts and completed-site history remain in context. |
 | Opening rally controller | Migrated on 2026-12-28: `SingularityBot.OpeningRallyRestoration` owns AwaitingDispatch, RestoreSubmitted, and RestoreAccepted; correlated result evidence remains context-owned, and the handle is reset/disposed with match lifetime. |
@@ -92,6 +92,8 @@ The following are known audit findings and migration targets, not a claim that t
 | Scheduling | Keep one frame/observation owner. Prove that alternate update helpers cannot double-tick shared groups. |
 
 Existing genuine FSM_API integrations—including unit behavior, build jobs, building behavior, opening production/build controllers, refinery runtime, and production plan runtime—should be preserved and used as patterns. The bot-side adapter is acceptable when it remains a thin adapter over integer-backed FSM_API.
+
+- 2026-12-27: Audited current `development` source and corrected the migration inventory: Zergling and Protoss opening lifecycle graphs already run through the integer-backed `BotFsmApi` adapter; `ProductionActionCoordinator` also owns its batch lifecycle through FSM_API. Remaining integration and proof boundaries are stated explicitly rather than treating source presence as live-match acceptance.
 
 ## 8. Required proof before declaring completion
 

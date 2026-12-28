@@ -115,7 +115,6 @@ public sealed class BotDefinitionTests
     [Theory]
     [InlineData("terran.marine.v1", "Terran")]
     [InlineData("zerg.zergling.v1", "Zerg")]
-    [InlineData("zerg.queen.v1", "Zerg")]
     [InlineData("protoss.zealot.v1", "Protoss")]
     public void DefinitionCatalog_ResolvesEveryExecutableRaceMode(string modeId, string race)
     {
@@ -128,21 +127,10 @@ public sealed class BotDefinitionTests
 
 
     [Fact]
-    public void CompiledZergQueenOpeningDefinition_IsValidAndComposesThroughFsmCos()
+    public void QueenMode_IsNotRegisteredOrSelectable()
     {
-        var definition = BotDefinitionCatalog.CreateQueenOpening();
-
-        Assert.Empty(definition.Validate());
-        Assert.Equal("Zerg", definition.Race);
-        Assert.Equal(SC2APIProtocol.Race.Zerg, definition.RaceSelection.FixedRace);
-        Assert.Equal("zerg.queen.v1", definition.ModeId);
-        Assert.Equal(new[] { "SpawningPool", "Queen" },
-            definition.Opening.Steps.Select(step => step.Target));
-
-        var bot = new global::SingularityBot.SingularityBot(botDefinition: definition);
-        Assert.Equal(definition.Id, bot.Definition.Id);
-        Assert.Equal("Zerg", bot.Manifest.Bot.Race);
-        Assert.Equal(2, bot.ComposedRuntime.Bundles.Count);
+        Assert.Throws<ArgumentException>(() => BotDefinitionCatalog.CreateForMode("zerg.queen.v1"));
+        Assert.Throws<ArgumentException>(() => BotMatchConfiguration.ForMode("zerg.queen.v1"));
     }
 
     [Fact]

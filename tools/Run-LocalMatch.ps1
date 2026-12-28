@@ -11,6 +11,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$buildRepoRoot = $repoRoot
+$launcherWorktreeRoot = $null
+$launcherWorktreeCreated = $false
 $localRunRoot = Join-Path $env:LOCALAPPDATA 'SingularityBot\Runs'
 $stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')
 $runId = "$stamp-$($Mode.ToLowerInvariant())"
@@ -75,6 +78,19 @@ function Invoke-ResultSync {
     }
 }
 
+function Remove-LauncherWorktree {
+    if (-not $script:launcherWorktreeCreated -or [string]::IsNullOrWhiteSpace($script:launcherWorktreeRoot)) { return }
+    Write-Host '[Source] Removing temporary clean launcher worktree.'
+    & git -C $script:repoRoot worktree remove --force $script:launcherWorktreeRoot 2>&1 | Out-Host
+    $removeCode = $LASTEXITCODE
+    if ($removeCode -ne 0) {
+        Write-Host "[Source] WARNING: temporary worktree cleanup failed (exit $removeCode): $script:launcherWorktreeRoot"
+    }
+    else {
+        $script:launcherWorktreeCreated = $false
+    }
+}
+
 function Invoke-NativeBestEffort {
     param(
         [Parameter(Mandatory = $true)][string]$Executable,
@@ -136,6 +152,26 @@ try {
         Write-Host "[Source] WARNING: Workshop updater is missing: $updateScript. Continuing with available local checkouts."
     }
 
+    # Build from a detached, clean snapshot of the exact remote development commit.
+    # The operator checkout may contain staged work and diagnostic artifacts; never
+    # compile that mutable tree and never reset or overwrite it to make launch possible.
+    Write-Stage 'Prepare clean development build snapshot'
+    $fetchOutput = & git -C $repoRoot fetch origin '+refs/heads/development:refs/remotes/origin/development' 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "Could not fetch origin/development; refusing to build an unverified local source tree. $($fetchOutput -join [Environment]::NewLine)" }
+    $remoteCommit = (& git -C $repoRoot rev-parse --verify 'refs/remotes/origin/development' 2>$null | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($remoteCommit)) { throw 'origin/development could not be resolved; refusing to build.' }
+    $sourceCommit = $remoteCommit
+    $sourceBranch = 'origin/development (detached clean worktree)'
+    $launcherWorktreeRoot = Join-Path (Split-Path -Parent $repoRoot) ".SingularityBot-LauncherBuild-$runId"
+    if (Test-Path -LiteralPath $launcherWorktreeRoot) { throw "Temporary launcher build path already exists; preserving it and stopping: $launcherWorktreeRoot" }
+    $worktreeOutput = & git -C $repoRoot worktree add --detach $launcherWorktreeRoot $remoteCommit 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "Could not create clean launcher worktree at $launcherWorktreeRoot. $($worktreeOutput -join [Environment]::NewLine)" }
+    $launcherWorktreeCreated = $true
+    $buildRepoRoot = $launcherWorktreeRoot
+    $hostProject = Join-Path $buildRepoRoot 'src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj'
+    Write-Host "[Source] Clean build snapshot: $remoteCommit"
+    Write-Host '[Source] Existing operator checkout, staged changes, backups, and diagnostics remain untouched.'
+
     Write-Stage 'Preflight'
     if (-not (Test-Path -LiteralPath $hostProject -PathType Leaf)) {
         throw "LocalHost project is missing: $hostProject"
@@ -148,7 +184,7 @@ try {
     Write-Host '[OK] .NET 10 SDK found.'
 
     Write-Stage 'Dependency graph (read-only)'
-    $graphScript = Join-Path $repoRoot 'tools\Inspect-WorkshopProjectGraph.ps1'
+    $graphScript = Join-Path $buildRepoRoot 'tools\Inspect-WorkshopProjectGraph.ps1'
     $graphReport = Join-Path $runDirectory 'workshop-project-graph.json'
     if (-not (Test-Path -LiteralPath $graphScript -PathType Leaf)) {
         throw "Dependency graph inspector is missing: $graphScript"
@@ -185,9 +221,9 @@ try {
 
     # Record the exact local source revision when Git is available; this is optional and never blocks launch.
     try {
-        $candidateCommit = (& git -C $repoRoot rev-parse HEAD 2>$null | Out-String).Trim()
+        $candidateCommit = (& git -C $buildRepoRoot rev-parse HEAD 2>$null | Out-String).Trim()
         if ($LASTEXITCODE -eq 0 -and $candidateCommit) { $sourceCommit = $candidateCommit }
-        $candidateBranch = (& git -C $repoRoot branch --show-current 2>$null | Out-String).Trim()
+        $candidateBranch = (& git -C $buildRepoRoot branch --show-current 2>$null | Out-String).Trim()
         if ($LASTEXITCODE -eq 0 -and $candidateBranch) { $sourceBranch = $candidateBranch }
     }
     catch { Write-Host '[Source] Git revision metadata unavailable; continuing without it.' }
@@ -214,7 +250,7 @@ try {
         'Mimic'     { $launchArguments = @('--race=Zerg', '--mode=zerg.queen.v1', '--mimic-workers-only') }
         'Protoss'   { $launchArguments = @('--race=Protoss') }
         'Random'    {
-            $definition = Join-Path $repoRoot 'examples\bot-definitions\random-race-selection.v1.json'
+            $definition = Join-Path $buildRepoRoot 'examples\bot-definitions\random-race-selection.v1.json'
             if (-not (Test-Path -LiteralPath $definition -PathType Leaf)) {
                 throw "Random-race definition is missing: $definition"
             }
@@ -252,6 +288,7 @@ try {
 
     Write-RunRecord -Outcome 'LocalHostExitedSuccessfully' -Detail 'Regression tests were not run by the interactive launcher. Process exited with code 0. This is not proof of a match win.'
     Invoke-ResultSync
+    Remove-LauncherWorktree
     Write-Host ''
     Write-Host '[COMPLETE] LocalHost exited successfully.'
     Write-Host "[Evidence] $runDirectory"
@@ -307,6 +344,7 @@ catch {
         }
         Write-RunRecord -Outcome 'StoppedOrFailed' -Detail $detail
         Invoke-ResultSync
+        Remove-LauncherWorktree
         Write-Host "All captured diagnostics remain at: $runDirectory"
     }
     Write-Host 'No local source files were reset, stashed, overwritten, committed, or pushed. Evidence sync is separate and scoped to this run.'

@@ -20,7 +20,6 @@ $stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')
 $runId = "$stamp-$($Mode.ToLowerInvariant())"
 $runDirectory = Join-Path $localRunRoot $runId
 $consoleLog = Join-Path $runDirectory "powershell-match-$runId.log"
-$restoreLog = Join-Path $runDirectory 'dotnet-restore-localhost.log'
 $buildLog = Join-Path $runDirectory 'dotnet-build-localhost.log'
 $startedAtUtc = [DateTime]::UtcNow
 $sourceCommit = $null
@@ -73,16 +72,6 @@ function Invoke-ResultSync {
     }
 }
 
-function Invoke-NativeBestEffort {
-    param(
-        [Parameter(Mandatory = $true)][string]$Executable,
-        [Parameter(Mandatory = $true)][string[]]$Arguments,
-        [Parameter(Mandatory = $true)][string]$LogPath
-    )
-    & $Executable @Arguments 2>&1 | Tee-Object -FilePath $LogPath | Out-Host
-    return $LASTEXITCODE
-}
-
 function Invoke-NativeBuild {
     param(
         [Parameter(Mandatory = $true)][string]$Executable,
@@ -133,14 +122,8 @@ try {
     }
     if ($sourceCommit) { Write-Host "[Source] Building checkout commit $sourceCommit ($sourceBranch)." }
 
-    Write-Stage 'Restore LocalHost (best effort)'
-    $restoreExitCode = Invoke-NativeBestEffort -Executable 'dotnet' -Arguments @('restore', $hostProject) -LogPath $restoreLog
-    if ($restoreExitCode -ne 0) {
-        Write-Host "[Build] WARNING: restore exited with code $restoreExitCode. Trying the build with the assets already available."
-    }
-
     Write-Stage 'Compile LocalHost'
-    Invoke-NativeBuild -Executable 'dotnet' -Arguments @('build', $hostProject, '--configuration', 'Release', '--no-restore') -LogPath $buildLog
+    Invoke-NativeBuild -Executable 'dotnet' -Arguments @('build', $hostProject, '--configuration', 'Release') -LogPath $buildLog
 
     $launchArguments = @()
     switch ($Mode) {

@@ -1,36 +1,57 @@
 using SC2APIProtocol;
 using SingularityBot.Observation;
+using TheSingularityWorkshop.FSM_API;
 
 namespace SingularityBot.Behavior;
 
 /// <summary>
 /// Uses SC2's per-unit available-ability query to prove whether an SCV can spray.
-/// If available, issues spray, waits for the API result, then explicitly resumes
-/// the same mineral route using Smart. No ability ID is guessed.
+/// If available, issues spray, waits for the correlated result, then explicitly
+/// resumes the same mineral route using Smart. No ability ID is guessed.
 /// </summary>
-public sealed class Sc2OpeningSprayController
+public sealed class Sc2OpeningSprayController : IDisposable
 {
-    private enum Stage
+    private const string FsmName = "SingularityBot.OpeningSprayControlProof";
+    private const string NotStarted = "NotStarted";
+    private const string AwaitingAbilityQuery = "AwaitingAbilityQuery";
+    private const string SprayReady = "SprayReady";
+    private const string SpraySubmitted = "SpraySubmitted";
+    private const string SmartReady = "SmartReady";
+    private const string SmartSubmitted = "SmartSubmitted";
+    private const string Complete = "Complete";
+    private const string Unavailable = "Unavailable";
+    private static readonly object DefinitionSync = new();
+    private static bool _definitionRegistered;
+
+    private SprayContext _context = null!;
+    private BotFsmHandle _handle = null!;
+    private bool _disposed;
+
+    public ulong? WorkerTag => _context.WorkerTag;
+    public bool IsComplete =>
+        !_disposed &&
+        (_handle.CurrentState == Complete || _handle.CurrentState == Unavailable);
+
+    public Sc2OpeningSprayController()
     {
-        NotStarted,
-        AwaitingAbilityQuery,
-        SprayReady,
-        SpraySubmitted,
-        SmartReady,
-        SmartSubmitted,
-        Complete,
-        Unavailable
+        RegisterDefinition();
+        Reset();
     }
 
-    private Stage _stage;
-    private ulong? _workerTag;
-    private WorkerResourceAssignment _assignment;
-    private bool _requiresPoint;
-    private uint? _sprayAbilityId;
-    private uint? _smartAbilityId;
+    /// <summary>Starts a clean opening-control proof lifecycle for a new match.</summary>
+    public void Reset()
+    {
+        if (_handle is not null)
+        {
+            _context.IsValid = false;
+            BotFsmApi.Interaction.DestroyInstance(_handle);
+        }
 
-    public ulong? WorkerTag => _workerTag;
-    public bool IsComplete => _stage is Stage.Complete or Stage.Unavailable;
+        _context = new SprayContext();
+        _handle = BotFsmApi.Create.CreateInstance(
+            FsmName, _context, UnitBehaviorCatalog.ProductionProcessingGroup);
+        _disposed = false;
+    }
 
     public RequestQuery PrepareAbilityQuery(
         NormalizedObservation observation,
@@ -39,17 +60,19 @@ public sealed class Sc2OpeningSprayController
         bool initialScvProductionObserved,
         WorkerResourceAssignmentPlanner planner)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(assignments);
         ArgumentNullException.ThrowIfNull(gameData);
         ArgumentNullException.ThrowIfNull(planner);
 
-        if (_stage != Stage.NotStarted || !initialScvProductionObserved)
+        if (_handle.CurrentState != NotStarted || !initialScvProductionObserved ||
+            _context.QuerySubmissionRequested || _context.UnavailableRequested)
             return null;
 
         if (gameData.SprayAbilityId is not > 0 || gameData.SmartAbilityId is not > 0)
         {
-            _stage = Stage.Unavailable;
+            _context.UnavailableRequested = true;
             Console.WriteLine("[Control proof] SC2 game data did not expose both an unambiguous Spray ability and a Smart ability; no Spray command will be fabricated.");
             return null;
         }
@@ -67,15 +90,15 @@ public sealed class Sc2OpeningSprayController
             if (worker is null)
                 continue;
 
-            _workerTag = worker.Tag;
-            _assignment = assignment;
-            _sprayAbilityId = gameData.SprayAbilityId;
-            _smartAbilityId = gameData.SmartAbilityId;
+            _context.WorkerTag = worker.Tag;
+            _context.Assignment = assignment;
+            _context.SprayAbilityId = gameData.SprayAbilityId;
+            _context.SmartAbilityId = gameData.SmartAbilityId;
             planner.Reserve(worker.Tag);
 
             var query = new RequestQuery();
             query.Abilities.Add(new RequestQueryAvailableAbilities { UnitTag = worker.Tag });
-            _stage = Stage.AwaitingAbilityQuery;
+            _context.QuerySubmissionRequested = true;
             return query;
         }
 
@@ -84,25 +107,27 @@ public sealed class Sc2OpeningSprayController
 
     public void OnQueryResult(ResponseQuery response, WorkerResourceAssignmentPlanner planner)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(planner);
-        if (_stage != Stage.AwaitingAbilityQuery)
+        if (!_context.QuerySubmissionRequested || _context.AbilityQueryResolved)
             return;
 
-        var workerAbilities = response?.Abilities.FirstOrDefault(item => item.UnitTag == _workerTag);
+        var workerAbilities = response?.Abilities.FirstOrDefault(item => item.UnitTag == _context.WorkerTag);
         var spray = workerAbilities?.Abilities.FirstOrDefault(item =>
-            item.AbilityId == checked((int)_sprayAbilityId!.Value));
+            item.AbilityId == checked((int)_context.SprayAbilityId!.Value));
+
+        _context.AbilityQueryResolved = true;
+        _context.SprayAvailable = spray is not null;
+        _context.RequiresPoint = spray?.RequiresPoint == true;
 
         if (spray is null)
         {
             Restore(planner);
-            _stage = Stage.Unavailable;
-            Console.WriteLine($"[Control proof] SCV {_workerTag} does not report Spray as an available ability; restored its mineral assignment.");
+            Console.WriteLine($"[Control proof] SCV {_context.WorkerTag} does not report Spray as an available ability; restored its mineral assignment.");
             return;
         }
 
-        _requiresPoint = spray.RequiresPoint;
-        _stage = Stage.SprayReady;
-        Console.WriteLine($"[Control proof] SC2 confirms Spray ability {_sprayAbilityId} is available to SCV {_workerTag}.");
+        Console.WriteLine($"[Control proof] SC2 confirms Spray ability {_context.SprayAbilityId} is available to SCV {_context.WorkerTag}.");
     }
 
     public SC2APIProtocol.Action TryCreateAction(
@@ -110,22 +135,24 @@ public sealed class Sc2OpeningSprayController
         Sc2GameDataCatalog gameData,
         WorkerResourceAssignmentPlanner planner)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(gameData);
         ArgumentNullException.ThrowIfNull(planner);
 
-        if (_stage is not (Stage.SprayReady or Stage.SmartReady) || _workerTag is null)
+        if (_context.WorkerTag is not ulong workerTag ||
+            (_handle.CurrentState != SprayReady && _handle.CurrentState != SmartReady))
             return null;
 
-        if (observation.DeadUnitTags.Contains(_workerTag.Value))
+        if (observation.DeadUnitTags.Contains(workerTag))
         {
-            planner.Unreserve(_workerTag.Value);
-            _stage = Stage.Unavailable;
+            planner.Unreserve(workerTag);
+            _context.WorkerInvalidated = true;
             return null;
         }
 
         var worker = observation.Units.FirstOrDefault(unit =>
-            unit.Tag == _workerTag.Value &&
+            unit.Tag == workerTag &&
             unit.Alliance == UnitAlliance.Self &&
             unit.IsLiveVisible &&
             unit.UnitKind.Equals("SCV", StringComparison.OrdinalIgnoreCase));
@@ -133,30 +160,37 @@ public sealed class Sc2OpeningSprayController
         if (worker is null || worker.HasCargo)
             return null;
 
-        if (_stage == Stage.SprayReady)
+        if (_handle.CurrentState == SprayReady)
         {
+            if (_context.SpraySubmissionRequested)
+                return null;
+
             var command = new ActionRawUnitCommand
             {
-                AbilityId = checked((int)_sprayAbilityId!.Value),
-                UnitTags = { _workerTag.Value },
+                AbilityId = checked((int)_context.SprayAbilityId!.Value),
+                UnitTags = { workerTag },
                 QueueCommand = false
             };
-            if (_requiresPoint)
+            if (_context.RequiresPoint)
                 command.TargetWorldSpacePos = new Point2D { X = worker.PositionX, Y = worker.PositionY };
 
-            _stage = Stage.SpraySubmitted;
-            return new SC2APIProtocol.Action { ActionRaw = new ActionRaw { UnitCommand = command } };
+            var action = new SC2APIProtocol.Action { ActionRaw = new ActionRaw { UnitCommand = command } };
+            _context.SpraySubmissionRequested = true;
+            return action;
         }
 
-        if (_smartAbilityId is not > 0)
+        if (_context.SmartSubmissionRequested)
+            return null;
+
+        if (_context.SmartAbilityId is not > 0)
         {
             Restore(planner);
-            _stage = Stage.Unavailable;
+            _context.MineralUnavailable = true;
             return null;
         }
 
-        var mineralVisible = observation.Units.Any(unit =>
-            unit.Tag == _assignment.MineralTag &&
+        var mineralVisible = _context.Assignment is not null && observation.Units.Any(unit =>
+            unit.Tag == _context.Assignment.MineralTag &&
             unit.Alliance == UnitAlliance.Neutral &&
             unit.IsLiveVisible &&
             unit.UnitKind.Contains("MineralField", StringComparison.OrdinalIgnoreCase));
@@ -164,69 +198,173 @@ public sealed class Sc2OpeningSprayController
         if (!mineralVisible)
         {
             Restore(planner);
-            _stage = Stage.Unavailable;
-            Console.WriteLine($"[Control proof] SCV {_workerTag} cannot resume its original mineral route because mineral {_assignment.MineralTag} is not visible.");
+            _context.MineralUnavailable = true;
+            Console.WriteLine($"[Control proof] SCV {workerTag} cannot resume its original mineral route because mineral {_context.Assignment?.MineralTag} is not visible.");
             return null;
         }
 
-        _stage = Stage.SmartSubmitted;
-        return new SC2APIProtocol.Action
+        var smartAction = new SC2APIProtocol.Action
         {
             ActionRaw = new ActionRaw
             {
                 UnitCommand = new ActionRawUnitCommand
                 {
-                    AbilityId = checked((int)_smartAbilityId.Value),
-                    UnitTags = { _workerTag.Value },
-                    TargetUnitTag = _assignment.MineralTag,
+                    AbilityId = checked((int)_context.SmartAbilityId.Value),
+                    UnitTags = { workerTag },
+                    TargetUnitTag = _context.Assignment!.MineralTag,
                     QueueCommand = false
                 }
             }
         };
+        _context.SmartSubmissionRequested = true;
+        return smartAction;
     }
 
+    /// <summary>Resolves the correlated Spray or Smart action result into context evidence.</summary>
     public void OnActionResult(ActionResult? result, WorkerResourceAssignmentPlanner planner)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(planner);
 
-        if (_stage == Stage.SpraySubmitted)
+        if (_context.SpraySubmissionRequested && !_context.SprayResultReceived)
         {
-            if (result == ActionResult.Success)
-            {
-                _stage = Stage.SmartReady;
-                Console.WriteLine($"[Control proof] SC2 accepted Spray for SCV {_workerTag}; resuming its assigned mineral route with Smart next.");
-            }
-            else
-            {
+            _context.SpraySubmissionRequested = false;
+            _context.SprayResultReceived = true;
+            _context.SprayResultSucceeded = result == ActionResult.Success;
+            if (!_context.SprayResultSucceeded)
                 Restore(planner);
-                _stage = Stage.Unavailable;
-                Console.WriteLine($"[Control proof] Spray was not accepted for SCV {_workerTag}; original mineral assignment restored.");
-            }
             return;
         }
 
-        if (_stage == Stage.SmartSubmitted)
+        if (_context.SmartSubmissionRequested && !_context.SmartResultReceived)
         {
-            if (result == ActionResult.Success)
-            {
-                Restore(planner);
-                _stage = Stage.Complete;
-                Console.WriteLine($"[Control proof] SC2 accepted the Smart return-to-mining command for SCV {_workerTag} -> mineral {_assignment.MineralTag}.");
-            }
-            else
-            {
-                Restore(planner);
-                _stage = Stage.Unavailable;
-                Console.WriteLine($"[Control proof] Mining resume was rejected for SCV {_workerTag}; mineral assignment restored for normal reconciliation.");
-            }
+            _context.SmartSubmissionRequested = false;
+            _context.SmartResultReceived = true;
+            _context.SmartResultSucceeded = result == ActionResult.Success;
+            Restore(planner);
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _context.IsValid = false;
+        BotFsmApi.Interaction.DestroyInstance(_handle);
+        _disposed = true;
+    }
+
+    private static void RegisterDefinition()
+    {
+        lock (DefinitionSync)
+        {
+            if (_definitionRegistered)
+                return;
+
+            BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
+            BotFsmApi.Create.CreateFiniteStateMachine(
+                    FsmName,
+                    processRate: -1,
+                    processingGroup: UnitBehaviorCatalog.ProductionProcessingGroup)
+                .State(NotStarted)
+                .State(AwaitingAbilityQuery)
+                .State(SprayReady)
+                .State(SpraySubmitted)
+                .State(SmartReady)
+                .State(SmartSubmitted)
+                .State(Complete)
+                .State(Unavailable)
+                .WithInitialState(NotStarted)
+                .Transition(NotStarted, AwaitingAbilityQuery,
+                    context => ((SprayContext)context).QuerySubmissionRequested)
+                .Transition(NotStarted, Unavailable,
+                    context => ((SprayContext)context).UnavailableRequested)
+                .Transition(AwaitingAbilityQuery, SprayReady,
+                    context =>
+                    {
+                        var spray = (SprayContext)context;
+                        return spray.AbilityQueryResolved && spray.SprayAvailable;
+                    })
+                .Transition(AwaitingAbilityQuery, Unavailable,
+                    context =>
+                    {
+                        var spray = (SprayContext)context;
+                        return spray.AbilityQueryResolved && !spray.SprayAvailable;
+                    })
+                .Transition(SprayReady, SpraySubmitted,
+                    context => ((SprayContext)context).SpraySubmissionRequested)
+                .Transition(SprayReady, Unavailable,
+                    context => ((SprayContext)context).WorkerInvalidated)
+                .Transition(SpraySubmitted, SmartReady,
+                    context =>
+                    {
+                        var spray = (SprayContext)context;
+                        return spray.SprayResultReceived && spray.SprayResultSucceeded;
+                    })
+                .Transition(SpraySubmitted, Unavailable,
+                    context =>
+                    {
+                        var spray = (SprayContext)context;
+                        return spray.SprayResultReceived && !spray.SprayResultSucceeded;
+                    })
+                .Transition(SmartReady, SmartSubmitted,
+                    context => ((SprayContext)context).SmartSubmissionRequested)
+                .Transition(SmartReady, Unavailable,
+                    context =>
+                    {
+                        var spray = (SprayContext)context;
+                        return spray.WorkerInvalidated || spray.MineralUnavailable;
+                    })
+                .Transition(SmartSubmitted, Complete,
+                    context =>
+                    {
+                        var spray = (SprayContext)context;
+                        return spray.SmartResultReceived && spray.SmartResultSucceeded;
+                    })
+                .Transition(SmartSubmitted, Unavailable,
+                    context =>
+                    {
+                        var spray = (SprayContext)context;
+                        return spray.SmartResultReceived && !spray.SmartResultSucceeded;
+                    })
+                .BuildDefinition();
+
+            _definitionRegistered = true;
         }
     }
 
     private void Restore(WorkerResourceAssignmentPlanner planner)
     {
-        if (_workerTag is not null && _assignment is not null)
-            planner.Restore(_assignment);
-        else if (_workerTag is not null)
-            planner.Unreserve(_workerTag.Value);
+        if (_context.WorkerTag is not ulong workerTag)
+            return;
+
+        if (_context.Assignment is not null)
+            planner.Restore(_context.Assignment);
+        else
+            planner.Unreserve(workerTag);
+    }
+
+    private sealed class SprayContext : IStateContext
+    {
+        public string Name { get; set; } = "OpeningSprayControlProof";
+        public bool IsValid { get; set; } = true;
+        public ulong? WorkerTag { get; set; }
+        public WorkerResourceAssignment? Assignment { get; set; }
+        public uint? SprayAbilityId { get; set; }
+        public uint? SmartAbilityId { get; set; }
+        public bool RequiresPoint { get; set; }
+        public bool QuerySubmissionRequested { get; set; }
+        public bool AbilityQueryResolved { get; set; }
+        public bool SprayAvailable { get; set; }
+        public bool UnavailableRequested { get; set; }
+        public bool SpraySubmissionRequested { get; set; }
+        public bool SprayResultReceived { get; set; }
+        public bool SprayResultSucceeded { get; set; }
+        public bool SmartSubmissionRequested { get; set; }
+        public bool SmartResultReceived { get; set; }
+        public bool SmartResultSucceeded { get; set; }
+        public bool WorkerInvalidated { get; set; }
+        public bool MineralUnavailable { get; set; }
     }
 }

@@ -230,6 +230,8 @@ jobs:
           node --check docs/experience/cockpit.js
       - name: Test Pages artifact stamping
         run: python tests/test_pages_artifact.py
+      - name: Test local match launch and evidence contract
+        run: python tests/test_local_match_evidence_contract.py
       - name: Stage Pages source for build-only validation
         run: python tools/stage_pages_source.py --destination _pages
       - name: Configure Pages build context

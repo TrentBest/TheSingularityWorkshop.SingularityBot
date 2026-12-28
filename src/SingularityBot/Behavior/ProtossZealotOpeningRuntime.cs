@@ -1,6 +1,7 @@
 #nullable enable annotations
 using SC2APIProtocol;
 using SingularityBot.Observation;
+using TheSingularityWorkshop.FSM_API;
 
 namespace SingularityBot.Behavior;
 
@@ -9,11 +10,34 @@ namespace SingularityBot.Behavior;
 /// the Gateway is observed complete and positively powered, it trains a Zealot.
 /// Placement is always approved by SC2 and uncertain action submissions stay latched.
 /// </summary>
-public sealed class ProtossZealotOpeningRuntime
+public sealed class ProtossZealotOpeningRuntime : IDisposable
 {
-    private enum Stage { NeedPylonPlacement, PylonPlacementReady, PylonSubmitted, AwaitingPylon,
-        NeedGatewayPlacement, GatewayPlacementReady, GatewaySubmitted, AwaitingGateway,
-        Producing, Complete }
+    private const string FsmName = "SingularityBot.ProtossZealotOpening";
+    private const string NeedPylonPlacement = "NeedPylonPlacement";
+    private const string PylonPlacementReady = "PylonPlacementReady";
+    private const string PylonSubmitted = "PylonSubmitted";
+    private const string AwaitingPylon = "AwaitingPylon";
+    private const string NeedGatewayPlacement = "NeedGatewayPlacement";
+    private const string GatewayPlacementReady = "GatewayPlacementReady";
+    private const string GatewaySubmitted = "GatewaySubmitted";
+    private const string AwaitingGateway = "AwaitingGateway";
+    private const string Producing = "Producing";
+    private const string Complete = "Complete";
+    private static readonly object DefinitionSync = new();
+    private static bool _definitionRegistered;
+    private sealed class OpeningFsmContext : IStateContext
+    {
+        public string Name { get; set; } = "ProtossZealotOpening";
+        public bool IsValid { get; set; } = true;
+        public bool PlacementApproved { get; set; }
+        public bool WorkerInvalidated { get; set; }
+        public bool BuildCommandSubmitted { get; set; }
+        public bool BuildAccepted { get; set; }
+        public bool BuildRejected { get; set; }
+        public bool PylonCompletedObserved { get; set; }
+        public bool GatewayCompletedObserved { get; set; }
+        public bool ZealotCompletedObserved { get; set; }
+    }
 
     private readonly Sc2UnitFacts _probe;
     private readonly Sc2UnitFacts _pylon;
@@ -25,7 +49,8 @@ public sealed class ProtossZealotOpeningRuntime
     private readonly IReadOnlySet<uint> _interruptibleGatherAbilityIds;
     private readonly List<Point2D> _candidatePoints = new();
     private readonly HashSet<ulong> _reservedProducers = new();
-    private Stage _stage = Stage.NeedPylonPlacement;
+    private readonly OpeningFsmContext _fsmContext;
+    private readonly BotFsmHandle _fsmHandle;
     private ulong _builderTag;
     private Point2D _placement;
     private bool _queryPending;
@@ -56,19 +81,22 @@ public sealed class ProtossZealotOpeningRuntime
             !_profile.ProducerUnit.Equals(_gateway.Name, StringComparison.OrdinalIgnoreCase) ||
             !_profile.RequiresPoweredProducer)
             throw new ArgumentException("Resolved Protoss building/production game data is inconsistent.");
+        RegisterDefinition();
+        _fsmContext = new OpeningFsmContext();
+        _fsmHandle = BotFsmApi.Create.CreateInstance(FsmName, _fsmContext, UnitBehaviorCatalog.ProductionProcessingGroup);
     }
 
-    public string State => _stage.ToString();
-    public bool IsComplete => _stage == Stage.Complete;
+    public string State => _fsmHandle.CurrentState;
+    public bool IsComplete => State == Complete;
 
     public IReadOnlyList<SC2APIProtocol.Action> OnFrame(NormalizedObservation observation)
     {
         ArgumentNullException.ThrowIfNull(observation);
         var pylonComplete = HasCompleted(observation, _pylon.Name);
         var gatewayComplete = HasCompleted(observation, _gateway.Name);
-        if (_stage is Stage.PylonSubmitted or Stage.AwaitingPylon && pylonComplete)
+        if ((State is PylonSubmitted or AwaitingPylon) && pylonComplete)
         {
-            _stage = Stage.NeedGatewayPlacement;
+            _fsmContext.PylonCompletedObserved = true;
             _builderTag = 0;
             _placement = null;
             _placementAttempts = 0;
@@ -77,9 +105,9 @@ public sealed class ProtossZealotOpeningRuntime
             _buildPending = false;
             Console.WriteLine("[ProtossOpening] Completed Pylon observed; proceeding to Gateway.");
         }
-        if (_stage is Stage.GatewaySubmitted or Stage.AwaitingGateway && gatewayComplete)
+        if ((State is GatewaySubmitted or AwaitingGateway) && gatewayComplete)
         {
-            _stage = Stage.Producing;
+            _fsmContext.GatewayCompletedObserved = true;
             _builderTag = 0;
             _placement = null;
             _placementAttempts = 0;
@@ -89,13 +117,14 @@ public sealed class ProtossZealotOpeningRuntime
             Console.WriteLine("[ProtossOpening] Completed Gateway observed; checking power before Zealot production.");
         }
 
-        if (_stage is Stage.NeedPylonPlacement or Stage.NeedGatewayPlacement)
-            PreparePlacement(observation, _stage == Stage.NeedPylonPlacement ? _pylonBuild : _gatewayBuild);
+        if (State is NeedPylonPlacement or NeedGatewayPlacement)
+            PreparePlacement(observation, State == NeedPylonPlacement ? _pylonBuild : _gatewayBuild);
 
-        if (_stage is Stage.PylonPlacementReady or Stage.GatewayPlacementReady)
+        if (State is PylonPlacementReady or GatewayPlacementReady)
         {
-            var structure = _stage == Stage.PylonPlacementReady ? _pylon : _gateway;
-            var ability = _stage == Stage.PylonPlacementReady ? _pylonBuild : _gatewayBuild;
+            var isPylon = State == PylonPlacementReady;
+            var structure = isPylon ? _pylon : _gateway;
+            var ability = isPylon ? _pylonBuild : _gatewayBuild;
             if (observation.Minerals < structure.MineralCost || observation.Vespene < structure.VespeneCost)
                 return Array.Empty<SC2APIProtocol.Action>();
             var probe = observation.Units.FirstOrDefault(unit => unit.Tag == _builderTag &&
@@ -117,15 +146,15 @@ public sealed class ProtossZealotOpeningRuntime
                 return Array.Empty<SC2APIProtocol.Action>();
             }
             _buildPending = true;
-            _stage = _stage == Stage.PylonPlacementReady ? Stage.PylonSubmitted : Stage.GatewaySubmitted;
+            _fsmContext.BuildCommandSubmitted = true;
             Console.WriteLine($"[ProtossOpening] Building {structure.Name} with Probe {probe.Tag} at ({_placement.X:F1},{_placement.Y:F1}).");
             return translated.Actions;
         }
 
-        if (_stage is Stage.PylonSubmitted or Stage.AwaitingPylon or Stage.GatewaySubmitted or Stage.AwaitingGateway)
+        if (State is PylonSubmitted or AwaitingPylon or GatewaySubmitted or AwaitingGateway)
             return Array.Empty<SC2APIProtocol.Action>();
 
-        if (_stage == Stage.Producing)
+        if (State == Producing)
         {
             var completed = observation.Units.Count(unit =>
                 unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
@@ -134,7 +163,7 @@ public sealed class ProtossZealotOpeningRuntime
                 unit.BuildProgress >= 1f);
             if (completed >= 1)
             {
-                _stage = Stage.Complete;
+                _fsmContext.ZealotCompletedObserved = true;
                 Console.WriteLine("[ProtossOpening] First Zealot observed complete.");
                 return Array.Empty<SC2APIProtocol.Action>();
             }
@@ -208,7 +237,7 @@ public sealed class ProtossZealotOpeningRuntime
         _queryPending = false;
         _queryInFlight = true;
         _placementAttempts++;
-        var ability = _stage == Stage.NeedPylonPlacement ? _pylonBuild : _gatewayBuild;
+        var ability = State == NeedPylonPlacement ? _pylonBuild : _gatewayBuild;
         var query = new RequestQuery { IgnoreResourceRequirements = true };
         foreach (var point in _candidatePoints)
             query.Placements.Add(new RequestQueryBuildingPlacement {
@@ -220,14 +249,14 @@ public sealed class ProtossZealotOpeningRuntime
     public void OnQueryResult(ResponseQuery response)
     {
         _queryInFlight = false;
-        if (_stage is not Stage.NeedPylonPlacement and not Stage.NeedGatewayPlacement || _builderTag == 0)
+        if (State is not NeedPylonPlacement and not NeedGatewayPlacement || _builderTag == 0)
             return;
         var count = Math.Min(response?.Placements.Count ?? 0, _candidatePoints.Count);
         for (var i = 0; i < count; i++)
         {
             if (response.Placements[i].Result != ActionResult.Success) continue;
             _placement = _candidatePoints[i];
-            _stage = _stage == Stage.NeedPylonPlacement ? Stage.PylonPlacementReady : Stage.GatewayPlacementReady;
+            _fsmContext.PlacementApproved = true;
             return;
         }
         ResetPlacement();
@@ -241,7 +270,7 @@ public sealed class ProtossZealotOpeningRuntime
             if (response is null || response.Result.Count == 0) return;
             _buildPending = false;
             if (response.Result[0] == ActionResult.Success)
-                _stage = _stage == Stage.PylonSubmitted ? Stage.AwaitingPylon : Stage.AwaitingGateway;
+                _fsmContext.BuildAccepted = true;
             else
                 ResetPlacement();
             return;
@@ -259,13 +288,15 @@ public sealed class ProtossZealotOpeningRuntime
 
     private void ResetPlacement()
     {
+        if (State is PylonPlacementReady or GatewayPlacementReady)
+            _fsmContext.WorkerInvalidated = true;
+        else if (State is PylonSubmitted or GatewaySubmitted)
+            _fsmContext.BuildRejected = true;
         _builderTag = 0;
         _placement = null;
         _candidatePoints.Clear();
         _queryPending = false;
         _queryInFlight = false;
-        _stage = _stage is Stage.NeedPylonPlacement or Stage.PylonPlacementReady or Stage.PylonSubmitted or Stage.AwaitingPylon
-            ? Stage.NeedPylonPlacement : Stage.NeedGatewayPlacement;
     }
 
     private static float DistanceSquared(float ax, float ay, float bx, float by)

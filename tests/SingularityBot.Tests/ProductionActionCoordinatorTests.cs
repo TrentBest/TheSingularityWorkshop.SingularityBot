@@ -164,8 +164,10 @@ public sealed class ProductionActionCoordinatorTests
     public void ReconcileObservedOrder_ResolvesUnknownAcceptanceWithoutReleasingEarly()
     {
         var ledger = new ProductionProducerReservationLedger();
+        var groupId = BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
         using var coordinator = new ProductionActionCoordinator(
             Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+        var baselineHandles = TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId);
 
         Assert.True(coordinator.TryPrepare(
             new ProductionIntent("observed-ling", "Zergling", "Larva", 80, 2),
@@ -173,6 +175,7 @@ public sealed class ProductionActionCoordinatorTests
             Observation(50, 10, 20, 7),
             new HashSet<ulong>(), false, null,
             out _, out var reason), reason);
+        Assert.Equal(baselineHandles + 1, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
         Assert.True(MarkSubmittedAndTick(coordinator, "observed-ling"));
 
         Assert.False(ResolveActionResultAndTick(coordinator, 
@@ -189,6 +192,7 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(ProductionActionBatchStatus.Observed,
             Assert.Single(coordinator.Diagnostics).Status);
         AdvanceProductionGroup(coordinator);
+        Assert.Equal(baselineHandles, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
     }
 
     [Fact]

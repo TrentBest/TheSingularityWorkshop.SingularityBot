@@ -128,8 +128,8 @@ public static class Program
         if (passiveBaseline && !localRun)
             throw new ArgumentException("--passive-baseline is a local-run option, not a ladder argument.", nameof(args));
         if (mimicWorkersOnly && (!localRun || explicitRace != Race.Zerg ||
-            !string.Equals(selectedModeId, "zerg.queen.v1", StringComparison.Ordinal)))
-            throw new ArgumentException("--mimic-workers-only requires a local Zerg match using zerg.queen.v1.", nameof(args));
+            !string.Equals(selectedModeId, "zerg.zergling.v1", StringComparison.Ordinal)))
+            throw new ArgumentException("--mimic-workers-only requires a local Zerg match using zerg.zergling.v1.", nameof(args));
         if (args.Contains("--no-diagnostics", StringComparer.Ordinal) && !localRun)
             throw new ArgumentException("--no-diagnostics is a local-run option, not a ladder argument.", nameof(args));
 

@@ -135,11 +135,15 @@ jobs:
             }
           }
           $launcherSource = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools/Run-LocalMatch.ps1') -Raw
-          if ($launcherSource -notmatch "'Zerg'\s+\{\s*`$launchArguments\s*=\s*@\('--race=Zerg'\)\s*\}") {
-            throw 'Zerg mode must pass only --race=Zerg and use the host registered default mode.'
+          if ($launcherSource -notmatch "'Zerg'\s+\{\s*`$launchArguments\s*=\s*@\('--race=Zerg',\s*'--mode=zerg\.zergling\.v1'\)\s*\}") {
+            throw 'Standard Zerg mode must explicitly select the registered zerg.zergling.v1 opener.'
           }
-          if ($launcherSource -match 'Run-QueenFromCleanDevelopment|--mode=zerg\.queen\.v1') {
-            throw 'The standard Zerg launcher must not invoke a Queen clean-source path or force Queen mode.'
+          if ($launcherSource -match 'Run-QueenFromCleanDevelopment') {
+            throw 'The standard Zerg launcher must not invoke a Queen clean-source path.'
+          }
+          if ($launcherSource -notmatch 'dotnet.*\$hostAssembly.*@runArguments' -or
+              $launcherSource -notmatch '--no-incremental') {
+            throw 'The launcher must execute the exact LocalHost assembly after a non-incremental build.'
           }
           $syncPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Sync-LocalMatchResults.ps1'
           $syncTokens = $null; $syncErrors = $null

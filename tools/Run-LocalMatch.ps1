@@ -56,6 +56,7 @@ function Write-RunRecord {
         effectiveArguments = @($runArguments)
         workingTreeStatus = @($workingTree)
         provenanceFiles = @($fileHashes)
+        launchProvenancePath = (Join-Path $runDirectory 'launch-provenance.json')
     }
     try {
         $record | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $runDirectory 'launcher-run.json') -Encoding UTF8
@@ -156,10 +157,17 @@ try {
         }
     }
 
+    # Freeze the exact arguments before writing provenance or invoking the host.
+    $runArguments = $launchArguments + @("--diagnostics-dir=$runDirectory")
+
     # Preserve the exact local inputs to this run. HEAD alone does not reveal
     # tracked edits that the safe updater intentionally leaves untouched.
+    $wrapperPath = Join-Path $repoRoot "launchers\Run-SingularityBot-$Mode.cmd"
     $provenanceFiles = @(
         $PSCommandPath,
+        $wrapperPath,
+        (Join-Path $repoRoot 'src\SingularityBot.LocalHost\Program.cs'),
+        (Join-Path $repoRoot 'src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj'),
         (Join-Path $repoRoot 'src\SingularityBot\Program.cs'),
         (Join-Path $repoRoot 'src\SingularityBot\Behavior\BotDefinitionCatalog.cs'),
         (Join-Path $repoRoot 'src\SingularityBot\Behavior\BotMatchConfiguration.cs'),
@@ -179,8 +187,10 @@ try {
         workingTreeStatus = $workingTree
         files = @($fileHashes)
         hostAssembly = $hostAssembly
+        hostAssemblySha256 = (Get-FileHash -LiteralPath $hostAssembly -Algorithm SHA256).Hash
         hostAssemblyLastWriteUtc = (Get-Item -LiteralPath $hostAssembly).LastWriteTimeUtc.ToString('o')
         intendedArguments = @($launchArguments)
+        effectiveArguments = @($runArguments)
     }
     $provenancePath = Join-Path $runDirectory 'launch-provenance.json'
     $provenance | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $provenancePath -Encoding UTF8
@@ -203,7 +213,6 @@ try {
     }
 
     Write-Stage 'Launch local match'
-    $runArguments = $launchArguments + @("--diagnostics-dir=$runDirectory")
     Write-Host "[Match] Executing freshly built assembly: $hostAssembly"
     Write-Host "[Match] Effective bot arguments: $($runArguments -join ' ')"
 

@@ -10,7 +10,7 @@ public sealed class ZerglingOpeningRuntimeTests
     [Fact]
     public void Runtime_QueriesPoolPlacementBuildsWithDroneThenTrainsZergling()
     {
-        var runtime = CreateRuntime();
+        using var runtime = CreateRuntime();
         var opening = Observation(
             300, 0, 12, 14,
             Unit(1, "Hatchery"),
@@ -18,7 +18,7 @@ public sealed class ZerglingOpeningRuntimeTests
             Unit(3, "Drone"),
             Unit(4, "Larva"));
 
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         var query = runtime.TakeQueryRequest();
         Assert.NotNull(query);
         Assert.Equal(48, query.Placements.Count);
@@ -33,8 +33,9 @@ public sealed class ZerglingOpeningRuntimeTests
         for (var i = 1; i < query.Placements.Count; i++)
             queryResult.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Error });
         runtime.OnQueryResult(queryResult);
+        Assert.Empty(AdvanceFrame(runtime, opening)); // FSM_API consumes the placement evidence on this frame.
 
-        var buildActions = runtime.OnFrame(opening);
+        var buildActions = AdvanceFrame(runtime, opening);
         var build = Assert.Single(buildActions);
         Assert.Equal(1344, build.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(2ul, Assert.Single(build.ActionRaw.UnitCommand.UnitTags));
@@ -43,7 +44,7 @@ public sealed class ZerglingOpeningRuntimeTests
         var accepted = new ResponseAction();
         accepted.Result.Add(ActionResult.Success);
         runtime.OnActionResult(accepted);
-        Assert.Equal("AwaitingPool", runtime.State);
+        Assert.Equal("BuildSubmitted", runtime.State);
 
         var poolReady = Observation(
             100, 0, 12, 14,
@@ -140,6 +141,7 @@ public sealed class ZerglingOpeningRuntimeTests
         for (var i = 1; i < query.Placements.Count; i++)
             approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         runtime.OnQueryResult(approved);
+        Assert.Empty(AdvanceFrame(runtime, opening)); // Advance the existing production group exactly once.
         Assert.Single(runtime.OnFrame(opening));
 
         runtime.OnActionResult(null);
@@ -347,6 +349,14 @@ public sealed class ZerglingOpeningRuntimeTests
         Assert.Empty(runtime.OnFrame(opening));
         Assert.Equal("AwaitingPool", runtime.State);
         Assert.Null(runtime.TakeQueryRequest());
+    }
+
+    private static IReadOnlyList<SC2APIProtocol.Action> AdvanceFrame(
+        ZerglingOpeningRuntime runtime, NormalizedObservation observation)
+    {
+        var actions = runtime.OnFrame(observation);
+        BotFsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+        return actions;
     }
 
     private static ZerglingOpeningRuntime CreateRuntime()

@@ -1,0 +1,22 @@
+﻿{
+    "runId":  "20261228T014651054Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "StoppedOrFailed",
+    "launcherStage":  "Launch local match",
+    "sourceCommit":  "040ee7fa45d74eb60cba8d52c4d4e3f010baddff",
+    "sourceBranch":  "development",
+    "sourceRunFolder":  "\u003cLOCAL_RUN_FOLDER\u003e",
+    "syncedAtUtc":  "2026-12-28T01:49:06.6830120Z",
+    "fileCount":  8,
+    "files":  [
+                  "dotnet-build-localhost.log",
+                  "dotnet-restore-localhost.log",
+                  "failure-report.md",
+                  "launcher-run.json",
+                  "powershell-match-20261228T014651054Z-zerg.log",
+                  "singularitybot-session-20261228T014905370Z.log",
+                  "workshop-project-graph.json"
+              ],
+    "localPathsRedacted":  true,
+    "binaryCapturesCopiedWithoutModification":  true
+}

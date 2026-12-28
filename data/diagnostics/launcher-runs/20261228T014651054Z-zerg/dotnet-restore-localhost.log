@@ -1,0 +1,6 @@
+  Determining projects to restore...
+  Restored <LOCAL_PATH>\desktop\workshop02\source\TheSingularityWorkshop.CommandAi\TheSingularityWorkshop.CommandAi.csproj (in 83 ms).
+  Restored <LOCAL_PATH>\desktop\workshop02\source\TheSingularityWorkshop.MicroBundleDomain\TheSingularityWorkshop.MicroBundleDomain.csproj (in 83 ms).
+  Restored <LOCAL_PATH>\src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj (in 330 ms).
+  Restored <LOCAL_PATH>\src\SingularityBot\SingularityBot.csproj (in 330 ms).
+  10 of 14 projects are up-to-date for restore.

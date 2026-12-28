@@ -407,3 +407,82 @@ public sealed class ProductionActionCoordinatorTests
         AdvanceProductionGroup(coordinator);
     }
 }
+
+    [Fact]
+    public void RejectedAction_IgnoresLateObservationAndRetiresTerminalHandle()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        var groupId = BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+        var baselineHandles = TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("reject-late", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 41),
+            new HashSet<ulong>(), false, null,
+            out _, out var reason), reason);
+        Assert.Equal(baselineHandles + 1,
+            TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+        Assert.True(MarkSubmittedAndTick(coordinator, "reject-late"));
+
+        Assert.True(ResolveActionResultAndTick(
+            coordinator, "reject-late", 41, ProductionActionResultDisposition.Rejected));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.False(ledger.IsReserved(41));
+        Assert.Equal(ProductionActionBatchStatus.Rejected,
+            Assert.Single(coordinator.Diagnostics).Status);
+        Assert.Equal(baselineHandles,
+            TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+
+        // A later order observation or duplicate callback cannot resurrect a
+        // rejected producer or recreate the retired batch lifecycle.
+        Assert.False(ReconcileObservedProducerOrderAndTick(coordinator, "reject-late", 41));
+        Assert.False(ResolveActionResultAndTick(
+            coordinator, "reject-late", 41, ProductionActionResultDisposition.Accepted));
+        Assert.False(ResolveActionResultAndTick(
+            coordinator, "reject-late", 41, ProductionActionResultDisposition.Rejected));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.Equal(baselineHandles,
+            TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+    }
+
+    [Fact]
+    public void PartialBatch_RejectThenAcceptRetainsOnlyUnresolvedReservation()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("reverse-order", "Zergling", "Larva", 80, 4),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(100, 10, 20, 51, 52),
+            new HashSet<ulong>(), false, null,
+            out var translation, out var reason), reason);
+        Assert.Equal(2, translation.Actions.Count);
+        Assert.True(MarkSubmittedAndTick(coordinator, "reverse-order"));
+
+        Assert.True(ResolveActionResultAndTick(
+            coordinator, "reverse-order", 52, ProductionActionResultDisposition.Rejected));
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+        Assert.Equal(1f, coordinator.ReservedFood);
+        Assert.False(ledger.IsReserved(52));
+        Assert.True(ledger.IsReserved(51));
+
+        Assert.True(ResolveActionResultAndTick(
+            coordinator, "reverse-order", 51, ProductionActionResultDisposition.Accepted));
+        Assert.Equal(ProductionActionBatchStatus.PartiallyResolved,
+            Assert.Single(coordinator.Diagnostics).Status);
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+        Assert.True(ledger.IsReserved(51));
+
+        Assert.True(ReconcileObservedProducerOrderAndTick(coordinator, "reverse-order", 51));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.False(ledger.IsReserved(51));
+        Assert.Equal(ProductionActionBatchStatus.Observed,
+            Assert.Single(coordinator.Diagnostics).Status);
+        AdvanceProductionGroup(coordinator);
+    }
+

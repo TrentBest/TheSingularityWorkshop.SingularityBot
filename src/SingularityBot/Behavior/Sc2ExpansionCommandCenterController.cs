@@ -304,11 +304,15 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
                 .State(BuildingObserved)
                 .State(Complete)
                 .WithInitialState(SelectingBuilder)
+                .Transition(SelectingBuilder, Complete,
+                    x => ((Sc2ExpansionCommandCenterController)x)._targetCompletedObserved)
                 .Transition(SelectingBuilder, AwaitingPlacementQuery,
                     x => ((Sc2ExpansionCommandCenterController)x)._builderTag is not null &&
                          ((Sc2ExpansionCommandCenterController)x)._queryPending)
                 .Transition(AwaitingPlacementQuery, SelectingBuilder,
                     x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(AwaitingPlacementQuery, Complete,
+                    x => ((Sc2ExpansionCommandCenterController)x)._targetCompletedObserved)
                 .Transition(AwaitingPlacementQuery, BuildingObserved,
                     x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
                 .Transition(AwaitingPlacementQuery, MoveSubmitted,
@@ -319,6 +323,8 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
                     x => ((Sc2ExpansionCommandCenterController)x)._placementApproved)
                 .Transition(PlacementReady, SelectingBuilder,
                     x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(PlacementReady, Complete,
+                    x => ((Sc2ExpansionCommandCenterController)x)._targetCompletedObserved)
                 .Transition(PlacementReady, BuildingObserved,
                     x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
                 .Transition(PlacementReady, MoveSubmitted,
@@ -327,6 +333,8 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
                     x => ((Sc2ExpansionCommandCenterController)x)._buildCommandSubmitted)
                 .Transition(MoveSubmitted, SelectingBuilder,
                     x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(MoveSubmitted, Complete,
+                    x => ((Sc2ExpansionCommandCenterController)x)._targetCompletedObserved)
                 .Transition(MoveSubmitted, BuildingObserved,
                     x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
                 .Transition(MoveSubmitted, PlacementReady,
@@ -337,6 +345,8 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
                     x => ((Sc2ExpansionCommandCenterController)x)._buildCommandSubmitted)
                 .Transition(MoveAccepted, SelectingBuilder,
                     x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(MoveAccepted, Complete,
+                    x => ((Sc2ExpansionCommandCenterController)x)._targetCompletedObserved)
                 .Transition(MoveAccepted, BuildingObserved,
                     x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
                 .Transition(MoveAccepted, MoveSubmitted,
@@ -348,6 +358,8 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
                     x => ((Sc2ExpansionCommandCenterController)x)._buildCommandSubmitted)
                 .Transition(BuildSubmitted, SelectingBuilder,
                     x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(BuildSubmitted, Complete,
+                    x => ((Sc2ExpansionCommandCenterController)x)._targetCompletedObserved)
                 .Transition(BuildSubmitted, BuildingObserved,
                     x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
                 .Transition(BuildSubmitted, BuildAccepted,
@@ -357,6 +369,8 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
                          ((Sc2ExpansionCommandCenterController)x)._buildRetryDue)
                 .Transition(BuildAccepted, SelectingBuilder,
                     x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(BuildAccepted, Complete,
+                    x => ((Sc2ExpansionCommandCenterController)x)._targetCompletedObserved)
                 .Transition(BuildAccepted, BuildingObserved,
                     x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
                 .Transition(BuildAccepted, MoveSubmitted,

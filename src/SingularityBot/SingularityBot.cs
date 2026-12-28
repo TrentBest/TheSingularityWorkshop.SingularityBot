@@ -146,7 +146,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private bool _scvTrainingOrderObserved;
     private bool _initialScvProductionObserved;
     private bool _openingBuilderActionSubmitted;
-    private bool _openingSprayActionSubmitted;
     private RequestQuery _pendingQuery;
     private readonly Sc2OpeningBuilderController _openingBuilder = new();
     private readonly Sc2OpeningMarineController _openingMarine = new();
@@ -490,6 +489,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         // for the previous match into the next match's callback stream.
         _pendingQuery = null;
         _openingRally.Reset();
+        _openingSpray.Reset();
         _barracksProduction.Reset();
         _muleLifetime.Reset();
         _medivacSupport.Reset();
@@ -1476,7 +1476,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 _initialScvProductionObserved,
                 _workerAssignments);
             sprayAction = _openingSpray.TryCreateAction(normalized, _gameData, _workerAssignments);
-            _openingSprayActionSubmitted = sprayAction is not null;
             if (sprayAction is not null) RegisterActionResultRoute(sprayAction, result => _openingSpray.OnActionResult(result, _workerAssignments));
 
             var supplementalWorkerTags = assignments.Values
@@ -1928,7 +1927,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         }
         else
         {
-            _openingSprayActionSubmitted = false;
             _openingBuilderActionSubmitted = false;
             _openingMarineActionSubmitted = false;
             _secondBarracksActionSubmitted = false;
@@ -2430,7 +2428,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             _actionResultRoutes.Clear();
             _submittedOrbitalSupportAction = null;
             _openingProductionActionSubmitted = false;
-            _openingSprayActionSubmitted = false;
             _openingBuilderActionSubmitted = false;
             _openingMarineActionSubmitted = false;
             _secondBarracksActionSubmitted = false;
@@ -2480,7 +2477,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         _actionResultRoutes.Clear();
         _submittedOrbitalSupportAction = null;
         _openingProductionActionSubmitted = false;
-        _openingSprayActionSubmitted = false;
         _openingBuilderActionSubmitted = false;
         _openingMarineActionSubmitted = false;
         _secondBarracksActionSubmitted = false;
@@ -3102,6 +3098,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         _buildings.Clear();
         _openingProduction.Dispose();
         _openingRally.Dispose();
+        _openingSpray.Dispose();
         _openingBuilder.Dispose();
         _supplyDepotExpansion.Dispose();
         _thirdSupplyDepot.Dispose();

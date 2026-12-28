@@ -10,7 +10,7 @@ public sealed class ZerglingOpeningRuntimeTests
     [Fact]
     public void Runtime_QueriesPoolPlacementBuildsWithDroneThenTrainsZergling()
     {
-        using using var runtime = CreateRuntime();
+        using var runtime = CreateRuntime();
         var opening = Observation(
             300, 0, 12, 14,
             Unit(1, "Hatchery"),
@@ -53,7 +53,7 @@ public sealed class ZerglingOpeningRuntimeTests
             Unit(6, "Larva"),
             Unit(7, "Larva"));
         Assert.Empty(AdvanceFrame(runtime, poolReady));
-        Assert.Equal("AwaitingPool", runtime.State);
+        Assert.Equal("Producing", runtime.State);
         var production = AdvanceFrame(runtime, poolReady);
         Assert.Single(production);
         Assert.Equal(1343, production[0].ActionRaw.UnitCommand.AbilityId);

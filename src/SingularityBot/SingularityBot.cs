@@ -890,7 +890,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 if (_writeDiagnostics)
                     _binaryTrace.RecordDecision(normalized.GameLoop, "MimicModeStarted",
                         "human-controls=construction,army,tactics;bot-controls=drone-overlord-production,mineral-and-gas-worker-assignments");
-                Console.WriteLine("[Mimic] Human controls construction, army and tactics; SingularityBot manages Drones, Overlords, mineral assignments and gas saturation.");
+                Console.WriteLine("[Mimic] Human controls construction, production, army and tactics; SingularityBot manages worker assignments and gas saturation.");
             }
             // Experimental race openers remain the only construction/production
             // authority for their bounded capability, but they must not bypass
@@ -911,11 +911,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
 
             var raceActions = _mimicWorkersOnly
                 ? new List<SC2APIProtocol.Action>()
-                : _activeOpener is ZergQueenOpener zergQueenOpener
-                    ? zergQueenOpener.Advance(normalized, SpatialMap).ToList()
-                    : _activeOpener.Advance(normalized).ToList();
-            if (_mimicWorkersOnly && _activeOpener is ZergQueenOpener mimicOpener)
-                raceActions.AddRange(mimicOpener.AdvanceMimicWorkers(normalized));
+                : _activeOpener.Advance(normalized).ToList();
             _activeOpenerSubmittedActions = raceActions.ToArray();
 
             // Mimic leaves construction, production, army control and tactical
@@ -2406,7 +2402,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
 
             // The opener owns only its race-specific commands. Worker-mining
             // actions are appended after them, so never let a worker's Smart
-            // result resolve a pending Pool/Queen/Lair submission.
+            // result resolve a pending race-opener submission.
             var openerActions = _activeOpenerSubmittedActions;
             _activeOpenerSubmittedActions = Array.Empty<SC2APIProtocol.Action>();
             if (openerActions.Count > 0)

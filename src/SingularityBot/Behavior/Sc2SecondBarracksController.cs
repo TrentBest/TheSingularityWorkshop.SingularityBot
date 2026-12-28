@@ -208,6 +208,10 @@ public sealed class Sc2SecondBarracksController : IStateContext, IDisposable
                 return null;
 
             _builderTag = builder.Tag;
+            // A new target begins a fresh observed-construction lifecycle. This also
+            // handles the case where a prior target completed while already selecting.
+            _buildingObserved = false;
+            _targetCompletedObserved = false;
             assignments.Reserve(builder.Tag);
             _buildJobId = buildJobs?.CreateBarracksConstruction(observation.GameLoop, builder.Tag, barracks.Select(unit => unit.Tag)).Id;
             _queryPending = _candidates.Count > 0;

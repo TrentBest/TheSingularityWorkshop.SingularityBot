@@ -86,8 +86,6 @@ public sealed class Sc2SecondBarracksController : IStateContext, IDisposable
         ArgumentNullException.ThrowIfNull(constructionCrewTags);
         buildJobs?.ReconcileBarracks(observation);
 
-        if (_moveRejected || _buildRejected)
-            return null;
         if (IsComplete || _finalTargetReached || map is null || gameData.BarracksBuildAbilityId is not > 0 ||
             gameData.BarracksMineralCost == 0 || gameData.MoveAbilityId is not > 0)
             return null;
@@ -221,6 +219,8 @@ public sealed class Sc2SecondBarracksController : IStateContext, IDisposable
         var worker = observation.Units.FirstOrDefault(unit =>
             unit.Tag == _builderTag.Value && IsLiveScv(unit) && !unit.HasCargo);
         if (worker is null)
+            return null;
+        if (_moveRejected || _buildRejected)
             return null;
 
         // SC2's Build command pathfinds the SCV to the site. Use a wider

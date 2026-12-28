@@ -64,6 +64,37 @@ public sealed class BotMatchConfigurationTests
     }
 
     [Fact]
+    public void HostRejectsQueenModeBeforeConnectingAndPrintsAssemblyAndArgumentProvenance()
+    {
+        var originalOut = Console.Out;
+        var originalError = Console.Error;
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        try
+        {
+            Console.SetOut(output);
+            Console.SetError(error);
+
+            var exception = Assert.Throws<ArgumentException>(() =>
+                SingularityBot.Program.Run(
+                    ["--race=Zerg", "--mode=zerg.queen.v1", "--no-diagnostics"]));
+
+            Assert.Contains("only 'zerg.zergling.v1'", exception.Message);
+            Assert.Contains("Received arguments:", output.ToString());
+            Assert.Contains("selected mode=zerg.queen.v1", output.ToString());
+            Assert.Contains("Rejected Zerg mode mismatch", error.ToString());
+            Assert.Contains("Loaded assembly:", error.ToString());
+            Assert.Contains("--mode=zerg.queen.v1", error.ToString());
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+        }
+    }
+
+    [Fact]
     public void ExperimentalProtossZealotModeRequestsProtoss()
     {
         var configuration = BotMatchConfiguration.ForMode("protoss.zealot.v1");

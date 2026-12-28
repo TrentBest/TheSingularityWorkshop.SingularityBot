@@ -2479,7 +2479,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         }
         _actionResultRoutes.Clear();
         _submittedOrbitalSupportAction = null;
-        _openingRallyActionSubmitted = false;
         _openingProductionActionSubmitted = false;
         _openingSprayActionSubmitted = false;
         _openingBuilderActionSubmitted = false;

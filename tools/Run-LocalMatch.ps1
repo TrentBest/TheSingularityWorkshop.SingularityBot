@@ -51,8 +51,6 @@ function Write-RunRecord {
         startedAtUtc = $startedAtUtc.ToString('o')
         finishedAtUtc = [DateTime]::UtcNow.ToString('o')
         localHostExitCode = $localHostExitCode
-        testRestoreExitCode = $testRestoreExitCode
-        regressionExitCode = $regressionExitCode
     }
     try {
         $record | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $runDirectory 'launcher-run.json') -Encoding UTF8

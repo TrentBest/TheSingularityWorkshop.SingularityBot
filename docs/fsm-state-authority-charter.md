@@ -87,7 +87,7 @@ The following are known audit findings and migration targets, not a claim that t
 | Production action coordinator | Move batch lifecycle authority into FSM_API; retain immutable intent, reservations, action correlation, and evidence in context. Derive diagnostic status from the FSM. |
 | Second Barracks controller | Migrated on 2026-12-28: integer-backed FSM_API lifecycle for selecting, query, move/build, observed construction, sequential targets, and terminal four-Barracks completion; SC2 facts and callback correlation remain in context. |
 | Expansion Command Center controller | Migrated on 2026-12-28: integer-backed FSM_API lifecycle with a fresh handle per completed expansion cycle; query/action facts and completed-site history remain in context. |
-| Opening rally controller | Audit pending-action enum and migrate if it represents a multi-step lifecycle. |
+| Opening rally controller | Migrated on 2026-12-28: `SingularityBot.OpeningRallyRestoration` owns AwaitingDispatch, RestoreSubmitted, and RestoreAccepted; correlated result evidence remains context-owned, and the handle is reset/disposed with match lifetime. |
 | Scheduling | Keep one frame/observation owner. Prove that alternate update helpers cannot double-tick shared groups. |
 
 Existing genuine FSM_API integrations—including unit behavior, build jobs, building behavior, opening production/build controllers, refinery runtime, and production plan runtime—should be preserved and used as patterns. The bot-side adapter is acceptable when it remains a thin adapter over integer-backed FSM_API.
@@ -117,3 +117,4 @@ This charter does not authorize changing immutable release branches, publishing 
 
 - 2026-12-27: Recorded the project owner's explicit direction that FSM_API is the default state authority across SingularityBot and participating Workshop components; close decisions favor FSM_API, with only narrowly justified minimal-performance exceptions.
 - 2026-12-28: Recorded completion of the second Barracks and expansion Command Center lifecycle migrations into the existing integer-backed FSM_API integration; callback correlation and SC2 evidence remain context-owned.
+- 2026-12-28: Recorded completion of the opening rally restoration FSM_API migration. Its accepted/retry lifecycle is handle-owned; same-frame submission and correlated action-result facts remain context-owned.

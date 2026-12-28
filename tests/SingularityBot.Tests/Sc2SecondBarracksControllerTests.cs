@@ -11,7 +11,7 @@ public sealed class Sc2SecondBarracksControllerTests
     [Fact]
     public void BuildsSecondBarracksAndReleasesBuilderForContinuedScaling()
     {
-        var controller = new Sc2SecondBarracksController();
+        using var controller = new Sc2SecondBarracksController();
         var assignments = new WorkerResourceAssignmentPlanner();
         assignments.Reserve(10);
         var map = new SpatialMap(new MapBounds(0, 0, 64, 64),
@@ -19,7 +19,7 @@ public sealed class Sc2SecondBarracksControllerTests
         var data = GameData();
         var crew = new HashSet<ulong> { 10, 11 };
 
-        Assert.Null(controller.TryCreateAction(Snapshot(150,
+        Assert.Null(Act(controller,Snapshot(150,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, data, assignments, crew));
@@ -34,7 +34,7 @@ public sealed class Sc2SecondBarracksControllerTests
         controller.OnPlacementQueryResult(result);
         var site = new MapPoint(query.Placements[0].TargetPos.X, query.Placements[0].TargetPos.Y);
 
-        var move = controller.TryCreateAction(Snapshot(150,
+        var move = Act(controller,Snapshot(150,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, data, assignments, crew);
@@ -43,12 +43,12 @@ public sealed class Sc2SecondBarracksControllerTests
         Assert.Equal(11UL, move.ActionRaw.UnitCommand.UnitTags[0]);
         controller.OnActionResult(ActionResult.Success);
 
-        Assert.Null(controller.TryCreateAction(Snapshot(149,
+        Assert.Null(Act(controller,Snapshot(149,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", site.X, site.Y),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, data, assignments, crew));
 
-        var build = controller.TryCreateAction(Snapshot(150,
+        var build = Act(controller,Snapshot(150,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", site.X, site.Y),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, data, assignments, crew);
@@ -57,14 +57,14 @@ public sealed class Sc2SecondBarracksControllerTests
         Assert.Equal(11UL, build.ActionRaw.UnitCommand.UnitTags[0]);
         controller.OnActionResult(ActionResult.Success);
 
-        Assert.Null(controller.TryCreateAction(Snapshot(0,
+        Assert.Null(Act(controller,Snapshot(0,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", site.X, site.Y),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15),
             Fact(201, "Barracks", site.X, site.Y, 0.5f)),
             map, data, assignments, crew));
         Assert.False(controller.IsComplete);
 
-        Assert.Null(controller.TryCreateAction(Snapshot(0,
+        Assert.Null(Act(controller,Snapshot(0,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", site.X, site.Y),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15),
             Fact(201, "Barracks", site.X, site.Y)),
@@ -77,13 +77,13 @@ public sealed class Sc2SecondBarracksControllerTests
     [Fact]
     public void StartsSecondBarracksWhileTheFirstBarracksIsStillBuilding()
     {
-        var controller = new Sc2SecondBarracksController();
+        using var controller = new Sc2SecondBarracksController();
         var assignments = new WorkerResourceAssignmentPlanner();
         var map = new SpatialMap(new MapBounds(0, 0, 64, 64),
             new MapPoint(10, 10), new MapPoint(54, 54));
         var crew = new HashSet<ulong> { 10, 11 };
 
-        Assert.Null(controller.TryCreateAction(Snapshot(150,
+        Assert.Null(Act(controller,Snapshot(150,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10),
             Fact(200, "Barracks", 15, 15, 0.4f)),
@@ -98,7 +98,7 @@ public sealed class Sc2SecondBarracksControllerTests
     [Fact]
     public void StartsSecondDepotWhileBarracksTwoIsStillBuilding()
     {
-        var controller = new Sc2SecondBarracksController();
+        using var controller = new Sc2SecondBarracksController();
         var assignments = new WorkerResourceAssignmentPlanner();
         assignments.Reserve(10);
         var map = new SpatialMap(new MapBounds(0, 0, 64, 64),
@@ -106,7 +106,7 @@ public sealed class Sc2SecondBarracksControllerTests
         var data = GameData();
         var crew = new HashSet<ulong> { 10, 11 };
 
-        Assert.Null(controller.TryCreateAction(Snapshot(150,
+        Assert.Null(Act(controller,Snapshot(150,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, data, assignments, crew));
@@ -116,7 +116,7 @@ public sealed class Sc2SecondBarracksControllerTests
         // SC2 now reports Barracks two as an in-progress structure. The
         // second builder remains assigned to it while the follow-up Depot
         // is authorized for the first-Barracks builder.
-        Assert.Null(controller.TryCreateAction(Snapshot(250,
+        Assert.Null(Act(controller,Snapshot(250,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 18, 18),
             Fact(12, "SCV", 12, 10),
             Fact(1, "CommandCenter", 10, 10),
@@ -131,7 +131,7 @@ public sealed class Sc2SecondBarracksControllerTests
         Assert.False(controller.RequiresSupplyDepot);
 
         // Barracks two is still progressing, so the Depot can finish independently.
-        Assert.Null(controller.TryCreateAction(Snapshot(0,
+        Assert.Null(Act(controller,Snapshot(0,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 18, 18),
             Fact(12, "SCV", 12, 10),
             Fact(1, "CommandCenter", 10, 10),
@@ -143,7 +143,7 @@ public sealed class Sc2SecondBarracksControllerTests
 
         // Once Barracks two finishes, its builder returns to the worker pool. The
         // next Barracks builder is selected from the now-available workers.
-        Assert.Null(controller.TryCreateAction(Snapshot(0,
+        Assert.Null(Act(controller,Snapshot(0,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 18, 18),
             Fact(12, "SCV", 12, 10),
             Fact(1, "CommandCenter", 10, 10),
@@ -152,7 +152,7 @@ public sealed class Sc2SecondBarracksControllerTests
         Assert.False(assignments.IsReserved(11));
         Assert.Null(controller.BuilderTag);
 
-        Assert.Null(controller.TryCreateAction(Snapshot(150,
+        Assert.Null(Act(controller,Snapshot(150,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 18, 18),
             Fact(12, "SCV", 12, 10),
             Fact(1, "CommandCenter", 10, 10),
@@ -160,7 +160,7 @@ public sealed class Sc2SecondBarracksControllerTests
             map, data, assignments, crew));
         // Barracks three does not wait for a 400-mineral expansion Command Center.
         Assert.Equal(11UL, controller.BuilderTag);
-        Assert.Null(controller.TryCreateAction(Snapshot(150,
+        Assert.Null(Act(controller,Snapshot(150,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 18, 18),
             Fact(12, "SCV", 12, 10),
             Fact(1, "CommandCenter", 10, 10),
@@ -173,7 +173,7 @@ public sealed class Sc2SecondBarracksControllerTests
     [Fact]
     public void HoldsThirdBarracksUntilBothFollowupDepotsAreObservedComplete()
     {
-        var controller = new Sc2SecondBarracksController();
+        using var controller = new Sc2SecondBarracksController();
         var assignments = new WorkerResourceAssignmentPlanner();
         var map = new SpatialMap(new MapBounds(0, 0, 64, 64),
             new MapPoint(10, 10), new MapPoint(54, 54));
@@ -182,7 +182,7 @@ public sealed class Sc2SecondBarracksControllerTests
 
         // Barracks two is under construction, so the follow-up Depot becomes
         // an independent pending job.
-        Assert.Null(controller.TryCreateAction(Snapshot(300,
+        Assert.Null(Act(controller,Snapshot(300,
             Fact(11, "SCV", 10, 10), Fact(12, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10),
             Fact(200, "Barracks", 15, 15), Fact(201, "Barracks", 20, 20, 0.5f)),
@@ -191,7 +191,7 @@ public sealed class Sc2SecondBarracksControllerTests
 
         // Barracks two completes. Barracks three becomes the next target, but
         // the follow-up Depot is deliberately still pending.
-        Assert.Null(controller.TryCreateAction(Snapshot(300,
+        Assert.Null(Act(controller,Snapshot(300,
             Fact(11, "SCV", 10, 10), Fact(12, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10),
             Fact(200, "Barracks", 15, 15), Fact(201, "Barracks", 20, 20)),
@@ -200,7 +200,7 @@ public sealed class Sc2SecondBarracksControllerTests
 
         // Do not reserve another worker or begin Barracks three while either
         // follow-up Depot is still pending.
-        Assert.Null(controller.TryCreateAction(Snapshot(300,
+        Assert.Null(Act(controller,Snapshot(300,
             Fact(11, "SCV", 10, 10), Fact(12, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10),
             Fact(200, "Barracks", 15, 15), Fact(201, "Barracks", 20, 20)),
@@ -213,7 +213,7 @@ public sealed class Sc2SecondBarracksControllerTests
         // three have both been observed complete.
         controller.NotifySupplyDepotCompleted(12);
         Assert.False(controller.RequiresSupplyDepot);
-        Assert.Null(controller.TryCreateAction(Snapshot(300,
+        Assert.Null(Act(controller,Snapshot(300,
             Fact(11, "SCV", 10, 10), Fact(12, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10),
             Fact(200, "Barracks", 15, 15), Fact(201, "Barracks", 20, 20)),
@@ -228,7 +228,7 @@ public sealed class Sc2SecondBarracksControllerTests
         controller.OnPlacementQueryResult(placementResult);
         var site = new MapPoint(query.Placements[0].TargetPos.X, query.Placements[0].TargetPos.Y);
 
-        var build = controller.TryCreateAction(Snapshot(150,
+        var build = Act(controller,Snapshot(150,
             Fact(11, "SCV", 10, 10), Fact(12, "SCV", site.X, site.Y),
             Fact(1, "CommandCenter", 10, 10),
             Fact(200, "Barracks", 15, 15), Fact(201, "Barracks", 20, 20)),
@@ -243,7 +243,7 @@ public sealed class Sc2SecondBarracksControllerTests
     [Fact]
     public void KeepsBarracksBuilderMiningUntilBuildCostIsAvailableAfterOrbitalReserve()
     {
-        var controller = new Sc2SecondBarracksController();
+        using var controller = new Sc2SecondBarracksController();
         var assignments = new WorkerResourceAssignmentPlanner();
         var map = new SpatialMap(new MapBounds(0, 0, 64, 64),
             new MapPoint(10, 10), new MapPoint(54, 54));
@@ -253,7 +253,7 @@ public sealed class Sc2SecondBarracksControllerTests
         // 150 minerals are committed to the Orbital. Pulling an SCV now
         // would send it to the Barracks site before the 150-mineral build
         // can be paid, creating exactly the idle-builder interval to avoid.
-        Assert.Null(controller.TryCreateAction(Snapshot(150,
+        Assert.Null(Act(controller,Snapshot(150,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, data, assignments, crew, reservedMinerals: 150));
@@ -263,7 +263,7 @@ public sealed class Sc2SecondBarracksControllerTests
 
         // At 300 minerals, the 150-mineral Barracks is affordable without
         // touching the 150-mineral Orbital commitment, so dispatch is justified.
-        Assert.Null(controller.TryCreateAction(Snapshot(300,
+        Assert.Null(Act(controller,Snapshot(300,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, data, assignments, crew, reservedMinerals: 150));
@@ -274,14 +274,14 @@ public sealed class Sc2SecondBarracksControllerTests
     [Fact]
     public void DoesNotStealCargoCarryingOrAlreadyReservedWorkers()
     {
-        var controller = new Sc2SecondBarracksController();
+        using var controller = new Sc2SecondBarracksController();
         var assignments = new WorkerResourceAssignmentPlanner();
         assignments.Reserve(10);
         var map = new SpatialMap(new MapBounds(0, 0, 64, 64),
             new MapPoint(10, 10), new MapPoint(54, 54));
         var crew = new HashSet<ulong> { 10, 11 };
 
-        Assert.Null(controller.TryCreateAction(Snapshot(150,
+        Assert.Null(Act(controller,Snapshot(150,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10) with { HasCargo = true },
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, GameData(), assignments, crew));
@@ -292,13 +292,13 @@ public sealed class Sc2SecondBarracksControllerTests
     [Fact]
     public void StartsSecondBarracksBeforeFirstMarineProductionStarts()
     {
-        var controller = new Sc2SecondBarracksController();
+        using var controller = new Sc2SecondBarracksController();
         var assignments = new WorkerResourceAssignmentPlanner();
         var map = new SpatialMap(new MapBounds(0, 0, 64, 64),
             new MapPoint(10, 10), new MapPoint(54, 54));
         var crew = new HashSet<ulong> { 10, 11 };
 
-        Assert.Null(controller.TryCreateAction(Snapshot(300,
+        Assert.Null(Act(controller,Snapshot(300,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10),
             Fact(200, "Barracks", 15, 15, 0.4f)),
@@ -307,7 +307,7 @@ public sealed class Sc2SecondBarracksControllerTests
         Assert.NotNull(controller.BuilderTag);
         Assert.True(assignments.IsReserved(controller.BuilderTag!.Value));
 
-        Assert.Null(controller.TryCreateAction(Snapshot(300,
+        Assert.Null(Act(controller,Snapshot(300,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10),
             Fact(200, "Barracks", 15, 15, 0.4f)),
@@ -320,13 +320,13 @@ public sealed class Sc2SecondBarracksControllerTests
     [Fact]
     public void SelectsTheWorkerNearestTheBarracksPlacementCluster()
     {
-        var controller = new Sc2SecondBarracksController();
+        using var controller = new Sc2SecondBarracksController();
         var assignments = new WorkerResourceAssignmentPlanner();
         var map = new SpatialMap(new MapBounds(0, 0, 64, 64),
             new MapPoint(10, 10), new MapPoint(54, 54));
         var crew = new HashSet<ulong> { 10 };
 
-        Assert.Null(controller.TryCreateAction(Snapshot(150,
+        Assert.Null(Act(controller,Snapshot(150,
             Fact(10, "SCV", 2, 2), Fact(11, "SCV", 17, 17),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, GameData(), assignments, crew));
@@ -339,7 +339,7 @@ public sealed class Sc2SecondBarracksControllerTests
     [Fact]
     public void PreservesReservedOrbitalMineralsWhenStartingSecondBarracks()
     {
-        var controller = new Sc2SecondBarracksController();
+        using var controller = new Sc2SecondBarracksController();
         var assignments = new WorkerResourceAssignmentPlanner();
         assignments.Reserve(10);
         var map = new SpatialMap(new MapBounds(0, 0, 64, 64),
@@ -347,7 +347,7 @@ public sealed class Sc2SecondBarracksControllerTests
         var data = GameData();
         var crew = new HashSet<ulong> { 10, 11 };
 
-        Assert.Null(controller.TryCreateAction(Snapshot(300,
+        Assert.Null(Act(controller,Snapshot(300,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, data, assignments, crew, reservedMinerals: 150));
@@ -360,7 +360,7 @@ public sealed class Sc2SecondBarracksControllerTests
         controller.OnPlacementQueryResult(result);
         var site = new MapPoint(query.Placements[0].TargetPos.X, query.Placements[0].TargetPos.Y);
 
-        var move = controller.TryCreateAction(Snapshot(300,
+        var move = Act(controller,Snapshot(300,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, data, assignments, crew, reservedMinerals: 150);
@@ -368,17 +368,34 @@ public sealed class Sc2SecondBarracksControllerTests
         Assert.Equal(16, move.ActionRaw.UnitCommand.AbilityId);
         controller.OnActionResult(ActionResult.Success);
 
-        Assert.Null(controller.TryCreateAction(Snapshot(299,
+        Assert.Null(Act(controller,Snapshot(299,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", site.X, site.Y),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, data, assignments, crew, reservedMinerals: 150));
 
-        var build = controller.TryCreateAction(Snapshot(300,
+        var build = Act(controller,Snapshot(300,
             Fact(10, "SCV", 10, 10), Fact(11, "SCV", site.X, site.Y),
             Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
             map, data, assignments, crew, reservedMinerals: 150);
         Assert.NotNull(build);
         Assert.Equal(321, build.ActionRaw.UnitCommand.AbilityId);
+    }
+
+    private static SC2APIProtocol.Action Act(
+        Sc2SecondBarracksController controller,
+        NormalizedObservation observation,
+        SpatialMap map,
+        Sc2GameDataCatalog gameData,
+        WorkerResourceAssignmentPlanner assignments,
+        IReadOnlySet<ulong> constructionCrewTags,
+        BuildJobRuntime buildJobs = null,
+        uint reservedMinerals = 0)
+    {
+        var action = controller.TryCreateAction(
+            observation, map, gameData, assignments, constructionCrewTags,
+            buildJobs, reservedMinerals);
+        BotFsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+        return action;
     }
 
     private static Sc2GameDataCatalog GameData()

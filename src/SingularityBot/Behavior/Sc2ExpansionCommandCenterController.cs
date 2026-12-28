@@ -24,6 +24,7 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
     private const string Complete = "Complete";
     private static readonly object DefinitionSync = new();
     private static bool _definitionRegistered;
+    // Correlates the host's result callback only; FSM_API owns lifecycle progression.
     private enum ActionCorrelation { None, Move, Build }
     public string Name { get; set; } = "ExpansionCommandCenter";
     public bool IsValid { get; set; } = true;
@@ -44,6 +45,7 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
     private IReadOnlyList<MapPoint> _candidates = Array.Empty<MapPoint>();
     private MapPoint? _site;
     private bool _queryPending;
+    // Submission latches and game-loop cooldowns are SC2 evidence, not lifecycle state.
     private bool _moveSubmitted;
     private uint _moveLoop;
     private bool _buildSubmitted;
@@ -382,6 +384,8 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
 
     private void ResetForNextCycle()
     {
+        // A completed expansion is terminal. Start the next cycle with a fresh FSM_API handle;
+        // do not force-transition or reuse a terminal instance.
         BotFsmApi.Interaction.DestroyInstance(_fsmHandle);
         _builderTag = null;
         _candidates = Array.Empty<MapPoint>();

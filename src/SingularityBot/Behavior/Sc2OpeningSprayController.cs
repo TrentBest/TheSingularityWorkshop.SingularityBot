@@ -228,7 +228,6 @@ public sealed class Sc2OpeningSprayController : IDisposable
 
         if (_context.SpraySubmissionRequested && !_context.SprayResultReceived)
         {
-            _context.SpraySubmissionRequested = false;
             _context.SprayResultReceived = true;
             _context.SprayResultSucceeded = result == ActionResult.Success;
             if (!_context.SprayResultSucceeded)
@@ -238,7 +237,6 @@ public sealed class Sc2OpeningSprayController : IDisposable
 
         if (_context.SmartSubmissionRequested && !_context.SmartResultReceived)
         {
-            _context.SmartSubmissionRequested = false;
             _context.SmartResultReceived = true;
             _context.SmartResultSucceeded = result == ActionResult.Success;
             Restore(planner);
@@ -270,9 +268,13 @@ public sealed class Sc2OpeningSprayController : IDisposable
                 .State(NotStarted)
                 .State(AwaitingAbilityQuery)
                 .State(SprayReady)
-                .State(SpraySubmitted)
+                .State(
+                    SpraySubmitted,
+                    onExit: context => ((SprayContext)context).SpraySubmissionRequested = false)
                 .State(SmartReady)
-                .State(SmartSubmitted)
+                .State(
+                    SmartSubmitted,
+                    onExit: context => ((SprayContext)context).SmartSubmissionRequested = false)
                 .State(Complete)
                 .State(Unavailable)
                 .WithInitialState(NotStarted)

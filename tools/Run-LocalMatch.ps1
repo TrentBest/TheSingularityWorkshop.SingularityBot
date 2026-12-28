@@ -129,6 +129,37 @@ try {
         throw "LocalHost build reported success but did not produce the expected executable assembly: $hostAssembly"
     }
 
+    # Preserve the exact local inputs to this run. HEAD alone does not reveal
+    # tracked edits that the safe updater intentionally leaves untouched.
+    $provenanceFiles = @(
+        $PSCommandPath,
+        (Join-Path $repoRoot 'src\SingularityBot\Program.cs'),
+        (Join-Path $repoRoot 'src\SingularityBot\Behavior\BotDefinitionCatalog.cs'),
+        (Join-Path $repoRoot 'src\SingularityBot\Behavior\BotMatchConfiguration.cs'),
+        $hostAssembly
+    )
+    $fileHashes = foreach ($file in $provenanceFiles) {
+        if (Test-Path -LiteralPath $file -PathType Leaf) {
+            $hash = Get-FileHash -LiteralPath $file -Algorithm SHA256
+            [ordered]@{ path = [System.IO.Path]::GetRelativePath($repoRoot, $file); sha256 = $hash.Hash }
+        }
+    }
+    $workingTree = @(& git -C $repoRoot status --porcelain 2>$null)
+    $provenance = [ordered]@{
+        sourceCommit = $sourceCommit
+        sourceBranch = $sourceBranch
+        workingTreeStatus = $workingTree
+        files = @($fileHashes)
+        hostAssembly = $hostAssembly
+        hostAssemblyLastWriteUtc = (Get-Item -LiteralPath $hostAssembly).LastWriteTimeUtc.ToString('o')
+        intendedArguments = @($launchArguments)
+    }
+    $provenancePath = Join-Path $runDirectory 'launch-provenance.json'
+    $provenance | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $provenancePath -Encoding UTF8
+    Write-Host "[LaunchDiagnostics] Provenance: $provenancePath"
+    Write-Host "[LaunchDiagnostics] Working-tree tracked edits: $(@($workingTree | Where-Object { $_ -notmatch '^\?\?' }).Count)"
+    Write-Host "[LaunchDiagnostics] Script SHA256: $((Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash)"
+
     $launchArguments = @()
     switch ($Mode) {
         'Assistant' { $launchArguments = @() }

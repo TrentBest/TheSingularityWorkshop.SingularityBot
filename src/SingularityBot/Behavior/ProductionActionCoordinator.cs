@@ -1,5 +1,6 @@
 using SC2APIProtocol;
 using SingularityBot.Observation;
+using TheSingularityWorkshop.FSM_API;
 
 namespace SingularityBot.Behavior;
 
@@ -42,8 +43,18 @@ public sealed record ProductionActionBatchSnapshot(
 /// the host remains responsible for actually submitting actions and registering
 /// each action with its existing result router.
 /// </summary>
-public sealed class ProductionActionCoordinator
+public sealed class ProductionActionCoordinator : IDisposable
 {
+    private const string FsmName = "SingularityBot.ProductionActionBatch";
+    private const string Reserved = "Reserved";
+    private const string Submitted = "Submitted";
+    private const string PartiallyResolved = "PartiallyResolved";
+    private const string AwaitingObservation = "AwaitingObservation";
+    private const string Observed = "Observed";
+    private const string Rejected = "Rejected";
+    private static readonly object DefinitionSync = new();
+    private static bool _definitionRegistered;
+    private bool _disposed;
     private readonly Sc2RaceProductionProfileCatalog _profiles;
     private readonly ProductionProducerReservationLedger _producerReservations;
     private readonly Dictionary<string, PendingBatch> _active = new(StringComparer.Ordinal);
@@ -55,6 +66,7 @@ public sealed class ProductionActionCoordinator
     {
         _profiles = profiles ?? throw new ArgumentNullException(nameof(profiles));
         _producerReservations = producerReservations ?? throw new ArgumentNullException(nameof(producerReservations));
+        RegisterDefinition();
     }
 
     public uint ReservedMinerals => checked((uint)_active.Values.Aggregate(0UL, (total, batch) => checked(total + batch.ReservedMinerals)));
@@ -80,6 +92,7 @@ public sealed class ProductionActionCoordinator
         out Sc2RaceProductionTranslation translation,
         out string blockReason)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(intent);
         ArgumentNullException.ThrowIfNull(gameData);
         ArgumentNullException.ThrowIfNull(observation);
@@ -143,6 +156,7 @@ public sealed class ProductionActionCoordinator
             return Block(intent.StepId, modeId, "One or more translated producers were reserved by another production step.", out translation, out blockReason);
 
         var batch = new PendingBatch(
+            this,
             intent.StepId,
             modeId,
             translation.Actions.ToArray(),
@@ -153,6 +167,16 @@ public sealed class ProductionActionCoordinator
             translation.ReservedMinerals,
             translation.ReservedVespene,
             translation.ReservedFood);
+        try
+        {
+            batch.Handle = BotFsmApi.Create.CreateInstance(
+                FsmName, batch, UnitBehaviorCatalog.ProductionProcessingGroup);
+        }
+        catch
+        {
+            _producerReservations.Release(intent.StepId);
+            throw;
+        }
         _active.Add(intent.StepId, batch);
         _diagnostics.Add(new DiagnosticEntry(batch));
         blockReason = string.Empty;
@@ -162,9 +186,10 @@ public sealed class ProductionActionCoordinator
     /// <summary>Marks the prepared batch as handed to the host submission list.</summary>
     public bool MarkSubmitted(string stepId)
     {
-        if (!_active.TryGetValue(stepId, out var batch) || batch.Status != ProductionActionBatchStatus.Reserved)
+        if (!_active.TryGetValue(stepId, out var batch) ||
+            batch.Handle.CurrentState != Reserved || batch.SubmissionHandedOff)
             return false;
-        batch.Status = ProductionActionBatchStatus.Submitted;
+        batch.SubmissionHandedOff = true;
         batch.Diagnostic = "Action batch handed to the host; awaiting correlated per-action results or observation.";
         return true;
     }
@@ -179,7 +204,7 @@ public sealed class ProductionActionCoordinator
         ProductionActionResultDisposition disposition)
     {
         if (!_active.TryGetValue(stepId, out var batch) ||
-            batch.Status == ProductionActionBatchStatus.Reserved ||
+            batch.Handle.CurrentState == Reserved || batch.IsTerminal ||
             disposition == ProductionActionResultDisposition.Unknown ||
             !batch.ActionsByProducer.TryGetValue(producerTag, out var action) ||
             action.Result != ProductionActionResultDisposition.Unknown ||
@@ -200,7 +225,7 @@ public sealed class ProductionActionCoordinator
     public bool ReconcileObservedProducerOrder(string stepId, ulong producerTag)
     {
         if (!_active.TryGetValue(stepId, out var batch) ||
-            batch.Status == ProductionActionBatchStatus.Reserved ||
+            batch.Handle.CurrentState == Reserved || batch.IsTerminal ||
             !batch.ActionsByProducer.TryGetValue(producerTag, out var action) ||
             action.Observed || action.Result == ProductionActionResultDisposition.Rejected)
             return false;
@@ -244,48 +269,36 @@ public sealed class ProductionActionCoordinator
         return shares;
     }
 
-    private void RefreshBatch(PendingBatch batch)
+    private static void RefreshBatch(PendingBatch batch)
     {
-        var unresolved = batch.ActionsByProducer.Values.Where(action => !action.Observed &&
-            action.Result != ProductionActionResultDisposition.Rejected).ToArray();
-        if (unresolved.Length == 0)
+        if (batch.IsTerminal)
         {
-            var status = batch.ActionsByProducer.Values.Any(action => action.Observed)
-                ? ProductionActionBatchStatus.Observed
-                : ProductionActionBatchStatus.Rejected;
-            batch.Status = status;
-            batch.Diagnostic = status == ProductionActionBatchStatus.Observed
+            batch.Diagnostic = batch.AnyObserved
                 ? "Every action in the batch is authoritatively observed or explicitly rejected."
                 : "Every action in the batch was explicitly rejected.";
-            _producerReservations.Release(batch.StepId);
-            _diagnostics.Single(entry => entry.References(batch)).Complete(CreateSnapshot(batch));
-            _active.Remove(batch.StepId);
-            return;
         }
-
-        var accepted = batch.ActionsByProducer.Values.Count(action =>
-            action.Result == ProductionActionResultDisposition.Accepted);
-        var rejected = batch.ActionsByProducer.Values.Count(action =>
-            action.Result == ProductionActionResultDisposition.Rejected);
-        batch.Status = accepted == batch.ActionsByProducer.Count && rejected == 0
-            ? ProductionActionBatchStatus.AwaitingObservation
-            : accepted > 0 || rejected > 0
-                ? ProductionActionBatchStatus.PartiallyResolved
-                : ProductionActionBatchStatus.Submitted;
-        batch.Diagnostic = rejected > 0
-            ? "Partial batch outcome: rejected producers were released; accepted/unknown work remains reserved."
-            : accepted == batch.ActionsByProducer.Count
-                ? "Every action was accepted; producer/resource reservations remain until observation confirms execution."
-                : accepted > 0
-                    ? "Some actions were accepted; unresolved producers/resources remain reserved pending results or observation."
-                    : "Awaiting correlated action results; unknown acceptance retains all reservations.";
+        else if (batch.AllActionsAccepted)
+        {
+            batch.Diagnostic = "Every action was accepted; producer/resource reservations remain until observation confirms execution.";
+        }
+        else if (batch.HasPartialResult)
+        {
+            batch.Diagnostic = batch.ActionsByProducer.Values.Any(action =>
+                    action.Result == ProductionActionResultDisposition.Rejected)
+                ? "Partial batch outcome: rejected producers were released; accepted/unknown work remains reserved."
+                : "Some actions were accepted; unresolved producers/resources remain reserved pending results or observation.";
+        }
+        else
+        {
+            batch.Diagnostic = "Awaiting correlated action results; unknown acceptance retains all reservations.";
+        }
     }
 
     private static ProductionActionBatchSnapshot CreateSnapshot(PendingBatch batch) =>
         new(
             batch.StepId,
             batch.ModeId,
-            batch.Status,
+            StatusFromState(batch.Handle.CurrentState),
             Array.AsReadOnly(batch.ActionsByProducer.OrderBy(pair => pair.Key)
                 .Select(pair => new ProductionActionItemSnapshot(
                     pair.Key, pair.Value.Result, pair.Value.Observed)).ToArray()),
@@ -293,6 +306,85 @@ public sealed class ProductionActionCoordinator
             batch.ReservedVespene,
             batch.ReservedFood,
             batch.Diagnostic);
+
+    private static ProductionActionBatchStatus StatusFromState(string state) => state switch
+    {
+        Reserved => ProductionActionBatchStatus.Reserved,
+        Submitted => ProductionActionBatchStatus.Submitted,
+        PartiallyResolved => ProductionActionBatchStatus.PartiallyResolved,
+        AwaitingObservation => ProductionActionBatchStatus.AwaitingObservation,
+        Observed => ProductionActionBatchStatus.Observed,
+        Rejected => ProductionActionBatchStatus.Rejected,
+        _ => throw new InvalidOperationException($"Unknown production batch FSM state '{state}'.")
+    };
+
+    private static void RegisterDefinition()
+    {
+        lock (DefinitionSync)
+        {
+            if (_definitionRegistered) return;
+            BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
+            BotFsmApi.Create.CreateFiniteStateMachine(FsmName, processRate: -1, processingGroup: UnitBehaviorCatalog.ProductionProcessingGroup)
+                .State(Reserved)
+                .State(Submitted)
+                .State(PartiallyResolved)
+                .State(AwaitingObservation)
+                .State(Observed, onEnter: context =>
+                {
+                    var batch = (PendingBatch)context;
+                    batch.Owner.RetireBatch(batch);
+                })
+                .State(Rejected, onEnter: context =>
+                {
+                    var batch = (PendingBatch)context;
+                    batch.Owner.RetireBatch(batch);
+                })
+                .WithInitialState(Reserved)
+                .Transition(Reserved, Submitted, context => ((PendingBatch)context).SubmissionHandedOff)
+                .Transition(Submitted, Observed, context => ((PendingBatch)context).IsTerminal && ((PendingBatch)context).AnyObserved)
+                .Transition(Submitted, Rejected, context => ((PendingBatch)context).IsTerminal && !((PendingBatch)context).AnyObserved)
+                .Transition(Submitted, AwaitingObservation, context => ((PendingBatch)context).AllActionsAccepted)
+                .Transition(Submitted, PartiallyResolved, context => ((PendingBatch)context).HasPartialResult)
+                .Transition(PartiallyResolved, Observed, context => ((PendingBatch)context).IsTerminal && ((PendingBatch)context).AnyObserved)
+                .Transition(PartiallyResolved, Rejected, context => ((PendingBatch)context).IsTerminal && !((PendingBatch)context).AnyObserved)
+                .Transition(PartiallyResolved, AwaitingObservation, context => ((PendingBatch)context).AllActionsAccepted)
+                .Transition(AwaitingObservation, Observed, context => ((PendingBatch)context).IsTerminal && ((PendingBatch)context).AnyObserved)
+                .BuildDefinition();
+            _definitionRegistered = true;
+        }
+    }
+
+    private void RetireBatch(PendingBatch batch)
+    {
+        if (!_active.TryGetValue(batch.StepId, out var active) || !ReferenceEquals(active, batch))
+            return;
+        var snapshot = CreateSnapshot(batch);
+        _diagnostics.Single(entry => entry.References(batch)).Complete(snapshot);
+        _producerReservations.Release(batch.StepId);
+        _active.Remove(batch.StepId);
+        batch.IsValid = false;
+        BotFsmApi.Interaction.DestroyInstance(batch.Handle);
+    }
+
+    /// <summary>Destroys every active batch handle, releases its reservations, and clears diagnostics.</summary>
+    public void Clear()
+    {
+        foreach (var batch in _active.Values.ToArray())
+        {
+            _producerReservations.Release(batch.StepId);
+            batch.IsValid = false;
+            BotFsmApi.Interaction.DestroyInstance(batch.Handle);
+        }
+        _active.Clear();
+        _diagnostics.Clear();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        Clear();
+    }
 
     private bool Block(
         string stepId,
@@ -338,9 +430,10 @@ public sealed class ProductionActionCoordinator
         }
     }
 
-    private sealed class PendingBatch
+    private sealed class PendingBatch : IStateContext
     {
         public PendingBatch(
+            ProductionActionCoordinator owner,
             string stepId,
             string modeId,
             IReadOnlyList<SC2APIProtocol.Action> actions,
@@ -352,6 +445,8 @@ public sealed class ProductionActionCoordinator
             uint reservedVespene,
             float reservedFood)
         {
+            Owner = owner;
+            Name = $"ProductionBatch:{stepId}";
             StepId = stepId;
             ModeId = modeId;
             Actions = Array.AsReadOnly(actions.ToArray());
@@ -368,6 +463,15 @@ public sealed class ProductionActionCoordinator
             Diagnostic = "Validated and reserved; not yet handed to the host.";
         }
 
+        public ProductionActionCoordinator Owner { get; }
+        public string Name { get; set; }
+        public bool IsValid { get; set; } = true;
+        public bool SubmissionHandedOff { get; set; }
+        public BotFsmHandle Handle { get; set; } = null!;
+        public bool AnyObserved => ActionsByProducer.Values.Any(action => action.Observed);
+        public bool AllActionsAccepted => ActionsByProducer.Count > 0 && ActionsByProducer.Values.All(action => action.Result == ProductionActionResultDisposition.Accepted);
+        public bool HasPartialResult => ActionsByProducer.Values.Any(action => action.Result != ProductionActionResultDisposition.Unknown);
+        public bool IsTerminal => ActionsByProducer.Count > 0 && ActionsByProducer.Values.All(action => action.Observed || action.Result == ProductionActionResultDisposition.Rejected);
         public string StepId { get; }
         public string ModeId { get; }
         public IReadOnlyList<SC2APIProtocol.Action> Actions { get; }
@@ -375,7 +479,6 @@ public sealed class ProductionActionCoordinator
         public uint ReservedMinerals { get; set; }
         public uint ReservedVespene { get; set; }
         public float ReservedFood { get; set; }
-        public ProductionActionBatchStatus Status { get; set; } = ProductionActionBatchStatus.Reserved;
         public string Diagnostic { get; set; }
     }
 

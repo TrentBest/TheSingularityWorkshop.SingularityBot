@@ -14,10 +14,9 @@ public sealed class BotModeCatalogTests
     [InlineData(Race.Protoss, "protoss.zealot.v1", "Zealot", true)]
     [InlineData(Race.Protoss, "protoss.stalker.v1", "Stalker", false)]
     [InlineData(Race.Zerg, "zerg.zergling.v1", "Zergling", true)]
-    [InlineData(Race.Zerg, "zerg.queen.v1", "Queen", true)]
-    public void DefaultCatalogue_RegistersTwoModesPerRace(Race race, string id, string primaryUnit, bool canIssueGameplayActions)
+    public void DefaultCatalogue_RegistersAvailableModesPerRace(Race race, string id, string primaryUnit, bool canIssueGameplayActions)
     {
-        Assert.Equal(2, _catalog.GetModes(race).Count);
+        Assert.Equal(race == Race.Zerg ? 1 : 2, _catalog.GetModes(race).Count);
         Assert.True(_catalog.TryResolve(id, out var mode));
         Assert.Equal(race, mode.Race);
         Assert.Equal(primaryUnit, mode.PrimaryUnit);
@@ -26,7 +25,6 @@ public sealed class BotModeCatalogTests
 
     [Theory]
     [InlineData("zerg.zergling.v1", Race.Zerg)]
-    [InlineData("zerg.queen.v1", Race.Zerg)]
     [InlineData("protoss.zealot.v1", Race.Protoss)]
     [InlineData("protoss.stalker.v1", Race.Protoss)]
     public void ExplicitMapSelection_ResolvesOnlyForMatchingActualRace(string id, Race race)
@@ -61,5 +59,10 @@ public sealed class BotModeCatalogTests
         Assert.False(_catalog.TryResolveForMatch(
             new BotModeSelection("zerg.hydralisk.v1"), Race.Zerg, out _, out var unknown));
         Assert.Contains("Unknown bot mode", unknown);
+
+        Assert.False(_catalog.TryResolve("zerg.queen.v1", out _));
+        Assert.False(_catalog.TryResolveForMatch(
+            new BotModeSelection("zerg.queen.v1"), Race.Zerg, out _, out var removedQueen));
+        Assert.Contains("Unknown bot mode", removedQueen);
     }
 }

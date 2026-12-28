@@ -10,7 +10,6 @@ on:
       - "src/SC2APIProtocol/**"
       - "TheSingularityWorkshop.SingularityBot.sln"
       - "tools/Run-LocalMatch.ps1"
-      - "tools/Run-QueenFromCleanDevelopment.ps1"
       - "tools/Update-WorkshopProjectGraph.ps1"
       - "tools/Inspect-WorkshopProjectGraph.ps1"
       - "tools/Assert-WorkshopProjectGraphReady.ps1"
@@ -128,17 +127,20 @@ jobs:
               throw ('Launcher mode mismatch: ' + $launcher.Key)
             }
           }
-          foreach ($queenLauncher in @('Run-SingularityBot-Zerg.cmd', 'Run-SingularityBot-ZergTrainer.cmd')) {
-            $path = Join-Path $env:GITHUB_WORKSPACE ('launchers/' + $queenLauncher)
-            if (-not (Test-Path -LiteralPath $path)) { throw ('Missing Queen launcher: ' + $queenLauncher) }
-            if ((Get-Content -LiteralPath $path -Raw) -notmatch 'Run-QueenFromCleanDevelopment.ps1') {
-              throw ('Queen launcher must use the clean development checkout: ' + $queenLauncher)
+          foreach ($zergLauncher in @('Run-SingularityBot-Zerg.cmd', 'Run-SingularityBot-ZergTrainer.cmd')) {
+            $path = Join-Path $env:GITHUB_WORKSPACE ('launchers/' + $zergLauncher)
+            if (-not (Test-Path -LiteralPath $path)) { throw ('Missing Zerg launcher: ' + $zergLauncher) }
+            if ((Get-Content -LiteralPath $path -Raw) -notmatch 'Run-LocalMatch.ps1.*-Mode Zerg') {
+              throw ('Zerg launcher must use the standard local match path: ' + $zergLauncher)
             }
           }
-          $queenCleanPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Run-QueenFromCleanDevelopment.ps1'
-          $queenCleanTokens = $null; $queenCleanErrors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile($queenCleanPath, [ref]$queenCleanTokens, [ref]$queenCleanErrors) | Out-Null
-          if ($queenCleanErrors.Count -gt 0) { $queenCleanErrors | ForEach-Object { Write-Error ('Queen clean-launch line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }
+          $launcherSource = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools/Run-LocalMatch.ps1') -Raw
+          if ($launcherSource -notmatch "'Zerg'\s+\{\s*\$launchArguments\s*=\s*@\('--race=Zerg'\)\s*\}") {
+            throw 'Zerg mode must pass only --race=Zerg and use the host registered default mode.'
+          }
+          if ($launcherSource -match 'Run-QueenFromCleanDevelopment|--mode=zerg\.queen\.v1') {
+            throw 'The standard Zerg launcher must not invoke a Queen clean-source path or force Queen mode.'
+          }
           $syncPath = Join-Path $env:GITHUB_WORKSPACE 'tools/Sync-LocalMatchResults.ps1'
           $syncTokens = $null; $syncErrors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($syncPath, [ref]$syncTokens, [ref]$syncErrors) | Out-Null

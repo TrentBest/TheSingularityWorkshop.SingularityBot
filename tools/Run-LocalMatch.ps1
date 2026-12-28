@@ -134,9 +134,8 @@ try {
         'Assistant' { $launchArguments = @() }
         'Terran'    { $launchArguments = @('--race=Terran') }
         # Pin the standard Zerg launcher to the compiled Zergling opener.
-        # Never route this launcher through Queen mode or a Queen clean-source script.
         'Zerg'      { $launchArguments = @('--race=Zerg', '--mode=zerg.zergling.v1') }
-        'Mimic'     { $launchArguments = @('--race=Zerg', '--mode=zerg.queen.v1', '--mimic-workers-only') }
+        'Mimic'     { $launchArguments = @('--race=Zerg', '--mode=zerg.zergling.v1', '--mimic-workers-only') }
         'Protoss'   { $launchArguments = @('--race=Protoss') }
         'Random'    {
             $definition = Join-Path $repoRoot 'examples\bot-definitions\random-race-selection.v1.json'

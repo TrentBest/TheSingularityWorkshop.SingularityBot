@@ -25,6 +25,10 @@ $startedAtUtc = [DateTime]::UtcNow
 $sourceCommit = $null
 $sourceBranch = $null
 $localHostExitCode = $null
+$launchArguments = @()
+$runArguments = @()
+$fileHashes = @()
+$workingTree = @()
 $stage = 'initialization'
 
 function Write-Stage {
@@ -48,6 +52,10 @@ function Write-RunRecord {
         startedAtUtc = $startedAtUtc.ToString('o')
         finishedAtUtc = [DateTime]::UtcNow.ToString('o')
         localHostExitCode = $localHostExitCode
+        launchArguments = @($launchArguments)
+        effectiveArguments = @($runArguments)
+        workingTreeStatus = @($workingTree)
+        provenanceFiles = @($fileHashes)
     }
     try {
         $record | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $runDirectory 'launcher-run.json') -Encoding UTF8
@@ -233,9 +241,16 @@ catch {
             "- Failed stage: $stage",
             "- Source branch: $sourceBranch",
             "- Source commit: $sourceCommit",
+            "- Intended bot arguments: $($launchArguments -join ' ')",
+            "- Effective bot arguments: $($runArguments -join ' ')",
+            "- Working-tree entries captured: $(@($workingTree).Count)",
             "- Started (UTC): $($startedAtUtc.ToString('o'))",
             "- Failed (UTC): $([DateTime]::UtcNow.ToString('o'))",
             "- Exception type: $($errorRecord.Exception.GetType().FullName)",
+            '',
+            '## Launch provenance',
+            '',
+            (($fileHashes | ConvertTo-Json -Depth 6) -join [Environment]::NewLine),
             '',
             '## Error',
             '',

@@ -10,7 +10,7 @@ public sealed class Sc2OpeningSprayControllerTests
     [Fact]
     public void QueriesWorkerAvailabilityThenSpraysAndResumesSameMineralAssignment()
     {
-        var controller = new Sc2OpeningSprayController();
+        using var controller = new Sc2OpeningSprayController();
         var planner = new WorkerResourceAssignmentPlanner();
         var data = GameData();
         var observation = Snapshot(
@@ -20,28 +20,23 @@ public sealed class Sc2OpeningSprayControllerTests
             Fact(20, "MineralField750", 4, 5) with { Alliance = UnitAlliance.Neutral, OwnerId = 0 });
         var assignments = planner.Reconcile(observation);
 
-        var query = controller.PrepareAbilityQuery(observation, assignments, data, true, planner);
-
-        Assert.Single(query.Abilities);
-        Assert.Equal(10UL, query.Abilities[0].UnitTag);
-        Assert.True(planner.IsReserved(10));
-
-        var response = new ResponseQuery();
-        var available = new ResponseQueryAvailableAbilities { UnitTag = 10 };
-        available.Abilities.Add(new AvailableAbility { AbilityId = 2117, RequiresPoint = true });
-        response.Abilities.Add(available);
-        controller.OnQueryResult(response, planner);
+        PrepareSprayReady(controller, planner, data, observation, assignments);
 
         var spray = controller.TryCreateAction(observation, data, planner);
         Assert.Equal(2117, spray.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(5f, spray.ActionRaw.UnitCommand.TargetWorldSpacePos.X);
+        AdvanceProductionGroup();
 
         controller.OnActionResult(ActionResult.Success, planner);
+        AdvanceProductionGroup();
+
         var gather = controller.TryCreateAction(observation, data, planner);
         Assert.Equal(1, gather.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(20UL, gather.ActionRaw.UnitCommand.TargetUnitTag);
+        AdvanceProductionGroup();
 
         controller.OnActionResult(ActionResult.Success, planner);
+        AdvanceProductionGroup();
 
         Assert.True(controller.IsComplete);
         Assert.False(planner.IsReserved(10));
@@ -52,7 +47,7 @@ public sealed class Sc2OpeningSprayControllerTests
     [Fact]
     public void DoesNotFabricateSprayWhenGameDataHasNoUnambiguousAbility()
     {
-        var controller = new Sc2OpeningSprayController();
+        using var controller = new Sc2OpeningSprayController();
         var planner = new WorkerResourceAssignmentPlanner();
         var data = new ResponseData();
         data.Abilities.Add(new AbilityData { AbilityId = 1, ButtonName = "Smart" });
@@ -64,9 +59,114 @@ public sealed class Sc2OpeningSprayControllerTests
         var assignments = planner.Reconcile(observation);
 
         Assert.Null(controller.PrepareAbilityQuery(observation, assignments, catalog, true, planner));
+        AdvanceProductionGroup();
+
         Assert.True(controller.IsComplete);
         Assert.False(planner.IsReserved(10));
     }
+
+    [Fact]
+    public void RejectedSprayMarksLifecycleUnavailableAndRestoresMineralAssignment()
+    {
+        using var controller = new Sc2OpeningSprayController();
+        var planner = new WorkerResourceAssignmentPlanner();
+        var data = GameData();
+        var observation = StandardObservation();
+        var assignments = planner.Reconcile(observation);
+        PrepareSprayReady(controller, planner, data, observation, assignments);
+
+        Assert.NotNull(controller.TryCreateAction(observation, data, planner));
+        AdvanceProductionGroup();
+        controller.OnActionResult(ActionResult.NotSupported, planner);
+        AdvanceProductionGroup();
+
+        Assert.True(controller.IsComplete);
+        Assert.False(planner.IsReserved(10));
+        Assert.True(planner.TryGet(10, out var restored));
+        Assert.Equal(20UL, restored.MineralTag);
+        Assert.Null(controller.TryCreateAction(observation, data, planner));
+    }
+
+    [Fact]
+    public void RejectedSmartResumeMarksLifecycleUnavailableAndRestoresAssignment()
+    {
+        using var controller = new Sc2OpeningSprayController();
+        var planner = new WorkerResourceAssignmentPlanner();
+        var data = GameData();
+        var observation = StandardObservation();
+        var assignments = planner.Reconcile(observation);
+        PrepareSprayReady(controller, planner, data, observation, assignments);
+
+        Assert.NotNull(controller.TryCreateAction(observation, data, planner));
+        AdvanceProductionGroup();
+        controller.OnActionResult(ActionResult.Success, planner);
+        AdvanceProductionGroup();
+
+        Assert.NotNull(controller.TryCreateAction(observation, data, planner));
+        AdvanceProductionGroup();
+        controller.OnActionResult(ActionResult.NotSupported, planner);
+        AdvanceProductionGroup();
+
+        Assert.True(controller.IsComplete);
+        Assert.False(planner.IsReserved(10));
+        Assert.True(planner.TryGet(10, out var restored));
+        Assert.Equal(20UL, restored.MineralTag);
+    }
+
+    [Fact]
+    public void ResetStartsANewControlProofLifecycleForTheNextMatch()
+    {
+        using var controller = new Sc2OpeningSprayController();
+        var planner = new WorkerResourceAssignmentPlanner();
+        var data = GameData();
+        var observation = StandardObservation();
+        var assignments = planner.Reconcile(observation);
+        PrepareSprayReady(controller, planner, data, observation, assignments);
+
+        Assert.NotNull(controller.TryCreateAction(observation, data, planner));
+        AdvanceProductionGroup();
+        controller.OnActionResult(ActionResult.Success, planner);
+        AdvanceProductionGroup();
+        Assert.NotNull(controller.TryCreateAction(observation, data, planner));
+        AdvanceProductionGroup();
+        controller.OnActionResult(ActionResult.Success, planner);
+        AdvanceProductionGroup();
+        Assert.True(controller.IsComplete);
+
+        controller.Reset();
+        Assert.False(controller.IsComplete);
+        Assert.Null(controller.WorkerTag);
+    }
+
+    private static void PrepareSprayReady(
+        Sc2OpeningSprayController controller,
+        WorkerResourceAssignmentPlanner planner,
+        Sc2GameDataCatalog data,
+        NormalizedObservation observation,
+        IReadOnlyDictionary<ulong, WorkerResourceAssignment> assignments)
+    {
+        var query = controller.PrepareAbilityQuery(observation, assignments, data, true, planner);
+        Assert.Single(query.Abilities);
+        Assert.True(planner.IsReserved(10));
+        AdvanceProductionGroup();
+
+        var response = new ResponseQuery();
+        var available = new ResponseQueryAvailableAbilities { UnitTag = 10 };
+        available.Abilities.Add(new AvailableAbility { AbilityId = 2117, RequiresPoint = true });
+        response.Abilities.Add(available);
+        controller.OnQueryResult(response, planner);
+        AdvanceProductionGroup();
+    }
+
+    private static void AdvanceProductionGroup() =>
+        BotFsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+
+    private static NormalizedObservation StandardObservation() =>
+        Snapshot(
+            Fact(10, "SCV", 5, 5, hasOrders: true,
+                orders: new[] { new UnitOrderObservationFacts(3666, 20, null, null) }),
+            Fact(1, "CommandCenter", 10, 10),
+            Fact(20, "MineralField750", 4, 5) with { Alliance = UnitAlliance.Neutral, OwnerId = 0 });
 
     private static Sc2GameDataCatalog GameData()
     {

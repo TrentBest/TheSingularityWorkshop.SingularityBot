@@ -161,7 +161,8 @@ try {
     $fileHashes = foreach ($file in $provenanceFiles) {
         if (Test-Path -LiteralPath $file -PathType Leaf) {
             $hash = Get-FileHash -LiteralPath $file -Algorithm SHA256
-            [ordered]@{ path = [System.IO.Path]::GetRelativePath($repoRoot, $file); sha256 = $hash.Hash }
+            $relativePath = $file.Substring($repoRoot.Length).TrimStart([char[]]@('\', '/'))
+            [ordered]@{ path = $relativePath; sha256 = $hash.Hash }
         }
     }
     $workingTree = @(& git -C $repoRoot status --porcelain 2>$null)

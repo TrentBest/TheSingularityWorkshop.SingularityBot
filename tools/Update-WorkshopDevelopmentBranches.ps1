@@ -168,7 +168,17 @@ foreach ($repo in $repositories) {
         continue
     }
 
-    if ($local.Output -eq $remote.Output) { Write-Host '  CURRENT'; $alreadyCurrent++; continue }
+    if ($local.Output -eq $remote.Output) {
+        $trackedChanges = Invoke-Git -Repo $repo -Arguments @('diff', '--quiet', 'HEAD', '--')
+        if ($trackedChanges.Code -eq 0) {
+            Write-Host '  CURRENT (tracked files match origin/development).'
+        }
+        else {
+            Write-Host '  COMMIT CURRENT; tracked local edits are present and preserved.'
+        }
+        $alreadyCurrent++
+        continue
+    }
 
     $remoteIsAncestor = Invoke-Git -Repo $repo -Arguments @('merge-base', '--is-ancestor', $remote.Output, $local.Output)
     if ($remoteIsAncestor.Code -eq 0) {

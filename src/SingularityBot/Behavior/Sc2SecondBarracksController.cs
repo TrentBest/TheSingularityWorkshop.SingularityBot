@@ -20,6 +20,7 @@ public sealed class Sc2SecondBarracksController : IStateContext, IDisposable
     private const string Complete = "Complete";
     private static readonly object DefinitionSync = new();
     private static bool _definitionRegistered;
+    // Correlates the host's result callback only; FSM_API owns lifecycle progression.
     private enum ActionCorrelation { None, Move, Build }
     public string Name { get; set; } = "SecondBarracksConstruction";
     public bool IsValid { get; set; } = true;
@@ -40,6 +41,7 @@ public sealed class Sc2SecondBarracksController : IStateContext, IDisposable
     private ulong? _builderTag;
     private MapPoint? _site;
     private bool _queryPending;
+    // Submission latches and game-loop cooldowns are SC2 evidence, not lifecycle state.
     private bool _moveSubmitted;
     private uint _moveLoop;
     private bool _buildSubmitted;

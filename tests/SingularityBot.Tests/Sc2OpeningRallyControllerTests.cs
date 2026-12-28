@@ -11,7 +11,7 @@ public sealed class Sc2OpeningRallyControllerTests
     [Fact]
     public void LeavesNativeMineralRallyUntouchedUntilBuilderIsDispatched()
     {
-        var controller = new Sc2OpeningRallyController();
+        using var controller = new Sc2OpeningRallyController();
         var assignment = Assignment();
         var assignments = new Dictionary<ulong, WorkerResourceAssignment> { [10] = assignment };
         var observation = Snapshot(
@@ -27,6 +27,8 @@ public sealed class Sc2OpeningRallyControllerTests
         Assert.Equal(3690, restore.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(1UL, restore.ActionRaw.UnitCommand.UnitTags[0]);
         Assert.Equal(200UL, restore.ActionRaw.UnitCommand.TargetUnitTag);
+        AdvanceProductionGroup(controller);
+        Assert.Null(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true));
     }
 
     [Fact]
@@ -41,12 +43,20 @@ public sealed class Sc2OpeningRallyControllerTests
 
         Assert.Null(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: false));
         Assert.NotNull(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true));
+        AdvanceProductionGroup(controller);
+        Assert.Null(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true));
+
         controller.OnActionResult((ActionResult)2);
+        AdvanceProductionGroup(controller);
 
         Assert.False(controller.IsRestoreAccepted);
         var retry = controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true);
         Assert.NotNull(retry);
-        Assert.Equal(200UL, retry.ActionRaw.UnitCommand.TargetUnitTag);
+        AdvanceProductionGroup(controller);
+        controller.OnActionResult(ActionResult.Success);
+        AdvanceProductionGroup(controller);
+        Assert.True(controller.IsRestoreAccepted);
+        Assert.Null(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true));
     }
 
     [Fact]
@@ -61,11 +71,40 @@ public sealed class Sc2OpeningRallyControllerTests
 
         Assert.Null(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: false));
         Assert.NotNull(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true));
+        // The result may arrive before the first scheduled FSM update. It is
+        // latched as evidence; the FSM still advances through Submitted first.
         controller.OnActionResult(ActionResult.Success);
+        AdvanceProductionGroup(controller);
+        Assert.False(controller.IsRestoreAccepted);
+        AdvanceProductionGroup(controller);
 
         Assert.True(controller.IsRestoreAccepted);
         Assert.Null(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true));
     }
+
+    [Fact]
+    public void ResetStartsANewRallyLifecycleForTheNextMatch()
+    {
+        using var controller = new Sc2OpeningRallyController();
+        var assignments = new Dictionary<ulong, WorkerResourceAssignment> { [10] = Assignment() };
+        var observation = Snapshot(
+            Fact(1, "CommandCenter", 10, 10, UnitAlliance.Self),
+            Fact(200, "MineralField750", 6, 12, UnitAlliance.Neutral));
+        var gameData = GameData();
+
+        Assert.NotNull(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true));
+        AdvanceProductionGroup(controller);
+        controller.OnActionResult(ActionResult.Success);
+        AdvanceProductionGroup(controller);
+        Assert.True(controller.IsRestoreAccepted);
+
+        controller.Reset();
+        Assert.False(controller.IsRestoreAccepted);
+        Assert.NotNull(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true));
+    }
+
+    private static void AdvanceProductionGroup(Sc2OpeningRallyController controller) =>
+        BotFsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
 
     private static WorkerResourceAssignment Assignment() =>
         new(10, 200, 1, 1, 1, 8, 8, 6, 12, 10, 10);

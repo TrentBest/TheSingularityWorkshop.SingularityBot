@@ -48,7 +48,7 @@ Runtime helper methods that can advance shared groups are not permission to add 
 These are confirmed audit findings, not a claim that the entire repository has been exhaustively audited. Issue #39 tracks enforcement of the charter across the bot; issues #18, #28, and #29 contain related migration/coordinator/Zerg work.
 
 1. **Zergling opening runtime — migrated on 2026-12-28:** `ZerglingOpeningRuntime` now derives its lifecycle from the integer-backed `SingularityBot.ZerglingOpening` FSM handle. The private `OpeningState` and direct lifecycle mutation are removed. Selected worker/placement, query state, action-result evidence, consumed Drone, Pool/Egg/Larva observations, reservations, and production baselines remain consumer-owned facts in its `IStateContext`. See the verification record below.
-2. **Protoss Zealot opening runtime:** `ProtossZealotOpeningRuntime` uses a private `Stage` and direct stage mutation. Move authoritative lifecycle state to FSM_API and preserve Protoss-specific observation and action evidence in context.
+2. **Protoss Zealot opening runtime — migrated on 2026-12-28:** `ProtossZealotOpeningRuntime` now derives its lifecycle from the integer-backed `SingularityBot.ProtossZealotOpening` FSM handle. The private `Stage` enum and direct stage mutation are removed. Pylon/Gateway placement and action evidence, power facts, producer reservations, and Zealot observations remain consumer-owned context facts. See the verification record below.
 3. **Production action batches:** `ProductionActionCoordinator` has a batch lifecycle status model. Move batch lifecycle authority into FSM_API; retain immutable intent, producer/resource/food reservations, per-producer evidence, action correlation, and observed/rejected facts in context. Derive diagnostic status from the FSM handle.
 4. **Barracks and expansion pending actions:** inspect `Sc2SecondBarracksController` and `Sc2ExpansionCommandCenterController` pending states and related flags. Model meaningful multi-step lifecycle in FSM_API; do not mechanically convert raw query/submission evidence flags.
 5. **Opening rally:** inspect the pending-action enum and migrate it if it represents an authoritative multi-step lifecycle.
@@ -66,6 +66,20 @@ These are confirmed audit findings, not a claim that the entire repository has b
 - **Exact-commit validation:** development commit `7abb564ff67e5715f08653e15ff9f2346aa6bedb`; Build workflow #3426 passed (Debug build, Release build, local-host build, and full test step); Sith Policy workflow #3884 passed. Both workflows ran against that exact head.
 - **Not established:** no controlled/live StarCraft II match or replay was produced by these checks. Runtime match behavior remains unverified.
 - **Remaining issue #36 scope:** migrate the Protoss Zealot opener, then complete cross-opener parity and live-match verification.
+
+
+## Protoss opener migration verification (2026-12-28)
+
+- **Definition:** `SingularityBot.ProtossZealotOpening`, registered through the existing integer-backed `BotFsmApi` adapter.
+- **Processing:** `UnitBehaviorCatalog.ProductionProcessingGroup` (`SingularityBot.Production`) with `processRate: -1`; the opener runtime never ticks the group.
+- **Authoritative states:** `NeedPylonPlacement`, `PylonPlacementReady`, `PylonSubmitted`, `AwaitingPylon`, `NeedGatewayPlacement`, `GatewayPlacementReady`, `GatewaySubmitted`, `AwaitingGateway`, `Producing`, and `Complete`.
+- **Context ownership:** placement approval/rejection, Probe eligibility, build submission/result evidence, completed Pylon/Gateway observations, captured positive power facts, producer reservations, production callback/order evidence, and completed Zealot observation remain in the consumer-owned `IStateContext` or runtime adapter. `State` and `IsComplete` are derived from the FSM handle.
+- **Safety behavior:** completed structure observations can supersede missing build callbacks; action rejection returns to the appropriate placement state; Zealot production remains fail-closed without captured positive Gateway power evidence.
+- **Host cadence and lifetime:** the existing `SingularityBot.OnFrame` scheduler advances the shared production group once per frame. Both opener runtimes implement `IDisposable`, and `IOpener.Initialize` disposes a prior runtime handle before reinitializing.
+- **Files changed:** `src/SingularityBot/Behavior/ProtossZealotOpeningRuntime.cs`, `src/SingularityBot/Behavior/IOpener.cs`, and `tests/SingularityBot.Tests/ProtossZealotOpeningRuntimeTests.cs`.
+- **Exact-commit validation:** development commit `639b530958c819709d26fab9d824e526ac3576bd`; Build workflow #3434 passed (Debug, Release, local-host build, and full test step); Sith Policy workflow #3893 passed. Both ran against that exact head.
+- **Not established:** no controlled/live StarCraft II match or replay was produced by these checks. Runtime match behavior remains unverified.
+- **Issue #36:** both opener lifecycle migrations and their regression coverage are complete. Controlled match verification remains separate from this FSM ownership task.
 
 ## Required implementation discipline
 

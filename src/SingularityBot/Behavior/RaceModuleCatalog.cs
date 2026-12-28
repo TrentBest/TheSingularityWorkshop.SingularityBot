@@ -79,8 +79,8 @@ public sealed class RaceModuleCatalog
             Race.Zerg,
             "sc2.race.zerg.experimental-opener.v1",
             RaceModuleExecutionMode.ExperimentalOpener,
-            new[] { "units.zergling", "production.zergling", "opening.zergling-pair", "units.queen", "production.queen", "scouting.zerg.first-natural", "structures.zerg.hatchery-expansion", "structures.zerg.extractor", "structures.zerg.lair", "abilities.zerg.inject" },
-            "Experimental expansion-first progression: starting Overlord scouts the natural; Spawning Pool → first Zergling pair → thirteen-Drone natural Hatchery → one Queen at main with stationary Inject → three Queens after natural (two trained there) → Extractor → Lair → fourth Queen. Queen tumor deployment/return and creep coverage, crawler defense, Overseer disruption, Nydus logistics, and follow-on composition remain pending.")
+            new[] { "units.zergling", "production.zergling", "opening.zergling-pair" },
+            "Bounded Spawning Pool → first Zergling-pair opener only; sustainable economy, expansion, scouting, and follow-on composition remain pending. Queen progression is not registered.")
         { IsRaceSelectionEligible = false }
     });
 }

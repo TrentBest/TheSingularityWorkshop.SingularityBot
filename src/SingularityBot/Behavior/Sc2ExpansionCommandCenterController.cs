@@ -115,11 +115,14 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
                 _job?.ObserveResult(structure.Unit.Tag, structure.Unit.BuildProgress, observation.GameLoop);
                 if (structure.Unit.BuildProgress >= 1f)
                 {
-                    _targetCompletedObserved = true;
-                    _completedExpansionSites.Add(_site.Value);
-                    if (_builderTag is ulong finishedBuilder)
-                        assignments.Unreserve(finishedBuilder);
-                    Console.WriteLine($"[Expansion] Command Center {structure.Unit.Tag} completed at preserved expansion site ({_site.Value.X:F1},{_site.Value.Y:F1}).");
+                    if (!_targetCompletedObserved)
+                    {
+                        _targetCompletedObserved = true;
+                        _completedExpansionSites.Add(_site.Value);
+                        if (_builderTag is ulong finishedBuilder)
+                            assignments.Unreserve(finishedBuilder);
+                            Console.WriteLine($"[Expansion] Command Center {structure.Unit.Tag} completed at preserved expansion site ({_site.Value.X:F1},{_site.Value.Y:F1}).");
+                    }
                     return null;
                 }
             }

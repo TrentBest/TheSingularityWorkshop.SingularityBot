@@ -152,6 +152,11 @@ jobs:
           $syncTokens = $null; $syncErrors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($syncPath, [ref]$syncTokens, [ref]$syncErrors) | Out-Null
           if ($syncErrors.Count -gt 0) { $syncErrors | ForEach-Object { Write-Error ('Sync line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }
+          $syncSource = Get-Content -LiteralPath $syncPath -Raw
+          if ($syncSource.Contains("Invoke-GitChecked -Arguments @('read-tree'") -or
+              $syncSource.Contains("Invoke-GitChecked -Arguments @('update-ref'")) {
+            throw 'Evidence sync must not rewrite the local Git index or branch after publishing the isolated commit.'
+          }
           $sourceUpdatePath = Join-Path $env:GITHUB_WORKSPACE 'tools/Update-WorkshopProjectGraph.ps1'
           $sourceUpdateTokens = $null; $sourceUpdateErrors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($sourceUpdatePath, [ref]$sourceUpdateTokens, [ref]$sourceUpdateErrors) | Out-Null

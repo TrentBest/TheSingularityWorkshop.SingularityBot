@@ -121,7 +121,7 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
                         _completedExpansionSites.Add(_site.Value);
                         if (_builderTag is ulong finishedBuilder)
                             assignments.Unreserve(finishedBuilder);
-                            Console.WriteLine($"[Expansion] Command Center {structure.Unit.Tag} completed at preserved expansion site ({_site.Value.X:F1},{_site.Value.Y:F1}).");
+                        Console.WriteLine($"[Expansion] Command Center {structure.Unit.Tag} completed at preserved expansion site ({_site.Value.X:F1},{_site.Value.Y:F1}).");
                     }
                     return null;
                 }
@@ -340,7 +340,8 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
                 .Transition(MoveAccepted, MoveSubmitted,
                     x => ((Sc2ExpansionCommandCenterController)x)._moveCommandSubmitted)
                 .Transition(MoveAccepted, PlacementReady,
-                    x => ((Sc2ExpansionCommandCenterController)x)._buildRejected)
+                    x => ((Sc2ExpansionCommandCenterController)x)._moveRejected ||
+                         ((Sc2ExpansionCommandCenterController)x)._buildRejected)
                 .Transition(MoveAccepted, BuildSubmitted,
                     x => ((Sc2ExpansionCommandCenterController)x)._buildCommandSubmitted)
                 .Transition(BuildSubmitted, SelectingBuilder,
@@ -356,6 +357,8 @@ public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDispos
                     x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
                 .Transition(BuildAccepted, BuildingObserved,
                     x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
+                .Transition(BuildAccepted, MoveSubmitted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._moveCommandSubmitted)
                 .Transition(BuildAccepted, BuildSubmitted,
                     x => ((Sc2ExpansionCommandCenterController)x)._buildCommandSubmitted)
                 .Transition(BuildAccepted, PlacementReady,

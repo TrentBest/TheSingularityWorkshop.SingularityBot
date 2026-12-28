@@ -374,6 +374,10 @@ public sealed class Sc2SecondBarracksController : IStateContext, IDisposable
                     x => ((Sc2SecondBarracksController)x)._builderLost)
                 .Transition(AwaitingPlacementQuery, BuildingObserved,
                     x => ((Sc2SecondBarracksController)x)._buildingObserved)
+                .Transition(AwaitingPlacementQuery, MoveSubmitted,
+                    x => ((Sc2SecondBarracksController)x)._moveCommandSubmitted)
+                .Transition(AwaitingPlacementQuery, BuildSubmitted,
+                    x => ((Sc2SecondBarracksController)x)._buildCommandSubmitted)
                 .Transition(AwaitingPlacementQuery, PlacementReady,
                     x => ((Sc2SecondBarracksController)x)._placementApproved)
                 .Transition(PlacementReady, SelectingBuilder,
@@ -400,6 +404,8 @@ public sealed class Sc2SecondBarracksController : IStateContext, IDisposable
                     x => ((Sc2SecondBarracksController)x)._buildingObserved)
                 .Transition(MoveAccepted, MoveSubmitted,
                     x => ((Sc2SecondBarracksController)x)._moveCommandSubmitted)
+                .Transition(MoveAccepted, PlacementReady,
+                    x => ((Sc2SecondBarracksController)x)._buildRejected)
                 .Transition(MoveAccepted, BuildSubmitted,
                     x => ((Sc2SecondBarracksController)x)._buildCommandSubmitted)
                 .Transition(BuildSubmitted, SelectingBuilder,

@@ -220,3 +220,13 @@ The mining optimization is specifically a command-latency optimization, not mere
 - Report the distribution of eligible-to-submission delay in game loops (including median, p95, and maximum), not a claimed sub-frame saving. The bot cannot act between observation/action boundaries; the target is zero avoidable game-loop delay.
 - Compare the timing optimization against the current direct-Smart baseline over the same map, opening, and game-speed conditions. Also compare first resource acquisition, return timing, income, idle frames, and command count so a faster first command does not hide a worse overall mining cycle.
 - Do not ask for a play-test until the staged approach → first-eligible-frame gather path is implemented, its exact-boundary tests pass, and CI confirms the build/test suite.
+
+## Consumer FSM_API authority handoff (2026-12-27)
+
+- Added the consumer-side [`FSM_APILLM.md`](../FSM_APILLM.md) authority handoff at commit `28e097b945e11be95843f79119290c1bbe9ec5ea`. It records the source-backed integer API integration, ownership boundaries, scheduler contract, and migration candidates.
+- Rechecked SingularityBot development head `12d7846ce36b8d5913ddf6ad98863fa95ed85e23` against FSM_API development `cee81bdc095edd940334d6e229f01e145a63d905`.
+- Confirmed the existing `BotFsmApi` adapter delegates to `TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi`; it is a name-to-integer boundary, not a parallel transition engine.
+- Confirmed `SingularityBot.OnFrame` owns the live frame schedule and advances each declared processing group once. The public `UnitBehaviorRuntime.Update()` and `SquadBehaviorRuntime.Update()` methods must not become alternate live tick paths.
+- Created owner-repository migration issues for the source-confirmed candidates: [race opener lifecycle migration #36](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/36), [production action batch lifecycle #37](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/37), and [Barracks/expansion pending-action lifecycles #38](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/38).
+- Reported this consumer classification in [FSM_API issue #65](https://github.com/TrentBest/FSM_API/issues/65).
+- This is audit and handoff evidence only. None of the migration candidates is marked complete; the existing runtime behavior and live-match acceptance gates remain outstanding.

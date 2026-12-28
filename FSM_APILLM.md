@@ -47,12 +47,25 @@ Runtime helper methods that can advance shared groups are not permission to add 
 
 These are confirmed audit findings, not a claim that the entire repository has been exhaustively audited. Issue #39 tracks enforcement of the charter across the bot; issues #18, #28, and #29 contain related migration/coordinator/Zerg work.
 
-1. **Zergling opening runtime:** `ZerglingOpeningRuntime` uses a private `OpeningState` and direct state mutation for placement, build submission, Pool observation, production, and completion. Move authoritative lifecycle state to integer-backed FSM_API; retain selected worker/placement, query state, action correlation, consumed Drone, Pool/Egg/Larva evidence, reservations, and production baselines in context.
+1. **Zergling opening runtime — migrated on 2026-12-28:** `ZerglingOpeningRuntime` now derives its lifecycle from the integer-backed `SingularityBot.ZerglingOpening` FSM handle. The private `OpeningState` and direct lifecycle mutation are removed. Selected worker/placement, query state, action-result evidence, consumed Drone, Pool/Egg/Larva observations, reservations, and production baselines remain consumer-owned facts in its `IStateContext`. See the verification record below.
 2. **Protoss Zealot opening runtime:** `ProtossZealotOpeningRuntime` uses a private `Stage` and direct stage mutation. Move authoritative lifecycle state to FSM_API and preserve Protoss-specific observation and action evidence in context.
 3. **Production action batches:** `ProductionActionCoordinator` has a batch lifecycle status model. Move batch lifecycle authority into FSM_API; retain immutable intent, producer/resource/food reservations, per-producer evidence, action correlation, and observed/rejected facts in context. Derive diagnostic status from the FSM handle.
 4. **Barracks and expansion pending actions:** inspect `Sc2SecondBarracksController` and `Sc2ExpansionCommandCenterController` pending states and related flags. Model meaningful multi-step lifecycle in FSM_API; do not mechanically convert raw query/submission evidence flags.
 5. **Opening rally:** inspect the pending-action enum and migrate it if it represents an authoritative multi-step lifecycle.
 6. **Scheduler:** verify every call site of alternate update helpers and prove one update per declared processing group per frame/observation.
+
+
+## Zerg opener migration verification (2026-12-28)
+
+- **Definition:** `SingularityBot.ZerglingOpening`, registered through the existing `BotFsmApi` integer-backed adapter.
+- **Processing:** `UnitBehaviorCatalog.ProductionProcessingGroup` (`SingularityBot.Production`) with `processRate: -1`, so the definition is evaluated on every existing production-group update.
+- **Authoritative states:** `NeedPlacement`, `PlacementReady`, `BuildSubmitted`, `AwaitingPool`, `Producing`, and `Complete`. Transition guards consume context facts for placement approval, worker invalidation, command submission, correlated build acceptance/rejection, completed Pool observation, and target production completion.
+- **Context ownership:** SC2 observations, query/action evidence, consumed-Drone and replacement-Egg reconciliation, selected placement/worker, producer reservations, and production baselines remain in `ZerglingOpeningRuntime`'s caller-owned `IStateContext`. `State`, `IsReady`, and `IsComplete` are projections of the retained FSM handle; there is no parallel lifecycle enum.
+- **Host cadence:** `SingularityBot.OnFrame` still owns the once-per-frame group loop. The runtime does not call `Update`, manually evaluate transitions, or introduce a second scheduler. The Zerg test harness advances the same production group once per simulated frame. Runtime test instances explicitly destroy their handles through `IDisposable`.
+- **Files changed:** `src/SingularityBot/Behavior/ZerglingOpeningRuntime.cs`, `src/SingularityBot/Behavior/IOpener.cs`, and `tests/SingularityBot.Tests/ZerglingOpeningRuntimeTests.cs`.
+- **Exact-commit validation:** development commit `7abb564ff67e5715f08653e15ff9f2346aa6bedb`; Build workflow #3426 passed (Debug build, Release build, local-host build, and full test step); Sith Policy workflow #3884 passed. Both workflows ran against that exact head.
+- **Not established:** no controlled/live StarCraft II match or replay was produced by these checks. Runtime match behavior remains unverified.
+- **Remaining issue #36 scope:** migrate the Protoss Zealot opener, then complete cross-opener parity and live-match verification.
 
 ## Required implementation discipline
 
@@ -79,4 +92,4 @@ Every implementation handoff must list exact files changed, FSM definitions/hand
 - Verified `FSMHandleInt` inherits `FSMHandle`, whose `CurrentState` is initialized from the definition and whose initial `OnEnter` runs on its first scheduled update. A normal transition changes state during the tick; target-state entry follows the handle lifecycle documented in the source.
 - Verified the consumer already owns the once-per-frame update boundary: `SingularityBot.OnFrame` advances `IOpener.Advance(normalized)`, then iterates `UnitBehaviorRuntime.ProcessGroupsThisFrame` and calls `BotFsmApi.Interaction.Update(pg)` once per group. `SingularityBot.Production` is already in that list and is advanced once per frame. Opener FSMs should join this existing group rather than add a second tick or a parallel scheduler.
 - Verified the existing regression suites are `tests/SingularityBot.Tests/ZerglingOpeningRuntimeTests.cs` and `tests/SingularityBot.Tests/ProtossZealotOpeningRuntimeTests.cs`. They cover placement-query approval/rejection, build/action callback latching, observed structure completion, consumed-Drone evidence, replacement-Egg reconciliation, cargo/order eligibility, and fail-closed behavior. A migration must update test driving to advance the same existing processing group explicitly; production code must not tick from the opener runtime.
-- No opener source or test files were changed in this verification pass. The current migration remains open under issue #36; this section records the source-verified cadence constraints so the implementation cannot accidentally disable transitions or double-tick FSM_API.
+- The first implementation slice now uses the verified cadence: opener facts are captured during `IOpener.Advance`, then the existing host scheduler advances `SingularityBot.Production` once later in the same frame. The opener runtime itself never ticks the group. The Zerg regression harness mirrors this order with one explicit group update per simulated frame.

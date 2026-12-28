@@ -54,7 +54,8 @@ These are confirmed audit findings, not a claim that the entire repository has b
 3. **Production action batches:** `ProductionActionCoordinator` has a batch lifecycle status model. Move batch lifecycle authority into FSM_API; retain immutable intent, producer/resource/food reservations, per-producer evidence, action correlation, and observed/rejected facts in context. Derive diagnostic status from the FSM handle.
 4. **Barracks and expansion controllers — migrated on 2026-12-28:** `Sc2SecondBarracksController` and `Sc2ExpansionCommandCenterController` now derive lifecycle from integer-backed FSM_API handles in the existing production group. Action callback correlation, query facts, SC2 observations, worker reservations, and cooldown evidence remain context-owned. See the verification record below.
 5. **Opening rally — migrated on 2026-12-28:** `Sc2OpeningRallyController` now derives its persistent phase from the integer-backed `SingularityBot.OpeningRallyRestoration` FSM handle. The pending-action enum and parallel accepted boolean are removed; submission/result facts remain in the controller's `IStateContext`.
-6. **Scheduler:** verify every call site of alternate update helpers and prove one update per declared processing group per frame/observation.
+6. **Opening Spray control proof — migrated on 2026-12-28:** `Sc2OpeningSprayController` now derives the query/Spray/Smart/terminal lifecycle from integer-backed `SingularityBot.OpeningSprayControlProof` on the existing production group. The private `Stage` enum is removed; worker assignment, ability/query evidence, command submission, and correlated result facts remain in context.
+7. **Scheduler:** verify every call site of alternate update helpers and prove one update per declared processing group per frame/observation.
 
 
 ## Zerg opener migration verification (2026-12-28)
@@ -120,6 +121,16 @@ These are confirmed audit findings, not a claim that the entire repository has b
 - **Tests:** builder-dispatch gating, one-command-at-a-time behavior, rejected-result retry, successful no-repeat, action result arriving before the first FSM update, and per-match reset. Test helpers advance the shared production group explicitly once per simulated frame.
 - **Exact code validation:** Build #3473 passed Debug, Release, local-host build, and 884/884 tests on development head `772ffef1008e66e1408649b8fc66702a6513c2cc` (the opening-rally implementation source is `ab1174f1056cf189c5cc558d47f9caedbe897083`). Sith Policy #3937 and Studio Windows Build #924 passed on the exact implementation source head. FSM_API development dependency: `cee81bdc095edd940334d6e229f01e145a63d905`.
 - **Not established:** no controlled/live SC2 match or replay is claimed; action-result acceptance is not presented as a verified match outcome.
+
+## Opening Spray control-proof lifecycle migration verification (2026-12-28)
+
+- **Definition:** `SingularityBot.OpeningSprayControlProof`, registered through `BotFsmApi` in the existing `UnitBehaviorCatalog.ProductionProcessingGroup` (`SingularityBot.Production`, `processRate: -1`).
+- **Authoritative states:** `NotStarted`, `AwaitingAbilityQuery`, `SprayReady`, `SpraySubmitted`, `SmartReady`, `SmartSubmitted`, `Complete`, and `Unavailable`. `IsComplete` is derived from the FSM handle; the former `Stage` enum is removed.
+- **Context facts:** worker tag and original mineral assignment, authoritative Spray/Smart ability IDs, query request/result/availability, point-target requirement, worker invalidation, Spray/Smart submission requests, and phase-specific correlated result evidence remain context-owned. The host routes Spray and Smart callbacks to distinct handlers, so a late callback cannot be consumed as the next command's result.
+- **Host lifetime/cadence:** `SingularityBot.OnStart` resets the controller; `OnEnd` disposes it. The controller does not tick its own group. The existing host scheduler remains the only production-group update path.
+- **Tests:** successful ability query → Spray → Smart → assignment restoration; missing/ambiguous ability metadata; rejected Spray; rejected Smart; per-match reset; and early action-result delivery before the FSM has advanced into the submitted state. Test helpers advance the shared group explicitly.
+- **Exact-commit validation:** development commit `189333de8d57c1e10c9c3019e550dd54896b3376`; Build #3483 passed Debug, Release, local-host build, and 887/887 tests. Sith Policy #3950 passed. FSM_API development dependency: `cee81bdc095edd940334d6e229f01e145a63d905`.
+- **Not established:** no controlled/live SC2 match or replay is claimed; successful action results are not presented as a verified match outcome.
 
 ## Required implementation discipline
 

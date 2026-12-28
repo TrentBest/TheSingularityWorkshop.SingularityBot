@@ -19,15 +19,15 @@ The match launchers in `launchers` update safe Workshop development checkouts, c
 
 1. Locates the repository relative to the clicked `.cmd` file. It does not depend on the current PowerShell directory.
 2. Runs `tools/Update-WorkshopDevelopmentBranches.ps1` against the shared `Source` directory. It fetches only `origin/development` and fast-forwards local `development` refs only when safe. Dirty tracked work, local-ahead/diverged history, and non-development checkouts are preserved. An updater warning is reported, but it does not block the match attempt.
-3. Attempts `dotnet restore` for LocalHost. A restore failure is recorded as a warning; the launcher still tries to compile against the assets already available.
-4. Builds `src/SingularityBot.LocalHost/SingularityBot.LocalHost.csproj` in Release. A failed build/compile is the only launcher-stage condition that intentionally prevents the match from starting.
+3. Builds `src/SingularityBot.LocalHost/SingularityBot.LocalHost.csproj` in Release with `--no-incremental`, so the build does not reuse stale incremental outputs. Restore is part of this build operation.
+4. Verifies that the expected `src/SingularityBot.LocalHost/bin/Release/net10.0/SingularityBot.LocalHost.dll` exists, then executes that exact assembly with `dotnet`. It does not ask `dotnet run --no-build` to resolve an output a second time.
 5. Starts LocalHost with the requested race/mode. No regression suite, dependency-graph inspector, clean-source Queen clone, or optional preflight script sits between a successful build and match launch.
 6. Saves console output, LocalHost diagnostics, and a launcher result record under `%LOCALAPPDATA%\SingularityBot\Runs\<run-id>`.
 7. Attempts to sync this run's evidence to `origin/development` when LocalHost exits. A sync failure is reported and does not change the match result.
 
 **Launch contract:** update safe local Workshop checkouts, build the actual LocalHost project, then run. Do not require a clean Git tree. Do not turn updater, restore, test, dependency-inspection, diagnostics, or evidence-sync failures into launch gates. Only a failed LocalHost build prevents the run attempt; runtime failures are reported after LocalHost has been started.
 
-The Zerg and ZergTrainer wrappers both call `Run-LocalMatch.ps1 -Mode Zerg`. That mode passes only `--race=Zerg`; LocalHost resolves the registered default Zerg opener, `zerg.zergling.v1`. It does not select `zerg.queen.v1` and does not invoke a Queen-specific clean-source command or clone. The separate Mimic launcher retains its explicit human-led mode.
+The Zerg and ZergTrainer wrappers both call `Run-LocalMatch.ps1 -Mode Zerg`. That mode explicitly passes `--race=Zerg --mode=zerg.zergling.v1`. It does not select Queen mode and does not invoke a Queen-specific clean-source command or clone. The separate Mimic launcher retains its explicit human-led mode.
 
 ## Automatic evidence handoff and manual recovery
 
@@ -50,7 +50,7 @@ From any repo containing the launcher, double-click `launchers\Update-Workshop-D
 
 - Assistant baseline launches the compiled default without a race override.
 - Explicit Terran passes `--race=Terran`.
-- Zerg passes `--race=Zerg`; LocalHost's default race mapping selects the registered `zerg.zergling.v1` opener. The Queen-specific clean-source launcher is not part of the Zerg path.
+- Zerg explicitly passes `--race=Zerg --mode=zerg.zergling.v1`. The Queen-specific clean-source launcher is not part of the Zerg path.
 - Protoss passes `--race=Protoss` and selects its registered bounded opener.
 - Random uses the authored definition when present; otherwise the wrapper falls back to the compiled default rather than stopping before launch.
 - Mimic is a separate human-led Zerg mode and is not the normal Zerg trainer path.

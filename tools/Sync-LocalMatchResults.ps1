@@ -233,21 +233,14 @@ try {
     $stage = 'push isolated evidence commit'
     Invoke-GitChecked -Arguments @('push', 'origin', ($commit + ':refs/heads/development')) -FailureMessage 'Evidence-only push failed (the remote may have advanced). No unrelated local commits were pushed.'
 
-    # Keep a clean checkout aligned when it was exactly at the remote parent.
-    # read-tree updates only the index; update-ref is an expected-parent fast-forward.
-    $localHead = Get-GitText -Arguments @('rev-parse', 'HEAD')
-    if ($localHead -eq $remoteHead) {
-        & git -C $repoRoot diff --quiet
-        $worktreeClean = $LASTEXITCODE -eq 0
-        & git -C $repoRoot diff --cached --quiet
-        $indexClean = $LASTEXITCODE -eq 0
-        if ($worktreeClean -and $indexClean) {
-            Invoke-GitChecked -Arguments @('update-ref', 'refs/heads/development', $commit, $remoteHead) -FailureMessage 'Evidence was pushed, but local development could not be advanced safely.'
-            Invoke-GitChecked -Arguments @('read-tree', $commit) -FailureMessage 'Evidence was pushed and branch advanced; local index refresh needs manual attention.'
-        }
-        else { Write-Host '[Git] Evidence was pushed from the remote parent; local tracked work was left untouched.' }
-    }
-    else { Write-Host '[Git] Evidence-only commit was pushed; local development has unrelated commits and was deliberately left untouched.' }
+    # The isolated evidence commit is pushed directly to origin/development.
+    # Do not advance the local branch or index afterward. In particular,
+    # read-tree without a worktree update leaves the newly committed evidence
+    # absent from disk but present in the index, producing staged deletions for
+    # every packaged file. Keep the operator's local branch, index and worktree
+    # exactly as they were before evidence synchronization.
+    Write-Host '[Git] Remote evidence commit published; local branch, index, and worktree were not modified.'
+
     Write-Host ''
     Write-Host '[SYNC COMPLETE] Evidence pushed to origin/development.'
     Write-Host "Run: $runId"

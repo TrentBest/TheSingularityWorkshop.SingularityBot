@@ -411,6 +411,7 @@ public sealed class Sc2SecondBarracksControllerTests
         controller.OnActionResult(ActionResult.Error);
         Assert.Null(Act(controller, far, map, data, assignments, crew));
         Assert.Equal("PlacementReady", controller.State);
+        Assert.Null(Act(controller, far, map, data, assignments, crew));
 
         var retryMove = Act(controller, far, map, data, assignments, crew);
         Assert.NotNull(retryMove);
@@ -425,6 +426,7 @@ public sealed class Sc2SecondBarracksControllerTests
         controller.OnActionResult(ActionResult.Error);
         Assert.Null(Act(controller, atSite, map, data, assignments, crew));
         Assert.Equal("PlacementReady", controller.State);
+        Assert.Null(Act(controller, atSite, map, data, assignments, crew));
 
         var retryBuild = Act(controller, atSite, map, data, assignments, crew);
         Assert.NotNull(retryBuild);

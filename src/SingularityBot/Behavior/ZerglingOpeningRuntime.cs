@@ -1,6 +1,7 @@
 using SC2APIProtocol;
 using SingularityBot.Observation;
 using SingularityBot.Spatial;
+using TheSingularityWorkshop.FSM_API;
 
 namespace SingularityBot.Behavior;
 
@@ -10,9 +11,29 @@ namespace SingularityBot.Behavior;
 /// then trains Zerglings from Larva. One command is emitted per frame; uncertain
 /// submissions remain latched rather than being blindly retried.
 /// </summary>
-public sealed class ZerglingOpeningRuntime
+public sealed class ZerglingOpeningRuntime : IDisposable
 {
-    private enum OpeningState { NeedPlacement, PlacementReady, BuildSubmitted, AwaitingPool, Producing, Complete }
+    private const string FsmName = "SingularityBot.ZerglingOpening";
+    private const string NeedPlacement = "NeedPlacement";
+    private const string PlacementReady = "PlacementReady";
+    private const string BuildSubmitted = "BuildSubmitted";
+    private const string AwaitingPool = "AwaitingPool";
+    private const string Producing = "Producing";
+    private const string Complete = "Complete";
+    private static readonly object DefinitionSync = new();
+    private static bool _definitionRegistered;
+    private sealed class OpeningFsmContext : IStateContext
+    {
+        public string Name { get; set; } = "ZerglingOpening";
+        public bool IsValid { get; set; } = true;
+        public bool PlacementApproved { get; set; }
+        public bool WorkerInvalidated { get; set; }
+        public bool BuildCommandSubmitted { get; set; }
+        public bool BuildAccepted { get; set; }
+        public bool BuildRejected { get; set; }
+        public bool PoolCompletedObserved { get; set; }
+        public bool ProductionTargetReached { get; set; }
+    }
     private readonly Sc2UnitFacts _drone;
     private readonly Sc2UnitFacts _pool;
     private readonly Sc2AbilityFacts _poolBuildAbility;
@@ -25,7 +46,8 @@ public sealed class ZerglingOpeningRuntime
     private readonly HashSet<ulong> _pendingLarvaTags = new();
     private int _pendingEggBaseline;
     private readonly List<Point2D> _candidatePoints = new();
-    private OpeningState _state = OpeningState.NeedPlacement;
+    private readonly OpeningFsmContext _fsmContext;
+    private readonly BotFsmHandle _fsmHandle;
     private ulong _builderTag;
     private ulong _submittedBuilderTag;
     private ulong _consumedBuilderTag;
@@ -61,6 +83,9 @@ public sealed class ZerglingOpeningRuntime
         if (desiredZerglings < 2 || desiredZerglings % 2 != 0)
             throw new ArgumentOutOfRangeException(nameof(desiredZerglings), "Zergling targets must be positive pairs.");
         _desiredZerglings = desiredZerglings;
+        RegisterDefinition();
+        _fsmContext = new OpeningFsmContext();
+        _fsmHandle = BotFsmApi.Create.CreateInstance(FsmName, _fsmContext, UnitBehaviorCatalog.ProductionProcessingGroup);
         if (_drone.AbilityId == 0 || _pool.AbilityId == 0 || _poolBuildAbility.AbilityId != _pool.AbilityId ||
             !_poolBuildAbility.IsBuilding || _zergling.AbilityId == 0 ||
             !_profile.TargetUnit.Equals(_zergling.Name, StringComparison.OrdinalIgnoreCase) ||
@@ -69,12 +94,12 @@ public sealed class ZerglingOpeningRuntime
             throw new ArgumentException("Resolved Zerg production game data is inconsistent.");
     }
 
-    public bool IsReady => _state is OpeningState.Producing or OpeningState.Complete;
-    public bool IsComplete => _state == OpeningState.Complete;
-    public string State => _state.ToString();
+    public bool IsReady => State is Producing or Complete;
+    public bool IsComplete => State == Complete;
+    public string State => _fsmHandle.CurrentState;
     public int PlacementAttempts => _placementAttempts;
     public bool CanProduceWorkersWhilePoolConstructs =>
-        _state == OpeningState.AwaitingPool &&
+        State == AwaitingPool &&
         _consumedBuilderTag != 0 && _replacementEggObserved &&
         !_replacementResultPending && !_replacementAwaitingEgg && !_buildResultPending;
 
@@ -87,9 +112,9 @@ public sealed class ZerglingOpeningRuntime
             !observation.DeadUnitTags.Contains(unit.Tag) &&
             unit.UnitKind.Equals(_pool.Name, StringComparison.OrdinalIgnoreCase) &&
             unit.BuildProgress >= 1f);
-        if (poolObserved && _state is not OpeningState.Producing and not OpeningState.Complete)
+        if (poolObserved && State is not Producing and not Complete)
         {
-            _state = OpeningState.Producing;
+            _fsmContext.PoolCompletedObserved = true;
             _buildResultPending = false; // completed structure observation supersedes a missing callback
             _builderTag = 0;
             _reservedWorkers.Clear();
@@ -153,11 +178,11 @@ public sealed class ZerglingOpeningRuntime
         }
 
 
-        if (_state is OpeningState.NeedPlacement or OpeningState.PlacementReady)
+        if (State is NeedPlacement or PlacementReady)
         {
-            if (_state == OpeningState.NeedPlacement)
+            if (State == NeedPlacement)
                 PreparePlacementCandidates(observation);
-            if (_state == OpeningState.PlacementReady)
+            if (State == PlacementReady)
             {
                 if (observation.Minerals < _pool.MineralCost || observation.Vespene < _pool.VespeneCost)
                     return Array.Empty<SC2APIProtocol.Action>();
@@ -173,7 +198,7 @@ public sealed class ZerglingOpeningRuntime
                     // pairing and choose a fresh eligible Drone on the next observation.
                     _builderTag = 0;
                     _selectedPlacement = null;
-                    _state = OpeningState.NeedPlacement;
+                    _fsmContext.WorkerInvalidated = true;
                     return Array.Empty<SC2APIProtocol.Action>();
                 }
                 var translated = Sc2RaceBuildingActionTranslator.Translate(
@@ -188,16 +213,16 @@ public sealed class ZerglingOpeningRuntime
                 _submittedBuilderTag = _builderTag;
                 _reservedWorkers.Add(_builderTag);
                 _buildResultPending = true;
-                _state = OpeningState.BuildSubmitted;
+                _fsmContext.BuildCommandSubmitted = true;
                 Console.WriteLine($"[ZergOpening] Submitting Spawning Pool with Drone {_builderTag} at ({_selectedPlacement.X:F1},{_selectedPlacement.Y:F1}).");
                 return translated.Actions;
             }
         }
 
-        if (_state == OpeningState.BuildSubmitted || _state == OpeningState.AwaitingPool)
+        if (State == BuildSubmitted || State == AwaitingPool)
             return Array.Empty<SC2APIProtocol.Action>();
 
-        if (_state == OpeningState.Producing)
+        if (State == Producing)
         {
             var progress = Sc2RaceProductionProgressReconciler.Reconcile(_profile, _zergling, observation);
             if (_pendingLarvaTags.Count > 0 && progress.InProgressOrders > _pendingEggBaseline)
@@ -216,7 +241,7 @@ public sealed class ZerglingOpeningRuntime
             var remaining = _desiredZerglings - progress.AccountedUnits;
             if (remaining <= 0)
             {
-                _state = OpeningState.Complete;
+                _fsmContext.ProductionTargetReached = true;
                 Console.WriteLine($"[ZergOpening] Target reached: completed={progress.CompletedUnits}, inProgress={progress.InProgressUnits}.");
                 return Array.Empty<SC2APIProtocol.Action>();
             }
@@ -235,8 +260,51 @@ public sealed class ZerglingOpeningRuntime
         return Array.Empty<SC2APIProtocol.Action>();
     }
 
-    private void PreparePlacementCandidates(NormalizedObservation observation)
+    private static void RegisterDefinition()
     {
+        lock (DefinitionSync)
+        {
+            if (_definitionRegistered) return;
+            BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
+            BotFsmApi.Create.CreateFiniteStateMachine(FsmName, processRate: -1, processingGroup: UnitBehaviorCatalog.ProductionProcessingGroup)
+                .State(NeedPlacement, onExit: context => ((OpeningFsmContext)context).PlacementApproved = false)
+                .State(PlacementReady, onExit: context =>
+                {
+                    var facts = (OpeningFsmContext)context;
+                    facts.WorkerInvalidated = false;
+                    facts.BuildCommandSubmitted = false;
+                })
+                .State(BuildSubmitted, onExit: context =>
+                {
+                    var facts = (OpeningFsmContext)context;
+                    facts.BuildAccepted = false;
+                    facts.BuildRejected = false;
+                })
+                .State(AwaitingPool)
+                .State(Producing, onEnter: context => ((OpeningFsmContext)context).PoolCompletedObserved = false,
+                    onExit: context => ((OpeningFsmContext)context).ProductionTargetReached = false)
+                .State(Complete)
+                .WithInitialState(NeedPlacement)
+                .Transition(NeedPlacement, PlacementReady, context => ((OpeningFsmContext)context).PlacementApproved)
+                .Transition(PlacementReady, NeedPlacement, context => ((OpeningFsmContext)context).WorkerInvalidated)
+                .Transition(PlacementReady, BuildSubmitted, context => ((OpeningFsmContext)context).BuildCommandSubmitted)
+                .Transition(BuildSubmitted, Producing, context => ((OpeningFsmContext)context).PoolCompletedObserved)
+                .Transition(BuildSubmitted, AwaitingPool, context => ((OpeningFsmContext)context).BuildAccepted)
+                .Transition(BuildSubmitted, NeedPlacement, context => ((OpeningFsmContext)context).BuildRejected)
+                .Transition(AwaitingPool, Producing, context => ((OpeningFsmContext)context).PoolCompletedObserved)
+                .Transition(Producing, Complete, context => ((OpeningFsmContext)context).ProductionTargetReached)
+                .BuildDefinition();
+            _definitionRegistered = true;
+        }
+    }
+
+    public void Dispose()
+    {
+        _fsmContext.IsValid = false;
+        BotFsmApi.Interaction.DestroyInstance(_fsmHandle);
+    }
+
+    private void PreparePlacementCandidates(NormalizedObservation observation)    {
         if (_queryPending || _placementQueryInFlight || _selectedPlacement is not null || _placementAttempts >= 3)
             return;
         var townHalls = observation.Units.Where(unit =>
@@ -372,7 +440,7 @@ public sealed class ZerglingOpeningRuntime
     public void OnQueryResult(ResponseQuery response)
     {
         _placementQueryInFlight = false;
-        if (_state != OpeningState.NeedPlacement || _builderTag == 0)
+        if (State != NeedPlacement || _builderTag == 0)
             return;
         var count = Math.Min(response?.Placements.Count ?? 0, _candidatePoints.Count);
         for (var i = 0; i < count; i++)
@@ -380,12 +448,12 @@ public sealed class ZerglingOpeningRuntime
             if (response.Placements[i].Result != ActionResult.Success)
                 continue;
             _selectedPlacement = _candidatePoints[i];
-            _state = OpeningState.PlacementReady;
+            _fsmContext.PlacementApproved = true;
             Console.WriteLine($"[ZergOpening] SC2 approved Spawning Pool placement ({_selectedPlacement.X:F1},{_selectedPlacement.Y:F1}).");
             return;
         }
         _builderTag = 0;
-        _state = OpeningState.NeedPlacement;
+        _fsmContext.BuildRejected = true;
         if (_placementAttempts < 3)
             _queryPending = false; // a fresh observation selects a fresh Drone/site set
         else
@@ -402,7 +470,7 @@ public sealed class ZerglingOpeningRuntime
             var result = response.Result[0];
             if (result == ActionResult.Success)
             {
-                _state = OpeningState.AwaitingPool;
+                _fsmContext.BuildAccepted = true;
                 Console.WriteLine("[ZergOpening] Spawning Pool build accepted; waiting for authoritative structure observation.");
             }
             else

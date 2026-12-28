@@ -1,10 +1,10 @@
 # PowerShell local match and evidence workflow
 
-**Purpose:** document the separate Windows operator tasks of updating source checkouts, launching one private local SC2 match through a .NET 10 development host, and optionally reviewing/syncing evidence to `development`. The double-click updater scans every direct Workshop checkout under the shared `Source` folder plus nested Git checkouts under each repo's `dependencies` folder. It fetches `origin/development` and safely advances local `development` refs where possible. The match launcher runs this workspace synchronization before dependency inspection, restore, tests, build, and launch; after the match it syncs only that run's diagnostics.
+**Purpose:** document the separate Windows operator tasks of updating source checkouts, launching one private local SC2 match through a .NET 10 development host, and optionally reviewing/syncing evidence to `development`. The double-click updater scans every direct Workshop checkout under the shared `Source` folder plus nested Git checkouts under each repo's `dependencies` folder. It fetches `origin/development` and safely advances local `development` refs where possible. The match launcher runs this workspace synchronization before a non-incremental LocalHost build and direct execution of the resulting assembly; after the match it syncs only that run's diagnostics.
 
 This is a local development workflow, not a deployment to Battle.net, ladder, tournament, or a hosted server. The LocalHost's no-argument mode launches its local bot-vs-built-in-computer path. Do not add ladder arguments.
 
-For the one-click operator path, use the race launcher documented in [Local match launchers](local-match-launchers.md). It updates clean development checkouts automatically, preserves dirty or divergent local source, and lets restore/tests/compiler decide whether that source can run. The manual steps below remain available for deliberate source updates, recovery, inspection, and optional evidence publication.
+For the one-click operator path, use the race launcher documented in [Local match launchers](local-match-launchers.md). It updates safe development checkouts automatically, preserves dirty or divergent local source, performs a non-incremental build, and executes the exact resulting LocalHost assembly. The manual steps below remain available for deliberate source updates, recovery, inspection, and optional evidence publication.
 
 ## Ground rules
 
@@ -114,7 +114,7 @@ The bot project uses Workshop source dependencies. A nested dependency is its ow
 
 ## 4. Run one local match and capture logs
 
-The double-click match launcher runs the regression suite as non-blocking diagnostics. A failing test is recorded in the run folder but does not prevent the LocalHost build or match launch. The LocalHost restore/compiler build remains a hard prerequisite: if the player cannot be built, there is no executable player to launch.
+The double-click match launcher does not make regression tests a launch gate. It performs a non-incremental Release build of LocalHost, then invokes the exact DLL emitted by that build. A failed build prevents launch; a successful build proceeds directly to LocalHost execution.
 
 To run the tests manually for diagnosis without treating their result as a launch gate:
 

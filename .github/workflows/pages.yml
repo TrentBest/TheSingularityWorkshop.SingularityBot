@@ -59,7 +59,7 @@ jobs:
           path: ./_site
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !contains(github.event.head_commit.message, '[no-pages-deploy]'))
     needs: build
     permissions:
       pages: write

@@ -137,7 +137,7 @@ public sealed class ProtossZealotOpeningRuntimeTests
         approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
         runtime.OnQueryResult(approved);
         Assert.Empty(AdvanceFrame(runtime, opening));
-        var build = Assert.Single(AdvanceFrame(runtime, opening));
+        Assert.Single(AdvanceFrame(runtime, opening));
         Assert.Equal("PylonSubmitted", runtime.State);
         var rejectedBuild = new ResponseAction();
         rejectedBuild.Result.Add(ActionResult.NotEnoughMinerals);

@@ -53,7 +53,7 @@ These are confirmed audit findings, not a claim that the entire repository has b
 2. **Protoss Zealot opening runtime — migrated on 2026-12-28:** `ProtossZealotOpeningRuntime` now derives its lifecycle from the integer-backed `SingularityBot.ProtossZealotOpening` FSM handle. The private `Stage` enum and direct stage mutation are removed. Pylon/Gateway placement and action evidence, power facts, producer reservations, and Zealot observations remain consumer-owned context facts. See the verification record below.
 3. **Production action batches:** `ProductionActionCoordinator` has a batch lifecycle status model. Move batch lifecycle authority into FSM_API; retain immutable intent, producer/resource/food reservations, per-producer evidence, action correlation, and observed/rejected facts in context. Derive diagnostic status from the FSM handle.
 4. **Barracks and expansion controllers — migrated on 2026-12-28:** `Sc2SecondBarracksController` and `Sc2ExpansionCommandCenterController` now derive lifecycle from integer-backed FSM_API handles in the existing production group. Action callback correlation, query facts, SC2 observations, worker reservations, and cooldown evidence remain context-owned. See the verification record below.
-5. **Opening rally:** inspect the pending-action enum and migrate it if it represents an authoritative multi-step lifecycle.
+5. **Opening rally — migrated on 2026-12-28:** `Sc2OpeningRallyController` now derives its persistent phase from the integer-backed `SingularityBot.OpeningRallyRestoration` FSM handle. The pending-action enum and parallel accepted boolean are removed; submission/result facts remain in the controller's `IStateContext`.
 6. **Scheduler:** verify every call site of alternate update helpers and prove one update per declared processing group per frame/observation.
 
 
@@ -111,6 +111,16 @@ These are confirmed audit findings, not a claim that the entire repository has b
 - **Exact code-head validation:** development commit `cd6c188b050131312db150ba2b533722abe90259`; Build workflow #3459 passed Debug, Release, local-host build, and all 881 tests; Sith Policy workflow #3921 passed; Studio Windows Build workflow #919 passed. The source dependency was FSM_API development `cee81bdc095edd940334d6e229f01e145a63d905`.
 - **Not established:** these checks do not claim a controlled/live SC2 match or replay. Runtime match behavior remains a separate verification gate.
 - **Issue #38:** controller lifecycle migration and test acceptance criteria are complete.
+## Opening rally lifecycle migration verification (2026-12-28)
+
+- **Definition:** `SingularityBot.OpeningRallyRestoration`, registered through `BotFsmApi` in the existing `UnitBehaviorCatalog.ProductionProcessingGroup` (`SingularityBot.Production`, `processRate: -1`).
+- **Authoritative states:** `AwaitingDispatch`, `RestoreSubmitted`, and `RestoreAccepted`. `IsRestoreAccepted` is derived from the FSM handle. The former `PendingAction` enum, `_restoreAccepted` boolean, and unused host submission latch are removed.
+- **Context facts:** same-frame submission request, correlated action-result receipt, and action-result success remain context-owned evidence. The one-time configuration-failure flag is diagnostic only, not lifecycle authority.
+- **Host lifetime/cadence:** `SingularityBot.OnStart` resets the controller handle for a new match; `OnEnd` disposes it. The controller does not tick its own group; the existing `OnFrame` scheduler advances the production group once.
+- **Tests:** builder-dispatch gating, one-command-at-a-time behavior, rejected-result retry, successful no-repeat, action result arriving before the first FSM update, and per-match reset. Test helpers advance the shared production group explicitly once per simulated frame.
+- **Validation:** Build #3471 passed Debug, Release, local-host build, and 884/884 tests at parent code head `e2c5790cefb7bf2f5b19577487a6137a08189259`. Sith Policy #3937 and Studio Windows Build #924 passed at exact current code head `ab1174f1056cf189c5cc558d47f9caedbe897083`. Build #3472 is still in progress at its checkout step, so a full exact-final-head test result is not yet established. FSM_API development dependency: `cee81bdc095edd940334d6e229f01e145a63d905`.
+- **Not established:** no controlled/live SC2 match or replay is claimed; action-result acceptance is not presented as a verified match outcome.
+
 ## Required implementation discipline
 
 1. Read the charter, this handoff, root `AGENTS.md`, the refactor plan, and the current FSM_API development source before stateful edits.

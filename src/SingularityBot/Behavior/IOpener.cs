@@ -33,9 +33,9 @@ public interface IOpener
 }
 
 /// <summary>
-/// Zergling opener adapter. The existing runtime remains responsible for the
-/// detailed build/production state machine; this adapter gives it the shared
-/// IOpener lifecycle without changing its proven query/result semantics.
+/// Zergling opener adapter. The runtime retains SC2-specific facts and evidence;
+/// its integer-backed FSM_API handle owns the build/production lifecycle. The
+/// host advances the shared Production group once per frame.
 /// </summary>
 public sealed class ZerglingOpener : IOpener
 {

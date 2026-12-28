@@ -37,7 +37,7 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
     [Fact]
     public void FallsBackToAnUnreservedScvWhenConstructionCrewAssignmentIsMissing()
     {
-        var controller = new Sc2ExpansionCommandCenterController();
+        using var controller = new Sc2ExpansionCommandCenterController();
         var assignments = new WorkerResourceAssignmentPlanner();
         var map = Map();
         var data = GameData();
@@ -48,7 +48,7 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
             Mineral(200, 34, 19), Mineral(201, 35, 19),
             Mineral(202, 36, 19), Mineral(203, 37, 19));
 
-        var action = controller.TryCreateAction(observation, map, data,
+        var action = Act(controller,observation, map, data,
             assignments, new HashSet<ulong>());
 
         Assert.Null(action);
@@ -60,7 +60,7 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
     [Fact]
     public void BuildsAndTracksExpansionCommandCenterAtPreservedSite()
     {
-        var controller = new Sc2ExpansionCommandCenterController();
+        using var controller = new Sc2ExpansionCommandCenterController();
         var assignments = new WorkerResourceAssignmentPlanner();
         var map = Map();
         var data = GameData();
@@ -70,7 +70,7 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
             Mineral(202, 36, 19), Mineral(203, 37, 19)
         };
 
-        Assert.Null(controller.TryCreateAction(Snapshot(400,
+        Assert.Null(Act(controller,Snapshot(400,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", 10, 10) }.Concat(minerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 }));
         Assert.Equal(20UL, controller.BuilderTag);
@@ -85,28 +85,28 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
         var site = controller.ExpansionLocation;
         Assert.NotNull(site);
 
-        var move = controller.TryCreateAction(Snapshot(400,
+        var move = Act(controller,Snapshot(400,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", 10, 10) }.Concat(minerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 });
         Assert.NotNull(move);
         Assert.Equal(16, move.ActionRaw.UnitCommand.AbilityId);
         controller.OnActionResult(ActionResult.Success, 100);
 
-        var build = controller.TryCreateAction(Snapshot(400,
+        var build = Act(controller,Snapshot(400,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", site.Value.X, site.Value.Y) }.Concat(minerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 });
         Assert.NotNull(build);
         Assert.Equal(318, build.ActionRaw.UnitCommand.AbilityId);
         controller.OnActionResult(ActionResult.Success, 101);
 
-        Assert.Null(controller.TryCreateAction(Snapshot(0,
+        Assert.Null(Act(controller,Snapshot(0,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", site.Value.X, site.Value.Y),
                 Fact(400, "CommandCenter", site.Value.X, site.Value.Y, 0.5f) }.Concat(minerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 }));
         Assert.True(controller.IsStarted);
         Assert.False(controller.IsComplete);
 
-        Assert.Null(controller.TryCreateAction(Snapshot(0,
+        Assert.Null(Act(controller,Snapshot(0,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", site.Value.X, site.Value.Y),
                 Fact(400, "CommandCenter", site.Value.X, site.Value.Y, 1f) }.Concat(minerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 }));
@@ -118,7 +118,7 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
     [Fact]
     public void ContinuesStreamingCommandCentersAfterThePreviousOneBecomesOperational()
     {
-        var controller = new Sc2ExpansionCommandCenterController();
+        using var controller = new Sc2ExpansionCommandCenterController();
         var assignments = new WorkerResourceAssignmentPlanner();
         var map = Map();
         var data = GameData();
@@ -128,7 +128,7 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
             Mineral(202, 36, 19), Mineral(203, 37, 19)
         };
 
-        Assert.Null(controller.TryCreateAction(Snapshot(400,
+        Assert.Null(Act(controller,Snapshot(400,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", 10, 10) }.Concat(firstMinerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 }));
         var firstQuery = controller.TakePlacementQuery(data);
@@ -138,18 +138,18 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
         controller.OnPlacementQueryResult(firstPlacement);
         var firstSite = controller.ExpansionLocation!.Value;
 
-        var move = controller.TryCreateAction(Snapshot(400,
+        var move = Act(controller,Snapshot(400,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", 10, 10) }.Concat(firstMinerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 });
         Assert.NotNull(move);
         controller.OnActionResult(ActionResult.Success, 100);
-        var build = controller.TryCreateAction(Snapshot(400,
+        var build = Act(controller,Snapshot(400,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", firstSite.X, firstSite.Y) }.Concat(firstMinerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 });
         Assert.NotNull(build);
         controller.OnActionResult(ActionResult.Success, 101);
 
-        Assert.Null(controller.TryCreateAction(Snapshot(0,
+        Assert.Null(Act(controller,Snapshot(0,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", firstSite.X, firstSite.Y),
                 Fact(400, "CommandCenter", firstSite.X, firstSite.Y, 1f) }.Concat(firstMinerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 }));
@@ -161,7 +161,7 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
             Mineral(500, 55, 25), Mineral(501, 56, 25),
             Mineral(502, 57, 25), Mineral(503, 58, 25)
         };
-        Assert.Null(controller.TryCreateAction(Snapshot(400,
+        Assert.Null(Act(controller,Snapshot(400,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", firstSite.X, firstSite.Y),
                 Fact(400, "CommandCenter", firstSite.X, firstSite.Y, 1f) }
                 .Concat(firstMinerals).Concat(secondMinerals).ToArray()),
@@ -179,7 +179,7 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
     [Fact]
     public void PreservesReservedMineralsBeforeIssuingTheNextCommandCenterBuild()
     {
-        var controller = new Sc2ExpansionCommandCenterController();
+        using var controller = new Sc2ExpansionCommandCenterController();
         var assignments = new WorkerResourceAssignmentPlanner();
         var map = Map();
         var data = GameData();
@@ -189,7 +189,7 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
             Mineral(202, 36, 19), Mineral(203, 37, 19)
         };
 
-        Assert.Null(controller.TryCreateAction(Snapshot(400,
+        Assert.Null(Act(controller,Snapshot(400,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", 10, 10) }.Concat(minerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 }, reservedMinerals: 100));
         Assert.Null(controller.BuilderTag);
@@ -198,7 +198,7 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
 
         // The builder is not reserved until 400 minerals are available above
         // the 100-mineral higher-priority commitment.
-        Assert.Null(controller.TryCreateAction(Snapshot(500,
+        Assert.Null(Act(controller,Snapshot(500,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", 10, 10) }.Concat(minerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 }, reservedMinerals: 100));
         Assert.Equal(20UL, controller.BuilderTag);
@@ -211,21 +211,134 @@ public sealed class Sc2ExpansionCommandCenterControllerTests
         controller.OnPlacementQueryResult(placement);
         var site = controller.ExpansionLocation!.Value;
 
-        var move = controller.TryCreateAction(Snapshot(500,
+        var move = Act(controller,Snapshot(500,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", 10, 10) }.Concat(minerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 }, reservedMinerals: 100);
         Assert.NotNull(move);
         controller.OnActionResult(ActionResult.Success, 100);
 
-        Assert.Null(controller.TryCreateAction(Snapshot(450,
+        Assert.Null(Act(controller,Snapshot(450,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", site.X, site.Y) }.Concat(minerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 }, reservedMinerals: 100));
 
-        var build = controller.TryCreateAction(Snapshot(500,
+        var build = Act(controller,Snapshot(500,
             new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", site.X, site.Y) }.Concat(minerals).ToArray()),
             map, data, assignments, new HashSet<ulong> { 20 }, reservedMinerals: 100);
         Assert.NotNull(build);
         Assert.Equal(318, build.ActionRaw.UnitCommand.AbilityId);
+    }
+
+    [Fact]
+    public void RejectedMoveAndBuildResultsReturnToRetryableFsmStates()
+    {
+        using var controller = new Sc2ExpansionCommandCenterController();
+        var assignments = new WorkerResourceAssignmentPlanner();
+        var map = Map();
+        var data = GameData();
+        var minerals = new[]
+        {
+            Mineral(200, 34, 19), Mineral(201, 35, 19),
+            Mineral(202, 36, 19), Mineral(203, 37, 19)
+        };
+        var far = Snapshot(400,
+            new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", 10, 10) }
+                .Concat(minerals).ToArray());
+
+        Assert.Null(Act(controller, far, map, data, assignments, new HashSet<ulong> { 20 }));
+        var query = controller.TakePlacementQuery(data);
+        Assert.NotNull(query);
+        controller.OnPlacementQueryResult(new ResponseQuery());
+        Assert.NotNull(controller.TakePlacementQuery(data));
+        var approved = new ResponseQuery();
+        approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
+        controller.OnPlacementQueryResult(approved);
+        var site = controller.ExpansionLocation!.Value;
+
+        var move = Act(controller, far, map, data, assignments, new HashSet<ulong> { 20 });
+        Assert.NotNull(move);
+        Assert.Equal("MoveSubmitted", controller.State);
+        controller.OnActionResult(ActionResult.Error, 100);
+        Assert.Null(Act(controller, far, map, data, assignments, new HashSet<ulong> { 20 }));
+        Assert.Equal("PlacementReady", controller.State);
+        Assert.Null(Act(controller, far, map, data, assignments, new HashSet<ulong> { 20 }));
+
+        var retryMove = Act(controller, far, map, data, assignments, new HashSet<ulong> { 20 });
+        Assert.NotNull(retryMove);
+        controller.OnActionResult(ActionResult.Success, 101);
+
+        var atSite = Snapshot(500,
+            new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", site.X, site.Y) }
+                .Concat(minerals).ToArray());
+        var build = Act(controller, atSite, map, data, assignments, new HashSet<ulong> { 20 });
+        Assert.NotNull(build);
+        controller.OnActionResult(ActionResult.Error, 102);
+        Assert.Null(Act(controller, atSite, map, data, assignments, new HashSet<ulong> { 20 }));
+        Assert.Equal("PlacementReady", controller.State);
+        Assert.Null(Act(controller, atSite, map, data, assignments, new HashSet<ulong> { 20 }));
+
+        var retryBuild = Act(controller, atSite, map, data, assignments, new HashSet<ulong> { 20 });
+        Assert.NotNull(retryBuild);
+        controller.OnActionResult(ActionResult.Success, 103);
+        Assert.Null(Act(controller, atSite, map, data, assignments, new HashSet<ulong> { 20 }));
+        Assert.Equal("BuildAccepted", controller.State);
+    }
+
+    [Fact]
+    public void BuilderLossReleasesReservationAndReturnsToSelection()
+    {
+        using var controller = new Sc2ExpansionCommandCenterController();
+        var assignments = new WorkerResourceAssignmentPlanner();
+        var map = Map();
+        var data = GameData();
+        var minerals = new[]
+        {
+            Mineral(200, 34, 19), Mineral(201, 35, 19),
+            Mineral(202, 36, 19), Mineral(203, 37, 19)
+        };
+
+        Assert.Null(Act(controller, Snapshot(500,
+            new[] { Fact(1, "CommandCenter", 10, 10), Fact(20, "SCV", 10, 10),
+                Fact(21, "SCV", 15, 15) }.Concat(minerals).ToArray()),
+            map, data, assignments, new HashSet<ulong> { 20 }));
+        Assert.Equal(20UL, controller.BuilderTag);
+        Assert.True(assignments.IsReserved(20));
+
+        Assert.Null(Act(controller, Snapshot(500,
+            new[] { Fact(1, "CommandCenter", 10, 10), Fact(21, "SCV", 15, 15) }
+                .Concat(minerals).ToArray()),
+            map, data, assignments, new HashSet<ulong> { 20 }));
+        Assert.Equal(21UL, controller.BuilderTag);
+        Assert.False(assignments.IsReserved(20));
+        Assert.True(assignments.IsReserved(21));
+        Assert.Equal("SelectingBuilder", controller.State);
+
+        Assert.Null(Act(controller, Snapshot(500,
+            new[] { Fact(1, "CommandCenter", 10, 10), Fact(21, "SCV", 15, 15) }
+                .Concat(minerals).ToArray()),
+            map, data, assignments, new HashSet<ulong> { 20 }));
+        Assert.Equal("AwaitingPlacementQuery", controller.State);
+        Assert.NotNull(controller.TakePlacementQuery(data));
+    }
+
+    private static SC2APIProtocol.Action Act(
+        Sc2ExpansionCommandCenterController controller,
+        NormalizedObservation observation,
+        SpatialMap map,
+        Sc2GameDataCatalog gameData,
+        WorkerResourceAssignmentPlanner assignments,
+        IReadOnlySet<ulong> constructionCrewTags,
+        BuildJobRuntime buildJobs = null,
+        ulong? preferredBuilderTag = null,
+        MapPoint? excludedConstructionAreaCenter = null,
+        float excludedConstructionAreaRadius = 0,
+        uint reservedMinerals = 0)
+    {
+        var action = controller.TryCreateAction(
+            observation, map, gameData, assignments, constructionCrewTags,
+            buildJobs, preferredBuilderTag, excludedConstructionAreaCenter,
+            excludedConstructionAreaRadius, reservedMinerals);
+        BotFsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+        return action;
     }
 
     private static SpatialMap Map() => new(

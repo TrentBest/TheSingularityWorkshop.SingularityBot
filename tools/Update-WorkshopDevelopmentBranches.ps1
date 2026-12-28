@@ -149,7 +149,7 @@ foreach ($repo in $repositories) {
                     if ($localPath.Code -ne 0) { continue }
                     $restoreSource = 'HEAD'
                 }
-                $restore = Invoke-Git -Repo $repo -Arguments @('restore', "--source=$restoreSource", '--worktree', '--', $deletedPath)
+                $restore = Invoke-Git -Repo $repo -Arguments @('restore', "--source=$restoreSource", '--staged', '--worktree', '--', $deletedPath)
                 if ($restore.Code -eq 0) {
                     Write-Host ("  RESTORED tracked deletion: {0} (source: {1})" -f $deletedPath, $restoreSource)
                 }

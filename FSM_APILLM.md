@@ -81,6 +81,21 @@ These are confirmed audit findings, not a claim that the entire repository has b
 - **Not established:** no controlled/live StarCraft II match or replay was produced by these checks. Runtime match behavior remains unverified.
 - **Issue #36:** both opener lifecycle migrations and their regression coverage are complete. Controlled match verification remains separate from this FSM ownership task.
 
+
+## Production batch lifecycle migration verification (2026-12-28)
+
+- **Definition:** `SingularityBot.ProductionActionBatch`, registered through `BotFsmApi` and instantiated once per accepted active batch.
+- **Processing:** existing `UnitBehaviorCatalog.ProductionProcessingGroup` (`SingularityBot.Production`) with `processRate: -1`; the coordinator does not call `Update` or add a scheduler.
+- **Authoritative states:** `Reserved`, `Submitted`, `PartiallyResolved`, `AwaitingObservation`, `Observed`, and `Rejected`. The public `ProductionActionBatchStatus` enum remains only as a snapshot projection. `PendingBatch.Status` has been removed.
+- **Context facts:** per-producer result disposition, observed-order evidence, submission handoff, resource shares, producer reservations, and diagnostic text remain application-owned facts. Transition guards derive from these facts; unknown results do not resolve an action.
+- **Blocked preflight:** `Blocked` remains a diagnostic-only status and creates no FSM instance.
+- **Terminal/lifetime cleanup:** entering `Observed` or `Rejected` snapshots the handle-derived status, releases the batch reservation, removes the active entry, and destroys the handle. The integer runtime defers that removal safely while its update is in progress. `Clear` and `Dispose` destroy every remaining handle and release reservations.
+- **Tests:** existing multi-producer contention and reservation tests now tick the existing production group; added handle-count assertions cover blocked preflight, terminal retirement, `Clear`, and `Dispose`. Coverage includes partial result order, unknown results, observation-first resolution, rejection, idempotency, and accepted-but-unobserved reservations.
+- **Files changed:** `src/SingularityBot/Behavior/ProductionActionCoordinator.cs` and `tests/SingularityBot.Tests/ProductionActionCoordinatorTests.cs`.
+- **Exact-commit validation:** development commit `708cc323d0a1f3171de78fcc4ae18687146d0292`; Build workflow #3440 and Sith Policy #3901 passed. Build #3440 includes Debug, Release, local-host build, and the full test step.
+- **Not established:** the coordinator remains the preparation/resolution boundary; these checks do not claim a live SC2 match or a host integration that does not exist.
+- **Issue #37:** migration and test acceptance criteria are complete.
+
 ## Required implementation discipline
 
 1. Read the charter, this handoff, root `AGENTS.md`, the refactor plan, and the current FSM_API development source before stateful edits.

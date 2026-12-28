@@ -1,5 +1,20 @@
 # Repository Instructions for AI Agents
 
+## Architecture authority: FSM_API is the default state owner — mandatory
+
+Read [docs/fsm-state-authority-charter.md](docs/fsm-state-authority-charter.md) before designing, adding, or changing stateful behavior. This charter is a mandatory project-owner architecture decision.
+
+- Use the Workshop's integer-backed FSM_API for meaningful lifecycle, behavioral, workflow, coordination, and decision state.
+- When the choice is close, choose FSM_API. Convenience, familiarity, fewer lines of code, or an existing enum/boolean implementation do not justify a custom state machine.
+- Do not create private FSM engines, parallel lifecycle enums, shadow status fields, ad hoc transition dispatchers, or a second scheduler.
+- Keep observations, facts, protocol payloads, action-result correlation, reservations, and evidence in the owning context. FSM_API owns authoritative lifecycle state and transitions; guards consume context facts.
+- Preserve the established command boundary. A submitted SC2 action is not proof of completion; reconcile action results and authoritative observations.
+- Advance each processing group through one authoritative host scheduler exactly once per frame/observation.
+- A non-FSM exception is allowed only for a minimal implementation detail with a demonstrable disproportionate FSM_API performance/allocation cost, no lifecycle semantics, and a documented rationale. If uncertain, use FSM_API.
+- Before implementation, inspect existing definitions, handles, contexts, call sites, tests, and the current FSM_API `development` source. Reuse the existing thin `BotFsmApi` adapter where appropriate; do not turn it into another runtime.
+- Every state migration must include behavioral parity and relevant deterministic transition/evidence/scheduler tests. A green build alone does not establish correct match behavior.
+- The implementing agent is responsible for following this architecture and reporting exact files, FSM definitions/handles/groups, residual exceptions, tests, and unverified live behavior. Architecture deviations require explicit project-owner authorization; do not silently invent exceptions.
+
 ## Package-aware release branch semantics — mandatory
 
 The permanent branch target is exactly `master` and `development`. Do not create additional persistent branches. Work on `development` unless the owner explicitly authorizes another branch.

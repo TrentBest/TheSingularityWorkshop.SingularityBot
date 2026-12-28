@@ -142,7 +142,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private bool _spatialDiagnosticsReported;
     private readonly Sc2OpeningProductionController _openingProduction = new();
     private readonly Sc2OpeningRallyController _openingRally = new();
-    private bool _openingRallyActionSubmitted;
     private bool _openingProductionActionSubmitted;
     private bool _scvTrainingOrderObserved;
     private bool _initialScvProductionObserved;
@@ -490,6 +489,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         // A bot instance may be reused by a host. Never carry a query assembled
         // for the previous match into the next match's callback stream.
         _pendingQuery = null;
+        _openingRally.Reset();
         _barracksProduction.Reset();
         _muleLifetime.Reset();
         _medivacSupport.Reset();
@@ -1203,7 +1203,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             _gameData,
             assignments,
             _openingBuilder.IsDispatched);
-        _openingRallyActionSubmitted = rallyAction is not null;
         if (rallyAction is not null) RegisterActionResultRoute(rallyAction, result => _openingRally.OnActionResult(result));
         if (rallyAction is not null)
         {
@@ -2430,7 +2429,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 route.Resolve(null);
             _actionResultRoutes.Clear();
             _submittedOrbitalSupportAction = null;
-            _openingRallyActionSubmitted = false;
             _openingProductionActionSubmitted = false;
             _openingSprayActionSubmitted = false;
             _openingBuilderActionSubmitted = false;
@@ -3104,6 +3102,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         _currentStrategyEvidence = Array.Empty<StrategyEvidence>();
         _buildings.Clear();
         _openingProduction.Dispose();
+        _openingRally.Dispose();
         _openingBuilder.Dispose();
         _supplyDepotExpansion.Dispose();
         _thirdSupplyDepot.Dispose();

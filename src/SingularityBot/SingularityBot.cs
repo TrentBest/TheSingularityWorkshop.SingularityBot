@@ -1476,7 +1476,13 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 _initialScvProductionObserved,
                 _workerAssignments);
             sprayAction = _openingSpray.TryCreateAction(normalized, _gameData, _workerAssignments);
-            if (sprayAction is not null) RegisterActionResultRoute(sprayAction, result => _openingSpray.OnActionResult(result, _workerAssignments));
+            if (sprayAction is not null)
+            {
+                if (_openingSpray.IsSmartSubmissionRequested)
+                    RegisterActionResultRoute(sprayAction, result => _openingSpray.OnSmartActionResult(result, _workerAssignments));
+                else
+                    RegisterActionResultRoute(sprayAction, result => _openingSpray.OnSprayActionResult(result, _workerAssignments));
+            }
 
             var supplementalWorkerTags = assignments.Values
                 .Where(assignment => assignment.IsSupplementalWorker)

@@ -19,8 +19,8 @@ public sealed class Sc2OpeningRallyController : IDisposable
     private static readonly object DefinitionSync = new();
     private static bool _definitionRegistered;
 
-    private RallyContext _context;
-    private BotFsmHandle _handle;
+    private RallyContext _context = null!;
+    private BotFsmHandle _handle = null!;
     private bool _disposed;
     private bool _configurationFailureReported;
 
@@ -109,12 +109,13 @@ public sealed class Sc2OpeningRallyController : IDisposable
         if (!townHallVisible || !mineralStillVisible)
             return null;
 
-        _context.SubmissionRequested = true;
-        Console.WriteLine($"[Opening] Restoring Command Center {originalMineral.TownHallTag} worker rally to observed mineral {originalMineral.MineralTag} after builder dispatch.");
-        return CreateUnitTargetCommand(
+        var action = CreateUnitTargetCommand(
             originalMineral.TownHallTag,
             checked((int)gameData.RallyWorkersAbilityId.Value),
             originalMineral.MineralTag);
+        _context.SubmissionRequested = true;
+        Console.WriteLine($"[Opening] Restoring Command Center {originalMineral.TownHallTag} worker rally to observed mineral {originalMineral.MineralTag} after builder dispatch.");
+        return action;
     }
 
     /// <summary>

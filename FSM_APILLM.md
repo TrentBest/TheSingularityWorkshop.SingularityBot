@@ -41,6 +41,8 @@ Existing integrations include unit behavior, build jobs, building behavior, open
 
 `SingularityBot.OnFrame` is the live SC2 frame owner. It advances declared processing groups through FSM_API. Do not add another scheduler or tick the same group twice.
 
+The current live host path iterates `ProcessGroupsThisFrame` once and calls `FsmApi.Interaction.Update(pg)` once for each entry. `UnitBehaviorCatalog.ProcessGroupsThisFrame` declares seven distinct groups, including `SingularityBot.Production`. The inspected host path does not call the alternate `UnitBehaviorRuntime.Update()`, `UpdateGroup()`, or `UpdateRepair()` helpers, nor `BotFsmApi.Interaction.UpdateAll()`. Those helpers remain exposed and can advance shared groups; they must not be layered onto the live host loop. This records the inspected host call path, not an exhaustive claim that no external or test caller can invoke the helpers.
+
 Runtime helper methods that can advance shared groups are not permission to add alternate live ticking paths. Check all call sites before changing scheduler ownership. If an opener lifecycle is migrated, integrate exactly one deterministic FSM_API update into its existing host path or an explicitly owned processing group.
 
 ## Confirmed migration targets
@@ -93,6 +95,7 @@ These are confirmed audit findings, not a claim that the entire repository has b
 - **Tests:** existing multi-producer contention and reservation tests now tick the existing production group; added handle-count assertions cover blocked preflight, terminal retirement, `Clear`, and `Dispose`. Coverage includes partial result order, unknown results, observation-first resolution, rejection, idempotency, and accepted-but-unobserved reservations.
 - **Files changed:** `src/SingularityBot/Behavior/ProductionActionCoordinator.cs` and `tests/SingularityBot.Tests/ProductionActionCoordinatorTests.cs`.
 - **Exact-commit validation:** development commit `708cc323d0a1f3171de78fcc4ae18687146d0292`; Build workflow #3440 and Sith Policy #3901 passed. Build #3440 includes Debug, Release, local-host build, and the full test step.
+- **Late-evidence/result-order follow-up (2026-12-28):** added `RejectedAction_IgnoresLateObservationAndRetiresTerminalHandle` and `PartialBatch_RejectThenAcceptRetainsOnlyUnresolvedReservation`. These cover rejection followed by late observation/duplicate callbacks, terminal handle retirement after FSM_API's deferred update boundary, and the reverse ordering of partial results. Exact development head `8afc963cc4823dbb2920e4e0f3c627a88f7a5ae0` passed Build workflow #3466 (Debug, Release, local-host build, 883/883 tests) and Sith Policy #3930. FSM_API development dependency: `cee81bdc095edd940334d6e229f01e145a63d905`.
 - **Not established:** the coordinator remains the preparation/resolution boundary; these checks do not claim a live SC2 match or a host integration that does not exist.
 - **Issue #37:** migration and test acceptance criteria are complete.
 

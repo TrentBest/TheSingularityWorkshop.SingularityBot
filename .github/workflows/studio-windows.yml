@@ -137,7 +137,7 @@ jobs:
           $launcherSource = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools/Run-LocalMatch.ps1') -Raw
           # Match the selected Zerg mode independently of PowerShell variable
           # interpolation and formatting changes in the launcher source.
-          $zergModePattern = "(?s)'Zerg'\\s*\\{.*?'--race=Zerg'.*?'--mode=zerg\\.zergling\\.v1'.*?\\}"
+          $zergModePattern = "(?s)'Zerg'\s*\{.*?'--race=Zerg'.*?'--mode=zerg\.zergling\.v1'.*?\}"
           if ($launcherSource -notmatch $zergModePattern) {
             throw 'Standard Zerg mode must explicitly select the registered zerg.zergling.v1 opener.'
           }

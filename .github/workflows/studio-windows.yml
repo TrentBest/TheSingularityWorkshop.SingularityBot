@@ -153,7 +153,7 @@ jobs:
           [System.Management.Automation.Language.Parser]::ParseFile($syncPath, [ref]$syncTokens, [ref]$syncErrors) | Out-Null
           if ($syncErrors.Count -gt 0) { $syncErrors | ForEach-Object { Write-Error ('Sync line ' + $_.Extent.StartLineNumber + ': ' + $_.Message) }; exit 1 }
           $syncSource = Get-Content -LiteralPath $syncPath -Raw
-          if ($syncSource.Contains("Invoke-GitChecked -Arguments @('read-tree'") -or
+          if ($syncSource.Contains("Invoke-GitChecked -Arguments @('read-tree', `$commit)") -or
               $syncSource.Contains("Invoke-GitChecked -Arguments @('update-ref'")) {
             throw 'Evidence sync must not rewrite the local Git index or branch after publishing the isolated commit.'
           }

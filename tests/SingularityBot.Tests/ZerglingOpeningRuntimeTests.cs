@@ -10,7 +10,7 @@ public sealed class ZerglingOpeningRuntimeTests
     [Fact]
     public void Runtime_QueriesPoolPlacementBuildsWithDroneThenTrainsZergling()
     {
-        using var runtime = CreateRuntime();
+        using using var runtime = CreateRuntime();
         var opening = Observation(
             300, 0, 12, 14,
             Unit(1, "Hatchery"),
@@ -52,7 +52,9 @@ public sealed class ZerglingOpeningRuntimeTests
             Unit(5, "SpawningPool"),
             Unit(6, "Larva"),
             Unit(7, "Larva"));
-        var production = runtime.OnFrame(poolReady);
+        Assert.Empty(AdvanceFrame(runtime, poolReady));
+        Assert.Equal("AwaitingPool", runtime.State);
+        var production = AdvanceFrame(runtime, poolReady);
         Assert.Single(production);
         Assert.Equal(1343, production[0].ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(6ul, Assert.Single(production[0].ActionRaw.UnitCommand.UnitTags));
@@ -61,7 +63,7 @@ public sealed class ZerglingOpeningRuntimeTests
         runtime.OnActionResult(null);
         // The other Larva must not be used while the first order is accepted
         // but not yet represented by authoritative Egg evidence.
-        Assert.Empty(runtime.OnFrame(poolReady));
+        Assert.Empty(AdvanceFrame(runtime, poolReady));
 
         var eggObserved = Observation(
             50, 0, 13, 14,
@@ -72,14 +74,14 @@ public sealed class ZerglingOpeningRuntimeTests
                 HasOrders = true,
                 Orders = new[] { new UnitOrderObservationFacts(1343, null, null, null) }
             });
-        Assert.Empty(runtime.OnFrame(eggObserved));
+        Assert.Empty(AdvanceFrame(runtime, eggObserved));
         Assert.Equal("Complete", runtime.State);
     }
 
     [Fact]
     public void Runtime_PrefersPoolPlacementBesideMineralLineGeyser()
     {
-        var runtime = CreateRuntime();
+        using var runtime = CreateRuntime();
         var hatchery = Unit(1, "Hatchery") with { PositionX = 20, PositionY = 20 };
         var drone = Unit(2, "Drone") with { PositionX = 20, PositionY = 20 };
         var minerals = Enumerable.Range(10, 8)
@@ -99,7 +101,7 @@ public sealed class ZerglingOpeningRuntimeTests
         };
         var opening = Observation(300, 0, 12, 14, new[] { hatchery, drone, geyser }.Concat(minerals).ToArray());
 
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         var query = runtime.TakeQueryRequest();
 
         Assert.NotNull(query);
@@ -111,10 +113,10 @@ public sealed class ZerglingOpeningRuntimeTests
     [Fact]
     public void Runtime_DoesNotBuildUntilPlacementQueryApprovesASite()
     {
-        var runtime = CreateRuntime();
+        using var runtime = CreateRuntime();
         var opening = Observation(300, 0, 12, 14,
             Unit(1, "Hatchery"), Unit(2, "Drone"));
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         var query = runtime.TakeQueryRequest();
         Assert.NotNull(query);
 
@@ -123,7 +125,7 @@ public sealed class ZerglingOpeningRuntimeTests
             rejected.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         runtime.OnQueryResult(rejected);
 
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         Assert.Equal("NeedPlacement", runtime.State);
         Assert.NotNull(runtime.TakeQueryRequest());
     }
@@ -131,22 +133,23 @@ public sealed class ZerglingOpeningRuntimeTests
     [Fact]
     public void Runtime_KeepsBuildSubmissionLatchedWhenActionResultIsMissing()
     {
-        var runtime = CreateRuntime();
+        using var runtime = CreateRuntime();
         var opening = Observation(300, 0, 12, 14,
             Unit(1, "Hatchery"), Unit(2, "Drone"));
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         var query = runtime.TakeQueryRequest();
         var approved = new ResponseQuery();
         approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
         for (var i = 1; i < query.Placements.Count; i++)
             approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         runtime.OnQueryResult(approved);
+        Assert.Empty(AdvanceFrame(runtime, opening)); // FSM_API consumes placement evidence in the existing production-group tick.
         Assert.Empty(AdvanceFrame(runtime, opening)); // Advance the existing production group exactly once.
-        Assert.Single(runtime.OnFrame(opening));
+        Assert.Single(AdvanceFrame(runtime, opening));
 
         runtime.OnActionResult(null);
 
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         Assert.Equal("BuildSubmitted", runtime.State);
         Assert.Null(runtime.TakeQueryRequest());
     }
@@ -154,17 +157,18 @@ public sealed class ZerglingOpeningRuntimeTests
     [Fact]
     public void Runtime_ReplacesConsumedDroneExactlyOnceAfterDeadTagAndEggEvidence()
     {
-        var runtime = CreateRuntime();
+        using var runtime = CreateRuntime();
         var opening = Observation(300, 0, 12, 14,
             Unit(1, "Hatchery"), Unit(2, "Drone"), Unit(4, "Larva"));
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         var query = runtime.TakeQueryRequest();
         var approved = new ResponseQuery();
         approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
         for (var i = 1; i < query.Placements.Count; i++)
             approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         runtime.OnQueryResult(approved);
-        Assert.Single(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening)); // FSM_API consumes placement evidence in the existing production-group tick.
+        Assert.Single(AdvanceFrame(runtime, opening));
 
         var buildAccepted = new ResponseAction();
         buildAccepted.Result.Add(ActionResult.Success);
@@ -173,7 +177,7 @@ public sealed class ZerglingOpeningRuntimeTests
         var consumed = ObservationWithDeadTags(
             100, 0, 12, 14, new HashSet<ulong> { 2 },
             Unit(1, "Hatchery"), Unit(6, "Larva"));
-        var replacement = Assert.Single(runtime.OnFrame(consumed));
+        var replacement = Assert.Single(AdvanceFrame(runtime, consumed));
         Assert.Equal(1345, replacement.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(6ul, Assert.Single(replacement.ActionRaw.UnitCommand.UnitTags));
 
@@ -190,8 +194,8 @@ public sealed class ZerglingOpeningRuntimeTests
             50, 0, 13, 14, new HashSet<ulong> { 2 },
             Unit(1, "Hatchery"), replacementEgg, Unit(7, "Larva"));
 
-        Assert.Empty(runtime.OnFrame(eggObserved));
-        Assert.Empty(runtime.OnFrame(eggObserved));
+        Assert.Empty(AdvanceFrame(runtime, eggObserved));
+        Assert.Empty(AdvanceFrame(runtime, eggObserved));
         Assert.Equal("AwaitingPool", runtime.State);
         Assert.True(runtime.CanProduceWorkersWhilePoolConstructs);
     }
@@ -199,17 +203,18 @@ public sealed class ZerglingOpeningRuntimeTests
     [Fact]
     public void Runtime_RecognizesConsumedDroneWhenItsTagMorphsIntoTheStructure()
     {
-        var runtime = CreateRuntime();
+        using var runtime = CreateRuntime();
         var opening = Observation(300, 0, 12, 14,
             Unit(1, "Hatchery"), Unit(2, "Drone"), Unit(4, "Larva"));
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         var query = runtime.TakeQueryRequest();
         var approved = new ResponseQuery();
         approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
         for (var i = 1; i < query.Placements.Count; i++)
             approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         runtime.OnQueryResult(approved);
-        Assert.Single(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening)); // FSM_API consumes placement evidence in the existing production-group tick.
+        Assert.Single(AdvanceFrame(runtime, opening));
 
         var buildAccepted = new ResponseAction();
         buildAccepted.Result.Add(ActionResult.Success);
@@ -219,7 +224,7 @@ public sealed class ZerglingOpeningRuntimeTests
         var morphObserved = Observation(
             100, 0, 12, 14,
             Unit(1, "Hatchery"), morphedPool, Unit(6, "Larva"));
-        var replacement = Assert.Single(runtime.OnFrame(morphObserved));
+        var replacement = Assert.Single(AdvanceFrame(runtime, morphObserved));
 
         Assert.Equal(1345, replacement.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(6ul, Assert.Single(replacement.ActionRaw.UnitCommand.UnitTags));
@@ -228,17 +233,18 @@ public sealed class ZerglingOpeningRuntimeTests
     [Fact]
     public void Runtime_ReconcilesCompletedPoolBeforeReplacementWhenBuildCallbackIsMissing()
     {
-        var runtime = CreateRuntime();
+        using var runtime = CreateRuntime();
         var opening = Observation(300, 0, 12, 14,
             Unit(1, "Hatchery"), Unit(2, "Drone"), Unit(4, "Larva"));
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         var query = runtime.TakeQueryRequest();
         var approved = new ResponseQuery();
         approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
         for (var i = 1; i < query.Placements.Count; i++)
             approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         runtime.OnQueryResult(approved);
-        Assert.Single(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening)); // FSM_API consumes placement evidence in the existing production-group tick.
+        Assert.Single(AdvanceFrame(runtime, opening));
 
         // Deliberately omit OnActionResult: completed structure evidence must
         // supersede the missing callback before replacement processing.
@@ -246,7 +252,7 @@ public sealed class ZerglingOpeningRuntimeTests
             100, 0, 12, 14, new HashSet<ulong> { 2 },
             Unit(1, "Hatchery"), Unit(5, "SpawningPool"), Unit(6, "Larva"));
 
-        var replacement = Assert.Single(runtime.OnFrame(completedPool));
+        var replacement = Assert.Single(AdvanceFrame(runtime, completedPool));
 
         Assert.Equal(1345, replacement.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(6ul, Assert.Single(replacement.ActionRaw.UnitCommand.UnitTags));
@@ -256,24 +262,25 @@ public sealed class ZerglingOpeningRuntimeTests
     [Fact]
     public void Runtime_ReconcilesReplacementEggWhenActionCallbackIsMissing()
     {
-        var runtime = CreateRuntime();
+        using var runtime = CreateRuntime();
         var opening = Observation(300, 0, 12, 14,
             Unit(1, "Hatchery"), Unit(2, "Drone"), Unit(4, "Larva"));
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         var query = runtime.TakeQueryRequest();
         var approved = new ResponseQuery();
         approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
         for (var i = 1; i < query.Placements.Count; i++)
             approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         runtime.OnQueryResult(approved);
-        Assert.Single(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening)); // FSM_API consumes placement evidence in the existing production-group tick.
+        Assert.Single(AdvanceFrame(runtime, opening));
 
         // No build callback: SC2's completed Pool and consumed-Drone evidence
         // must still allow one replacement order.
         var consumed = ObservationWithDeadTags(
             100, 0, 12, 14, new HashSet<ulong> { 2 },
             Unit(1, "Hatchery"), Unit(5, "SpawningPool"), Unit(6, "Larva"));
-        var replacement = Assert.Single(runtime.OnFrame(consumed));
+        var replacement = Assert.Single(AdvanceFrame(runtime, consumed));
         Assert.Equal(1345, replacement.ActionRaw.UnitCommand.AbilityId);
 
         // Deliberately omit the replacement action callback too. The Egg is
@@ -288,32 +295,33 @@ public sealed class ZerglingOpeningRuntimeTests
             50, 0, 13, 14, new HashSet<ulong> { 2 },
             Unit(1, "Hatchery"), Unit(5, "SpawningPool"), replacementEgg, Unit(7, "Larva"));
 
-        var resumedProduction = Assert.Single(runtime.OnFrame(eggObserved));
+        var resumedProduction = Assert.Single(AdvanceFrame(runtime, eggObserved));
         Assert.Equal(1343, resumedProduction.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(7ul, Assert.Single(resumedProduction.ActionRaw.UnitCommand.UnitTags));
-        Assert.Empty(runtime.OnFrame(eggObserved));
+        Assert.Empty(AdvanceFrame(runtime, eggObserved));
         Assert.Equal("Producing", runtime.State);
     }
 
     [Fact]
     public void Runtime_KeepsReplacementReservationWhenCallbackAndEggEvidenceAreMissing()
     {
-        var runtime = CreateRuntime();
+        using var runtime = CreateRuntime();
         var opening = Observation(300, 0, 12, 14,
             Unit(1, "Hatchery"), Unit(2, "Drone"), Unit(4, "Larva"));
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         var query = runtime.TakeQueryRequest();
         var approved = new ResponseQuery();
         approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
         for (var i = 1; i < query.Placements.Count; i++)
             approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         runtime.OnQueryResult(approved);
-        Assert.Single(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening)); // FSM_API consumes placement evidence in the existing production-group tick.
+        Assert.Single(AdvanceFrame(runtime, opening));
 
         var consumed = ObservationWithDeadTags(
             100, 0, 12, 14, new HashSet<ulong> { 2 },
             Unit(1, "Hatchery"), Unit(5, "SpawningPool"), Unit(6, "Larva"));
-        var replacement = Assert.Single(runtime.OnFrame(consumed));
+        var replacement = Assert.Single(AdvanceFrame(runtime, consumed));
         Assert.Equal(1345, replacement.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(6ul, Assert.Single(replacement.ActionRaw.UnitCommand.UnitTags));
 
@@ -322,31 +330,32 @@ public sealed class ZerglingOpeningRuntimeTests
         var unresolved = ObservationWithDeadTags(
             50, 0, 13, 14, new HashSet<ulong> { 2 },
             Unit(1, "Hatchery"), Unit(5, "SpawningPool"), Unit(7, "Larva"));
-        Assert.Empty(runtime.OnFrame(unresolved));
-        Assert.Empty(runtime.OnFrame(unresolved));
+        Assert.Empty(AdvanceFrame(runtime, unresolved));
+        Assert.Empty(AdvanceFrame(runtime, unresolved));
         Assert.Equal("Producing", runtime.State);
     }
 
     [Fact]
     public void Runtime_DoesNotRetryAcceptedPoolBuildBeforeStructureEvidence()
     {
-        var runtime = CreateRuntime();
+        using var runtime = CreateRuntime();
         var opening = Observation(300, 0, 12, 14,
             Unit(1, "Hatchery"), Unit(2, "Drone"));
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         var query = runtime.TakeQueryRequest();
         var approved = new ResponseQuery();
         approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
         for (var i = 1; i < query.Placements.Count; i++)
             approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         runtime.OnQueryResult(approved);
-        Assert.Single(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening)); // FSM_API consumes placement evidence in the existing production-group tick.
+        Assert.Single(AdvanceFrame(runtime, opening));
 
         var accepted = new ResponseAction();
         accepted.Result.Add(ActionResult.Success);
         runtime.OnActionResult(accepted);
 
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         Assert.Equal("AwaitingPool", runtime.State);
         Assert.Null(runtime.TakeQueryRequest());
     }

@@ -85,8 +85,8 @@ The following are known audit findings and migration targets, not a claim that t
 | Zergling opening runtime | Replace private opening-phase enum as lifecycle authority with integer-backed FSM_API; retain SC2 facts, reservations, and action/observation evidence in context. |
 | Protoss Zealot opening runtime | Replace private stage enum as lifecycle authority with FSM_API and context guards. |
 | Production action coordinator | Move batch lifecycle authority into FSM_API; retain immutable intent, reservations, action correlation, and evidence in context. Derive diagnostic status from the FSM. |
-| Second Barracks controller | Audit pending move/build lifecycle and related flags; model meaningful lifecycle in FSM_API without converting raw evidence flags indiscriminately. |
-| Expansion Command Center controller | Same treatment: FSM for lifecycle, context for query/action evidence. |
+| Second Barracks controller | Migrated on 2026-12-28: integer-backed FSM_API lifecycle for selecting, query, move/build, observed construction, sequential targets, and terminal four-Barracks completion; SC2 facts and callback correlation remain in context. |
+| Expansion Command Center controller | Migrated on 2026-12-28: integer-backed FSM_API lifecycle with a fresh handle per completed expansion cycle; query/action facts and completed-site history remain in context. |
 | Opening rally controller | Audit pending-action enum and migrate if it represents a multi-step lifecycle. |
 | Scheduling | Keep one frame/observation owner. Prove that alternate update helpers cannot double-tick shared groups. |
 
@@ -116,3 +116,4 @@ This charter does not authorize changing immutable release branches, publishing 
 ## 10. Change history
 
 - 2026-12-27: Recorded the project owner's explicit direction that FSM_API is the default state authority across SingularityBot and participating Workshop components; close decisions favor FSM_API, with only narrowly justified minimal-performance exceptions.
+- 2026-12-28: Recorded completion of the second Barracks and expansion Command Center lifecycle migrations into the existing integer-backed FSM_API integration; callback correlation and SC2 evidence remain context-owned.

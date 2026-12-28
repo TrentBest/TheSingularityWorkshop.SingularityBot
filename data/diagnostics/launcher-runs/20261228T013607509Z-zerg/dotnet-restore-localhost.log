@@ -1,0 +1,14 @@
+  Determining projects to restore...
+  Restored <LOCAL_PATH>\desktop\workshop02\source\TheSingularityWorkshop.FSM_Serialization\TheSingularityWorkshop.FSM_Serialization.csproj (in 169 ms).
+  Restored <LOCAL_PATH>\desktop\workshop02\source\TheSingularityWorkshop.Economy\TheSingularityWorkshop.Economy.csproj (in 169 ms).
+  Restored <LOCAL_PATH>\desktop\workshop02\source\TheSingularityWorkshop.DataWarehouse\src\TheSingularityWorkshop.DataWarehouse\TheSingularityWorkshop.DataWarehouse.csproj (in 169 ms).
+  Restored <LOCAL_PATH>\desktop\workshop02\source\FSM_UserIO\TheSingularityWorkshop.FSM_UserIO.csproj (in 169 ms).
+  Restored <LOCAL_PATH>\desktop\workshop02\source\TheSingularityWorkshop.HeadlessAi\src\TheSingularityWorkshop.HeadlessAi\TheSingularityWorkshop.HeadlessAi.csproj (in 168 ms).
+  Restored <LOCAL_PATH>\desktop\workshop02\source\TheSingularityWorkshop.FSM_Execution\src\Execution.Workflow\Execution.Workflow.csproj (in 180 ms).
+  Restored <LOCAL_PATH>\src\SC2APIProtocol\SC2APIProtocol.csproj (in 537 ms).
+  Restored <LOCAL_PATH>\desktop\workshop02\source\TheSingularityWorkshop.FSM_COS\src\FSM_COS\FSM_COS.csproj (in 538 ms).
+  Restored <LOCAL_PATH>\src\SC2API.CSharp\SC2API.CSharp.csproj (in 538 ms).
+  Restored <LOCAL_PATH>\desktop\workshop02\source\FSM_API\FSM_API\FSM_API.csproj (in 479 ms).
+  Restored <LOCAL_PATH>\src\SingularityBot.LocalHost\SingularityBot.LocalHost.csproj (in 540 ms).
+  Restored <LOCAL_PATH>\src\SingularityBot\SingularityBot.csproj (in 540 ms).
+  2 of 14 projects are up-to-date for restore.

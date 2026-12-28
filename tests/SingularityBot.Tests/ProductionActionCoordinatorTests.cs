@@ -62,6 +62,7 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(
             ProductionActionBatchStatus.Observed,
             Assert.Single(coordinator.Diagnostics).Status);
+        AdvanceProductionGroup(coordinator);
     }
 
     [Fact]
@@ -101,6 +102,7 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(
             ProductionActionBatchStatus.Rejected,
             Assert.Single(coordinator.Diagnostics).Status);
+        AdvanceProductionGroup(coordinator);
     }
 
     [Fact]
@@ -186,6 +188,7 @@ public sealed class ProductionActionCoordinatorTests
             "observed-ling", 7, ProductionActionResultDisposition.Accepted));
         Assert.Equal(ProductionActionBatchStatus.Observed,
             Assert.Single(coordinator.Diagnostics).Status);
+        AdvanceProductionGroup(coordinator);
     }
 
     [Fact]
@@ -213,6 +216,45 @@ public sealed class ProductionActionCoordinatorTests
 
         Assert.Equal(1, coordinator.Diagnostics.Count);
         Assert.Single(coordinator.Diagnostics[0].Actions);
+    }
+
+    [Fact]
+    public void ClearAndDisposeReleaseBatchHandlesAndBlockedPreflightCreatesNone()
+    {
+        var groupId = BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(),
+            new ProductionProducerReservationLedger());
+        var baselineHandles = TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId);
+        var observation = Observation(50, 10, 20, 31);
+
+        Assert.False(coordinator.TryPrepare(
+            new ProductionIntent("blocked", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(), observation,
+            new HashSet<ulong>(), true, null, out _, out _));
+        Assert.Equal(baselineHandles, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("clear-me", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(), observation,
+            new HashSet<ulong>(), false, null, out _, out var reason), reason);
+        Assert.Equal(baselineHandles + 1, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+        coordinator.Clear();
+        Assert.Equal(baselineHandles, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.Empty(coordinator.Diagnostics);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("dispose-me", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(), observation,
+            new HashSet<ulong>(), false, null, out _, out reason), reason);
+        Assert.Equal(baselineHandles + 1, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+        coordinator.Dispose();
+        Assert.Equal(baselineHandles, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+        Assert.Throws<ObjectDisposedException>(() => coordinator.TryPrepare(
+            new ProductionIntent("after-dispose", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(), observation,
+            new HashSet<ulong>(), false, null, out _, out _));
     }
 
     private static bool MarkSubmittedAndTick(ProductionActionCoordinator coordinator, string stepId)
@@ -325,6 +367,7 @@ public sealed class ProductionActionCoordinatorTests
         Assert.False(ledger.IsReserved(12));
         Assert.Equal(ProductionActionBatchStatus.Observed,
             Assert.Single(coordinator.Diagnostics).Status);
+        AdvanceProductionGroup(coordinator);
     }
 
     [Fact]
@@ -357,5 +400,6 @@ public sealed class ProductionActionCoordinatorTests
         Assert.False(ledger.IsReserved(21));
         Assert.Equal(ProductionActionBatchStatus.Rejected,
             Assert.Single(coordinator.Diagnostics).Status);
+        AdvanceProductionGroup(coordinator);
     }
 }

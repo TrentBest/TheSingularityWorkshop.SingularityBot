@@ -198,25 +198,9 @@ try {
     Write-Host '[Source] Workshop development update pass completed; source revision below reflects the local checkout after that pass.'
     Write-Host '[Source] Dirty tracked work, untracked files, non-development checkouts and divergent commits remain untouched.'
 
-    Write-Stage 'Regression tests (non-blocking diagnostics)'
-    if (Test-Path -LiteralPath $testProject -PathType Leaf) {
-        $testRestoreExitCode = Invoke-NativeBestEffort -Executable 'dotnet' -Arguments @('restore', $testProject) -LogPath $testRestoreLog
-        if ($testRestoreExitCode -eq 0) {
-            $regressionExitCode = Invoke-NativeBestEffort -Executable 'dotnet' -Arguments @('test', $testProject, '--configuration', 'Release', '--no-restore') -LogPath $regressionLog
-            if ($regressionExitCode -eq 0) {
-                Write-Host '[Tests] Regression suite passed.'
-            }
-            else {
-                Write-Host "[Tests] WARNING: Regression suite failed with exit code $regressionExitCode. This is recorded evidence, not a launch gate."
-            }
-        }
-        else {
-            Write-Host "[Tests] WARNING: Test-project restore failed with exit code $testRestoreExitCode. Skipping tests and continuing to the LocalHost build."
-        }
-    }
-    else {
-        Write-Host "[Tests] WARNING: Test project is missing: $testProject. Skipping tests and continuing to the LocalHost build."
-    }
+    # The interactive launcher must never execute the regression suite. Even a
+    # non-failing test stage serializes launch behind the full test run. Run
+    # tests separately during development/CI; this path builds and starts the bot.
 
     Write-Stage 'Restore and build LocalHost'
     Invoke-NativeChecked -Executable 'dotnet' -Arguments @('restore', $hostProject) -FailureMessage 'LocalHost restore failed; the player cannot be built.' -LogPath $hostRestoreLog
@@ -268,8 +252,7 @@ try {
         throw "LocalHost exited with code $localHostExitCode. Logs and diagnostics are preserved."
     }
 
-    $testSummary = "testRestoreExitCode=$testRestoreExitCode; regressionExitCode=$regressionExitCode"
-    Write-RunRecord -Outcome 'LocalHostExitedSuccessfully' -Detail "$testSummary. Process exited with code 0. This is not proof of a match win."
+    Write-RunRecord -Outcome 'LocalHostExitedSuccessfully' -Detail 'Regression tests were not run by the interactive launcher. Process exited with code 0. This is not proof of a match win.'
     Invoke-ResultSync
     Write-Host ''
     Write-Host '[COMPLETE] LocalHost exited successfully.'

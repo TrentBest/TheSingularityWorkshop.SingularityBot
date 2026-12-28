@@ -53,6 +53,18 @@ public sealed class BotMatchConfigurationTests
     }
 
     [Fact]
+    public void ZergRaceDefaultSelectsTheRegisteredZerglingOpenerNotQueenMode()
+    {
+        var modeId = BotMatchConfiguration.DefaultModeForRace(Race.Zerg);
+        var configuration = BotMatchConfiguration.ForRace(Race.Zerg);
+        var definition = BotDefinitionCatalog.CreateForMode(modeId);
+
+        Assert.Equal("zerg.zergling.v1", modeId);
+        Assert.Equal(Race.Zerg, configuration.RequestedRace);
+        Assert.Equal("Zerg", definition.Race);
+    }
+
+    [Fact]
     public void ExperimentalProtossZealotModeRequestsProtoss()
     {
         var configuration = BotMatchConfiguration.ForMode("protoss.zealot.v1");

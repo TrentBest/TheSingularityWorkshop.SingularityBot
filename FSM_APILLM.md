@@ -65,7 +65,7 @@ These are confirmed audit findings, not a claim that the entire repository has b
 - **Files changed:** `src/SingularityBot/Behavior/ZerglingOpeningRuntime.cs`, `src/SingularityBot/Behavior/IOpener.cs`, and `tests/SingularityBot.Tests/ZerglingOpeningRuntimeTests.cs`.
 - **Exact-commit validation:** development commit `7abb564ff67e5715f08653e15ff9f2346aa6bedb`; Build workflow #3426 passed (Debug build, Release build, local-host build, and full test step); Sith Policy workflow #3884 passed. Both workflows ran against that exact head.
 - **Not established:** no controlled/live StarCraft II match or replay was produced by these checks. Runtime match behavior remains unverified.
-- **Remaining issue #36 scope:** migrate the Protoss Zealot opener, then complete cross-opener parity and live-match verification.
+- **Issue #36 scope:** both Zerg and Protoss opener migrations and their FSM/API regression coverage are complete. Follow-on production-batch lifecycle migration is tracked in issue #37. Controlled live-match verification remains unverified and separate from these unit/build checks.
 
 
 ## Protoss opener migration verification (2026-12-28)

@@ -40,7 +40,12 @@ def main() -> None:
     require(
         "Required launch-provenance.json is missing" in sync
         and "Refusing to publish evidence" in sync,
-        "Evidence sync must fail closed when launch-provenance.json is absent.",
+        "Evidence sync must fail closed when launch-provenance.json is absent after host launch.",
+    )
+    require(
+        "launchWasReached = [string]$runRecord.stage -eq 'Launch local match'" in sync
+        and "not-applicable-before-host-launch" in sync,
+        "Pre-launch build failures must retain evidence with an explicit not-applicable provenance status.",
     )
     for field in ("launchArguments", "effectiveArguments", "workingTreeStatus", "provenanceFiles"):
         require(field in sync, f"Evidence sync does not validate launcher-run field {field}.")

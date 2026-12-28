@@ -45,11 +45,10 @@ public sealed class BotMatchConfigurationTests
     }
 
     [Fact]
-    public void ExperimentalZergQueenModeRequestsZerg()
+    public void RemovedQueenModeCannotBeSelectedOrCompiled()
     {
-        var configuration = BotMatchConfiguration.ForMode("zerg.queen.v1");
-
-        Assert.Equal(Race.Zerg, configuration.RequestedRace);
+        Assert.Throws<ArgumentException>(() => BotMatchConfiguration.ForMode("zerg.queen.v1"));
+        Assert.Throws<ArgumentException>(() => BotDefinitionCatalog.CreateForMode("zerg.queen.v1"));
     }
 
     [Fact]

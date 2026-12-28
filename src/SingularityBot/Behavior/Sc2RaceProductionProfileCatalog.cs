@@ -18,7 +18,7 @@ public sealed record Sc2RaceProductionProfile(
     /// <summary>Units created by one accepted producer order (Zerglings are produced in pairs).</summary>
     public int UnitsPerOrder { get; init; } = 1;
 
-    /// <summary>Additional equivalent producers, such as Lair and Hive for Queen training.</summary>
+    /// <summary>Additional equivalent producer structures for a unit's production.</summary>
     public IReadOnlyList<string> AdditionalProducerUnits { get; init; } = Array.Empty<string>();
 
     public IReadOnlyList<string> ProducerUnitNames => new[] { ProducerUnit }.Concat(AdditionalProducerUnits).ToArray();
@@ -137,11 +137,6 @@ public sealed class Sc2RaceProductionProfileCatalog
         new Sc2RaceProductionProfile(
             "protoss.stalker.v1", Race.Protoss, "Stalker", "Gateway",
             new[] { "Pylon", "CyberneticsCore" }, true,
-            "Stalker production requires a completed Cybernetics Core and powered Gateway."),
-        new Sc2RaceProductionProfile(
-            "zerg.queen.v1", Race.Zerg, "Queen", "Hatchery",
-            new[] { "SpawningPool" }, false,
-            "Queen production requires a completed Spawning Pool and an available Hatchery, Lair, or Hive production context.")
-            { AdditionalProducerUnits = new[] { "Lair", "Hive" } }
+            "Stalker production requires a completed Cybernetics Core and powered Gateway.")
     });
 }

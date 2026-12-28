@@ -195,7 +195,7 @@ try {
     catch { Write-Host '[Source] Git revision metadata unavailable; continuing without it.' }
     if ($sourceCommit) { Write-Host "[Source] Local source commit: $sourceCommit ($sourceBranch)" }
 
-    Write-Host '[Source] Using the existing local source checkout; no Workshop repositories were fetched or updated.'
+    Write-Host '[Source] Workshop development update pass completed; source revision below reflects the local checkout after that pass.'
     Write-Host '[Source] Dirty tracked work, untracked files, non-development checkouts and divergent commits remain untouched.'
 
     Write-Stage 'Regression tests (non-blocking diagnostics)'

@@ -48,6 +48,7 @@ public sealed class ZerglingOpener : IOpener
 
     public bool Initialize(OpeningContext context, out string error)
     {
+        _runtime?.Dispose();
         _runtime = null;
         if (context is null || context.Mode is null || context.GameData is null)
         {
@@ -122,6 +123,7 @@ public sealed class ProtossZealotOpener : IOpener
 
     public bool Initialize(OpeningContext context, out string error)
     {
+        _runtime?.Dispose();
         _runtime = null;
         if (context is null || context.Mode is null || context.GameData is null ||
             context.ActualRace != Race.Protoss || context.Mode.Race != Race.Protoss ||

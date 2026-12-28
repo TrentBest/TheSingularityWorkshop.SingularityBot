@@ -113,6 +113,10 @@ public sealed class ZerglingOpener : IOpener
 }
 
  
+/// <summary>
+/// Protoss opener adapter. Its runtime keeps SC2 evidence in context while the
+/// integer-backed FSM_API handle owns the Pylon/Gateway/Zealot lifecycle.
+/// </summary>
 public sealed class ProtossZealotOpener : IOpener
 {
     public const string Id = "protoss.zealot.v1";

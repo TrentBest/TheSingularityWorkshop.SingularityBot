@@ -149,7 +149,7 @@ foreach ($repo in $repositories) {
             Write-Host '  CURRENT (tracked files match origin/development).'
         }
         else {
-            Write-Host '  COMMIT CURRENT; tracked local edits are present and preserved.'
+            Write-Host '  AT REMOTE HEAD; tracked local edits are present and preserved.'
         }
         $alreadyCurrent++
         continue

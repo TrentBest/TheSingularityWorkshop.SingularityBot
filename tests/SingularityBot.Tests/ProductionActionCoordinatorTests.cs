@@ -432,6 +432,9 @@ public sealed class ProductionActionCoordinatorTests
         Assert.False(ledger.IsReserved(41));
         Assert.Equal(ProductionActionBatchStatus.Rejected,
             Assert.Single(coordinator.Diagnostics).Status);
+        // FSM_API defers structural handle removal until the active update
+        // boundary has completed; a subsequent group update drains that removal.
+        AdvanceProductionGroup(coordinator);
         Assert.Equal(baselineHandles,
             TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
 

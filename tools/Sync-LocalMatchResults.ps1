@@ -249,6 +249,7 @@ try {
                 launcherStage = $recordStage
                 sourceCommit = $recordSourceCommit
                 sourceBranch = $recordSourceBranch
+                launchProvenanceStatus = if ($null -ne $provenance) { 'captured' } else { 'not-applicable-before-host-launch' }
                 sourceRunFolder = '<LOCAL_RUN_FOLDER>'
                 syncedAtUtc = [DateTime]::UtcNow.ToString('o')
                 fileCount = $copied.Count + 1

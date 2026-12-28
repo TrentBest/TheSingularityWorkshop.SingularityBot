@@ -130,6 +130,36 @@ foreach ($repo in $repositories) {
     if ($remote.Code -ne 0) {
         Write-Host '  SKIP: origin has no development branch.'; $skipped++; continue
     }
+
+    # A branch can be at the exact remote commit while tracked files have been
+    # deleted from its working tree. Treating that state as CURRENT leaves
+    # launchers missing forever. Restore only tracked deletions on the checked-
+    # out development worktree; never overwrite modified files or untracked data.
+    $current = Invoke-Git -Repo $repo -Arguments @('branch', '--show-current')
+    if ($current.Code -eq 0 -and $current.Output -eq 'development') {
+        $deleted = Invoke-Git -Repo $repo -Arguments @('diff', '--name-only', '--diff-filter=D', 'HEAD', '--')
+        if ($deleted.Code -eq 0 -and -not [string]::IsNullOrWhiteSpace($deleted.Output)) {
+            foreach ($deletedPath in ($deleted.Output -split "`r?`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })) {
+                $remotePath = Invoke-Git -Repo $repo -Arguments @('cat-file', '-e', "origin/development:$deletedPath")
+                if ($remotePath.Code -eq 0) {
+                    $restoreSource = 'origin/development'
+                }
+                else {
+                    $localPath = Invoke-Git -Repo $repo -Arguments @('cat-file', '-e', "HEAD:$deletedPath")
+                    if ($localPath.Code -ne 0) { continue }
+                    $restoreSource = 'HEAD'
+                }
+                $restore = Invoke-Git -Repo $repo -Arguments @('restore', "--source=$restoreSource", '--worktree', '--', $deletedPath)
+                if ($restore.Code -eq 0) {
+                    Write-Host ("  RESTORED tracked deletion: {0} (source: {1})" -f $deletedPath, $restoreSource)
+                }
+                else {
+                    Write-Host ("  WARNING: could not restore tracked deletion {0}: {1}" -f $deletedPath, $restore.Output)
+                    $failed++
+                }
+            }
+        }
+    }
     $local = Invoke-Git -Repo $repo -Arguments @('rev-parse', '--verify', 'refs/heads/development')
     if ($local.Code -ne 0) {
         $create = Invoke-Git -Repo $repo -Arguments @('branch', 'development', 'origin/development')

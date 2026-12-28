@@ -361,9 +361,15 @@ public sealed class Sc2SecondBarracksController : IStateContext, IDisposable
                     controller._buildRejected = false;
                     controller._buildRetryDue = false;
                 })
-                .State(MoveSubmitted)
+                .State(MoveSubmitted, onEnter: context =>
+                {
+                    ((Sc2SecondBarracksController)context)._moveCommandSubmitted = false;
+                })
                 .State(MoveAccepted)
-                .State(BuildSubmitted)
+                .State(BuildSubmitted, onEnter: context =>
+                {
+                    ((Sc2SecondBarracksController)context)._buildCommandSubmitted = false;
+                })
                 .State(BuildAccepted)
                 .State(BuildingObserved)
                 .State(Complete)

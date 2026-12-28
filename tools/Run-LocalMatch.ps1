@@ -123,7 +123,11 @@ try {
     if ($sourceCommit) { Write-Host "[Source] Building checkout commit $sourceCommit ($sourceBranch)." }
 
     Write-Stage 'Compile LocalHost'
-    Invoke-NativeBuild -Executable 'dotnet' -Arguments @('build', $hostProject, '--configuration', 'Release') -LogPath $buildLog
+    Invoke-NativeBuild -Executable 'dotnet' -Arguments @('build', $hostProject, '--configuration', 'Release', '--no-incremental') -LogPath $buildLog
+    $hostAssembly = Join-Path $repoRoot 'src\SingularityBot.LocalHost\bin\Release\net10.0\SingularityBot.LocalHost.dll'
+    if (-not (Test-Path -LiteralPath $hostAssembly -PathType Leaf)) {
+        throw "LocalHost build reported success but did not produce the expected executable assembly: $hostAssembly"
+    }
 
     $launchArguments = @()
     switch ($Mode) {
@@ -131,7 +135,7 @@ try {
         'Terran'    { $launchArguments = @('--race=Terran') }
         # Let the host select its registered default Zerg opener from --race.
         # Do not force the Queen mode or invoke a Queen-specific clean-source script.
-        'Zerg'      { $launchArguments = @('--race=Zerg') }
+        'Zerg'      { $launchArguments = @('--race=Zerg', '--mode=zerg.zergling.v1') }
         'Mimic'     { $launchArguments = @('--race=Zerg', '--mode=zerg.queen.v1', '--mimic-workers-only') }
         'Protoss'   { $launchArguments = @('--race=Protoss') }
         'Random'    {
@@ -159,13 +163,14 @@ try {
     }
 
     Write-Stage 'Launch local match'
-    $runArguments = @('run', '--project', $hostProject, '--configuration', 'Release', '--no-build', '--no-restore', '--') +
-        $launchArguments + @("--diagnostics-dir=$runDirectory")
+    $runArguments = $launchArguments + @("--diagnostics-dir=$runDirectory")
+    Write-Host "[Match] Executing freshly built assembly: $hostAssembly"
+    Write-Host "[Match] Effective bot arguments: $($runArguments -join ' ')"
 
     Write-Host '[Match] Starting the local bot-vs-computer session.'
     Write-Host '[Match] Close StarCraft II normally when the session is complete.'
     Write-Host "[Match] Console log: $consoleLog"
-    & dotnet @runArguments 2>&1 | Tee-Object -FilePath $consoleLog
+    & dotnet $hostAssembly @runArguments 2>&1 | Tee-Object -FilePath $consoleLog
     $localHostExitCode = $LASTEXITCODE
     if ($localHostExitCode -ne 0) {
         throw "LocalHost exited with code $localHostExitCode. The launcher did start the host; inspect the runtime logs and diagnostics."

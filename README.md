@@ -15,7 +15,7 @@ SingularityBot observes StarCraft II, maintains persistent entity contexts, eval
 
 ## Current objective
 
-Build one reusable decision system with explicit Terran, Protoss, and Zerg compositions. The current Zerg runtime is limited to a bounded Zergling opener; it does not register a Queen mode or claim complete Zerg race support. The next Zerg work must extend the supported opener through verified economy, production, scouting, and combat progression. Preserve the working Terran baseline. See the [Zerg progression plan](docs/race-support.md#zerg-priority-construction-tree-proof-before-protoss-expansion), [Zerg doctrine issue #29](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/29), and [the three-race implementation checklist](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).
+Build one reusable decision system with explicit Terran, Protoss, and Zerg compositions. The current Zerg runtime is limited to a bounded Zergling opener; it does not register a Queen mode or claim complete Zerg race support. The next Zerg work must extend the supported opener through verified economy, production, scouting, and combat progression. Preserve the working Terran baseline. See the [current race-support status](docs/race-support.md#zerg-launch-contract), [Zerg doctrine issue #29](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/29), and [the three-race implementation checklist](https://github.com/TrentBest/TheSingularityWorkshop.SingularityBot/issues/14).
 
 ![Terran Marine opening scout and engagement flow](docs/forge/assets/opening-pressure.svg)
 

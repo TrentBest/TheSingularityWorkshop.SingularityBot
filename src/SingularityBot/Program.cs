@@ -50,6 +50,9 @@ public static class Program
         if (mapArgument is not null && string.IsNullOrWhiteSpace(requestedMap))
             throw new ArgumentException("--map requires a non-empty local map name or path.", nameof(args));
         var selectedModeId = modeArgument?["--mode=".Length..];
+        Console.WriteLine($"[LaunchDiagnostics] Loaded bot assembly: {typeof(Program).Assembly.Location}");
+        Console.WriteLine($"[LaunchDiagnostics] Assembly version: {typeof(Program).Assembly.GetName().Version}");
+        Console.WriteLine($"[LaunchDiagnostics] Received arguments: {string.Join(" | ", args)}");
         Race? explicitRace = null;
         if (raceArgument is not null)
         {
@@ -61,6 +64,7 @@ public static class Program
             if (string.IsNullOrWhiteSpace(selectedModeId))
                 selectedModeId = BotMatchConfiguration.DefaultModeForRace(parsedRace);
         }
+        Console.WriteLine($"[LaunchDiagnostics] Parsed race={explicitRace?.ToString() ?? "(default)"}; selected mode={selectedModeId ?? "(compiled default)"}.");
         var connectionArgs = args.Where((argument, index) =>
             !argument.StartsWith("--cc-area=", StringComparison.Ordinal) &&
             !argument.StartsWith("--mode=", StringComparison.Ordinal) &&

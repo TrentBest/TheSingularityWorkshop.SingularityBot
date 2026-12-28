@@ -118,6 +118,37 @@ public sealed class ProtossZealotOpeningRuntimeTests
         Assert.True(runtime.IsComplete);
     }
 
+    [Fact]
+    public void Runtime_RejectsPlacementAndBuildWithoutLeavingTheFsmInAnUnsafeStage()
+    {
+        using var runtime = CreateRuntime();
+        var opening = Observation(300, 0, Unit(1, "Nexus"), Unit(7, "Probe"));
+        Assert.Empty(AdvanceFrame(runtime, opening));
+        var query = Assert.IsType<RequestQuery>(runtime.TakeQueryRequest());
+        var rejectedPlacement = new ResponseQuery();
+        foreach (var _ in query.Placements)
+            rejectedPlacement.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
+        runtime.OnQueryResult(rejectedPlacement);
+        Assert.Empty(AdvanceFrame(runtime, opening));
+        Assert.Equal("NeedPylonPlacement", runtime.State);
+        Assert.NotNull(runtime.TakeQueryRequest()); // A fresh query is requested; no build is emitted.
+
+        var approved = new ResponseQuery();
+        approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
+        runtime.OnQueryResult(approved);
+        Assert.Empty(AdvanceFrame(runtime, opening));
+        var build = Assert.Single(AdvanceFrame(runtime, opening));
+        Assert.Equal("PylonSubmitted", runtime.State);
+        var rejectedBuild = new ResponseAction();
+        rejectedBuild.Result.Add(ActionResult.NotEnoughMinerals);
+        runtime.OnActionResult(rejectedBuild);
+        Assert.Empty(AdvanceFrame(runtime, opening));
+        Assert.Equal("NeedPylonPlacement", runtime.State);
+        Assert.Null(runtime.TakeQueryRequest());
+        Assert.Empty(AdvanceFrame(runtime, opening));
+        Assert.NotNull(runtime.TakeQueryRequest());
+    }
+
     private static IReadOnlyList<SC2APIProtocol.Action> AdvanceFrame(
         ProtossZealotOpeningRuntime runtime, NormalizedObservation observation)
     {

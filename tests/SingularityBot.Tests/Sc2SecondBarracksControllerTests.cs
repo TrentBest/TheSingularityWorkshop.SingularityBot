@@ -381,6 +381,99 @@ public sealed class Sc2SecondBarracksControllerTests
         Assert.Equal(321, build.ActionRaw.UnitCommand.AbilityId);
     }
 
+    [Fact]
+    public void ReconcilesPlacementMoveAndBuildRejectionsThroughTheFsm()
+    {
+        using var controller = new Sc2SecondBarracksController();
+        var assignments = new WorkerResourceAssignmentPlanner();
+        var map = new SpatialMap(new MapBounds(0, 0, 64, 64),
+            new MapPoint(10, 10), new MapPoint(54, 54));
+        var data = GameData();
+        var crew = new HashSet<ulong> { 10, 11 };
+        var far = Snapshot(300,
+            Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
+            Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15));
+
+        Assert.Null(Act(controller, far, map, data, assignments, crew));
+        var rejectedQuery = controller.TakePlacementQuery(data);
+        Assert.NotNull(rejectedQuery);
+        controller.OnPlacementQueryResult(new ResponseQuery());
+        Assert.NotNull(controller.TakePlacementQuery(data));
+
+        var approved = new ResponseQuery();
+        approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
+        controller.OnPlacementQueryResult(approved);
+        var site = controller.Site!.Value;
+
+        var move = Act(controller, far, map, data, assignments, crew);
+        Assert.NotNull(move);
+        Assert.Equal("MoveSubmitted", controller.State);
+        controller.OnActionResult(ActionResult.Error);
+        Assert.Null(Act(controller, far, map, data, assignments, crew));
+        Assert.Equal("PlacementReady", controller.State);
+
+        var retryMove = Act(controller, far, map, data, assignments, crew);
+        Assert.NotNull(retryMove);
+        Assert.Equal("MoveSubmitted", controller.State);
+        controller.OnActionResult(ActionResult.Success);
+
+        var atSite = Snapshot(300,
+            Fact(10, "SCV", 10, 10), Fact(11, "SCV", site.X, site.Y),
+            Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15));
+        var rejectedBuild = Act(controller, atSite, map, data, assignments, crew);
+        Assert.NotNull(rejectedBuild);
+        controller.OnActionResult(ActionResult.Error);
+        Assert.Null(Act(controller, atSite, map, data, assignments, crew));
+        Assert.Equal("PlacementReady", controller.State);
+
+        var retryBuild = Act(controller, atSite, map, data, assignments, crew);
+        Assert.NotNull(retryBuild);
+        Assert.Equal(321, retryBuild.ActionRaw.UnitCommand.AbilityId);
+        controller.OnActionResult(ActionResult.Success);
+        Assert.Null(Act(controller, atSite with { GameLoop = 101 }, map, data, assignments, crew));
+        Assert.Equal("BuildAccepted", controller.State);
+
+        var underConstruction = Snapshot(0,
+            Fact(10, "SCV", 10, 10), Fact(11, "SCV", site.X, site.Y),
+            Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15),
+            Fact(201, "Barracks", site.X, site.Y, 0.4f));
+        Assert.Null(Act(controller, underConstruction, map, data, assignments, crew));
+        Assert.Equal("BuildingObserved", controller.State);
+    }
+
+    [Fact]
+    public void BuilderLossReturnsLifecycleToSelectionAndReservesReplacement()
+    {
+        using var controller = new Sc2SecondBarracksController();
+        var assignments = new WorkerResourceAssignmentPlanner();
+        var map = new SpatialMap(new MapBounds(0, 0, 64, 64),
+            new MapPoint(10, 10), new MapPoint(54, 54));
+        var data = GameData();
+        var crew = new HashSet<ulong> { 10, 11, 12 };
+
+        Assert.Null(Act(controller, Snapshot(150,
+            Fact(10, "SCV", 10, 10), Fact(11, "SCV", 11, 10),
+            Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
+            map, data, assignments, crew));
+        Assert.Equal(11UL, controller.BuilderTag);
+
+        Assert.Null(Act(controller, Snapshot(150,
+            Fact(10, "SCV", 10, 10), Fact(12, "SCV", 12, 10),
+            Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
+            map, data, assignments, crew));
+        Assert.Equal(12UL, controller.BuilderTag);
+        Assert.False(assignments.IsReserved(11));
+        Assert.True(assignments.IsReserved(12));
+        Assert.Equal("SelectingBuilder", controller.State);
+
+        Assert.Null(Act(controller, Snapshot(150,
+            Fact(10, "SCV", 10, 10), Fact(12, "SCV", 12, 10),
+            Fact(1, "CommandCenter", 10, 10), Fact(200, "Barracks", 15, 15)),
+            map, data, assignments, crew));
+        Assert.Equal("AwaitingPlacementQuery", controller.State);
+        Assert.NotNull(controller.TakePlacementQuery(data));
+    }
+
     private static SC2APIProtocol.Action Act(
         Sc2SecondBarracksController controller,
         NormalizedObservation observation,

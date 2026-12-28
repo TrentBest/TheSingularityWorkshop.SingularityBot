@@ -77,45 +77,11 @@ public sealed class Sc2RaceProductionProfileCatalogTests
     }
 
     [Fact]
-    public void ZergQueenProfile_RequiresSpawningPoolAndResolvesHatcheryProduction()
+    public void QueenProductionProfileAndOpenerAreNotRegistered()
     {
-        var data = new ResponseData();
-        data.Units.Add(new UnitTypeData { UnitId = 126, Name = "Queen", AbilityId = 1632, MineralCost = 150, FoodRequired = 2 });
-        data.Units.Add(new UnitTypeData { UnitId = 86, Name = "Hatchery", AbilityId = 1152, MineralCost = 300 });
-        data.Units.Add(new UnitTypeData { UnitId = 89, Name = "SpawningPool", AbilityId = 1162, MineralCost = 200 });
-        data.Units.Add(new UnitTypeData { UnitId = 150, Name = "Lair", AbilityId = 1216, MineralCost = 150 });
-        data.Units.Add(new UnitTypeData { UnitId = HiveUnitId(), Name = "Hive", AbilityId = 1218, MineralCost = 200 });
         var profiles = Sc2RaceProductionProfileCatalog.CreateDefault();
-
-        Assert.True(profiles.TryResolveGameData(
-            "zerg.queen.v1", Race.Zerg, Sc2GameDataCatalog.Create(data),
-            out var profile, out var target, out var producer, out var error));
-        Assert.Equal("Queen", target.Name);
-        Assert.Equal("Hatchery", producer.Name);
-        Assert.Equal("SpawningPool", Assert.Single(profile.RequiredCompletedUnits));
-        Assert.Equal(new[] { "Lair", "Hive" }, profile.AdditionalProducerUnits);
-        Assert.Empty(error);
-    }
-
-    [Fact]
-    public void OpeningCatalog_RegistersExecutableZergQueenProgression()
-    {
-        Assert.True(OpeningCatalog.CreateDefault().TryCreate("zerg.queen.v1", out var opener));
-        Assert.IsType<ZergQueenOpener>(opener);
-        Assert.Equal("zerg.queen.v1", opener.ModeId);
-    }
-
-    [Fact]
-    public void ZergQueenProfile_FailsClosedWhenSpawningPoolIsMissing()
-    {
-        var data = new ResponseData();
-        data.Units.Add(new UnitTypeData { UnitId = 126, Name = "Queen", AbilityId = 1632, MineralCost = 150, FoodRequired = 2 });
-        data.Units.Add(new UnitTypeData { UnitId = 86, Name = "Hatchery", AbilityId = 1152, MineralCost = 300 });
-
-        Assert.False(Sc2RaceProductionProfileCatalog.CreateDefault().TryResolveGameData(
-            "zerg.queen.v1", Race.Zerg, Sc2GameDataCatalog.Create(data),
-            out _, out _, out _, out var error));
-        Assert.Contains("SpawningPool", error);
+        Assert.False(profiles.TryResolve("zerg.queen.v1", out _));
+        Assert.False(OpeningCatalog.CreateDefault().TryCreate("zerg.queen.v1", out _));
     }
 
     [Fact]
@@ -164,6 +130,5 @@ public sealed class Sc2RaceProductionProfileCatalogTests
     }
 
     private static uint TrainAbilityId() => 1343;
-    private static uint HiveUnitId() => 101;
     private static uint gatewayUnitId() => 62;
 }

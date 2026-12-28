@@ -65,6 +65,17 @@ public static class Program
                 selectedModeId = BotMatchConfiguration.DefaultModeForRace(parsedRace);
         }
         Console.WriteLine($"[LaunchDiagnostics] Parsed race={explicitRace?.ToString() ?? "(default)"}; selected mode={selectedModeId ?? "(compiled default)"}.");
+        if (explicitRace == Race.Zerg &&
+            !string.Equals(selectedModeId, "zerg.zergling.v1", StringComparison.Ordinal))
+        {
+            Console.Error.WriteLine("[LaunchDiagnostics] Rejected Zerg mode mismatch before host connection.");
+            Console.Error.WriteLine($"[LaunchDiagnostics] Loaded assembly: {typeof(Program).Assembly.Location}");
+            Console.Error.WriteLine($"[LaunchDiagnostics] Received arguments: {string.Join(" | ", args)}");
+            Console.Error.WriteLine($"[LaunchDiagnostics] Expected mode: zerg.zergling.v1; received mode: {selectedModeId ?? "(none)"}.");
+            throw new ArgumentException(
+                $"The Zerg host currently supports only 'zerg.zergling.v1'; received '{selectedModeId ?? "(none)"}'. See the launch diagnostics above for assembly and argument provenance.",
+                nameof(args));
+        }
         var connectionArgs = args.Where((argument, index) =>
             !argument.StartsWith("--cc-area=", StringComparison.Ordinal) &&
             !argument.StartsWith("--mode=", StringComparison.Ordinal) &&

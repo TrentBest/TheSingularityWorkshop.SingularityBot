@@ -135,7 +135,7 @@ jobs:
             }
           }
           $launcherSource = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools/Run-LocalMatch.ps1') -Raw
-          if ($launcherSource -notmatch "'Zerg'\s+\{\s*\$launchArguments\s*=\s*@\('--race=Zerg'\)\s*\}") {
+          if ($launcherSource -notmatch "'Zerg'\s+\{\s*`$launchArguments\s*=\s*@\('--race=Zerg'\)\s*\}") {
             throw 'Zerg mode must pass only --race=Zerg and use the host registered default mode.'
           }
           if ($launcherSource -match 'Run-QueenFromCleanDevelopment|--mode=zerg\.queen\.v1') {

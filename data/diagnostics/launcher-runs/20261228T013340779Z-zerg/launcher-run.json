@@ -1,0 +1,13 @@
+{
+    "runId":  "20261228T013340779Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "StoppedOrFailed",
+    "stage":  "Launch local match",
+    "detail":  "Unhandled exception. System.ArgumentException: No compiled bot definition is registered for mode \u0027zerg.queen.v1\u0027. (Parameter \u0027modeId\u0027)",
+    "repository":  "<LOCAL_PATH>",
+    "sourceCommit":  "09a6d0233ec8c25886c4d955e43fe62306f1e113",
+    "sourceBranch":  "development",
+    "startedAtUtc":  "2026-12-28T01:33:40.7846073Z",
+    "finishedAtUtc":  "2026-12-28T01:35:45.1429381Z",
+    "localHostExitCode":  null
+}

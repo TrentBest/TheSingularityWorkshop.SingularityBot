@@ -129,6 +129,26 @@ try {
         throw "LocalHost build reported success but did not produce the expected executable assembly: $hostAssembly"
     }
 
+    $launchArguments = @()
+    switch ($Mode) {
+        'Assistant' { $launchArguments = @() }
+        'Terran'    { $launchArguments = @('--race=Terran') }
+        # Pin the standard Zerg launcher to the compiled Zergling opener.
+        # Never route this launcher through Queen mode or a Queen clean-source script.
+        'Zerg'      { $launchArguments = @('--race=Zerg', '--mode=zerg.zergling.v1') }
+        'Mimic'     { $launchArguments = @('--race=Zerg', '--mode=zerg.queen.v1', '--mimic-workers-only') }
+        'Protoss'   { $launchArguments = @('--race=Protoss') }
+        'Random'    {
+            $definition = Join-Path $repoRoot 'examples\bot-definitions\random-race-selection.v1.json'
+            if (Test-Path -LiteralPath $definition -PathType Leaf) {
+                $launchArguments = @("--definition=$definition")
+            }
+            else {
+                Write-Host "[Mode] WARNING: Random-race definition is missing: $definition. Falling back to the compiled default."
+            }
+        }
+    }
+
     # Preserve the exact local inputs to this run. HEAD alone does not reveal
     # tracked edits that the safe updater intentionally leaves untouched.
     $provenanceFiles = @(
@@ -160,25 +180,6 @@ try {
     Write-Host "[LaunchDiagnostics] Working-tree tracked edits: $(@($workingTree | Where-Object { $_ -notmatch '^\?\?' }).Count)"
     Write-Host "[LaunchDiagnostics] Script SHA256: $((Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash)"
 
-    $launchArguments = @()
-    switch ($Mode) {
-        'Assistant' { $launchArguments = @() }
-        'Terran'    { $launchArguments = @('--race=Terran') }
-        # Pin the standard Zerg launcher to the compiled Zergling opener.
-        # Never route this launcher through Queen mode or a Queen clean-source script.
-        'Zerg'      { $launchArguments = @('--race=Zerg', '--mode=zerg.zergling.v1') }
-        'Mimic'     { $launchArguments = @('--race=Zerg', '--mode=zerg.queen.v1', '--mimic-workers-only') }
-        'Protoss'   { $launchArguments = @('--race=Protoss') }
-        'Random'    {
-            $definition = Join-Path $repoRoot 'examples\bot-definitions\random-race-selection.v1.json'
-            if (Test-Path -LiteralPath $definition -PathType Leaf) {
-                $launchArguments = @("--definition=$definition")
-            }
-            else {
-                Write-Host "[Mode] WARNING: Random-race definition is missing: $definition. Falling back to the compiled default."
-            }
-        }
-    }
 
     if ($Mode -eq 'Assistant') {
         Write-Host '[Mode] Compiled default strategy.'

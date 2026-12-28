@@ -49,7 +49,8 @@ The ladder artifact must be self-contained: all runtime code, FSM definitions, c
 - [x] Keep SC2 observation/query/action evidence, reservations, and production baselines in the opener's `IStateContext`; derive public state from the retained handle.
 - [x] Adapt Zerg regression tests to advance the existing production group once per simulated frame and dispose test handles.
 - [x] Migrate the Protoss Zealot opener and complete the issue #36 FSM migration/test acceptance criteria.
-- Validation for Zerg development head `7abb564ff67e5715f08653e15ff9f2346aa6bedb`: Build #3426 and Sith Policy #3884 passed. Validation for both opener migrations at development head `639b530958c819709d26fab9d824e526ac3576bd`: Build #3434 and Sith Policy #3893 passed. These checks do not establish live-match behavior.
+- [x] Migrate `ProductionActionCoordinator` batch lifecycle to FSM_API; keep `Blocked` diagnostic-only and verify terminal/Clear/Dispose handle cleanup (issue #37).
+- Validation for Zerg development head `7abb564ff67e5715f08653e15ff9f2346aa6bedb`: Build #3426 and Sith Policy #3884 passed. Validation for both opener migrations at development head `639b530958c819709d26fab9d824e526ac3576bd`: Build #3434 and Sith Policy #3893 passed. Validation for production-batch lifecycle at development head `708cc323d0a1f3171de78fcc4ae18687146d0292`: Build #3440 and Sith Policy #3901 passed. These checks do not establish live-match behavior or a host integration that does not yet exist.
 
 ### 4. Intent arbitration and spatial behavior
 - [ ] Standardize FSM-produced intents and their provenance/priority.

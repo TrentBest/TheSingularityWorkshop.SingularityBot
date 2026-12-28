@@ -28,6 +28,7 @@ public sealed class Sc2OpeningSprayController : IDisposable
     private bool _disposed;
 
     public ulong? WorkerTag => _context.WorkerTag;
+    public bool IsSmartSubmissionRequested => _context.SmartSubmissionRequested;
     public bool IsComplete =>
         !_disposed &&
         (_handle.CurrentState == Complete || _handle.CurrentState == Unavailable);
@@ -220,27 +221,31 @@ public sealed class Sc2OpeningSprayController : IDisposable
         return smartAction;
     }
 
-    /// <summary>Resolves the correlated Spray or Smart action result into context evidence.</summary>
-    public void OnActionResult(ActionResult? result, WorkerResourceAssignmentPlanner planner)
+    /// <summary>Resolves only the correlated Spray action result into context evidence.</summary>
+    public void OnSprayActionResult(ActionResult? result, WorkerResourceAssignmentPlanner planner)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(planner);
-
-        if (_context.SpraySubmissionRequested && !_context.SprayResultReceived)
-        {
-            _context.SprayResultReceived = true;
-            _context.SprayResultSucceeded = result == ActionResult.Success;
-            if (!_context.SprayResultSucceeded)
-                Restore(planner);
+        if (!_context.SpraySubmissionRequested || _context.SprayResultReceived)
             return;
-        }
 
-        if (_context.SmartSubmissionRequested && !_context.SmartResultReceived)
-        {
-            _context.SmartResultReceived = true;
-            _context.SmartResultSucceeded = result == ActionResult.Success;
+        _context.SprayResultReceived = true;
+        _context.SprayResultSucceeded = result == ActionResult.Success;
+        if (!_context.SprayResultSucceeded)
             Restore(planner);
-        }
+    }
+
+    /// <summary>Resolves only the correlated Smart return-to-mining action result.</summary>
+    public void OnSmartActionResult(ActionResult? result, WorkerResourceAssignmentPlanner planner)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(planner);
+        if (!_context.SmartSubmissionRequested || _context.SmartResultReceived)
+            return;
+
+        _context.SmartResultReceived = true;
+        _context.SmartResultSucceeded = result == ActionResult.Success;
+        Restore(planner);
     }
 
     public void Dispose()

@@ -245,6 +245,7 @@ public sealed class Sc2SecondBarracksController : IStateContext, IDisposable
             (_buildSubmitted && !_buildRetryDue))
             return null;
 
+        _moveCommandSubmitted = false;
         _buildSubmitted = true;
         _buildLoop = observation.GameLoop;
         _pending = ActionCorrelation.Build;

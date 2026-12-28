@@ -25,17 +25,17 @@ public sealed class Sc2OpeningSprayControllerTests
         var spray = controller.TryCreateAction(observation, data, planner);
         Assert.Equal(2117, spray.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(5f, spray.ActionRaw.UnitCommand.TargetWorldSpacePos.X);
-        AdvanceProductionGroup();
-
+        // A correlated result can arrive before the next host group update.
+        // The FSM must still enter Submitted before consuming that result.
         controller.OnActionResult(ActionResult.Success, planner);
+        AdvanceProductionGroup();
         AdvanceProductionGroup();
 
         var gather = controller.TryCreateAction(observation, data, planner);
         Assert.Equal(1, gather.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(20UL, gather.ActionRaw.UnitCommand.TargetUnitTag);
-        AdvanceProductionGroup();
-
         controller.OnActionResult(ActionResult.Success, planner);
+        AdvanceProductionGroup();
         AdvanceProductionGroup();
 
         Assert.True(controller.IsComplete);

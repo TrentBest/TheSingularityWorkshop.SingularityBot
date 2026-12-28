@@ -406,7 +406,6 @@ public sealed class ProductionActionCoordinatorTests
             Assert.Single(coordinator.Diagnostics).Status);
         AdvanceProductionGroup(coordinator);
     }
-}
 
     [Fact]
     public void RejectedAction_IgnoresLateObservationAndRetiresTerminalHandle()
@@ -485,4 +484,4 @@ public sealed class ProductionActionCoordinatorTests
             Assert.Single(coordinator.Diagnostics).Status);
         AdvanceProductionGroup(coordinator);
     }
-
+}

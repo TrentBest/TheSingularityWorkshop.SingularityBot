@@ -94,10 +94,13 @@ try {
         'src/SingularityBot/Behavior/BotDefinitionCatalog.cs',
         'src/SingularityBot/Program.cs',
         'src/SingularityBot.LocalHost/Program.cs',
-        'tools/Run-LocalMatch.ps1'
+        'launchers/Run-SingularityBot-Zerg.cmd',
+        'tools/Run-LocalMatch.ps1',
+        'tools/Run-QueenFromCleanDevelopment.ps1'
     )
-    $sourceStatus = & git -C $repoRoot status --short -- $modeSourcePaths 2>&1
-    if ($LASTEXITCODE -eq 0 -and @($sourceStatus).Count -gt 0) {
+    $sourceStatus = @(& git -C $repoRoot status --short -- $modeSourcePaths 2>&1)
+    if ($LASTEXITCODE -ne 0) { throw 'Could not inspect local mode-selection source status.' }
+    if (@($sourceStatus).Count -gt 0) {
         $statusText = Protect-TextEvidence -Content (($sourceStatus | Out-String).Trim())
         [System.IO.File]::WriteAllText((Join-Path $selectedRun.FullName 'local-mode-source-status.txt'), $statusText, (New-Object System.Text.UTF8Encoding($false)))
         $sourceDiff = & git -C $repoRoot diff HEAD -- $modeSourcePaths 2>&1
@@ -106,11 +109,61 @@ try {
             [System.IO.File]::WriteAllText((Join-Path $selectedRun.FullName 'local-mode-source-diff.patch'), $diffText, (New-Object System.Text.UTF8Encoding($false)))
         }
     }
-    $runRecord = $null
     $runRecordPath = Join-Path $selectedRun.FullName 'launcher-run.json'
-    if (Test-Path -LiteralPath $runRecordPath -PathType Leaf) {
-        try { $runRecord = Get-Content -LiteralPath $runRecordPath -Raw | ConvertFrom-Json }
-        catch { Write-Host '[Evidence] Run record unreadable; raw captures will still be packaged.' }
+    if (-not (Test-Path -LiteralPath $runRecordPath -PathType Leaf)) {
+        throw 'Required launcher-run.json is missing. Refusing to publish evidence without launcher arguments and source provenance.'
+    }
+    try { $runRecord = Get-Content -LiteralPath $runRecordPath -Raw | ConvertFrom-Json }
+    catch { throw "launcher-run.json is unreadable: $($_.Exception.Message)" }
+
+    $requiredRunFields = @('mode', 'outcome', 'stage', 'sourceCommit', 'sourceBranch',
+        'launchArguments', 'effectiveArguments', 'workingTreeStatus', 'provenanceFiles')
+    foreach ($field in $requiredRunFields) {
+        if ($null -eq $runRecord.PSObject.Properties[$field]) {
+            throw "launcher-run.json is missing required field '$field'. Refusing incomplete evidence publication."
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$runRecord.sourceCommit) -or
+        [string]::IsNullOrWhiteSpace([string]$runRecord.sourceBranch) -or
+        @($runRecord.effectiveArguments).Count -eq 0) {
+        throw 'launcher-run.json has empty source identity or effective arguments. Refusing incomplete evidence publication.'
+    }
+
+    $provenancePath = Join-Path $selectedRun.FullName 'launch-provenance.json'
+    if (-not (Test-Path -LiteralPath $provenancePath -PathType Leaf)) {
+        throw 'Required launch-provenance.json is missing. Refusing to publish evidence without script, source, and assembly hashes.'
+    }
+    try { $provenance = Get-Content -LiteralPath $provenancePath -Raw | ConvertFrom-Json }
+    catch { throw "launch-provenance.json is unreadable: $($_.Exception.Message)" }
+
+    $requiredProvenanceFields = @('sourceCommit', 'sourceBranch', 'workingTreeStatus', 'files',
+        'hostAssembly', 'hostAssemblySha256', 'intendedArguments', 'effectiveArguments')
+    foreach ($field in $requiredProvenanceFields) {
+        if ($null -eq $provenance.PSObject.Properties[$field]) {
+            throw "launch-provenance.json is missing required field '$field'. Refusing incomplete evidence publication."
+        }
+    }
+    if ($provenance.sourceCommit -ne $runRecord.sourceCommit -or
+        $provenance.sourceBranch -ne $runRecord.sourceBranch) {
+        throw 'Launcher record and launch provenance disagree about the source commit or branch.'
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$provenance.hostAssemblySha256) -or
+        [string]$provenance.hostAssemblySha256 -notmatch '^[0-9A-Fa-f]{64}$' -or
+        @($provenance.effectiveArguments).Count -eq 0) {
+        throw 'launch-provenance.json has an invalid assembly SHA-256 or empty effective arguments.'
+    }
+    if ((@($provenance.effectiveArguments) -join [char]0) -ne
+        (@($runRecord.effectiveArguments) -join [char]0)) {
+        throw 'Launcher record and launch provenance disagree about the effective host arguments.'
+    }
+    $scriptHashEntry = @($provenance.files | Where-Object {
+        $_.path -eq 'tools/Run-LocalMatch.ps1' -and $_.sha256 -match '^[0-9A-Fa-f]{64}$'
+    })
+    $assemblyHashEntry = @($provenance.files | Where-Object {
+        $_.path -match 'SingularityBot.LocalHost\.dll$' -and $_.sha256 -match '^[0-9A-Fa-f]{64}$'
+    })
+    if ($scriptHashEntry.Count -eq 0 -or $assemblyHashEntry.Count -eq 0) {
+        throw 'launch-provenance.json must contain SHA-256 hashes for the actual launcher script and LocalHost assembly.'
     }
 
     $recordMode = $null; $recordOutcome = $null; $recordStage = $null; $recordSourceCommit = $null; $recordSourceBranch = $null

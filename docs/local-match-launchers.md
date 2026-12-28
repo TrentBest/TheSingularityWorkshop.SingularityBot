@@ -37,10 +37,10 @@ The normal match launcher attempts to sync its own run automatically when LocalH
 2. Copies supported JSON, CSV, binary timeline, text, and log files into `data/diagnostics/launcher-runs/<run-id>`.
 3. Redacts known machine-specific repository/profile/OneDrive paths from text evidence. Binary SC2 timeline files are copied unchanged.
 4. Lets you paste multi-line operator notes; finish with `.done` on its own line. These notes are stored with the selected run.
-5. Fetches `origin/development`; it fast-forwards this SingularityBot checkout only when safe, commits only the selected run folder, and pushes `development`.
+5. Fetches `origin/development`, stages the selected run folder in a temporary isolated Git index, creates an evidence-only commit on the fetched remote head, and pushes that commit to `development`. It never stages the real local index or advances the local branch after the push.
 6. Prints the evidence commit SHA and repository path. Send that SHA in the conversation so the exact capture can be inspected.
 
-It does not stage or commit unrelated changes, even if other files are already staged. It never changes sibling repositories, resets/stashes/discards local work, touches `master`, publishes NuGet, or deploys Pages. If a push fails after the local evidence commit, the commit and copied evidence remain intact; rerun the sync command after fixing connectivity/authentication.
+It does not stage or commit unrelated changes, even if other files are already staged. The packaged evidence folder remains on disk after sync; the local branch, real index, and working tree are left as they were. If a push fails, the copied evidence remains intact; rerun the sync command with the same run ID after fixing connectivity/authentication. It never changes sibling repositories, resets/stashes/discards local work, touches `master`, publishes NuGet, or deploys Pages.
 
 ## Update all Workshop development checkouts
 

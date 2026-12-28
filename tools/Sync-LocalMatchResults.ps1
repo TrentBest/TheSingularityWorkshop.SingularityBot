@@ -124,46 +124,55 @@ try {
         }
     }
     if ([string]::IsNullOrWhiteSpace([string]$runRecord.sourceCommit) -or
-        [string]::IsNullOrWhiteSpace([string]$runRecord.sourceBranch) -or
-        @($runRecord.effectiveArguments).Count -eq 0) {
-        throw 'launcher-run.json has empty source identity or effective arguments. Refusing incomplete evidence publication.'
+        [string]::IsNullOrWhiteSpace([string]$runRecord.sourceBranch)) {
+        throw 'launcher-run.json has empty source identity. Refusing incomplete evidence publication.'
+    }
+    $launchWasReached = [string]$runRecord.stage -eq 'Launch local match'
+    if ($launchWasReached -and @($runRecord.effectiveArguments).Count -eq 0) {
+        throw 'Launcher reached the host stage without effective arguments. Refusing incomplete evidence publication.'
     }
 
     $provenancePath = Join-Path $selectedRun.FullName 'launch-provenance.json'
-    if (-not (Test-Path -LiteralPath $provenancePath -PathType Leaf)) {
-        throw 'Required launch-provenance.json is missing. Refusing to publish evidence without script, source, and assembly hashes.'
-    }
-    try { $provenance = Get-Content -LiteralPath $provenancePath -Raw | ConvertFrom-Json }
-    catch { throw "launch-provenance.json is unreadable: $($_.Exception.Message)" }
+    $provenance = $null
+    if (Test-Path -LiteralPath $provenancePath -PathType Leaf) {
+        try { $provenance = Get-Content -LiteralPath $provenancePath -Raw | ConvertFrom-Json }
+        catch { throw "launch-provenance.json is unreadable: $($_.Exception.Message)" }
 
-    $requiredProvenanceFields = @('sourceCommit', 'sourceBranch', 'workingTreeStatus', 'files',
-        'hostAssembly', 'hostAssemblySha256', 'intendedArguments', 'effectiveArguments')
-    foreach ($field in $requiredProvenanceFields) {
-        if ($null -eq $provenance.PSObject.Properties[$field]) {
-            throw "launch-provenance.json is missing required field '$field'. Refusing incomplete evidence publication."
+        $requiredProvenanceFields = @('sourceCommit', 'sourceBranch', 'workingTreeStatus', 'files',
+            'hostAssembly', 'hostAssemblySha256', 'intendedArguments', 'effectiveArguments')
+        foreach ($field in $requiredProvenanceFields) {
+            if ($null -eq $provenance.PSObject.Properties[$field]) {
+                throw "launch-provenance.json is missing required field '$field'. Refusing incomplete evidence publication."
+            }
+        }
+        if ($provenance.sourceCommit -ne $runRecord.sourceCommit -or
+            $provenance.sourceBranch -ne $runRecord.sourceBranch) {
+            throw 'Launcher record and launch provenance disagree about the source commit or branch.'
+        }
+        if ([string]::IsNullOrWhiteSpace([string]$provenance.hostAssemblySha256) -or
+            $provenance.hostAssemblySha256 -notmatch '^[0-9A-Fa-f]{64}$' -or
+            @($provenance.effectiveArguments).Count -eq 0) {
+            throw 'launch-provenance.json has an invalid assembly SHA-256 or empty effective arguments.'
+        }
+        if ((@($provenance.effectiveArguments) -join [char]0) -ne
+            (@($runRecord.effectiveArguments) -join [char]0)) {
+            throw 'Launcher record and launch provenance disagree about the effective host arguments.'
+        }
+        $scriptHashEntry = @($provenance.files | Where-Object {
+            $_.path -eq 'tools/Run-LocalMatch.ps1' -and $_.sha256 -match '^[0-9A-Fa-f]{64}$'
+        })
+        $assemblyHashEntry = @($provenance.files | Where-Object {
+            $_.path -match 'SingularityBot.LocalHost\.dll$' -and $_.sha256 -match '^[0-9A-Fa-f]{64}$'
+        })
+        if ($scriptHashEntry.Count -eq 0 -or $assemblyHashEntry.Count -eq 0) {
+            throw 'launch-provenance.json must contain SHA-256 hashes for the actual launcher script and LocalHost assembly.'
         }
     }
-    if ($provenance.sourceCommit -ne $runRecord.sourceCommit -or
-        $provenance.sourceBranch -ne $runRecord.sourceBranch) {
-        throw 'Launcher record and launch provenance disagree about the source commit or branch.'
+    elseif ($launchWasReached) {
+        throw 'Required launch-provenance.json is missing. Refusing to publish a host launch without script, source, and assembly hashes.'
     }
-    if ([string]::IsNullOrWhiteSpace([string]$provenance.hostAssemblySha256) -or
-        [string]$provenance.hostAssemblySha256 -notmatch '^[0-9A-Fa-f]{64}$' -or
-        @($provenance.effectiveArguments).Count -eq 0) {
-        throw 'launch-provenance.json has an invalid assembly SHA-256 or empty effective arguments.'
-    }
-    if ((@($provenance.effectiveArguments) -join [char]0) -ne
-        (@($runRecord.effectiveArguments) -join [char]0)) {
-        throw 'Launcher record and launch provenance disagree about the effective host arguments.'
-    }
-    $scriptHashEntry = @($provenance.files | Where-Object {
-        $_.path -eq 'tools/Run-LocalMatch.ps1' -and $_.sha256 -match '^[0-9A-Fa-f]{64}$'
-    })
-    $assemblyHashEntry = @($provenance.files | Where-Object {
-        $_.path -match 'SingularityBot.LocalHost\.dll$' -and $_.sha256 -match '^[0-9A-Fa-f]{64}$'
-    })
-    if ($scriptHashEntry.Count -eq 0 -or $assemblyHashEntry.Count -eq 0) {
-        throw 'launch-provenance.json must contain SHA-256 hashes for the actual launcher script and LocalHost assembly.'
+    else {
+        Write-Host '[Evidence] Launch provenance is not applicable because the launcher failed before host launch; preserving pre-launch failure evidence.'
     }
 
     $recordMode = $null; $recordOutcome = $null; $recordStage = $null; $recordSourceCommit = $null; $recordSourceBranch = $null

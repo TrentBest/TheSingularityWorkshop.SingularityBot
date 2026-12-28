@@ -1,4 +1,6 @@
-# Race support and first-tier pressure
+# Race support status
+
+> **Current status (2026-12-28): Queen mode has been removed from the executable runtime.** There is no `zerg.queen.v1` mode, compiled Queen definition, Queen opener registration, or Queen-specific production/Inject/tumor controller in the supported launch path. The only selectable Zerg opener is `zerg.zergling.v1`, which is a bounded first-Zergling-pair experiment—not complete Zerg race support. Historical entries below record prior experiments and failures; they are not current capability claims. Mimic is worker-assignment/gas-saturation assistance only; the human owns construction and production.
 
 ## Identity: Terran by default, with explicit race selection
 
@@ -11,7 +13,7 @@ Race configuration is a property of the bot/match composition. It must select th
 | Race / mode | Current status | What this means |
 |---|---|---|
 | Terran / Marine Mode | Implemented baseline; regression-tested | The existing worker/economy, construction, Marine production, scouting, and tactical foundations are Terran-specific. A live match/replay is still required to prove the complete opening. |
-| Zerg / Queen progression | Experimental runner-wired path; 874-test regression coverage; live match pending | --mode=zerg.queen.v1 reuses the Spawning Pool/Zergling foundation, stages the natural Hatchery, assigns one stationary main-Hatchery Inject Queen, and implements a separate mobile Queen tumor cycle. The tumor controller resolves the authoritative Queen build ability, queries legal creep placement, moves to the frontier, waits for an observed tumor, and returns to the nearest base's visible mineral line. The latest exact-head Build passed 874 tests; no live match has yet verified expansion, Inject, or tumor outcomes. Mineral-line defense and later composition remain incomplete. |
+| Zerg / Queen progression | Removed from runtime; not selectable | Historical Queen-mode experiments are retained below as history only. The current Zerg runtime exposes only the bounded Zergling opener. |
 | Protoss / first Zealot | Experimental selectable path | The bounded Pylon/Gateway/first-Zealot opener can issue race-specific actions; a sustainable economy, follow-on production, scouting and combat composition remain incomplete. |
 | Other registered modes | Selection metadata only unless explicitly marked executable | A name in the catalogue is not proof of a working strategy. |
 

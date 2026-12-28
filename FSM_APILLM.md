@@ -71,3 +71,12 @@ These are confirmed audit findings, not a claim that the entire repository has b
 ## Completion report
 
 Every implementation handoff must list exact files changed, FSM definitions/handles/contexts/groups used, state removed or made derived, residual exceptions and rationale, tests and exact-commit CI, runtime evidence, remaining risks, and follow-up work.
+
+## Opener migration cadence verification (2026-12-27)
+
+- Re-read the canonical FSM_API contract and usage reference on FSM_API `development` before touching opener behavior.
+- Verified the native integer runtime implementation: `FSMRuntime.ShouldProcess` returns false for `ProcessRate == 0`, true for every update when `ProcessRate < 0`, and uses a counter for positive rates. Therefore opener definitions intended to evaluate every game frame must use `processRate: -1`; zero is disabled, not every-frame.
+- Verified `FSMHandleInt` inherits `FSMHandle`, whose `CurrentState` is initialized from the definition and whose initial `OnEnter` runs on its first scheduled update. A normal transition changes state during the tick; target-state entry follows the handle lifecycle documented in the source.
+- Verified the consumer already owns the once-per-frame update boundary: `SingularityBot.OnFrame` advances `IOpener.Advance(normalized)`, then iterates `UnitBehaviorRuntime.ProcessGroupsThisFrame` and calls `BotFsmApi.Interaction.Update(pg)` once per group. `SingularityBot.Production` is already in that list and is advanced once per frame. Opener FSMs should join this existing group rather than add a second tick or a parallel scheduler.
+- Verified the existing regression suites are `tests/SingularityBot.Tests/ZerglingOpeningRuntimeTests.cs` and `tests/SingularityBot.Tests/ProtossZealotOpeningRuntimeTests.cs`. They cover placement-query approval/rejection, build/action callback latching, observed structure completion, consumed-Drone evidence, replacement-Egg reconciliation, cargo/order eligibility, and fail-closed behavior. A migration must update test driving to advance the same existing processing group explicitly; production code must not tick from the opener runtime.
+- No opener source or test files were changed in this verification pass. The current migration remains open under issue #36; this section records the source-verified cadence constraints so the implementation cannot accidentally disable transitions or double-tick FSM_API.

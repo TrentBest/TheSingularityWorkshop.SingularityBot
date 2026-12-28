@@ -133,8 +133,8 @@ try {
     switch ($Mode) {
         'Assistant' { $launchArguments = @() }
         'Terran'    { $launchArguments = @('--race=Terran') }
-        # Let the host select its registered default Zerg opener from --race.
-        # Do not force the Queen mode or invoke a Queen-specific clean-source script.
+        # Pin the standard Zerg launcher to the compiled Zergling opener.
+        # Never route this launcher through Queen mode or a Queen clean-source script.
         'Zerg'      { $launchArguments = @('--race=Zerg', '--mode=zerg.zergling.v1') }
         'Mimic'     { $launchArguments = @('--race=Zerg', '--mode=zerg.queen.v1', '--mimic-workers-only') }
         'Protoss'   { $launchArguments = @('--race=Protoss') }

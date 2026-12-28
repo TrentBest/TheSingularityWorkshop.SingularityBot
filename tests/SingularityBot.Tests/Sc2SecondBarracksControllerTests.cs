@@ -430,7 +430,7 @@ public sealed class Sc2SecondBarracksControllerTests
         Assert.NotNull(retryBuild);
         Assert.Equal(321, retryBuild.ActionRaw.UnitCommand.AbilityId);
         controller.OnActionResult(ActionResult.Success);
-        Assert.Null(Act(controller, atSite with { GameLoop = 101 }, map, data, assignments, crew));
+        Assert.Null(Act(controller, atSite, map, data, assignments, crew));
         Assert.Equal("BuildAccepted", controller.State);
 
         var underConstruction = Snapshot(0,

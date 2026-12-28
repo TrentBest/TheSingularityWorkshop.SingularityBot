@@ -1,6 +1,7 @@
 using SC2APIProtocol;
 using SingularityBot.Observation;
 using SingularityBot.Spatial;
+using TheSingularityWorkshop.FSM_API;
 
 namespace SingularityBot.Behavior;
 
@@ -9,9 +10,36 @@ namespace SingularityBot.Behavior;
 /// mineral expansion. The selected expansion coordinate is retained for the
 /// later Orbital flight/landing controller.
 /// </summary>
-public sealed class Sc2ExpansionCommandCenterController
+public sealed class Sc2ExpansionCommandCenterController : IStateContext, IDisposable
 {
-    private enum PendingAction { None, Move, Build }
+    private const string FsmName = "SingularityBot.ExpansionCommandCenter";
+    private const string SelectingBuilder = "SelectingBuilder";
+    private const string AwaitingPlacementQuery = "AwaitingPlacementQuery";
+    private const string PlacementReady = "PlacementReady";
+    private const string MoveSubmitted = "MoveSubmitted";
+    private const string MoveAccepted = "MoveAccepted";
+    private const string BuildSubmitted = "BuildSubmitted";
+    private const string BuildAccepted = "BuildAccepted";
+    private const string BuildingObserved = "BuildingObserved";
+    private const string Complete = "Complete";
+    private static readonly object DefinitionSync = new();
+    private static bool _definitionRegistered;
+    private enum ActionCorrelation { None, Move, Build }
+    public string Name { get; set; } = "ExpansionCommandCenter";
+    public bool IsValid { get; set; } = true;
+    private BotFsmHandle _fsmHandle;
+    private bool _placementApproved;
+    private bool _moveCommandSubmitted;
+    private bool _moveAccepted;
+    private bool _moveRejected;
+    private bool _buildCommandSubmitted;
+    private bool _buildAccepted;
+    private bool _buildRejected;
+    private bool _buildRetryDue;
+    private bool _buildingObserved;
+    private bool _buildingLost;
+    private bool _targetCompletedObserved;
+    private bool _builderLost;
     private ulong? _builderTag;
     private IReadOnlyList<MapPoint> _candidates = Array.Empty<MapPoint>();
     private MapPoint? _site;
@@ -20,7 +48,7 @@ public sealed class Sc2ExpansionCommandCenterController
     private uint _moveLoop;
     private bool _buildSubmitted;
     private uint _buildLoop;
-    private PendingAction _pending;
+    private ActionCorrelation _pending;
     private BuildJobContext _job;
     private readonly HashSet<ulong> _preexistingCommandCenterTags = new();
     private readonly List<MapPoint> _completedExpansionSites = new();
@@ -31,8 +59,16 @@ public sealed class Sc2ExpansionCommandCenterController
         (_completedExpansionSites.Count == 0 ? null : _completedExpansionSites[^1]);
     public IReadOnlyList<MapPoint> CompletedExpansionSites => _completedExpansionSites.ToArray();
     public bool IsPlacementQueryPending => _queryPending;
-    public bool IsStarted { get; private set; }
-    public bool IsComplete { get; private set; }
+    public string State => _fsmHandle.CurrentState;
+    public bool IsStarted => State is BuildingObserved or Complete;
+    public bool IsComplete => State == Complete;
+
+    public Sc2ExpansionCommandCenterController()
+    {
+        RegisterDefinition();
+        _fsmHandle = BotFsmApi.Create.CreateInstance(
+            FsmName, this, UnitBehaviorCatalog.ProductionProcessingGroup);
+    }
 
     public SC2APIProtocol.Action TryCreateAction(
         NormalizedObservation observation,
@@ -64,6 +100,7 @@ public sealed class Sc2ExpansionCommandCenterController
             (IsKind(unit, "CommandCenter") || IsKind(unit, "OrbitalCommand") || IsKind(unit, "PlanetaryFortress")))
             .ToArray();
 
+        _buildingObserved = false;
         if (_site is not null)
         {
             var structure = commandCenters
@@ -74,11 +111,11 @@ public sealed class Sc2ExpansionCommandCenterController
                 .FirstOrDefault();
             if (structure is not null)
             {
-                IsStarted = true;
+                _buildingObserved = true;
                 _job?.ObserveResult(structure.Unit.Tag, structure.Unit.BuildProgress, observation.GameLoop);
                 if (structure.Unit.BuildProgress >= 1f)
                 {
-                    IsComplete = true;
+                    _targetCompletedObserved = true;
                     _completedExpansionSites.Add(_site.Value);
                     if (_builderTag is ulong finishedBuilder)
                         assignments.Unreserve(finishedBuilder);
@@ -86,9 +123,13 @@ public sealed class Sc2ExpansionCommandCenterController
                     return null;
                 }
             }
+            else if (State == BuildingObserved)
+            {
+                _buildingLost = true;
+            }
         }
 
-        if (_builderTag is ulong current &&
+        if (!_buildingObserved && _builderTag is ulong current &&
             (observation.DeadUnitTags.Contains(current) ||
              !observation.Units.Any(unit => unit.Tag == current && IsLiveScv(unit))))
         {
@@ -101,11 +142,12 @@ public sealed class Sc2ExpansionCommandCenterController
             _queryPending = false;
             _moveSubmitted = false;
             _buildSubmitted = false;
-            _pending = PendingAction.None;
-            IsStarted = false;
+            _pending = ActionCorrelation.None;
+            _builderLost = true;
+            _buildingLost = false;
         }
 
-        if (IsStarted)
+        if (_buildingObserved || (IsStarted && !_buildingLost))
             return null;
 
         if (_builderTag is null)
@@ -165,6 +207,8 @@ public sealed class Sc2ExpansionCommandCenterController
             unit.Tag == _builderTag.Value && IsLiveScv(unit));
         if (worker is null)
             return null;
+        if (_moveRejected || _buildRejected)
+            return null;
         var canFundCommandCenterAndNextScv =
             observation.Minerals >= gameData.CommandCenterMineralCost +
                 gameData.ScvMineralCost + reservedMinerals;
@@ -178,25 +222,161 @@ public sealed class Sc2ExpansionCommandCenterController
                 return null;
             _moveSubmitted = true;
             _moveLoop = observation.GameLoop;
-            _pending = PendingAction.Move;
+            _pending = ActionCorrelation.Move;
+            _moveCommandSubmitted = true;
+            _moveAccepted = false;
+            _moveRejected = false;
             return PositionCommand(worker.Tag, checked((int)gameData.MoveAbilityId.Value), _site.Value);
         }
 
+        _buildRetryDue = _buildSubmitted && observation.GameLoop > _buildLoop + 8;
         if (observation.Minerals < gameData.CommandCenterMineralCost ||
             observation.Minerals - gameData.CommandCenterMineralCost < reservedMinerals ||
-            (_buildSubmitted && observation.GameLoop <= _buildLoop + 8))
+            (_buildSubmitted && !_buildRetryDue))
             return null;
 
+        _moveCommandSubmitted = false;
         _buildSubmitted = true;
         _buildLoop = observation.GameLoop;
-        _pending = PendingAction.Build;
+        _pending = ActionCorrelation.Build;
+        _buildCommandSubmitted = true;
+        _buildAccepted = false;
+        _buildRejected = false;
+        _buildRetryDue = false;
         _job ??= buildJobs?.Create("CommandCenter", observation.GameLoop, workerTag: worker.Tag);
         Console.WriteLine($"[Expansion] Starting Command Center: SCV={worker.Tag}, minerals={observation.Minerals}, site=({_site.Value.X:F1},{_site.Value.Y:F1}).");
         return PositionCommand(worker.Tag, checked((int)gameData.CommandCenterBuildAbilityId.Value), _site.Value);
     }
 
+    private static void RegisterDefinition()
+    {
+        lock (DefinitionSync)
+        {
+            if (_definitionRegistered) return;
+            BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
+            BotFsmApi.Create.CreateFiniteStateMachine(
+                    FsmName, processRate: -1,
+                    processingGroup: UnitBehaviorCatalog.ProductionProcessingGroup)
+                .State(SelectingBuilder, onEnter: context =>
+                {
+                    var controller = (Sc2ExpansionCommandCenterController)context;
+                    controller._builderLost = false;
+                    controller._placementApproved = false;
+                    controller._moveCommandSubmitted = false;
+                    controller._moveAccepted = false;
+                    controller._moveRejected = false;
+                    controller._buildCommandSubmitted = false;
+                    controller._buildAccepted = false;
+                    controller._buildRejected = false;
+                    controller._buildRetryDue = false;
+                    controller._buildingObserved = false;
+                    controller._buildingLost = false;
+                    controller._targetCompletedObserved = false;
+                })
+                .State(AwaitingPlacementQuery)
+                .State(PlacementReady, onEnter: context =>
+                {
+                    var controller = (Sc2ExpansionCommandCenterController)context;
+                    controller._moveCommandSubmitted = false;
+                    controller._moveRejected = false;
+                    controller._buildCommandSubmitted = false;
+                    controller._buildRejected = false;
+                    controller._buildRetryDue = false;
+                })
+                .State(MoveSubmitted, onEnter: context =>
+                {
+                    ((Sc2ExpansionCommandCenterController)context)._moveCommandSubmitted = false;
+                })
+                .State(MoveAccepted)
+                .State(BuildSubmitted, onEnter: context =>
+                {
+                    ((Sc2ExpansionCommandCenterController)context)._buildCommandSubmitted = false;
+                })
+                .State(BuildAccepted, onEnter: context =>
+                {
+                    ((Sc2ExpansionCommandCenterController)context)._buildingLost = false;
+                })
+                .State(BuildingObserved)
+                .State(Complete)
+                .WithInitialState(SelectingBuilder)
+                .Transition(SelectingBuilder, AwaitingPlacementQuery,
+                    x => ((Sc2ExpansionCommandCenterController)x)._builderTag is not null &&
+                         ((Sc2ExpansionCommandCenterController)x)._queryPending)
+                .Transition(AwaitingPlacementQuery, SelectingBuilder,
+                    x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(AwaitingPlacementQuery, BuildingObserved,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
+                .Transition(AwaitingPlacementQuery, MoveSubmitted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._moveCommandSubmitted)
+                .Transition(AwaitingPlacementQuery, BuildSubmitted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildCommandSubmitted)
+                .Transition(AwaitingPlacementQuery, PlacementReady,
+                    x => ((Sc2ExpansionCommandCenterController)x)._placementApproved)
+                .Transition(PlacementReady, SelectingBuilder,
+                    x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(PlacementReady, BuildingObserved,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
+                .Transition(PlacementReady, MoveSubmitted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._moveCommandSubmitted)
+                .Transition(PlacementReady, BuildSubmitted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildCommandSubmitted)
+                .Transition(MoveSubmitted, SelectingBuilder,
+                    x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(MoveSubmitted, BuildingObserved,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
+                .Transition(MoveSubmitted, PlacementReady,
+                    x => ((Sc2ExpansionCommandCenterController)x)._moveRejected)
+                .Transition(MoveSubmitted, MoveAccepted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._moveAccepted)
+                .Transition(MoveSubmitted, BuildSubmitted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildCommandSubmitted)
+                .Transition(MoveAccepted, SelectingBuilder,
+                    x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(MoveAccepted, BuildingObserved,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
+                .Transition(MoveAccepted, MoveSubmitted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._moveCommandSubmitted)
+                .Transition(MoveAccepted, PlacementReady,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildRejected)
+                .Transition(MoveAccepted, BuildSubmitted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildCommandSubmitted)
+                .Transition(BuildSubmitted, SelectingBuilder,
+                    x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(BuildSubmitted, BuildingObserved,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
+                .Transition(BuildSubmitted, BuildAccepted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildAccepted)
+                .Transition(BuildSubmitted, PlacementReady,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildRejected ||
+                         ((Sc2ExpansionCommandCenterController)x)._buildRetryDue)
+                .Transition(BuildAccepted, SelectingBuilder,
+                    x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(BuildAccepted, BuildingObserved,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildingObserved)
+                .Transition(BuildAccepted, BuildSubmitted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildCommandSubmitted)
+                .Transition(BuildAccepted, PlacementReady,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildRetryDue)
+                .Transition(BuildingObserved, Complete,
+                    x => ((Sc2ExpansionCommandCenterController)x)._targetCompletedObserved)
+                .Transition(BuildingObserved, SelectingBuilder,
+                    x => ((Sc2ExpansionCommandCenterController)x)._builderLost)
+                .Transition(BuildingObserved, BuildAccepted,
+                    x => ((Sc2ExpansionCommandCenterController)x)._buildingLost)
+                .BuildDefinition();
+            _definitionRegistered = true;
+        }
+    }
+
+    public void Dispose()
+    {
+        IsValid = false;
+        BotFsmApi.Interaction.DestroyInstance(_fsmHandle);
+    }
+
     private void ResetForNextCycle()
     {
+        BotFsmApi.Interaction.DestroyInstance(_fsmHandle);
         _builderTag = null;
         _candidates = Array.Empty<MapPoint>();
         _site = null;
@@ -205,11 +385,23 @@ public sealed class Sc2ExpansionCommandCenterController
         _moveLoop = 0;
         _buildSubmitted = false;
         _buildLoop = 0;
-        _pending = PendingAction.None;
+        _pending = ActionCorrelation.None;
         _job = null;
         _preexistingCommandCenterTags.Clear();
-        IsStarted = false;
-        IsComplete = false;
+        _placementApproved = false;
+        _moveCommandSubmitted = false;
+        _moveAccepted = false;
+        _moveRejected = false;
+        _buildCommandSubmitted = false;
+        _buildAccepted = false;
+        _buildRejected = false;
+        _buildRetryDue = false;
+        _buildingObserved = false;
+        _buildingLost = false;
+        _targetCompletedObserved = false;
+        _builderLost = false;
+        _fsmHandle = BotFsmApi.Create.CreateInstance(
+            FsmName, this, UnitBehaviorCatalog.ProductionProcessingGroup);
     }
 
     public RequestQuery TakePlacementQuery(Sc2GameDataCatalog gameData)
@@ -238,6 +430,7 @@ public sealed class Sc2ExpansionCommandCenterController
             if (response.Placements[index].Result != ActionResult.Success)
                 continue;
             _site = _candidates[index];
+            _placementApproved = true;
             Console.WriteLine($"[Expansion] SC2 accepted Command Center site ({_site.Value.X:F1},{_site.Value.Y:F1}); location retained for future Orbital routing.");
             return;
         }
@@ -247,20 +440,32 @@ public sealed class Sc2ExpansionCommandCenterController
 
     public void OnActionResult(ActionResult? result, uint gameLoop)
     {
-        if (_pending == PendingAction.None)
+        if (_pending == ActionCorrelation.None)
             return;
         if (result is null || result != ActionResult.Success)
         {
-            if (_pending == PendingAction.Move)
+            if (_pending == ActionCorrelation.Move)
+            {
                 _moveSubmitted = false;
-            else if (_pending == PendingAction.Build)
+                _moveRejected = true;
+            }
+            else if (_pending == ActionCorrelation.Build)
             {
                 _buildSubmitted = false;
+                _buildRejected = true;
                 _job?.Fail("SC2 rejected the expansion Command Center build command.", gameLoop);
                 _job = null;
             }
         }
-        _pending = PendingAction.None;
+        else if (_pending == ActionCorrelation.Move)
+        {
+            _moveAccepted = true;
+        }
+        else if (_pending == ActionCorrelation.Build)
+        {
+            _buildAccepted = true;
+        }
+        _pending = ActionCorrelation.None;
     }
 
     private static bool IsLiveScv(UnitObservationFacts unit) =>

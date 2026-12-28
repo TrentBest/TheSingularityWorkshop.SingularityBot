@@ -54,7 +54,7 @@ public sealed class ProtossZealotOpeningRuntimeTests
                 Orders = new[] { new UnitOrderObservationFacts(GatherAbilityId + 1, null, null, null) }
             });
 
-        Assert.Empty(runtime.OnFrame(opening));
+        Assert.Empty(AdvanceFrame(runtime, opening));
         Assert.Null(runtime.TakeQueryRequest());
     }
 

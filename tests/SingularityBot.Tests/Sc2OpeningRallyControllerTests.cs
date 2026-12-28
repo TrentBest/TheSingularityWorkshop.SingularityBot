@@ -34,7 +34,7 @@ public sealed class Sc2OpeningRallyControllerTests
     [Fact]
     public void RejectedMineralRallyRestorationRetriesWithoutMarkingItComplete()
     {
-        var controller = new Sc2OpeningRallyController();
+        using var controller = new Sc2OpeningRallyController();
         var assignments = new Dictionary<ulong, WorkerResourceAssignment> { [10] = Assignment() };
         var observation = Snapshot(
             Fact(1, "CommandCenter", 10, 10, UnitAlliance.Self),
@@ -62,7 +62,7 @@ public sealed class Sc2OpeningRallyControllerTests
     [Fact]
     public void SuccessfulMineralRallyRestorationIsNotRepeated()
     {
-        var controller = new Sc2OpeningRallyController();
+        using var controller = new Sc2OpeningRallyController();
         var assignments = new Dictionary<ulong, WorkerResourceAssignment> { [10] = Assignment() };
         var observation = Snapshot(
             Fact(1, "CommandCenter", 10, 10, UnitAlliance.Self),

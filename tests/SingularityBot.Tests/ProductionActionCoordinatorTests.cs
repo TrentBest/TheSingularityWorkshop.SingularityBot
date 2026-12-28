@@ -11,7 +11,7 @@ public sealed class ProductionActionCoordinatorTests
     public void Prepare_ReservesWholeMultiProducerBatchAndAggregatesPartialResults()
     {
         var ledger = new ProductionProducerReservationLedger();
-        var coordinator = new ProductionActionCoordinator(
+        using var coordinator = new ProductionActionCoordinator(
             Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
         var intent = new ProductionIntent(
             "zerglings", "Zergling", "Larva", 80, 4);
@@ -34,18 +34,18 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(2f, coordinator.ReservedFood);
         Assert.True(ledger.IsReserved(1));
         Assert.True(ledger.IsReserved(2));
-        Assert.False(coordinator.ResolveActionResult(
+        Assert.False(ResolveActionResultAndTick(coordinator, 
             "zerglings", 1, ProductionActionResultDisposition.Accepted));
         Assert.Equal(100u, coordinator.ReservedMinerals);
-        Assert.True(coordinator.MarkSubmitted("zerglings"));
+        Assert.True(MarkSubmittedAndTick(coordinator, "zerglings"));
 
-        Assert.False(coordinator.ResolveActionResult(
+        Assert.False(ResolveActionResultAndTick(coordinator, 
             "zerglings", 1, ProductionActionResultDisposition.Unknown));
         Assert.Equal(100u, coordinator.ReservedMinerals);
 
-        Assert.True(coordinator.ResolveActionResult(
+        Assert.True(ResolveActionResultAndTick(coordinator, 
             "zerglings", 1, ProductionActionResultDisposition.Accepted));
-        Assert.True(coordinator.ResolveActionResult(
+        Assert.True(ResolveActionResultAndTick(coordinator, 
             "zerglings", 2, ProductionActionResultDisposition.Rejected));
         Assert.Equal(50u, coordinator.ReservedMinerals);
         Assert.Equal(1f, coordinator.ReservedFood);
@@ -55,7 +55,7 @@ public sealed class ProductionActionCoordinatorTests
             ProductionActionBatchStatus.PartiallyResolved,
             Assert.Single(coordinator.Diagnostics).Status);
 
-        Assert.True(coordinator.ReconcileObservedProducerOrder("zerglings", 1));
+        Assert.True(ReconcileObservedProducerOrderAndTick(coordinator, "zerglings", 1));
         Assert.Equal(0u, coordinator.ReservedMinerals);
         Assert.Equal(0f, coordinator.ReservedFood);
         Assert.False(ledger.IsReserved(1));
@@ -67,7 +67,7 @@ public sealed class ProductionActionCoordinatorTests
     [Fact]
     public void ResolveActionResult_ReleasesEveryShareInThreeProducerBatch()
     {
-        var coordinator = new ProductionActionCoordinator(
+        using var coordinator = new ProductionActionCoordinator(
             Sc2RaceProductionProfileCatalog.CreateDefault(),
             new ProductionProducerReservationLedger());
 
@@ -81,19 +81,19 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(3, translation.Actions.Count);
         Assert.Equal(150u, coordinator.ReservedMinerals);
         Assert.Equal(3f, coordinator.ReservedFood);
-        Assert.True(coordinator.MarkSubmitted("three-lings"));
+        Assert.True(MarkSubmittedAndTick(coordinator, "three-lings"));
 
-        Assert.True(coordinator.ResolveActionResult(
+        Assert.True(ResolveActionResultAndTick(coordinator, 
             "three-lings", 1, ProductionActionResultDisposition.Rejected));
         Assert.Equal(100u, coordinator.ReservedMinerals);
         Assert.Equal(2f, coordinator.ReservedFood);
 
-        Assert.True(coordinator.ResolveActionResult(
+        Assert.True(ResolveActionResultAndTick(coordinator, 
             "three-lings", 2, ProductionActionResultDisposition.Rejected));
         Assert.Equal(50u, coordinator.ReservedMinerals);
         Assert.Equal(1f, coordinator.ReservedFood);
 
-        Assert.True(coordinator.ResolveActionResult(
+        Assert.True(ResolveActionResultAndTick(coordinator, 
             "three-lings", 3, ProductionActionResultDisposition.Rejected));
         Assert.Equal(0u, coordinator.ReservedMinerals);
         Assert.Equal(0u, coordinator.ReservedVespene);
@@ -106,7 +106,7 @@ public sealed class ProductionActionCoordinatorTests
     [Fact]
     public void Prepare_SubtractsEarlierBatchReservationsFromSameFrameBudget()
     {
-        var coordinator = new ProductionActionCoordinator(
+        using var coordinator = new ProductionActionCoordinator(
             Sc2RaceProductionProfileCatalog.CreateDefault(),
             new ProductionProducerReservationLedger());
         var observation = Observation(150, 10, 20, 1, 2, 3, 4);
@@ -130,7 +130,7 @@ public sealed class ProductionActionCoordinatorTests
     [Fact]
     public void Prepare_FailsClosedForActiveOpenerWrongRaceAndBuildingLane()
     {
-        var coordinator = new ProductionActionCoordinator(
+        using var coordinator = new ProductionActionCoordinator(
             Sc2RaceProductionProfileCatalog.CreateDefault(),
             new ProductionProducerReservationLedger());
         var observation = Observation(100, 10, 20, 1, 2, 3);
@@ -162,7 +162,7 @@ public sealed class ProductionActionCoordinatorTests
     public void ReconcileObservedOrder_ResolvesUnknownAcceptanceWithoutReleasingEarly()
     {
         var ledger = new ProductionProducerReservationLedger();
-        var coordinator = new ProductionActionCoordinator(
+        using var coordinator = new ProductionActionCoordinator(
             Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
 
         Assert.True(coordinator.TryPrepare(
@@ -171,18 +171,18 @@ public sealed class ProductionActionCoordinatorTests
             Observation(50, 10, 20, 7),
             new HashSet<ulong>(), false, null,
             out _, out var reason), reason);
-        Assert.True(coordinator.MarkSubmitted("observed-ling"));
+        Assert.True(MarkSubmittedAndTick(coordinator, "observed-ling"));
 
-        Assert.False(coordinator.ResolveActionResult(
+        Assert.False(ResolveActionResultAndTick(coordinator, 
             "observed-ling", 7, ProductionActionResultDisposition.Unknown));
         Assert.Equal(50u, coordinator.ReservedMinerals);
         Assert.True(ledger.IsReserved(7));
 
-        Assert.True(coordinator.ReconcileObservedProducerOrder("observed-ling", 7));
+        Assert.True(ReconcileObservedProducerOrderAndTick(coordinator, "observed-ling", 7));
         Assert.Equal(0u, coordinator.ReservedMinerals);
         Assert.False(ledger.IsReserved(7));
-        Assert.False(coordinator.ReconcileObservedProducerOrder("observed-ling", 7));
-        Assert.False(coordinator.ResolveActionResult(
+        Assert.False(ReconcileObservedProducerOrderAndTick(coordinator, "observed-ling", 7));
+        Assert.False(ResolveActionResultAndTick(coordinator, 
             "observed-ling", 7, ProductionActionResultDisposition.Accepted));
         Assert.Equal(ProductionActionBatchStatus.Observed,
             Assert.Single(coordinator.Diagnostics).Status);
@@ -191,7 +191,7 @@ public sealed class ProductionActionCoordinatorTests
     [Fact]
     public void Diagnostics_AndNestedActionSnapshotsAreReadOnly()
     {
-        var coordinator = new ProductionActionCoordinator(
+        using var coordinator = new ProductionActionCoordinator(
             Sc2RaceProductionProfileCatalog.CreateDefault(),
             new ProductionProducerReservationLedger());
 
@@ -214,6 +214,33 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(1, coordinator.Diagnostics.Count);
         Assert.Single(coordinator.Diagnostics[0].Actions);
     }
+
+    private static bool MarkSubmittedAndTick(ProductionActionCoordinator coordinator, string stepId)
+    {
+        var result = coordinator.MarkSubmitted(stepId);
+        if (result) AdvanceProductionGroup(coordinator);
+        return result;
+    }
+
+    private static bool ResolveActionResultAndTick(
+        ProductionActionCoordinator coordinator, string stepId, ulong producerTag,
+        ProductionActionResultDisposition disposition)
+    {
+        var result = coordinator.ResolveActionResult(stepId, producerTag, disposition);
+        if (result) AdvanceProductionGroup(coordinator);
+        return result;
+    }
+
+    private static bool ReconcileObservedProducerOrderAndTick(
+        ProductionActionCoordinator coordinator, string stepId, ulong producerTag)
+    {
+        var result = coordinator.ReconcileObservedProducerOrder(stepId, producerTag);
+        if (result) AdvanceProductionGroup(coordinator);
+        return result;
+    }
+
+    private static void AdvanceProductionGroup(ProductionActionCoordinator coordinator) =>
+        BotFsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
 
     private static Sc2GameDataCatalog GameData()
     {
@@ -263,7 +290,7 @@ public sealed class ProductionActionCoordinatorTests
     public void AcceptedBatchRetainsEveryReservationUntilEachProducerIsObserved()
     {
         var ledger = new ProductionProducerReservationLedger();
-        var coordinator = new ProductionActionCoordinator(
+        using var coordinator = new ProductionActionCoordinator(
             Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
 
         Assert.True(coordinator.TryPrepare(
@@ -273,11 +300,11 @@ public sealed class ProductionActionCoordinatorTests
             new HashSet<ulong>(), false, null,
             out var translation, out var reason), reason);
         Assert.Equal(2, translation.Actions.Count);
-        Assert.True(coordinator.MarkSubmitted("accepted-pair"));
+        Assert.True(MarkSubmittedAndTick(coordinator, "accepted-pair"));
 
-        Assert.True(coordinator.ResolveActionResult(
+        Assert.True(ResolveActionResultAndTick(coordinator, 
             "accepted-pair", 11, ProductionActionResultDisposition.Accepted));
-        Assert.True(coordinator.ResolveActionResult(
+        Assert.True(ResolveActionResultAndTick(coordinator, 
             "accepted-pair", 12, ProductionActionResultDisposition.Accepted));
         var awaitingObservation = Assert.Single(coordinator.Diagnostics);
         Assert.Equal(ProductionActionBatchStatus.AwaitingObservation, awaitingObservation.Status);
@@ -286,13 +313,13 @@ public sealed class ProductionActionCoordinatorTests
         Assert.True(ledger.IsReserved(11));
         Assert.True(ledger.IsReserved(12));
 
-        Assert.True(coordinator.ReconcileObservedProducerOrder("accepted-pair", 11));
+        Assert.True(ReconcileObservedProducerOrderAndTick(coordinator, "accepted-pair", 11));
         Assert.Equal(50u, coordinator.ReservedMinerals);
         Assert.Equal(1f, coordinator.ReservedFood);
         Assert.False(ledger.IsReserved(11));
         Assert.True(ledger.IsReserved(12));
 
-        Assert.True(coordinator.ReconcileObservedProducerOrder("accepted-pair", 12));
+        Assert.True(ReconcileObservedProducerOrderAndTick(coordinator, "accepted-pair", 12));
         Assert.Equal(0u, coordinator.ReservedMinerals);
         Assert.Equal(0f, coordinator.ReservedFood);
         Assert.False(ledger.IsReserved(12));
@@ -304,7 +331,7 @@ public sealed class ProductionActionCoordinatorTests
     public void ActionResultsRequireSubmissionAndAreIdempotentPerProducer()
     {
         var ledger = new ProductionProducerReservationLedger();
-        var coordinator = new ProductionActionCoordinator(
+        using var coordinator = new ProductionActionCoordinator(
             Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
 
         Assert.True(coordinator.TryPrepare(
@@ -314,17 +341,17 @@ public sealed class ProductionActionCoordinatorTests
             new HashSet<ulong>(), false, null,
             out _, out var reason), reason);
 
-        Assert.False(coordinator.ResolveActionResult(
+        Assert.False(ResolveActionResultAndTick(coordinator, 
             "result-order", 21, ProductionActionResultDisposition.Accepted));
         Assert.Equal(50u, coordinator.ReservedMinerals);
         Assert.True(ledger.IsReserved(21));
 
-        Assert.True(coordinator.MarkSubmitted("result-order"));
-        Assert.True(coordinator.ResolveActionResult(
+        Assert.True(MarkSubmittedAndTick(coordinator, "result-order"));
+        Assert.True(ResolveActionResultAndTick(coordinator, 
             "result-order", 21, ProductionActionResultDisposition.Rejected));
-        Assert.False(coordinator.ResolveActionResult(
+        Assert.False(ResolveActionResultAndTick(coordinator, 
             "result-order", 21, ProductionActionResultDisposition.Rejected));
-        Assert.False(coordinator.ResolveActionResult(
+        Assert.False(ResolveActionResultAndTick(coordinator, 
             "result-order", 21, ProductionActionResultDisposition.Accepted));
         Assert.Equal(0u, coordinator.ReservedMinerals);
         Assert.False(ledger.IsReserved(21));

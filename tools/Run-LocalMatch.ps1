@@ -176,7 +176,7 @@ try {
     $fileHashes = foreach ($file in $provenanceFiles) {
         if (Test-Path -LiteralPath $file -PathType Leaf) {
             $hash = Get-FileHash -LiteralPath $file -Algorithm SHA256
-            $relativePath = $file.Substring($repoRoot.Length).TrimStart([char[]]@('\', '/'))
+            $relativePath = $file.Substring($repoRoot.Length).TrimStart([char[]]@('\', '/')).Replace('\', '/')
             [ordered]@{ path = $relativePath; sha256 = $hash.Hash }
         }
     }

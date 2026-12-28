@@ -1,13 +1,41 @@
 using SC2APIProtocol;
 using SingularityBot.Observation;
 using SingularityBot.Spatial;
+using TheSingularityWorkshop.FSM_API;
 
 namespace SingularityBot.Behavior;
 
 /// <summary>Scales the production line from one to four Barracks without stealing reserved opening workers.</summary>
-public sealed class Sc2SecondBarracksController
+public sealed class Sc2SecondBarracksController : IStateContext, IDisposable
 {
-    private enum Pending { None, Move, Build }
+    private const string FsmName = "SingularityBot.SecondBarracksConstruction";
+    private const string SelectingBuilder = "SelectingBuilder";
+    private const string AwaitingPlacementQuery = "AwaitingPlacementQuery";
+    private const string PlacementReady = "PlacementReady";
+    private const string MoveSubmitted = "MoveSubmitted";
+    private const string MoveAccepted = "MoveAccepted";
+    private const string BuildSubmitted = "BuildSubmitted";
+    private const string BuildAccepted = "BuildAccepted";
+    private const string BuildingObserved = "BuildingObserved";
+    private const string Complete = "Complete";
+    private static readonly object DefinitionSync = new();
+    private static bool _definitionRegistered;
+    private enum ActionCorrelation { None, Move, Build }
+    public string Name { get; set; } = "SecondBarracksConstruction";
+    public bool IsValid { get; set; } = true;
+    private readonly BotFsmHandle _fsmHandle;
+    private bool _placementApproved;
+    private bool _moveCommandSubmitted;
+    private bool _moveAccepted;
+    private bool _moveRejected;
+    private bool _buildCommandSubmitted;
+    private bool _buildAccepted;
+    private bool _buildRejected;
+    private bool _buildRetryDue;
+    private bool _buildingObserved;
+    private bool _targetCompletedObserved;
+    private bool _finalTargetReached;
+    private bool _builderLost;
     private readonly List<MapPoint> _candidates = new();
     private ulong? _builderTag;
     private MapPoint? _site;
@@ -16,7 +44,7 @@ public sealed class Sc2SecondBarracksController
     private uint _moveLoop;
     private bool _buildSubmitted;
     private uint _buildLoop;
-    private Pending _pending;
+    private ActionCorrelation _pending;
     private int _targetBarracksCount = 2;
     private long? _buildJobId;
     private ulong? _preferredBuilderTag;
@@ -29,11 +57,19 @@ public sealed class Sc2SecondBarracksController
     public void NotifyCommandCenterStarted() { }
 
     public ulong? BuilderTag => _builderTag;
-    public bool IsComplete { get; private set; }
+    public string State => _fsmHandle.CurrentState;
+    public bool IsComplete => State == Complete;
     public int CandidateCount => _candidates.Count;
     public int TargetBarracksCount => _targetBarracksCount;
     public MapPoint? Site => _site;
-    public bool IsBuildSubmitted => _buildSubmitted;
+    public bool IsBuildSubmitted => State is BuildSubmitted or BuildAccepted;
+
+    public Sc2SecondBarracksController()
+    {
+        RegisterDefinition();
+        _fsmHandle = BotFsmApi.Create.CreateInstance(
+            FsmName, this, UnitBehaviorCatalog.ProductionProcessingGroup);
+    }
 
     public SC2APIProtocol.Action TryCreateAction(
         NormalizedObservation observation,
@@ -50,7 +86,9 @@ public sealed class Sc2SecondBarracksController
         ArgumentNullException.ThrowIfNull(constructionCrewTags);
         buildJobs?.ReconcileBarracks(observation);
 
-        if (IsComplete || map is null || gameData.BarracksBuildAbilityId is not > 0 ||
+        if (_moveRejected || _buildRejected)
+            return null;
+        if (IsComplete || _finalTargetReached || map is null || gameData.BarracksBuildAbilityId is not > 0 ||
             gameData.BarracksMineralCost == 0 || gameData.MoveAbilityId is not > 0)
             return null;
 
@@ -59,14 +97,17 @@ public sealed class Sc2SecondBarracksController
             unit.UnitKind.Equals("Barracks", StringComparison.OrdinalIgnoreCase) &&
             !observation.DeadUnitTags.Contains(unit.Tag)).ToArray();
         var completedCount = barracks.Count(unit => unit.BuildProgress >= 1f);
+        if (barracks.Length >= _targetBarracksCount)
+            _buildingObserved = true;
         if (completedCount >= _targetBarracksCount)
         {
             ReleaseBuilder(assignments);
             ResetPlacement();
             _buildJobId = null;
+            _targetCompletedObserved = true;
             if (_targetBarracksCount >= 4)
             {
-                IsComplete = true;
+                _finalTargetReached = true;
                 Console.WriteLine("[Opening] OBSERVED: four-Barracks production milestone completed.");
                 return null;
             }
@@ -113,6 +154,7 @@ public sealed class Sc2SecondBarracksController
             _buildJobId = null;
             ReleaseBuilder(assignments);
             ResetPlacement();
+            _builderLost = true;
         }
 
         // Do not pull a construction SCV merely because the first Barracks
@@ -190,18 +232,26 @@ public sealed class Sc2SecondBarracksController
                 return null;
             _moveSubmitted = true;
             _moveLoop = observation.GameLoop;
-            _pending = Pending.Move;
+            _pending = ActionCorrelation.Move;
+            _moveCommandSubmitted = true;
+            _moveAccepted = false;
+            _moveRejected = false;
             return PositionCommand(worker.Tag, checked((int)gameData.MoveAbilityId.Value), _site.Value);
         }
 
+        _buildRetryDue = _buildSubmitted && observation.GameLoop > _buildLoop + 8;
         if (observation.Minerals < gameData.BarracksMineralCost ||
             observation.Minerals - gameData.BarracksMineralCost < reservedMinerals ||
-            (_buildSubmitted && observation.GameLoop <= _buildLoop + 8))
+            (_buildSubmitted && !_buildRetryDue))
             return null;
 
         _buildSubmitted = true;
         _buildLoop = observation.GameLoop;
-        _pending = Pending.Build;
+        _pending = ActionCorrelation.Build;
+        _buildCommandSubmitted = true;
+        _buildAccepted = false;
+        _buildRejected = false;
+        _buildRetryDue = false;
         Console.WriteLine($"[Opening] Requesting Barracks {_targetBarracksCount}: SCV={worker.Tag}, minerals={observation.Minerals}, site=({_site.Value.X:F1},{_site.Value.Y:F1}).");
         return PositionCommand(worker.Tag, checked((int)gameData.BarracksBuildAbilityId.Value), _site.Value);
     }
@@ -242,6 +292,7 @@ public sealed class Sc2SecondBarracksController
             if (response.Placements[index].Result != ActionResult.Success)
                 continue;
             _site = _candidates[index];
+            _placementApproved = true;
             return;
         }
         _queryPending = true;
@@ -249,14 +300,138 @@ public sealed class Sc2SecondBarracksController
 
     public void OnActionResult(ActionResult? result)
     {
-        if (_pending == Pending.None)
+        if (_pending == ActionCorrelation.None)
             return;
         if (result is null || result != ActionResult.Success)
         {
-            if (_pending == Pending.Move) _moveSubmitted = false;
-            if (_pending == Pending.Build) _buildSubmitted = false;
+            if (_pending == ActionCorrelation.Move)
+            {
+                _moveSubmitted = false;
+                _moveRejected = true;
+            }
+            if (_pending == ActionCorrelation.Build)
+            {
+                _buildSubmitted = false;
+                _buildRejected = true;
+            }
         }
-        _pending = Pending.None;
+        else if (_pending == ActionCorrelation.Move)
+        {
+            _moveAccepted = true;
+        }
+        else if (_pending == ActionCorrelation.Build)
+        {
+            _buildAccepted = true;
+        }
+        _pending = ActionCorrelation.None;
+    }
+
+    private static void RegisterDefinition()
+    {
+        lock (DefinitionSync)
+        {
+            if (_definitionRegistered) return;
+            BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
+            BotFsmApi.Create.CreateFiniteStateMachine(
+                    FsmName, processRate: -1,
+                    processingGroup: UnitBehaviorCatalog.ProductionProcessingGroup)
+                .State(SelectingBuilder, onEnter: context =>
+                {
+                    var controller = (Sc2SecondBarracksController)context;
+                    controller._builderLost = false;
+                    controller._placementApproved = false;
+                    controller._moveCommandSubmitted = false;
+                    controller._moveAccepted = false;
+                    controller._moveRejected = false;
+                    controller._buildCommandSubmitted = false;
+                    controller._buildAccepted = false;
+                    controller._buildRejected = false;
+                    controller._buildRetryDue = false;
+                    controller._buildingObserved = false;
+                    controller._targetCompletedObserved = false;
+                })
+                .State(AwaitingPlacementQuery)
+                .State(PlacementReady, onEnter: context =>
+                {
+                    var controller = (Sc2SecondBarracksController)context;
+                    controller._moveCommandSubmitted = false;
+                    controller._moveRejected = false;
+                    controller._buildCommandSubmitted = false;
+                    controller._buildRejected = false;
+                    controller._buildRetryDue = false;
+                })
+                .State(MoveSubmitted)
+                .State(MoveAccepted)
+                .State(BuildSubmitted)
+                .State(BuildAccepted)
+                .State(BuildingObserved)
+                .State(Complete)
+                .WithInitialState(SelectingBuilder)
+                .Transition(SelectingBuilder, AwaitingPlacementQuery,
+                    x => ((Sc2SecondBarracksController)x)._builderTag is not null &&
+                         ((Sc2SecondBarracksController)x)._queryPending)
+                .Transition(AwaitingPlacementQuery, SelectingBuilder,
+                    x => ((Sc2SecondBarracksController)x)._builderLost)
+                .Transition(AwaitingPlacementQuery, BuildingObserved,
+                    x => ((Sc2SecondBarracksController)x)._buildingObserved)
+                .Transition(AwaitingPlacementQuery, PlacementReady,
+                    x => ((Sc2SecondBarracksController)x)._placementApproved)
+                .Transition(PlacementReady, SelectingBuilder,
+                    x => ((Sc2SecondBarracksController)x)._builderLost)
+                .Transition(PlacementReady, BuildingObserved,
+                    x => ((Sc2SecondBarracksController)x)._buildingObserved)
+                .Transition(PlacementReady, MoveSubmitted,
+                    x => ((Sc2SecondBarracksController)x)._moveCommandSubmitted)
+                .Transition(PlacementReady, BuildSubmitted,
+                    x => ((Sc2SecondBarracksController)x)._buildCommandSubmitted)
+                .Transition(MoveSubmitted, SelectingBuilder,
+                    x => ((Sc2SecondBarracksController)x)._builderLost)
+                .Transition(MoveSubmitted, BuildingObserved,
+                    x => ((Sc2SecondBarracksController)x)._buildingObserved)
+                .Transition(MoveSubmitted, PlacementReady,
+                    x => ((Sc2SecondBarracksController)x)._moveRejected)
+                .Transition(MoveSubmitted, MoveAccepted,
+                    x => ((Sc2SecondBarracksController)x)._moveAccepted)
+                .Transition(MoveSubmitted, BuildSubmitted,
+                    x => ((Sc2SecondBarracksController)x)._buildCommandSubmitted)
+                .Transition(MoveAccepted, SelectingBuilder,
+                    x => ((Sc2SecondBarracksController)x)._builderLost)
+                .Transition(MoveAccepted, BuildingObserved,
+                    x => ((Sc2SecondBarracksController)x)._buildingObserved)
+                .Transition(MoveAccepted, MoveSubmitted,
+                    x => ((Sc2SecondBarracksController)x)._moveCommandSubmitted)
+                .Transition(MoveAccepted, BuildSubmitted,
+                    x => ((Sc2SecondBarracksController)x)._buildCommandSubmitted)
+                .Transition(BuildSubmitted, SelectingBuilder,
+                    x => ((Sc2SecondBarracksController)x)._builderLost)
+                .Transition(BuildSubmitted, BuildingObserved,
+                    x => ((Sc2SecondBarracksController)x)._buildingObserved)
+                .Transition(BuildSubmitted, BuildAccepted,
+                    x => ((Sc2SecondBarracksController)x)._buildAccepted)
+                .Transition(BuildSubmitted, PlacementReady,
+                    x => ((Sc2SecondBarracksController)x)._buildRejected ||
+                         ((Sc2SecondBarracksController)x)._buildRetryDue)
+                .Transition(BuildAccepted, SelectingBuilder,
+                    x => ((Sc2SecondBarracksController)x)._builderLost)
+                .Transition(BuildAccepted, BuildingObserved,
+                    x => ((Sc2SecondBarracksController)x)._buildingObserved)
+                .Transition(BuildAccepted, BuildSubmitted,
+                    x => ((Sc2SecondBarracksController)x)._buildCommandSubmitted)
+                .Transition(BuildAccepted, PlacementReady,
+                    x => ((Sc2SecondBarracksController)x)._buildRetryDue)
+                .Transition(BuildingObserved, Complete,
+                    x => ((Sc2SecondBarracksController)x)._finalTargetReached)
+                .Transition(BuildingObserved, SelectingBuilder,
+                    x => ((Sc2SecondBarracksController)x)._targetCompletedObserved)
+                .BuildDefinition();
+            _definitionRegistered = true;
+        }
+    }
+
+    public void Dispose()
+    {
+        IsValid = false;
+        BotFsmApi.Interaction.DestroyInstance(_fsmHandle);
     }
 
     private void ReleaseBuilder(WorkerResourceAssignmentPlanner assignments)
@@ -273,7 +448,9 @@ public sealed class Sc2SecondBarracksController
         _queryPending = false;
         _moveSubmitted = false;
         _buildSubmitted = false;
-        _pending = Pending.None;
+        _pending = ActionCorrelation.None;
+        _moveCommandSubmitted = false;
+        _buildCommandSubmitted = false;
     }
 
     private static bool IsLiveScv(UnitObservationFacts unit) =>

@@ -42,6 +42,15 @@ The ladder artifact must be self-contained: all runtime code, FSM definitions, c
 - [ ] Establish deterministic processing-group scheduling and explicit ordering for shared-context FSMs.
 - [ ] Make handle creation, capability changes, morph reconciliation, and destruction safe and idempotent.
 
+
+#### Bounded migration progress — 2026-12-28
+
+- [x] Migrate the Zergling opening lifecycle to the integer-backed FSM_API definition `SingularityBot.ZerglingOpening` in the existing `SingularityBot.Production` processing group.
+- [x] Keep SC2 observation/query/action evidence, reservations, and production baselines in the opener's `IStateContext`; derive public state from the retained handle.
+- [x] Adapt Zerg regression tests to advance the existing production group once per simulated frame and dispose test handles.
+- [ ] Migrate the Protoss Zealot opener and complete the remaining issue #36 acceptance criteria.
+- Validation for development head `7abb564ff67e5715f08653e15ff9f2346aa6bedb`: Build #3426 and Sith Policy #3884 passed. These checks do not establish live-match behavior.
+
 ### 4. Intent arbitration and spatial behavior
 - [ ] Standardize FSM-produced intents and their provenance/priority.
 - [ ] Arbitrate unit command conflicts, worker assignments, resources, production queues, and target reservations centrally.

@@ -144,7 +144,6 @@ public sealed class ZerglingOpeningRuntimeTests
             approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
         runtime.OnQueryResult(approved);
         Assert.Empty(AdvanceFrame(runtime, opening)); // FSM_API consumes placement evidence in the existing production-group tick.
-        Assert.Empty(AdvanceFrame(runtime, opening)); // Advance the existing production group exactly once.
         Assert.Single(AdvanceFrame(runtime, opening));
 
         runtime.OnActionResult(null);

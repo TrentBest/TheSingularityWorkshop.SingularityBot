@@ -94,23 +94,359 @@ try {
         'src/SingularityBot/Behavior/BotDefinitionCatalog.cs',
         'src/SingularityBot/Program.cs',
         'src/SingularityBot.LocalHost/Program.cs',
-        'tools/Run-LocalMatch.ps1'
+        'launchers/Run-SingularityBot-Zerg.cmd',
+        'tools/Run-LocalMatch.ps1',
+        'tools/Run-QueenFromCleanDevelopment.ps1'
     )
-    $sourceStatus = & git -C $repoRoot status --short -- $modeSourcePaths 2>&1
-    if ($LASTEXITCODE -eq 0 -and @($sourceStatus).Count -gt 0) {
+    $sourceStatus = @(& git -C $repoRoot status --short -- $modeSourcePaths 2>&1)
+    if ($LASTEXITCODE -ne 0) { throw 'Could not inspect local mode-selection source status.' }
+    if (@($sourceStatus).Count -gt 0) {
         $statusText = Protect-TextEvidence -Content (($sourceStatus | Out-String).Trim())
         [System.IO.File]::WriteAllText((Join-Path $selectedRun.FullName 'local-mode-source-status.txt'), $statusText, (New-Object System.Text.UTF8Encoding($false)))
-        $sourceDiff = & git -C $repoRoot diff HEAD -- $modeSourcePaths 2>&1
-        if ($LASTEXITCODE -eq 0 -and @($sourceDiff).Count -gt 0) {
+        $sourceDiff = @(& git -C $repoRoot diff HEAD -- $modeSourcePaths 2>&1)
+        if ($LASTEXITCODE -ne 0) { throw 'Could not capture local mode-selection source diff.' }
+        if (@($sourceDiff).Count -gt 0) {
             $diffText = Protect-TextEvidence -Content ($sourceDiff | Out-String)
             [System.IO.File]::WriteAllText((Join-Path $selectedRun.FullName 'local-mode-source-diff.patch'), $diffText, (New-Object System.Text.UTF8Encoding($false)))
         }
     }
-    $runRecord = $null
     $runRecordPath = Join-Path $selectedRun.FullName 'launcher-run.json'
-    if (Test-Path -LiteralPath $runRecordPath -PathType Leaf) {
-        try { $runRecord = Get-Content -LiteralPath $runRecordPath -Raw | ConvertFrom-Json }
-        catch { Write-Host '[Evidence] Run record unreadable; raw captures will still be packaged.' }
+    if (-not (Test-Path -LiteralPath $runRecordPath -PathType Leaf)) {
+        throw 'Required launcher-run.json is missing. Refusing to publish evidence without launcher arguments and source provenance.'
+    }
+    try { $runRecord = Get-Content -LiteralPath $runRecordPath -Raw | ConvertFrom-Json }
+    catch { throw "launcher-run.json is unreadable: $($_.Exception.Message)" }
+
+    $requiredRunFields = @('mode', 'outcome', 'stage', 'sourceCommit', 'sourceBranch',
+        'launchArguments', 'effectiveArguments', 'workingTreeStatus', 'provenanceFiles')
+    foreach ($field in $requiredRunFields) {
+        if ($null -eq $runRecord.PSObject.Properties[$field]) {
+            throw "launcher-run.json is missing required provenance field '$field'. Refusing incomplete evidence publication."
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$runRecord.sourceCommit) -or
+        [string]::IsNullOrWhiteSpace([string]$runRecord.sourceBranch) -or
+        @($runRecord.effectiveArguments).Count -eq 0) {
+        throw 'launcher-run.json has empty source identity or effective arguments. Refusing incomplete evidence publication.'
+    }
+
+    $provenancePath = Join-Path $selectedRun.FullName 'launch-provenance.json'
+    if (-not (Test-Path -LiteralPath $provenancePath -PathType Leaf)) {
+        throw 'Required launch-provenance.json is missing. Refusing to publish evidence without script, source, and assembly hashes.'
+    }
+    try { $provenance = Get-Content -LiteralPath $provenancePath -Raw | ConvertFrom-Json }
+    catch { throw "launch-provenance.json is unreadable: $($_.Exception.Message)" }
+
+    $requiredProvenanceFields = @('sourceCommit', 'sourceBranch', 'workingTreeStatus', 'files',
+        'hostAssembly', 'hostAssemblySha256', 'intendedArguments', 'effectiveArguments')
+    foreach ($field in $requiredProvenanceFields) {
+        if ($null -eq $provenance.PSObject.Properties[$field]) {
+            throw "launch-provenance.json is missing required field '$field'. Refusing incomplete evidence publication."
+        }
+    }
+    if ($provenance.sourceCommit -ne $runRecord.sourceCommit -or
+        $provenance.sourceBranch -ne $runRecord.sourceBranch) {
+        throw 'Launcher record and launch provenance disagree about the source commit or branch.'
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$provenance.hostAssemblySha256) -or
+        [string]$provenance.hostAssemblySha256 -notmatch '^[0-9A-Fa-f]{64}
+    if ($null -ne $runRecord) {
+        foreach ($property in @('mode', 'outcome', 'stage', 'sourceCommit', 'sourceBranch')) {
+            if ($null -ne $runRecord.PSObject.Properties[$property]) {
+                switch ($property) {
+                    'mode' { $recordMode = $runRecord.mode }
+                    'outcome' { $recordOutcome = $runRecord.outcome }
+                    'stage' { $recordStage = $runRecord.stage }
+                    'sourceCommit' { $recordSourceCommit = $runRecord.sourceCommit }
+                    'sourceBranch' { $recordSourceBranch = $runRecord.sourceBranch }
+                }
+            }
+        }
+    }
+
+    $relativeDestination = "data/diagnostics/launcher-runs/$runId"
+    $destination = Join-Path $destinationRoot $runId
+    $stage = 'evidence packaging'
+    if (-not (Test-Path -LiteralPath (Join-Path $destination 'sync-manifest.json') -PathType Leaf)) {
+        if (Test-Path -LiteralPath $destination) { throw "An incomplete destination already exists; inspect it manually: $destination" }
+        $allowed = @('.json', '.csv', '.bin', '.log', '.txt', '.md', '.patch')
+        $excluded = @('ExecuteInfo.txt', '.env')
+        $files = @(Get-ChildItem -LiteralPath $selectedRun.FullName -File -Recurse | Where-Object {
+            $allowed -contains $_.Extension.ToLowerInvariant() -and
+            $excluded -notcontains $_.Name -and
+            $_.Name -notmatch '\.(pfx|p12|pem|key|dmp|zip|user|config)$'
+        })
+        if ($files.Count -eq 0) { throw "No supported evidence files found in $($selectedRun.FullName)" }
+        $oversized = @($files | Where-Object { $_.Length -gt 100MB })
+        if ($oversized.Count -gt 0) { throw 'One or more evidence files exceed the 100 MB safety limit.' }
+
+        New-Item -ItemType Directory -Force -Path $destinationRoot | Out-Null
+        $temporary = Join-Path $destinationRoot (".$runId.partial-$([guid]::NewGuid().ToString('N'))")
+        New-Item -ItemType Directory -Path $temporary | Out-Null
+        try {
+            $copied = New-Object 'System.Collections.Generic.List[string]'
+            $utf8 = New-Object System.Text.UTF8Encoding($false)
+            foreach ($file in $files) {
+                $relative = $file.FullName.Substring($selectedRun.FullName.Length).TrimStart([char]92)
+                $target = Join-Path $temporary $relative
+                $targetDirectory = Split-Path -Parent $target
+                New-Item -ItemType Directory -Force -Path $targetDirectory | Out-Null
+                $extension = $file.Extension.ToLowerInvariant()
+                if ($extension -in @('.json', '.csv', '.log', '.txt', '.md', '.patch')) {
+                    $body = [System.IO.File]::ReadAllText($file.FullName)
+                    $body = Protect-TextEvidence -Content $body
+                    [System.IO.File]::WriteAllText($target, $body, $utf8)
+                } else { Copy-Item -LiteralPath $file.FullName -Destination $target }
+                $copied.Add(($relative.Replace('\', '/')))
+            }
+
+            if (-not $NonInteractive) {
+                Write-Host ''
+                Write-Host 'Optional operator notes; enter .done on its own line to finish.'
+                $noteLines = New-Object 'System.Collections.Generic.List[string]'
+                while ($true) {
+                    $line = Read-Host
+                    if ($line -eq '.done') { break }
+                    $noteLines.Add($line)
+                }
+                if (@($noteLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count -gt 0) {
+                    $notes = Protect-TextEvidence -Content ($noteLines -join [Environment]::NewLine)
+                    [System.IO.File]::WriteAllText((Join-Path $temporary 'operator-notes.md'), $notes, $utf8)
+                    $copied.Add('operator-notes.md')
+                }
+            }
+
+            $manifest = [ordered]@{
+                runId = $runId
+                mode = $recordMode
+                outcome = $recordOutcome
+                launcherStage = $recordStage
+                sourceCommit = $recordSourceCommit
+                sourceBranch = $recordSourceBranch
+                sourceRunFolder = '<LOCAL_RUN_FOLDER>'
+                syncedAtUtc = [DateTime]::UtcNow.ToString('o')
+                fileCount = $copied.Count + 1
+                files = @($copied)
+                localPathsRedacted = $true
+                binaryCapturesCopiedWithoutModification = $true
+            }
+            $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $temporary 'sync-manifest.json') -Encoding UTF8
+            Move-Item -LiteralPath $temporary -Destination $destination
+        }
+        catch {
+            # Keep the temporary package for recovery; never delete evidence automatically.
+            throw
+        }
+        Write-Host "[Evidence] Packaged run $runId."
+    }
+    else { Write-Host "[Evidence] Existing complete package found: $relativeDestination" }
+
+    # Build an evidence-only commit directly on the fetched remote head. A normal
+    # branch push of local HEAD could accidentally publish unrelated local commits.
+    $stage = 'create isolated evidence commit'
+    $remoteLine = Get-GitText -Arguments @('ls-remote', 'origin', 'refs/heads/development')
+    $remoteHead = ($remoteLine -split '\s+')[0]
+    if ([string]::IsNullOrWhiteSpace($remoteHead) -or $remoteHead -notmatch '^[0-9a-f]{40,64}$') {
+        throw 'Could not resolve the live origin/development commit.'
+    }
+
+    $indexPath = Join-Path $env:TEMP ("singularitybot-evidence-index-$([guid]::NewGuid().ToString('N'))")
+    $previousIndex = $env:GIT_INDEX_FILE
+    try {
+        $env:GIT_INDEX_FILE = $indexPath
+        Invoke-GitChecked -Arguments @('read-tree', $remoteHead) -FailureMessage 'Could not initialize isolated evidence index.'
+        Invoke-GitChecked -Arguments @('add', '-f', '--', $relativeDestination) -FailureMessage 'Could not stage selected evidence in isolated index.'
+        $tree = Get-GitText -Arguments @('write-tree')
+        $commit = Get-GitText -Arguments @('commit-tree', $tree, '-p', $remoteHead, '-m', "Capture local SC2 match $runId")
+    }
+    finally {
+        if ($null -eq $previousIndex) { Remove-Item Env:GIT_INDEX_FILE -ErrorAction SilentlyContinue }
+        else { $env:GIT_INDEX_FILE = $previousIndex }
+        if (Test-Path -LiteralPath $indexPath) { Remove-Item -LiteralPath $indexPath -Force }
+        if (Test-Path -LiteralPath ($indexPath + '.lock')) { Remove-Item -LiteralPath ($indexPath + '.lock') -Force }
+    }
+
+    $stage = 'push isolated evidence commit'
+    Invoke-GitChecked -Arguments @('push', 'origin', ($commit + ':refs/heads/development')) -FailureMessage 'Evidence-only push failed (the remote may have advanced). No unrelated local commits were pushed.'
+
+    # The isolated evidence commit is pushed directly to origin/development.
+    # Do not advance the local branch or index afterward. In particular,
+    # read-tree without a worktree update leaves the newly committed evidence
+    # absent from disk but present in the index, producing staged deletions for
+    # every packaged file. Keep the operator's local branch, index and worktree
+    # exactly as they were before evidence synchronization.
+    Write-Host '[Git] Remote evidence commit published; local branch, index, and worktree were not modified.'
+
+    Write-Host ''
+    Write-Host '[SYNC COMPLETE] Evidence pushed to origin/development.'
+    Write-Host "Run: $runId"
+    Write-Host "Commit: $commit"
+    Write-Host "Path: $relativeDestination"
+    exit 0
+}
+catch {
+    Write-Host ''
+    Write-Host '[SYNC STOPPED] Evidence was not fully synchronized.'
+    Write-Host "Stage: $stage"
+    Write-Host $_.Exception.Message
+    Write-Host 'Copied evidence and local commits are preserved. Nothing was reset, stashed, discarded, or deleted.'
+    exit 1
+}
+ -or
+        @($provenance.effectiveArguments).Count -eq 0) {
+        throw 'launch-provenance.json has an invalid assembly SHA-256 or empty effective arguments.'
+    }
+    if ((@($provenance.effectiveArguments) -join [char]0) -ne
+        (@($runRecord.effectiveArguments) -join [char]0)) {
+        throw 'Launcher record and launch provenance disagree about the effective host arguments.'
+    }
+    $hashedPaths = @($provenance.files | ForEach-Object { [string]$_.path })
+    if ($hashedPaths -notcontains 'tools/Run-LocalMatch.ps1' -or
+        -not (@($hashedPaths | Where-Object { $_ -match 'SingularityBot.LocalHost\.dll
+    if ($null -ne $runRecord) {
+        foreach ($property in @('mode', 'outcome', 'stage', 'sourceCommit', 'sourceBranch')) {
+            if ($null -ne $runRecord.PSObject.Properties[$property]) {
+                switch ($property) {
+                    'mode' { $recordMode = $runRecord.mode }
+                    'outcome' { $recordOutcome = $runRecord.outcome }
+                    'stage' { $recordStage = $runRecord.stage }
+                    'sourceCommit' { $recordSourceCommit = $runRecord.sourceCommit }
+                    'sourceBranch' { $recordSourceBranch = $runRecord.sourceBranch }
+                }
+            }
+        }
+    }
+
+    $relativeDestination = "data/diagnostics/launcher-runs/$runId"
+    $destination = Join-Path $destinationRoot $runId
+    $stage = 'evidence packaging'
+    if (-not (Test-Path -LiteralPath (Join-Path $destination 'sync-manifest.json') -PathType Leaf)) {
+        if (Test-Path -LiteralPath $destination) { throw "An incomplete destination already exists; inspect it manually: $destination" }
+        $allowed = @('.json', '.csv', '.bin', '.log', '.txt', '.md', '.patch')
+        $excluded = @('ExecuteInfo.txt', '.env')
+        $files = @(Get-ChildItem -LiteralPath $selectedRun.FullName -File -Recurse | Where-Object {
+            $allowed -contains $_.Extension.ToLowerInvariant() -and
+            $excluded -notcontains $_.Name -and
+            $_.Name -notmatch '\.(pfx|p12|pem|key|dmp|zip|user|config)$'
+        })
+        if ($files.Count -eq 0) { throw "No supported evidence files found in $($selectedRun.FullName)" }
+        $oversized = @($files | Where-Object { $_.Length -gt 100MB })
+        if ($oversized.Count -gt 0) { throw 'One or more evidence files exceed the 100 MB safety limit.' }
+
+        New-Item -ItemType Directory -Force -Path $destinationRoot | Out-Null
+        $temporary = Join-Path $destinationRoot (".$runId.partial-$([guid]::NewGuid().ToString('N'))")
+        New-Item -ItemType Directory -Path $temporary | Out-Null
+        try {
+            $copied = New-Object 'System.Collections.Generic.List[string]'
+            $utf8 = New-Object System.Text.UTF8Encoding($false)
+            foreach ($file in $files) {
+                $relative = $file.FullName.Substring($selectedRun.FullName.Length).TrimStart([char]92)
+                $target = Join-Path $temporary $relative
+                $targetDirectory = Split-Path -Parent $target
+                New-Item -ItemType Directory -Force -Path $targetDirectory | Out-Null
+                $extension = $file.Extension.ToLowerInvariant()
+                if ($extension -in @('.json', '.csv', '.log', '.txt', '.md', '.patch')) {
+                    $body = [System.IO.File]::ReadAllText($file.FullName)
+                    $body = Protect-TextEvidence -Content $body
+                    [System.IO.File]::WriteAllText($target, $body, $utf8)
+                } else { Copy-Item -LiteralPath $file.FullName -Destination $target }
+                $copied.Add(($relative.Replace('\', '/')))
+            }
+
+            if (-not $NonInteractive) {
+                Write-Host ''
+                Write-Host 'Optional operator notes; enter .done on its own line to finish.'
+                $noteLines = New-Object 'System.Collections.Generic.List[string]'
+                while ($true) {
+                    $line = Read-Host
+                    if ($line -eq '.done') { break }
+                    $noteLines.Add($line)
+                }
+                if (@($noteLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count -gt 0) {
+                    $notes = Protect-TextEvidence -Content ($noteLines -join [Environment]::NewLine)
+                    [System.IO.File]::WriteAllText((Join-Path $temporary 'operator-notes.md'), $notes, $utf8)
+                    $copied.Add('operator-notes.md')
+                }
+            }
+
+            $manifest = [ordered]@{
+                runId = $runId
+                mode = $recordMode
+                outcome = $recordOutcome
+                launcherStage = $recordStage
+                sourceCommit = $recordSourceCommit
+                sourceBranch = $recordSourceBranch
+                sourceRunFolder = '<LOCAL_RUN_FOLDER>'
+                syncedAtUtc = [DateTime]::UtcNow.ToString('o')
+                fileCount = $copied.Count + 1
+                files = @($copied)
+                localPathsRedacted = $true
+                binaryCapturesCopiedWithoutModification = $true
+            }
+            $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $temporary 'sync-manifest.json') -Encoding UTF8
+            Move-Item -LiteralPath $temporary -Destination $destination
+        }
+        catch {
+            # Keep the temporary package for recovery; never delete evidence automatically.
+            throw
+        }
+        Write-Host "[Evidence] Packaged run $runId."
+    }
+    else { Write-Host "[Evidence] Existing complete package found: $relativeDestination" }
+
+    # Build an evidence-only commit directly on the fetched remote head. A normal
+    # branch push of local HEAD could accidentally publish unrelated local commits.
+    $stage = 'create isolated evidence commit'
+    $remoteLine = Get-GitText -Arguments @('ls-remote', 'origin', 'refs/heads/development')
+    $remoteHead = ($remoteLine -split '\s+')[0]
+    if ([string]::IsNullOrWhiteSpace($remoteHead) -or $remoteHead -notmatch '^[0-9a-f]{40,64}$') {
+        throw 'Could not resolve the live origin/development commit.'
+    }
+
+    $indexPath = Join-Path $env:TEMP ("singularitybot-evidence-index-$([guid]::NewGuid().ToString('N'))")
+    $previousIndex = $env:GIT_INDEX_FILE
+    try {
+        $env:GIT_INDEX_FILE = $indexPath
+        Invoke-GitChecked -Arguments @('read-tree', $remoteHead) -FailureMessage 'Could not initialize isolated evidence index.'
+        Invoke-GitChecked -Arguments @('add', '-f', '--', $relativeDestination) -FailureMessage 'Could not stage selected evidence in isolated index.'
+        $tree = Get-GitText -Arguments @('write-tree')
+        $commit = Get-GitText -Arguments @('commit-tree', $tree, '-p', $remoteHead, '-m', "Capture local SC2 match $runId")
+    }
+    finally {
+        if ($null -eq $previousIndex) { Remove-Item Env:GIT_INDEX_FILE -ErrorAction SilentlyContinue }
+        else { $env:GIT_INDEX_FILE = $previousIndex }
+        if (Test-Path -LiteralPath $indexPath) { Remove-Item -LiteralPath $indexPath -Force }
+        if (Test-Path -LiteralPath ($indexPath + '.lock')) { Remove-Item -LiteralPath ($indexPath + '.lock') -Force }
+    }
+
+    $stage = 'push isolated evidence commit'
+    Invoke-GitChecked -Arguments @('push', 'origin', ($commit + ':refs/heads/development')) -FailureMessage 'Evidence-only push failed (the remote may have advanced). No unrelated local commits were pushed.'
+
+    # The isolated evidence commit is pushed directly to origin/development.
+    # Do not advance the local branch or index afterward. In particular,
+    # read-tree without a worktree update leaves the newly committed evidence
+    # absent from disk but present in the index, producing staged deletions for
+    # every packaged file. Keep the operator's local branch, index and worktree
+    # exactly as they were before evidence synchronization.
+    Write-Host '[Git] Remote evidence commit published; local branch, index, and worktree were not modified.'
+
+    Write-Host ''
+    Write-Host '[SYNC COMPLETE] Evidence pushed to origin/development.'
+    Write-Host "Run: $runId"
+    Write-Host "Commit: $commit"
+    Write-Host "Path: $relativeDestination"
+    exit 0
+}
+catch {
+    Write-Host ''
+    Write-Host '[SYNC STOPPED] Evidence was not fully synchronized.'
+    Write-Host "Stage: $stage"
+    Write-Host $_.Exception.Message
+    Write-Host 'Copied evidence and local commits are preserved. Nothing was reset, stashed, discarded, or deleted.'
+    exit 1
+}
+ }).Count -gt 0)) {
+        throw 'launch-provenance.json must hash both the launcher script and the LocalHost assembly.'
     }
 
     $recordMode = $null; $recordOutcome = $null; $recordStage = $null; $recordSourceCommit = $null; $recordSourceBranch = $null

@@ -29,9 +29,8 @@ public sealed record BotMatchConfiguration(
     {
         "terran.marine.v1" => Default with { RequestedRace = Race.Terran },
         "zerg.zergling.v1" => Default with { RequestedRace = Race.Zerg },
-        "zerg.queen.v1" => Default with { RequestedRace = Race.Zerg },
         "protoss.zealot.v1" => Default with { RequestedRace = Race.Protoss },
-        _ => throw new ArgumentException($"Unsupported runner mode '{modeId}'. Currently selectable: terran.marine.v1, zerg.zergling.v1, zerg.queen.v1, protoss.zealot.v1.", nameof(modeId))
+        _ => throw new ArgumentException($"Unsupported runner mode '{modeId}'. Currently selectable: terran.marine.v1, zerg.zergling.v1, protoss.zealot.v1.", nameof(modeId))
     };
 
     /// <summary>Returns the registered default executable mode for an explicit race choice.</summary>

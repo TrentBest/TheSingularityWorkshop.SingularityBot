@@ -27,14 +27,14 @@ public sealed class Sc2OpeningSprayControllerTests
         Assert.Equal(5f, spray.ActionRaw.UnitCommand.TargetWorldSpacePos.X);
         // A correlated result can arrive before the next host group update.
         // The FSM must still enter Submitted before consuming that result.
-        controller.OnActionResult(ActionResult.Success, planner);
+        controller.OnSprayActionResult(ActionResult.Success, planner);
         AdvanceProductionGroup();
         AdvanceProductionGroup();
 
         var gather = controller.TryCreateAction(observation, data, planner);
         Assert.Equal(1, gather.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(20UL, gather.ActionRaw.UnitCommand.TargetUnitTag);
-        controller.OnActionResult(ActionResult.Success, planner);
+        controller.OnSmartActionResult(ActionResult.Success, planner);
         AdvanceProductionGroup();
         AdvanceProductionGroup();
 
@@ -77,7 +77,7 @@ public sealed class Sc2OpeningSprayControllerTests
 
         Assert.NotNull(controller.TryCreateAction(observation, data, planner));
         AdvanceProductionGroup();
-        controller.OnActionResult(ActionResult.NotSupported, planner);
+        controller.OnSprayActionResult(ActionResult.NotSupported, planner);
         AdvanceProductionGroup();
 
         Assert.True(controller.IsComplete);
@@ -99,12 +99,12 @@ public sealed class Sc2OpeningSprayControllerTests
 
         Assert.NotNull(controller.TryCreateAction(observation, data, planner));
         AdvanceProductionGroup();
-        controller.OnActionResult(ActionResult.Success, planner);
+        controller.OnSprayActionResult(ActionResult.Success, planner);
         AdvanceProductionGroup();
 
         Assert.NotNull(controller.TryCreateAction(observation, data, planner));
         AdvanceProductionGroup();
-        controller.OnActionResult(ActionResult.NotSupported, planner);
+        controller.OnSmartActionResult(ActionResult.NotSupported, planner);
         AdvanceProductionGroup();
 
         Assert.True(controller.IsComplete);
@@ -125,11 +125,11 @@ public sealed class Sc2OpeningSprayControllerTests
 
         Assert.NotNull(controller.TryCreateAction(observation, data, planner));
         AdvanceProductionGroup();
-        controller.OnActionResult(ActionResult.Success, planner);
+        controller.OnSprayActionResult(ActionResult.Success, planner);
         AdvanceProductionGroup();
         Assert.NotNull(controller.TryCreateAction(observation, data, planner));
         AdvanceProductionGroup();
-        controller.OnActionResult(ActionResult.Success, planner);
+        controller.OnSmartActionResult(ActionResult.Success, planner);
         AdvanceProductionGroup();
         Assert.True(controller.IsComplete);
 

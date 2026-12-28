@@ -188,6 +188,72 @@ public sealed class ProtossZealotOpeningRuntime : IDisposable
         return Array.Empty<SC2APIProtocol.Action>();
     }
 
+    private static void RegisterDefinition()
+    {
+        lock (DefinitionSync)
+        {
+            if (_definitionRegistered) return;
+            BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
+            BotFsmApi.Create.CreateFiniteStateMachine(FsmName, processRate: -1, processingGroup: UnitBehaviorCatalog.ProductionProcessingGroup)
+                .State(NeedPylonPlacement, onExit: context => ((OpeningFsmContext)context).PlacementApproved = false)
+                .State(PylonPlacementReady, onExit: context =>
+                {
+                    var facts = (OpeningFsmContext)context;
+                    facts.WorkerInvalidated = false;
+                    facts.BuildCommandSubmitted = false;
+                })
+                .State(PylonSubmitted, onExit: context =>
+                {
+                    var facts = (OpeningFsmContext)context;
+                    facts.BuildAccepted = false;
+                    facts.BuildRejected = false;
+                })
+                .State(AwaitingPylon)
+                .State(NeedGatewayPlacement, onEnter: context => ((OpeningFsmContext)context).PylonCompletedObserved = false,
+                    onExit: context => ((OpeningFsmContext)context).PlacementApproved = false)
+                .State(GatewayPlacementReady, onExit: context =>
+                {
+                    var facts = (OpeningFsmContext)context;
+                    facts.WorkerInvalidated = false;
+                    facts.BuildCommandSubmitted = false;
+                })
+                .State(GatewaySubmitted, onExit: context =>
+                {
+                    var facts = (OpeningFsmContext)context;
+                    facts.BuildAccepted = false;
+                    facts.BuildRejected = false;
+                })
+                .State(AwaitingGateway)
+                .State(Producing, onEnter: context => ((OpeningFsmContext)context).GatewayCompletedObserved = false,
+                    onExit: context => ((OpeningFsmContext)context).ZealotCompletedObserved = false)
+                .State(Complete)
+                .WithInitialState(NeedPylonPlacement)
+                .Transition(NeedPylonPlacement, PylonPlacementReady, context => ((OpeningFsmContext)context).PlacementApproved)
+                .Transition(PylonPlacementReady, NeedPylonPlacement, context => ((OpeningFsmContext)context).WorkerInvalidated)
+                .Transition(PylonPlacementReady, PylonSubmitted, context => ((OpeningFsmContext)context).BuildCommandSubmitted)
+                .Transition(PylonSubmitted, NeedGatewayPlacement, context => ((OpeningFsmContext)context).PylonCompletedObserved)
+                .Transition(PylonSubmitted, AwaitingPylon, context => ((OpeningFsmContext)context).BuildAccepted)
+                .Transition(PylonSubmitted, NeedPylonPlacement, context => ((OpeningFsmContext)context).BuildRejected)
+                .Transition(AwaitingPylon, NeedGatewayPlacement, context => ((OpeningFsmContext)context).PylonCompletedObserved)
+                .Transition(NeedGatewayPlacement, GatewayPlacementReady, context => ((OpeningFsmContext)context).PlacementApproved)
+                .Transition(GatewayPlacementReady, NeedGatewayPlacement, context => ((OpeningFsmContext)context).WorkerInvalidated)
+                .Transition(GatewayPlacementReady, GatewaySubmitted, context => ((OpeningFsmContext)context).BuildCommandSubmitted)
+                .Transition(GatewaySubmitted, Producing, context => ((OpeningFsmContext)context).GatewayCompletedObserved)
+                .Transition(GatewaySubmitted, AwaitingGateway, context => ((OpeningFsmContext)context).BuildAccepted)
+                .Transition(GatewaySubmitted, NeedGatewayPlacement, context => ((OpeningFsmContext)context).BuildRejected)
+                .Transition(AwaitingGateway, Producing, context => ((OpeningFsmContext)context).GatewayCompletedObserved)
+                .Transition(Producing, Complete, context => ((OpeningFsmContext)context).ZealotCompletedObserved)
+                .BuildDefinition();
+            _definitionRegistered = true;
+        }
+    }
+
+    public void Dispose()
+    {
+        _fsmContext.IsValid = false;
+        BotFsmApi.Interaction.DestroyInstance(_fsmHandle);
+    }
+
     private bool HasOnlyInterruptibleGatherOrders(UnitObservationFacts unit) =>
         !unit.HasOrders || (unit.Orders.Count > 0 && unit.Orders.All(order =>
             _interruptibleGatherAbilityIds.Contains(order.AbilityId)));

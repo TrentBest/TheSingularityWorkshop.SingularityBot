@@ -83,15 +83,15 @@ public sealed class ZerglingOpeningRuntime : IDisposable
         if (desiredZerglings < 2 || desiredZerglings % 2 != 0)
             throw new ArgumentOutOfRangeException(nameof(desiredZerglings), "Zergling targets must be positive pairs.");
         _desiredZerglings = desiredZerglings;
-        RegisterDefinition();
-        _fsmContext = new OpeningFsmContext();
-        _fsmHandle = BotFsmApi.Create.CreateInstance(FsmName, _fsmContext, UnitBehaviorCatalog.ProductionProcessingGroup);
         if (_drone.AbilityId == 0 || _pool.AbilityId == 0 || _poolBuildAbility.AbilityId != _pool.AbilityId ||
             !_poolBuildAbility.IsBuilding || _zergling.AbilityId == 0 ||
             !_profile.TargetUnit.Equals(_zergling.Name, StringComparison.OrdinalIgnoreCase) ||
             !_profile.ProducerUnit.Equals(_larva.Name, StringComparison.OrdinalIgnoreCase) ||
             _profile.UnitsPerOrder != 2)
             throw new ArgumentException("Resolved Zerg production game data is inconsistent.");
+        RegisterDefinition();
+        _fsmContext = new OpeningFsmContext();
+        _fsmHandle = BotFsmApi.Create.CreateInstance(FsmName, _fsmContext, UnitBehaviorCatalog.ProductionProcessingGroup);
     }
 
     public bool IsReady => State is Producing or Complete;
@@ -453,7 +453,6 @@ public sealed class ZerglingOpeningRuntime : IDisposable
             return;
         }
         _builderTag = 0;
-        _fsmContext.BuildRejected = true;
         if (_placementAttempts < 3)
             _queryPending = false; // a fresh observation selects a fresh Drone/site set
         else
@@ -478,7 +477,7 @@ public sealed class ZerglingOpeningRuntime : IDisposable
                 _reservedWorkers.Clear();
                 _builderTag = 0;
                 _selectedPlacement = null;
-                _state = OpeningState.NeedPlacement;
+                _fsmContext.BuildRejected = true;
                 Console.WriteLine($"[ZergOpening] Spawning Pool action rejected/unknown ({result.ToString()}); placement will be reconsidered.");
             }
             return;

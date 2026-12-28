@@ -1,3 +1,5 @@
+> **Implementation boundary (2026-12-28):** This document contains architectural direction and historical Queen/creep design notes. The Queen mode, Queen opener, Queen production profile, and Queen Inject/tumor controllers have been removed from the current executable runtime. The only selectable Zerg opener is the bounded `zerg.zergling.v1` first-pair slice. Do not interpret the Queen sections below as shipped or launchable behavior.
+
 # Zerg map-wide scouting architecture
 
 ## Status and intent

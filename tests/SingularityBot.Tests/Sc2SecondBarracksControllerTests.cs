@@ -171,7 +171,7 @@ public sealed class Sc2SecondBarracksControllerTests
     }
 
     [Fact]
-    public void HoldsThirdBarracksUntilBothFollowupDepotsAreObservedComplete()
+    public void HoldsThirdBarracksUntilBothFollowupDepotsAreObservedCompleteAndFinishesAtFour()
     {
         using var controller = new Sc2SecondBarracksController();
         var assignments = new WorkerResourceAssignmentPlanner();
@@ -238,6 +238,63 @@ public sealed class Sc2SecondBarracksControllerTests
         Assert.Equal(321, build.ActionRaw.UnitCommand.AbilityId);
         Assert.Equal(12UL, build.ActionRaw.UnitCommand.UnitTags[0]);
         Assert.False(controller.RequiresSupplyDepot);
+        controller.OnActionResult(ActionResult.Success);
+
+        // Barracks three is observed under construction and then complete.
+        Assert.Null(Act(controller,Snapshot(0,
+            Fact(11, "SCV", site.X, site.Y), Fact(12, "SCV", site.X, site.Y),
+            Fact(1, "CommandCenter", 10, 10),
+            Fact(200, "Barracks", 15, 15), Fact(201, "Barracks", 20, 20),
+            Fact(202, "Barracks", site.X, site.Y, 0.5f)),
+            map, data, assignments, crew));
+        Assert.Equal("BuildingObserved", controller.State);
+        Assert.Null(Act(controller,Snapshot(0,
+            Fact(11, "SCV", site.X, site.Y), Fact(12, "SCV", site.X, site.Y),
+            Fact(1, "CommandCenter", 10, 10),
+            Fact(200, "Barracks", 15, 15), Fact(201, "Barracks", 20, 20),
+            Fact(202, "Barracks", site.X, site.Y)),
+            map, data, assignments, crew));
+        Assert.Equal("SelectingBuilder", controller.State);
+        Assert.False(controller.IsComplete);
+
+        // The fourth target uses a new placement and reaches the FSM terminal state.
+        Assert.Null(Act(controller,Snapshot(300,
+            Fact(11, "SCV", 10, 10), Fact(12, "SCV", 11, 10),
+            Fact(1, "CommandCenter", 10, 10),
+            Fact(200, "Barracks", 15, 15), Fact(201, "Barracks", 20, 20),
+            Fact(202, "Barracks", site.X, site.Y)),
+            map, data, assignments, crew));
+        var fourthQuery = controller.TakePlacementQuery(data);
+        Assert.NotNull(fourthQuery);
+        var fourthPlacement = new ResponseQuery();
+        fourthPlacement.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
+        controller.OnPlacementQueryResult(fourthPlacement);
+        var fourthSite = new MapPoint(fourthQuery.Placements[0].TargetPos.X,
+            fourthQuery.Placements[0].TargetPos.Y);
+        var fourthBuild = Act(controller,Snapshot(300,
+            Fact(11, "SCV", fourthSite.X, fourthSite.Y), Fact(12, "SCV", fourthSite.X, fourthSite.Y),
+            Fact(1, "CommandCenter", 10, 10),
+            Fact(200, "Barracks", 15, 15), Fact(201, "Barracks", 20, 20),
+            Fact(202, "Barracks", site.X, site.Y)),
+            map, data, assignments, crew);
+        Assert.NotNull(fourthBuild);
+        controller.OnActionResult(ActionResult.Success);
+
+        Assert.Null(Act(controller,Snapshot(0,
+            Fact(11, "SCV", fourthSite.X, fourthSite.Y), Fact(12, "SCV", fourthSite.X, fourthSite.Y),
+            Fact(1, "CommandCenter", 10, 10),
+            Fact(200, "Barracks", 15, 15), Fact(201, "Barracks", 20, 20),
+            Fact(202, "Barracks", site.X, site.Y), Fact(203, "Barracks", fourthSite.X, fourthSite.Y, 0.5f)),
+            map, data, assignments, crew));
+        Assert.Equal("BuildingObserved", controller.State);
+        Assert.Null(Act(controller,Snapshot(0,
+            Fact(11, "SCV", fourthSite.X, fourthSite.Y), Fact(12, "SCV", fourthSite.X, fourthSite.Y),
+            Fact(1, "CommandCenter", 10, 10),
+            Fact(200, "Barracks", 15, 15), Fact(201, "Barracks", 20, 20),
+            Fact(202, "Barracks", site.X, site.Y), Fact(203, "Barracks", fourthSite.X, fourthSite.Y)),
+            map, data, assignments, crew));
+        Assert.True(controller.IsComplete);
+        Assert.Equal("Complete", controller.State);
     }
 
     [Fact]

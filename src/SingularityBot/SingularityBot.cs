@@ -434,12 +434,23 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     public CompositionPlanResult ConfigureCompositionGoal(
         CompositionGoalDefinition goal,
         IReadOnlyDictionary<string, ProductionRecipe> recipes,
-        int priority = 50)
+        int priority = 50) =>
+        ConfigureCompositionGoalCore(goal, recipes, priority);
+
+    private CompositionPlanResult ConfigureCompositionGoalCore(
+        CompositionGoalDefinition goal,
+        IReadOnlyDictionary<string, ProductionRecipe> recipes,
+        int priority)
     {
         var result = CompositionGoalCompiler.Compile(
             goal, recipes, _advisorJobBoard, _lastGameLoop, priority);
         if (result.Errors.Count == 0)
+        {
+            if (_compositionGoal is not null &&
+                !string.Equals(_compositionGoal.GoalId, goal.GoalId, StringComparison.Ordinal))
+                _advisorJobBoard.WithdrawComposition(_compositionGoal.GoalId);
             _compositionGoal = goal;
+        }
         return result;
     }
 
@@ -462,10 +473,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 ?? throw new JsonException("Composition goal JSON was empty.");
             var recipes = JsonSerializer.Deserialize<Dictionary<string, ProductionRecipe>>(recipesJson, options)
                 ?? throw new JsonException("Production recipe JSON was empty.");
-            var result = CompositionGoalCompiler.Compile(goal, recipes, _advisorJobBoard, _lastGameLoop, priority);
-            if (result.Errors.Count == 0)
-                _compositionGoal = goal;
-            return result;
+            return ConfigureCompositionGoalCore(goal, recipes, priority);
         }
         catch (JsonException exception)
         {

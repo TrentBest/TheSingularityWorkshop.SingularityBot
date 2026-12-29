@@ -2172,6 +2172,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             _gameData.ScvTrainAbilityId, _gameData.OrbitalUpgradeAbilityId,
             _gameData.StructureUnitTypeIds);
 
+        // Reconcile the match's authoritative observation into the FSM_API
+        // production objectives before their single shared-group tick. The
+        // coordinator remains non-owning; legacy controllers still submit actions.
+        _productionPlanSession?.ApplyObservation(
+            normalized, _gameData, _actualRace, _buildJobs, new HashSet<ulong>());
+
         // The scheduler advances every registered group in declared order even
         // when an opening gate suppresses outgoing actions for this frame.
         try

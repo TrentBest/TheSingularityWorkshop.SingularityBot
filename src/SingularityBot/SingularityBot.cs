@@ -1760,8 +1760,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             if (_actualRace == Race.Terran && completedBarracksForOrbital &&
                 observedOrbitalCount == 0 && !orbitalMorphAlreadyStarted &&
                 orbitalUnitFactsAvailable && !hasOrbitalDemand &&
-                _productionDemands.AddOnce(
-                    "terran:orbital-command:recovery",
+                _productionDemands.AddSourceOnce(
+                    "infrastructure:orbital-command-recovery",
+                    "completed-barracks-recovery",
                     orbitalDemandFacts, 1, priority: 95))
             {
                 Console.WriteLine(
@@ -2148,7 +2149,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                         existingOrbitalDemand.DesiredCount > 0;
                     if (!orbitalAlreadyExists && !orbitalMorphAlreadyStarted &&
                         !orbitalDemandAlreadyExists &&
-                        _productionDemands.AddOnce(
+                        _productionDemands.AddSourceOnce(
+                            "infrastructure:orbital-command",
                             $"building:{buildingEvent.BuildingTag}:orbital-command",
                             orbitalDemandUnit, 1, priority: 95))
                     {

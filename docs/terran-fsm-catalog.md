@@ -157,3 +157,10 @@ Unit FSMs receive formation assignments and report readiness, location, and avai
 5. Implement the shared unit capability definitions, starting with SCV, Command Center/Orbital, Supply Depot, Barracks, Marine, and Missile Turret.
 6. Expand to Factory and Starport families and the remaining Terran roster.
 7. Validate each capability with deterministic observation replay, unit tests, and controlled SC2 matches. No behavior is called complete based on a definition compiling alone.
+
+
+## Shared mobile-unit scouting policy
+
+Scouting is a general military job, not a Reaper-only capability. All mobile military units may claim map-intelligence jobs when they are not owned by a higher-priority military operation, subject to their movement class, vision, risk, and role constraints. Assignments come from the shared match-local scout-job catalog; units must not invent independent maps or competing queues. A contact can preempt ordinary scouting and be approached through distinct, terrain-valid vectors. Unit-specific combat FSMs decide how to interact after arrival.
+
+**Siege Tank exception:** Tanks do not claim ordinary scout jobs. Their artillery FSM owns position selection, siege/hold, threat coverage, and deliberate relocation. A tank may reposition as part of artillery strategy, but it is not a roaming scout. The detailed first prototype is documented in [the Zergling capability FSM](zergling-capability-fsm.md); its common job/assignment principles are shared, while its bite-and-run behavior is not inherited by Marines or other units.

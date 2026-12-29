@@ -41,6 +41,33 @@ public sealed class Sc2RaceProductionActionTranslatorTests
     }
 
     [Fact]
+    public void Translation_UsesDeclaredAlternativeProducerWhenPrimaryIsUnavailable()
+    {
+        var profile = new Sc2RaceProductionProfile(
+            "terran.marine.alt.v1", Race.Terran, "Marine", "Barracks",
+            Array.Empty<string>(), false, "Alternative producer test.")
+        {
+            AdditionalProducerUnits = new[] { "Factory" }
+        };
+        var observation = Observation(
+            100, 0, 0, 10,
+            Unit(77, "Factory"));
+
+        var result = Sc2RaceProductionActionTranslator.Translate(
+            profile,
+            new Sc2UnitFacts(48, "Marine", 560, 50, 0, 1, 0),
+            new Sc2UnitFacts(27, "Factory", 0, 0, 0, 0, 0),
+            observation,
+            1,
+            new HashSet<ulong>());
+
+        Assert.False(result.IsBlocked);
+        Assert.Single(result.Actions);
+        Assert.Equal(new ulong[] { 77 }, result.ProducerTags);
+        Assert.Equal(560, result.Actions[0].ActionRaw.UnitCommand.AbilityId);
+    }
+
+    [Fact]
     public void ZerglingTranslation_DoesNotIssueWhenSpawningPoolIsIncomplete()
     {
         var profile = Sc2RaceProductionProfileCatalog.CreateDefault().Profiles

@@ -205,6 +205,10 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(50u, coordinator.ReservedMinerals);
         Assert.True(ledger.IsReserved(7));
 
+        Assert.False(coordinator.ReconcileObservedProducerOrder("observed-ling", 7, 9999));
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+        Assert.True(ledger.IsReserved(7));
+
         Assert.True(ReconcileObservedProducerOrderAndTick(coordinator, "observed-ling", 7));
         Assert.Equal(0u, coordinator.ReservedMinerals);
         Assert.False(ledger.IsReserved(7));
@@ -244,7 +248,7 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(ProductionActionBatchStatus.AwaitingObservation,
             Assert.Single(coordinator.Diagnostics).Status);
 
-        Assert.True(coordinator.ReconcileObservedProducerOrder("early-result", 61));
+        Assert.True(coordinator.ReconcileObservedProducerOrder("early-result", 61, 1343));
         Assert.Equal(0u, coordinator.ReservedMinerals);
         Assert.False(ledger.IsReserved(61));
         AdvanceProductionGroup(coordinator);
@@ -268,7 +272,7 @@ public sealed class ProductionActionCoordinatorTests
             out _, out var reason), reason);
 
         Assert.True(coordinator.MarkSubmitted("early-observation"));
-        Assert.True(coordinator.ReconcileObservedProducerOrder("early-observation", 62));
+        Assert.True(coordinator.ReconcileObservedProducerOrder("early-observation", 62, 1343));
         Assert.Equal(0u, coordinator.ReservedMinerals);
         Assert.False(ledger.IsReserved(62));
 
@@ -363,7 +367,7 @@ public sealed class ProductionActionCoordinatorTests
     private static bool ReconcileObservedProducerOrderAndTick(
         ProductionActionCoordinator coordinator, string stepId, ulong producerTag)
     {
-        var result = coordinator.ReconcileObservedProducerOrder(stepId, producerTag);
+        var result = coordinator.ReconcileObservedProducerOrder(stepId, producerTag, 1343);
         if (result) AdvanceProductionGroup(coordinator);
         return result;
     }

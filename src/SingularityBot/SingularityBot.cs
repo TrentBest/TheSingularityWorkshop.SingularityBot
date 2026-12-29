@@ -743,7 +743,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
 
         // An initialized opener is an explicit executable capability. All other
         // modes remain fail-closed until their complete gameplay path is registered.
-        var openerEnabled = _activeOpener is not null &&
+        // Completion is the opener's observation-backed release of production ownership.
+        // The next frame enters the shared host path; the existing FSM group loop remains the sole tick.
+        var openerEnabled = _activeOpener is not null && !_activeOpener.IsComplete &&
             string.Equals(_activeOpener.ModeId, _activeMode?.Id, StringComparison.Ordinal);
         if (!openerEnabled &&
             (_activeRaceModule is null || !_activeRaceModule.CanIssueGameplayActions ||
@@ -2009,7 +2011,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
 
         if (!UseHostQueryTransport)
         {
-            if (_activeOpener is not null)
+            if (_activeOpener is not null && !_activeOpener.IsComplete)
             {
                 var openerQuery = _activeOpener.TakeQueryRequest();
                 if (openerQuery is not null)
@@ -2041,7 +2043,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                         $"source=bot-local;consumer=main-loop;pathing={localQuery.Pathing.Count};abilities={localQuery.Abilities.Count};placements={localQuery.Placements.Count};placementSuccess={localResponse.Placements.Count(item => item.Result == ActionResult.Success)}");
                 }
 
-                if (_activeOpener is null)
+                if (_activeOpener is null || _activeOpener.IsComplete)
                     OnQueryResult(localResponse);
                 else
                     _workerAssignments.OnInitialPathingQueryResult(localResponse);
@@ -2378,7 +2380,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             _studioEvents.Publish("action", "action.result.missing", "warning", _lastGameLoop,
                 "SC2 returned no per-action result; acceptance is unknown.");
         }
-        if (_activeOpener is not null)
+        if (_activeOpener is not null && !_activeOpener.IsComplete)
         {
             if (_writeDiagnostics)
             {
@@ -2503,7 +2505,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
 
     public RequestQuery TakeQueryRequest()
     {
-        if (_activeOpener is not null)
+        if (_activeOpener is not null && !_activeOpener.IsComplete)
             return _activeOpener.TakeQueryRequest();
         var query = _pendingQuery;
         _pendingQuery = null;
@@ -2512,7 +2514,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
 
     public void OnQueryResult(ResponseQuery response)
     {
-        if (_activeOpener is not null)
+        if (_activeOpener is not null && !_activeOpener.IsComplete)
         {
             if (_writeDiagnostics)
                 _binaryTrace.RecordDecision(

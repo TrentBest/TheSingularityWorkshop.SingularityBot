@@ -122,4 +122,26 @@ public sealed class CapabilityFsmExecutionTests
         Assert.Null(typeof(BotFsmApi.Interaction).GetMethod(nameof(BotFsmApi.Interaction.UpdateAll)));
     }
 
+
+    [Fact]
+    public void ScoutJobCapability_IsAvailableToMobileMilitaryUnits_ButNotSiegeTanks()
+    {
+        Assert.Contains(
+            UnitDefinitions.Zergling.Capabilities,
+            capability => capability.FsmName == UnitBehaviorCatalog.ScoutSectorFsm);
+        Assert.Contains(
+            UnitDefinitions.Marine.Capabilities,
+            capability => capability.FsmName == UnitBehaviorCatalog.ScoutSectorFsm);
+        Assert.Contains(
+            UnitDefinitions.Reaper.Capabilities,
+            capability => capability.FsmName == UnitBehaviorCatalog.ScoutSectorFsm);
+
+        Assert.DoesNotContain(
+            UnitDefinitions.SiegeTank.Capabilities,
+            capability => capability.FsmName == UnitBehaviorCatalog.ScoutSectorFsm);
+        Assert.DoesNotContain(
+            UnitDefinitions.SiegeTankSieged.Capabilities,
+            capability => capability.FsmName == UnitBehaviorCatalog.ScoutSectorFsm);
+    }
+
 }

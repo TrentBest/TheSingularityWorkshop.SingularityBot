@@ -32,6 +32,20 @@ public sealed class RaceModuleCatalogTests
         Assert.Equal(new[] { Race.Terran }, catalog.RaceSelectionEligibleRaces);
     }
 
+    [Theory]
+    [InlineData(Race.Terran, RaceModuleExecutionMode.LegacyTerranRuntime, true)]
+    [InlineData(Race.Protoss, RaceModuleExecutionMode.ExperimentalOpener, false)]
+    [InlineData(Race.Zerg, RaceModuleExecutionMode.ExperimentalOpener, false)]
+    public void SharedLegacyHostPath_IsLimitedToTheAuditedTerranRuntime(
+        Race race, RaceModuleExecutionMode executionMode, bool expected)
+    {
+        var catalog = RaceModuleCatalog.CreateDefault();
+
+        Assert.True(catalog.TryResolve(race, out var module));
+        Assert.Equal(executionMode, module.ExecutionMode);
+        Assert.Equal(expected, module.ExecutionMode == RaceModuleExecutionMode.LegacyTerranRuntime);
+    }
+
     [Fact]
     public void DefaultCatalog_DoesNotPretendRandomRaceIsAPlayableModule()
     {

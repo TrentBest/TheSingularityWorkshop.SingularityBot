@@ -368,13 +368,16 @@ public sealed class BuildingBehaviorRuntime
     public void ClearDesignatedCommandCenterConstructionArea() =>
         _designatedCommandCenterArea = null;
 
-    public void UpdateLifecycle() =>
+    /// <summary>Manual lifecycle-group tick for isolated tests; live scheduling belongs to the host.</summary>
+    internal void UpdateLifecycle() =>
         FsmApi.Interaction.Update(UnitBehaviorCatalog.DataSyncProcessingGroup);
 
-    public void UpdateActivityAndAccess() =>
+    /// <summary>Manual production-group tick for isolated tests; live scheduling belongs to the host.</summary>
+    internal void UpdateActivityAndAccess() =>
         FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
 
-    public void Update()
+    /// <summary>Manual paired tick for isolated tests; never layer onto the live host frame loop.</summary>
+    internal void Update()
     {
         UpdateLifecycle();
         UpdateActivityAndAccess();

@@ -440,3 +440,8 @@ When that capability is present:
 
 The default posture is forward spread with a limited home-defense reserve. Inject sustains the Drone engine; forward Queens create the advancing tumor chain; rear tumors and, when capability exists, Overlord support fill coverage gaps and reduce wasted cooldown time. The objective is comprehensive connected creep coverage as quickly as safe placement and the available energy/cooldowns permit—not simply the largest count of Queens or tumors.
 
+
+
+## Mobile military scout participation
+
+The scout-job catalog is the shared source of map-intelligence work. Zerglings and other mobile military units should become eligible for its jobs when not preempted by a higher-priority military operation. Zergling-specific sector sweep, dispersion, contact convergence, and bite-and-run behavior is specified in [zergling-capability-fsm.md](zergling-capability-fsm.md). The current Overlord-only dispatcher described above is an existing implementation boundary, not the desired final unit eligibility policy. Integrating ground-unit jobs must add ground-pathing/risk constraints and preserve the same reservation, action-result, observed-order, suspend, and resume lifecycle.

@@ -31,6 +31,17 @@ public sealed class Sc2SubmittedActionCorrelatorTests
     }
 
     [Fact]
+    public void DoesNotGuessWhenCopiedCommandMatchesMultipleSubmittedActions()
+    {
+        var first = BuildAction(319, 7);
+        var second = BuildAction(319, 7);
+        var copied = BuildAction(319, 7);
+
+        Assert.Equal(-1, Sc2SubmittedActionCorrelator.FindSubmittedActionIndex(
+            new[] { first, second }, copied));
+    }
+
+    [Fact]
     public void DoesNotMatchWhenAbilityOrUnitIdentityDiffers()
     {
         var submitted = BuildAction(319, 7);

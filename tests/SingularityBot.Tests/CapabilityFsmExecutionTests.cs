@@ -7,6 +7,16 @@ namespace SingularityBot.Tests;
 public sealed class CapabilityFsmExecutionTests
 {
     [Fact]
+    public void FrameProcessingGroups_AreNonEmptyAndUnique()
+    {
+        var groups = UnitBehaviorCatalog.ProcessGroupsThisFrame;
+
+        Assert.NotEmpty(groups);
+        Assert.All(groups, group => Assert.False(string.IsNullOrWhiteSpace(group)));
+        Assert.Equal(groups.Count, groups.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
     public void Marine_ComposesIndependentMovementAndAttackHandles_AndExecutesThemThroughFsmApi()
     {
         UnitBehaviorCatalog.Register();

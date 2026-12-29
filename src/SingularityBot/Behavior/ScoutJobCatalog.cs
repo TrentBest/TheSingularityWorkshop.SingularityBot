@@ -100,8 +100,18 @@ public sealed class ScoutJobCatalog
 
     public bool Reserve(string id, ulong unitTag)
     {
-        if (!_jobs.TryGetValue(id, out var job) || job.State is ScoutJobState.Completed or ScoutJobState.Invalidated)
+        if (!_jobs.TryGetValue(id, out var job) ||
+            job.State is ScoutJobState.Completed or ScoutJobState.Invalidated)
             return false;
+
+        // A reservation is an exclusive claim. Repeating the same claim is
+        // idempotent, but another scout must not steal Reserved or InProgress
+        // work simply by calling Reserve again.
+        if (job.State == ScoutJobState.Reserved)
+            return job.AssignedUnitTag == unitTag;
+        if (job.State != ScoutJobState.Available)
+            return false;
+
         _jobs[id] = job with { State = ScoutJobState.Reserved, AssignedUnitTag = unitTag };
         _jobIndexesDirty = true;
         return true;

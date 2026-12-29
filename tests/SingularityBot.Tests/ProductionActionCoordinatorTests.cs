@@ -196,6 +196,67 @@ public sealed class ProductionActionCoordinatorTests
     }
 
     [Fact]
+    public void ResultMayArriveAfterSubmissionBeforeTheNextProcessingGroupTick()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("early-result", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 61),
+            new HashSet<ulong>(), false, null,
+            out _, out var reason), reason);
+
+        // The host can receive an action result after OnFrame returns but before
+        // the next frame advances ProductionProcessingGroup.
+        Assert.True(coordinator.MarkSubmitted("early-result"));
+        Assert.True(coordinator.ResolveActionResult(
+            "early-result", 61, ProductionActionResultDisposition.Accepted));
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+        Assert.True(ledger.IsReserved(61));
+
+        AdvanceProductionGroup(coordinator);
+        AdvanceProductionGroup(coordinator);
+        Assert.Equal(ProductionActionBatchStatus.AwaitingObservation,
+            Assert.Single(coordinator.Diagnostics).Status);
+
+        Assert.True(coordinator.ReconcileObservedProducerOrder("early-result", 61));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.False(ledger.IsReserved(61));
+        AdvanceProductionGroup(coordinator);
+        AdvanceProductionGroup(coordinator);
+        Assert.Equal(ProductionActionBatchStatus.Observed,
+            Assert.Single(coordinator.Diagnostics).Status);
+    }
+
+    [Fact]
+    public void ObservationMayArriveAfterSubmissionBeforeTheNextProcessingGroupTick()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("early-observation", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 62),
+            new HashSet<ulong>(), false, null,
+            out _, out var reason), reason);
+
+        Assert.True(coordinator.MarkSubmitted("early-observation"));
+        Assert.True(coordinator.ReconcileObservedProducerOrder("early-observation", 62));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.False(ledger.IsReserved(62));
+
+        AdvanceProductionGroup(coordinator);
+        AdvanceProductionGroup(coordinator);
+        Assert.Equal(ProductionActionBatchStatus.Observed,
+            Assert.Single(coordinator.Diagnostics).Status);
+    }
+
+    [Fact]
     public void Diagnostics_AndNestedActionSnapshotsAreReadOnly()
     {
         using var coordinator = new ProductionActionCoordinator(

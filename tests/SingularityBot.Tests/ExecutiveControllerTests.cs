@@ -8,8 +8,9 @@ public sealed class ExecutiveControllerTests
     [Fact]
     public void ControlCycle_RequiresTheFourLayersInDeclaredOrder()
     {
-        var executive = new ExecutiveController(1234);
+        using var executive = new ExecutiveController(1234);
 
+        Assert.Null(executive.CurrentStage);
         executive.Advance(ExecutiveStage.ExecutiveReaction);
         executive.Advance(ExecutiveStage.SubControllers);
         executive.Advance(ExecutiveStage.ExecutiveReview);
@@ -25,7 +26,7 @@ public sealed class ExecutiveControllerTests
     [InlineData(ExecutiveStage.UnitAi)]
     public void ControlCycle_RejectsSkippingAhead(ExecutiveStage attemptedStage)
     {
-        var executive = new ExecutiveController(42);
+        using var executive = new ExecutiveController(42);
 
         Assert.Throws<InvalidOperationException>(() => executive.Advance(attemptedStage));
     }
@@ -33,7 +34,7 @@ public sealed class ExecutiveControllerTests
     [Fact]
     public void ControlCycle_RejectsOutOfOrderAndDuplicateStages()
     {
-        var executive = new ExecutiveController(42);
+        using var executive = new ExecutiveController(42);
         executive.Advance(ExecutiveStage.ExecutiveReaction);
 
         Assert.Throws<InvalidOperationException>(() =>
@@ -46,11 +47,23 @@ public sealed class ExecutiveControllerTests
     [Fact]
     public void ControlCycle_CannotCompleteBeforeUnitAi()
     {
-        var executive = new ExecutiveController(42);
+        using var executive = new ExecutiveController(42);
         executive.Advance(ExecutiveStage.ExecutiveReaction);
         executive.Advance(ExecutiveStage.SubControllers);
         executive.Advance(ExecutiveStage.ExecutiveReview);
 
         Assert.Throws<InvalidOperationException>(() => executive.Complete());
+    }
+
+    [Fact]
+    public void ControlCycle_DisposesItsFrameLocalFsmHandle()
+    {
+        var executive = new ExecutiveController(77);
+
+        executive.Dispose();
+
+        Assert.False(executive.IsValid);
+        Assert.Throws<ObjectDisposedException>(() =>
+            executive.Advance(ExecutiveStage.ExecutiveReaction));
     }
 }

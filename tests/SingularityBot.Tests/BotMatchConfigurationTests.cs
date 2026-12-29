@@ -77,7 +77,7 @@ public sealed class BotMatchConfigurationTests
             Console.SetError(error);
 
             var exception = Assert.Throws<ArgumentException>(() =>
-                SingularityBot.Program.Run(
+                global::SingularityBot.Program.Run(
                     ["--race=Zerg", "--mode=zerg.queen.v1", "--no-diagnostics"]));
 
             Assert.Contains("only 'zerg.zergling.v1'", exception.Message);

@@ -119,6 +119,38 @@ public sealed class Sc2RaceProductionProfileCatalog
         return true;
     }
 
+    /// <summary>
+    /// Builds the target-unit output multiplier for one explicitly selected
+    /// race/mode profile. Callers must not use the cross-race compatibility
+    /// defaults when reconciling live production orders.
+    /// </summary>
+    public bool TryGetUnitsPerOrderByTarget(
+        string modeId,
+        Race actualRace,
+        out IReadOnlyDictionary<string, int> unitsPerOrderByTarget,
+        out string error)
+    {
+        unitsPerOrderByTarget = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (!TryResolve(modeId, out var profile))
+        {
+            error = $"No production profile is registered for mode '{modeId}'.";
+            return false;
+        }
+        if (profile.Race != actualRace)
+        {
+            error = $"Production profile '{modeId}' requires race {profile.Race}, not {actualRace}.";
+            return false;
+        }
+
+        unitsPerOrderByTarget = new System.Collections.ObjectModel.ReadOnlyDictionary<string, int>(
+            new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                [profile.TargetUnit] = profile.UnitsPerOrder
+            });
+        error = string.Empty;
+        return true;
+    }
+
     public static Sc2RaceProductionProfileCatalog CreateDefault() => new(new[]
     {
         new Sc2RaceProductionProfile(

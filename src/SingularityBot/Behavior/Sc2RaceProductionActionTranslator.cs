@@ -36,7 +36,7 @@ public static class Sc2RaceProductionActionTranslator
             target.AbilityId == 0 || target.AbilityId > int.MaxValue ||
             target.MineralCost == 0 ||
             !string.Equals(target.Name, profile.TargetUnit, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(producer.Name, profile.ProducerUnit, StringComparison.OrdinalIgnoreCase))
+            !profile.ProducerUnitNames.Contains(producer.Name, StringComparer.OrdinalIgnoreCase))
             return Sc2RaceProductionTranslation.Blocked("Production profile or resolved game data is invalid.");
 
         if (!profile.RequiredCompletedUnits.All(required => observation.Units.Any(unit =>

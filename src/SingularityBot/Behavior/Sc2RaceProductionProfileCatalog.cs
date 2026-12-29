@@ -97,9 +97,18 @@ public sealed class Sc2RaceProductionProfileCatalog
             target = null;
             return false;
         }
-        if (!gameData.TryGetUniqueUnit(selected.ProducerUnit, out producer))
+        // Any declared producer variant may satisfy this profile. Prefer the
+        // primary producer when it resolves uniquely; otherwise use the first
+        // uniquely resolved alternative. The translator still validates that
+        // observed producer units belong to the complete profile allow-list.
+        foreach (var producerName in selected.ProducerUnitNames)
         {
-            error = $"Producer unit '{selected.ProducerUnit}' is missing or ambiguous in match game data.";
+            if (gameData.TryGetUniqueUnit(producerName, out producer))
+                break;
+        }
+        if (producer is null)
+        {
+            error = $"None of the declared producer units ({string.Join(", ", selected.ProducerUnitNames)}) resolve uniquely in match game data.";
             target = null;
             return false;
         }

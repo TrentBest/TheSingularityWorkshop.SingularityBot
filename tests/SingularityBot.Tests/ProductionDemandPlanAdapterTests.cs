@@ -35,7 +35,7 @@ public sealed class ProductionDemandPlanAdapterTests
 
         Assert.Empty(errors);
         var snapshot = ledger.Snapshot();
-        Assert.Equal(25, snapshot[48].DesiredCount);
+        Assert.Equal(35, snapshot[48].DesiredCount); // legacy 10 + doctrine 5 + composition 20
         Assert.Equal(85, snapshot[48].Priority);
         Assert.Equal(2, snapshot[21].DesiredCount);
     }
@@ -54,7 +54,7 @@ public sealed class ProductionDemandPlanAdapterTests
         var errors = CompositionGoalDemandProjector.Apply(goal, gameData, ledger);
 
         Assert.NotEmpty(errors);
-        Assert.Equal(20, ledger.Snapshot()[48].DesiredCount);
+        Assert.Equal(30, ledger.Snapshot()[48].DesiredCount); // preserved legacy 10 + prior composition 20
     }
 
     [Fact]

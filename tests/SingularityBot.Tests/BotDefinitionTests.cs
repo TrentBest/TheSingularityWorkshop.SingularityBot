@@ -369,6 +369,24 @@ public sealed class BotDefinitionTests
 
         Assert.NotEmpty(rejected.Errors);
         Assert.Same(goal, bot.CompositionGoal);
+
+        var replacementGoal = new CompositionGoalDefinition
+        {
+            GoalId = "replacement-main-force",
+            Units = [new("Marauder", 12)]
+        };
+        var replacementRecipes = new Dictionary<string, ProductionRecipe>
+        {
+            ["Marauder"] = new("Marauder", "Barracks", 21)
+        };
+        var replaced = bot.ConfigureCompositionGoal(replacementGoal, replacementRecipes);
+
+        Assert.Empty(replaced.Errors);
+        Assert.Same(replacementGoal, bot.CompositionGoal);
+        Assert.DoesNotContain(bot.CurrentStrategicPlan,
+            posting => posting.Owner == goal.GoalId);
+        Assert.Contains(bot.CurrentStrategicPlan,
+            posting => posting.Owner == replacementGoal.GoalId);
         Assert.True(bot.ClearCompositionGoal() > 0);
         Assert.Null(bot.CompositionGoal);
     }

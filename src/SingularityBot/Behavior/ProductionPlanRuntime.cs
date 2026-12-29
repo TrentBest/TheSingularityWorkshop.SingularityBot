@@ -103,7 +103,10 @@ public sealed class ProductionPlanRuntime : IDisposable
     public void Dispose()
     {
         foreach (var step in _steps.Values)
+        {
+            step.Context.IsValid = false;
             FsmApi.Interaction.DestroyInstance(step.Handle);
+        }
         _steps.Clear();
     }
 }

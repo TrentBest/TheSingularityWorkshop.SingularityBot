@@ -443,6 +443,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         IReadOnlyDictionary<string, ProductionRecipe> recipes,
         int priority)
     {
+        if (priority is < 0 or > 100)
+            return new CompositionPlanResult(
+                Array.Empty<StrategicJobPosting>(),
+                new[] { "Composition production priority must be between 0 and 100." });
+
         var previousGoal = _compositionGoal;
         var previousPriority = _compositionGoalPriority;
         var projectionErrors = _gameData is null
@@ -510,7 +515,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     {
         if (_compositionGoal is null) return 0;
         var removed = _advisorJobBoard.WithdrawComposition(_compositionGoal.GoalId);
+        _productionDemands.ReplaceSource(
+            CompositionGoalDemandProjector.SourceId,
+            Array.Empty<(Sc2UnitFacts Unit, int DesiredCount, int Priority)>());
         _compositionGoal = null;
+        _compositionGoalPriority = 50;
         return removed;
     }
 

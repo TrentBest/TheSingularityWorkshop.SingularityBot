@@ -78,7 +78,9 @@ public sealed class ProductionActionSubmissionRouterTests
         var shortResponse = new ResponseAction();
         shortResponse.Result.Add(ActionResult.Success);
         Assert.Equal(1, router.ResolveActionResults(translation.Actions, shortResponse, coordinator));
-        Assert.Equal(50u, coordinator.ReservedMinerals);
+        // One accepted result and one missing result both retain their producer
+        // reservations until authoritative observation proves execution.
+        Assert.Equal(100u, coordinator.ReservedMinerals);
         Assert.True(ledger.IsReserved(11));
         Assert.True(ledger.IsReserved(12));
         Assert.Equal(2, router.PendingRouteCount);

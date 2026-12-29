@@ -8,6 +8,43 @@ namespace SingularityBot.Tests;
 public sealed class ProductionActionCoordinatorTests
 {
     [Fact]
+    public void Prepare_AcceptsDeclaredAlternativeProducerSelectedByDemandProfile()
+    {
+        var profile = new Sc2RaceProductionProfile(
+            "zerg.zergling.alternative.v1",
+            Race.Zerg,
+            "Zergling",
+            "UnavailablePrimaryLarva",
+            new[] { "SpawningPool" },
+            false,
+            "Alternative producer regression profile.")
+        {
+            UnitsPerOrder = 2,
+            AdditionalProducerUnits = new[] { "Larva" }
+        };
+        using var coordinator = new ProductionActionCoordinator(
+            new Sc2RaceProductionProfileCatalog(new[] { profile }),
+            new ProductionProducerReservationLedger());
+
+        var prepared = coordinator.TryPrepare(
+            new ProductionIntent("alternative-larva", "Zergling", "Larva", 80, 2),
+            profile.ModeId,
+            Race.Zerg,
+            GameData(),
+            Observation(50, 10, 20, 71),
+            new HashSet<ulong>(),
+            ProductionActionOwnership.CoordinatorExclusive,
+            null,
+            out var translation,
+            out var reason);
+
+        Assert.True(prepared, reason);
+        Assert.Single(translation.Actions);
+        Assert.Equal(new ulong[] { 71 }, translation.ProducerTags);
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+    }
+
+    [Fact]
     public void Prepare_ReservesWholeMultiProducerBatchAndAggregatesPartialResults()
     {
         var ledger = new ProductionProducerReservationLedger();

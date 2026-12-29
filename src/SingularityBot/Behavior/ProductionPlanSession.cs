@@ -1,3 +1,5 @@
+using SC2APIProtocol;
+
 namespace SingularityBot.Behavior;
 
 /// <summary>

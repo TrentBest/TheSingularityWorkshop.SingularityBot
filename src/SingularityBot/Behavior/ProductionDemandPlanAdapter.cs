@@ -128,3 +128,48 @@ public sealed record ProductionDemandPlanSyncResult(
     int CreatedObjectives,
     int UpdatedObjectives,
     IReadOnlyList<string> Rejections);
+
+/// <summary>
+/// Resolves declarative composition targets against the current match's
+/// authoritative ResponseData and atomically publishes the active goal's
+/// unit-lane demand contribution. Unknown or ambiguous unit names fail closed.
+/// </summary>
+public static class CompositionGoalDemandProjector
+{
+    public const string SourceId = "composition:active";
+
+    public static IReadOnlyList<string> Apply(
+        CompositionGoalDefinition goal,
+        Sc2GameDataCatalog gameData,
+        ProductionDemandLedger demands,
+        int priority = 50)
+    {
+        ArgumentNullException.ThrowIfNull(goal);
+        ArgumentNullException.ThrowIfNull(gameData);
+        ArgumentNullException.ThrowIfNull(demands);
+
+        var errors = goal.Validate().ToList();
+        if (priority is < 0 or > 100)
+            errors.Add("Composition production priority must be between 0 and 100.");
+
+        var resolved = new List<(Sc2UnitFacts Unit, int DesiredCount, int Priority)>();
+        foreach (var target in goal.Units)
+        {
+            if (!gameData.TryGetUniqueUnit(target.UnitKind, out var unit))
+            {
+                errors.Add($"Composition target '{target.UnitKind}' does not resolve to exactly one unit in this match's ResponseData.");
+                continue;
+            }
+
+            resolved.Add((unit, target.TargetCount, priority));
+        }
+
+        if (errors.Count > 0)
+            return errors;
+
+        if (!demands.ReplaceSource(SourceId, resolved))
+            errors.Add("Composition demand replacement was rejected; the previous source contribution remains unchanged.");
+
+        return errors;
+    }
+}

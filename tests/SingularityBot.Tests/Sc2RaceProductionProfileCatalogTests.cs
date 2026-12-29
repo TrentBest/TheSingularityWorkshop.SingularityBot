@@ -26,6 +26,47 @@ public sealed class Sc2RaceProductionProfileCatalogTests
     }
 
     [Fact]
+    public void TerranCoreRosterProfiles_ResolveThroughAuthoritativeProducerAndPrerequisiteData()
+    {
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData { UnitId = 21, Name = "Barracks", AbilityId = 321, MineralCost = 150 });
+        data.Units.Add(new UnitTypeData { UnitId = 27, Name = "Factory", AbilityId = 328, MineralCost = 150 });
+        data.Units.Add(new UnitTypeData { UnitId = 28, Name = "Starport", AbilityId = 329, MineralCost = 150 });
+        data.Units.Add(new UnitTypeData { UnitId = 48, Name = "Marine", AbilityId = 560, MineralCost = 50, FoodRequired = 1 });
+        data.Units.Add(new UnitTypeData { UnitId = 49, Name = "Reaper", AbilityId = 561, MineralCost = 50, VespeneCost = 50, FoodRequired = 1 });
+        data.Units.Add(new UnitTypeData { UnitId = 53, Name = "Hellion", AbilityId =  IgniteAbilityId(), MineralCost = 100, FoodRequired = 2 });
+        data.Units.Add(new UnitTypeData { UnitId = 498, Name = "WidowMine", AbilityId = 562, MineralCost = 75, VespeneCost = 25, FoodRequired = 2 });
+        data.Units.Add(new UnitTypeData { UnitId = 54, Name = "Medivac", AbilityId = 563, MineralCost = 100, VespeneCost = 100, FoodRequired = 2 });
+        data.Units.Add(new UnitTypeData { UnitId = 55, Name = "VikingFighter", AbilityId = 564, MineralCost = 150, VespeneCost = 75, FoodRequired = 2 });
+        data.Units.Add(new UnitTypeData { UnitId = 689, Name = "Liberator", AbilityId = 565, MineralCost = 150, VespeneCost = 150, FoodRequired = 3 });
+        var catalog = Sc2GameDataCatalog.Create(data);
+        var profiles = Sc2RaceProductionProfileCatalog.CreateDefault();
+
+        var expected = new[]
+        {
+            ("terran.marine.v1", "Marine", "Barracks"),
+            ("terran.reaper.v1", "Reaper", "Barracks"),
+            ("terran.hellion.v1", "Hellion", "Factory"),
+            ("terran.widow-mine.v1", "WidowMine", "Factory"),
+            ("terran.medivac.v1", "Medivac", "Starport"),
+            ("terran.viking-fighter.v1", "VikingFighter", "Starport"),
+            ("terran.liberator.v1", "Liberator", "Starport")
+        };
+
+        foreach (var (mode, targetName, producerName) in expected)
+        {
+            Assert.True(profiles.TryResolveGameData(
+                mode, Race.Terran, catalog,
+                out var profile, out var target, out var producer, out var error), error);
+            Assert.Equal(targetName, target.Name);
+            Assert.Equal(producerName, producer.Name);
+            Assert.Contains(producerName, profile.RequiredCompletedUnits);
+        }
+
+        Assert.Equal(expected.Length, profiles.Profiles.Count(profile => profile.Race == Race.Terran));
+    }
+
+    [Fact]
     public void Catalog_ResolvesDeclaredAlternativeWhenPrimaryProducerIsAbsent()
     {
         var profile = new Sc2RaceProductionProfile(

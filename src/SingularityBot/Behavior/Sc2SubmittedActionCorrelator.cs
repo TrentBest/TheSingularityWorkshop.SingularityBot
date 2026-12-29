@@ -17,11 +17,21 @@ internal static class Sc2SubmittedActionCorrelator
         if (submittedActions is null || expectedAction is null)
             return -1;
 
+        var referenceMatch = -1;
         for (var index = 0; index < submittedActions.Count; index++)
         {
-            if (ReferenceEquals(submittedActions[index], expectedAction))
-                return index;
+            if (!ReferenceEquals(submittedActions[index], expectedAction))
+                continue;
+
+            // Even object identity is ambiguous if a host accidentally inserts
+            // the same action instance more than once. Never route one result to
+            // an arbitrary duplicate slot.
+            if (referenceMatch >= 0)
+                return -1;
+            referenceMatch = index;
         }
+        if (referenceMatch >= 0)
+            return referenceMatch;
 
         var expected = expectedAction.ActionRaw?.UnitCommand;
         if (expected is null)

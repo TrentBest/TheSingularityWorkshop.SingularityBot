@@ -2177,6 +2177,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         // coordinator remains non-owning; legacy controllers still submit actions.
         _productionPlanSession?.ApplyObservation(
             normalized, _gameData, _actualRace, _buildJobs, new HashSet<ulong>());
+        if (_productionPlanSession is { } productionSession)
+            productionSession.SubmissionRouter.ReconcileObservedOrders(
+                normalized, productionSession.ActionCoordinator);
 
         // The scheduler advances every registered group in declared order even
         // when an opening gate suppresses outgoing actions for this frame.
@@ -2514,6 +2517,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             }
             return;
         }
+        if (_productionPlanSession is { } productionSession)
+            productionSession.SubmissionRouter.ResolveActionResults(
+                submittedActions, response, productionSession.ActionCoordinator);
+
         if (response is null || response.Result.Count == 0)
         {
             Console.WriteLine("[SC2 API] Action request returned no per-action result.");

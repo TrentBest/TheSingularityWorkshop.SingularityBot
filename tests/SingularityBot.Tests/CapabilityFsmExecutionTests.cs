@@ -104,6 +104,7 @@ public sealed class CapabilityFsmExecutionTests
 
         runtime.RemoveAll();
     }
+
     [Fact]
     public void ManualProcessingGroupTickHooks_AreNotPublicRuntimeSurface()
     {

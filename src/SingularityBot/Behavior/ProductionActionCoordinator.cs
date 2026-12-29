@@ -135,8 +135,9 @@ public sealed class ProductionActionCoordinator : IDisposable
             return Block(intent.StepId, modeId, profileError, out translation, out blockReason);
         }
         if (!string.Equals(intent.Target, profile.TargetUnit, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(intent.Producer, profile.ProducerUnit, StringComparison.OrdinalIgnoreCase))
-            return Block(intent.StepId, modeId, "Intent target/producer does not match the uniquely selected race profile.", out translation, out blockReason);
+            !profile.ProducerUnitNames.Contains(intent.Producer, StringComparer.OrdinalIgnoreCase) ||
+            !string.Equals(intent.Producer, producer.Name, StringComparison.OrdinalIgnoreCase))
+            return Block(intent.StepId, modeId, "Intent target/producer does not match the uniquely selected race profile and resolved producer.", out translation, out blockReason);
         if (!gameData.TryGetAbility(target.AbilityId, out _))
             return Block(intent.StepId, modeId, "Target training ability is absent from authoritative ResponseData.", out translation, out blockReason);
 

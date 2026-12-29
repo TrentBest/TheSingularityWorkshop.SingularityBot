@@ -320,7 +320,7 @@ public sealed class ProductionPlanObservationAdapterTests
     {
         using var runtime = new ProductionPlanRuntime(_ => { });
         var step = runtime.AddStep(new ProductionStepDefinition(
-            "marine-core", "Marine", "Barracks", 6, 0, 80));
+            "marine-core", "Marine", "Gateway", 6, 0, 80));
         var observation = new NormalizedObservation(10, 1, new[]
         {
             new UnitObservationFacts(

@@ -434,8 +434,14 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     public CompositionPlanResult ConfigureCompositionGoal(
         CompositionGoalDefinition goal,
         IReadOnlyDictionary<string, ProductionRecipe> recipes,
-        int priority = 50) =>
-        CompositionGoalCompiler.Compile(goal, recipes, _advisorJobBoard, _lastGameLoop, priority);
+        int priority = 50)
+    {
+        var result = CompositionGoalCompiler.Compile(
+            goal, recipes, _advisorJobBoard, _lastGameLoop, priority);
+        if (result.Errors.Count == 0)
+            _compositionGoal = goal;
+        return result;
+    }
 
     /// <summary>Current declarative composition target, if configured.</summary>
     public CompositionGoalDefinition? CompositionGoal => _compositionGoal;

@@ -1,0 +1,28 @@
+﻿{
+    "runId":  "20261229T010319490Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "LocalHostExitedSuccessfully",
+    "launcherStage":  "Launch local match",
+    "sourceCommit":  "8eded48d426b738e5ad91b88b1b22fdcef2f24f5",
+    "sourceBranch":  "development",
+    "launchProvenanceStatus":  "captured",
+    "sourceRunFolder":  "\u003cLOCAL_RUN_FOLDER\u003e",
+    "syncedAtUtc":  "2026-12-29T01:06:22.3235965Z",
+    "fileCount":  13,
+    "files":  [
+                  "active-run-20261229T010615903Z.csv",
+                  "active-run-resources-20261229T010615903Z.csv",
+                  "active-run-workers-20261229T010615903Z.csv",
+                  "dotnet-build-localhost.log",
+                  "launch-provenance.json",
+                  "launcher-run.json",
+                  "on-start-20261229T010604233Z.json",
+                  "powershell-match-20261229T010319490Z-zerg.log",
+                  "sc2-events-20261229T010604312Z.bin",
+                  "singularitybot-session-20261229T010542570Z.log",
+                  "terrain-calibration-20261229T010604250Z.csv",
+                  "terrain-calibration-20261229T010604250Z.json"
+              ],
+    "localPathsRedacted":  true,
+    "binaryCapturesCopiedWithoutModification":  true
+}

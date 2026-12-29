@@ -1,0 +1,73 @@
+{
+    "sourceCommit":  "8eded48d426b738e5ad91b88b1b22fdcef2f24f5",
+    "sourceBranch":  "development",
+    "workingTreeStatus":  [
+                              "?? data/diagnostics/active-run-20261210T043151307Z.csv",
+                              "?? data/diagnostics/active-run-20261227T202117928Z.csv",
+                              "?? data/diagnostics/active-run-resources-20261210T043151307Z.csv",
+                              "?? data/diagnostics/active-run-resources-20261227T202117928Z.csv",
+                              "?? data/diagnostics/active-run-workers-20261210T043151307Z.csv",
+                              "?? data/diagnostics/active-run-workers-20261227T202117928Z.csv",
+                              "?? data/diagnostics/on-start-20261210T043124145Z.json",
+                              "?? data/diagnostics/on-start-20261227T202008665Z.json",
+                              "?? data/diagnostics/opening-trace-20261210T043124239Z.csv",
+                              "?? data/diagnostics/opening-trace-20261227T202008740Z.csv",
+                              "?? data/diagnostics/sc2-events-20261210T043124702Z.bin",
+                              "?? data/diagnostics/sc2-events-20261227T202008766Z.bin",
+                              "?? data/diagnostics/terrain-calibration-20261210T043124168Z.csv",
+                              "?? data/diagnostics/terrain-calibration-20261210T043124168Z.json",
+                              "?? data/diagnostics/terrain-calibration-20261227T202008683Z.csv",
+                              "?? data/diagnostics/terrain-calibration-20261227T202008683Z.json",
+                              "?? data/diagnostics/worker-route-20261210T043124257Z.csv",
+                              "?? data/diagnostics/worker-route-20261227T202008743Z.csv",
+                              "?? dependencies/",
+                              "?? src/SingularityBot/Behavior/BotMatchConfiguration.cs.before-queen-mode-fix-20261226-203435.bak",
+                              "?? src/SingularityBot/Spatial/ExpansionSitePlanner.cs.before-expansion-planner-fix-20261226-202733.bak"
+                          ],
+    "files":  [
+                  {
+                      "path":  "tools/Run-LocalMatch.ps1",
+                      "sha256":  "267B3066C9800BBC24F6C67E227C62A962173CA4AD3B417940683C9A8AC63A50"
+                  },
+                  {
+                      "path":  "launchers/Run-SingularityBot-Zerg.cmd",
+                      "sha256":  "CAA27213512E73029000BD41D0FC90302B5349F0FE8F0DE1D9398DBD56B264AC"
+                  },
+                  {
+                      "path":  "src/SingularityBot.LocalHost/Program.cs",
+                      "sha256":  "211C91D5A4F2F131F47D9CC2C3AC9016D92C16C820198369F8ED8CCF9C93A00F"
+                  },
+                  {
+                      "path":  "src/SingularityBot.LocalHost/SingularityBot.LocalHost.csproj",
+                      "sha256":  "5A7F9E20289A1A3A8F7E06A6995B7DCB9E12658005E03081D7C2E9C0E861D054"
+                  },
+                  {
+                      "path":  "src/SingularityBot/Program.cs",
+                      "sha256":  "FEF2CF1E877416ABCA0F4BD256C2F4610DBED99C08A67A4878913F1392AA9330"
+                  },
+                  {
+                      "path":  "src/SingularityBot/Behavior/BotDefinitionCatalog.cs",
+                      "sha256":  "9592F7B384D9061CD4ECDB6DDD20ECF69A8EC3540B0E2F3AE3E36C66A08CC0B8"
+                  },
+                  {
+                      "path":  "src/SingularityBot/Behavior/BotMatchConfiguration.cs",
+                      "sha256":  "B6064106DB69DF77FA369BDD6CF0B8179C67139087AA3A1441D226A9719FA1AF"
+                  },
+                  {
+                      "path":  "src/SingularityBot.LocalHost/bin/Release/net10.0/SingularityBot.LocalHost.dll",
+                      "sha256":  "B0BFB5AC3392EB9BC57203E98B9AE6DA5AE8944C6581ED3D5CC05F54E9FBCA90"
+                  }
+              ],
+    "hostAssembly":  "<LOCAL_PATH>\\src\\SingularityBot.LocalHost\\bin\\Release\\net10.0\\SingularityBot.LocalHost.dll",
+    "hostAssemblySha256":  "B0BFB5AC3392EB9BC57203E98B9AE6DA5AE8944C6581ED3D5CC05F54E9FBCA90",
+    "hostAssemblyLastWriteUtc":  "2026-12-29T01:05:41.8533744Z",
+    "intendedArguments":  [
+                              "--race=Zerg",
+                              "--mode=zerg.zergling.v1"
+                          ],
+    "effectiveArguments":  [
+                               "--race=Zerg",
+                               "--mode=zerg.zergling.v1",
+                               "--diagnostics-dir=<LOCAL_PATH>\\SingularityBot\\Runs\\20261229T010319490Z-zerg"
+                           ]
+}

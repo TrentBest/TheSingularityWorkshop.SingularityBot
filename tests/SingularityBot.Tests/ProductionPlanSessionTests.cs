@@ -29,9 +29,30 @@ public sealed class ProductionPlanSessionTests
         Assert.Equal(0, session.IntentBuffer.Count);
         Assert.Equal(0u, session.ActionCoordinator.ReservedMinerals);
 
-        // The runtime emits only into the session's intent latch. Without a
-        // tested exclusive handoff, no coordinator action batch can be prepared.
-        step.ApplyObservation(10, 0, 0, true, true, true);
+        // Reconciliation derives producer, prerequisite, count and resource
+        // eligibility from the normalized SC2 observation and race profile.
+        var observation = new SingularityBot.Observation.NormalizedObservation(
+            10, 1,
+            new[]
+            {
+                new SingularityBot.Observation.UnitObservationFacts(
+                    1, 21, "Barracks", 1,
+                    SingularityBot.Observation.UnitAlliance.Self,
+                    SingularityBot.Observation.UnitVisibility.Visible,
+                    1000, 1000, 0, 0, 1f, 10, 10, true, false, false,
+                    false, false, false, 10)
+            },
+            new HashSet<ulong>())
+        {
+            Minerals = 100,
+            FoodCap = 10,
+            FoodUsed = 1
+        };
+        session.ApplyObservation(
+            observation, gameData, Race.Terran, new BuildJobRuntime(), new HashSet<ulong>());
+        Assert.True(step.ProducerAvailable);
+        Assert.True(step.PrerequisitesSatisfied);
+        Assert.True(step.ResourceRequirementsSatisfied);
         FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
         FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
 
@@ -53,7 +74,25 @@ public sealed class ProductionPlanSessionTests
         var session = new ProductionPlanSession(Sc2RaceProductionProfileCatalog.CreateDefault());
         session.SyncDemands(demands, gameData, Race.Terran);
         Assert.True(session.PlanRuntime.TryGetStep(ProductionDemandPlanAdapter.GetStepId(48), out var step));
-        step.ApplyObservation(10, 0, 0, true, true, true);
+        var observation = new SingularityBot.Observation.NormalizedObservation(
+            10, 1,
+            new[]
+            {
+                new SingularityBot.Observation.UnitObservationFacts(
+                    1, 21, "Barracks", 1,
+                    SingularityBot.Observation.UnitAlliance.Self,
+                    SingularityBot.Observation.UnitVisibility.Visible,
+                    1000, 1000, 0, 0, 1f, 10, 10, true, false, false,
+                    false, false, false, 10)
+            },
+            new HashSet<ulong>())
+        {
+            Minerals = 100,
+            FoodCap = 10,
+            FoodUsed = 1
+        };
+        session.ApplyObservation(
+            observation, gameData, Race.Terran, new BuildJobRuntime(), new HashSet<ulong>());
         FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
         FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
         Assert.Equal(1, session.IntentBuffer.Count);

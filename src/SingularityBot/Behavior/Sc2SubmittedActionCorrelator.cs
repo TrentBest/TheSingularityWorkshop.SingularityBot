@@ -5,7 +5,8 @@ namespace SingularityBot.Behavior;
 /// <summary>
 /// Maps a host-submitted SC2 action back to its per-action result. Prefer
 /// reference identity; transports that copy actions may use the complete
-/// unit-command identity as a deterministic fallback.
+/// unit-command identity as a deterministic fallback. Ambiguous copied-command
+/// matches fail closed instead of assigning one result to multiple actions.
 /// </summary>
 internal static class Sc2SubmittedActionCorrelator
 {
@@ -26,19 +27,28 @@ internal static class Sc2SubmittedActionCorrelator
         if (expected is null)
             return -1;
 
+        var matchedIndex = -1;
         for (var index = 0; index < submittedActions.Count; index++)
         {
             var candidate = submittedActions[index]?.ActionRaw?.UnitCommand;
-            if (candidate is not null &&
-                candidate.AbilityId == expected.AbilityId &&
-                candidate.UnitTags.SequenceEqual(expected.UnitTags) &&
-                candidate.TargetCase == expected.TargetCase &&
-                candidate.TargetUnitTag == expected.TargetUnitTag &&
-                candidate.TargetWorldSpacePos?.X == expected.TargetWorldSpacePos?.X &&
-                candidate.TargetWorldSpacePos?.Y == expected.TargetWorldSpacePos?.Y)
-                return index;
+            if (candidate is null ||
+                candidate.AbilityId != expected.AbilityId ||
+                !candidate.UnitTags.SequenceEqual(expected.UnitTags) ||
+                candidate.TargetCase != expected.TargetCase ||
+                candidate.TargetUnitTag != expected.TargetUnitTag ||
+                candidate.TargetWorldSpacePos?.X != expected.TargetWorldSpacePos?.X ||
+                candidate.TargetWorldSpacePos?.Y != expected.TargetWorldSpacePos?.Y)
+                continue;
+
+            // A copied action can only be correlated by value when that value
+            // identifies exactly one submitted action. Never guess between
+            // duplicate commands: an incorrect result would corrupt ownership.
+            if (matchedIndex >= 0)
+                return -1;
+
+            matchedIndex = index;
         }
 
-        return -1;
+        return matchedIndex;
     }
 }

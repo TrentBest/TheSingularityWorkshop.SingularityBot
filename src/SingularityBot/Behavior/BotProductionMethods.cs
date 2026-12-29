@@ -49,8 +49,9 @@ public static class BotProductionMethods
                     return ValueTask.CompletedTask;
 
                 // A replayed event cannot add the same reinforcement request twice.
-                production.AddOnce(
-                    $"{LargeEnemyForceMarineResponse}:{botEvent.CorrelationId}",
+                production.AddSourceOnce(
+                    $"doctrine:{LargeEnemyForceMarineResponse}",
+                    botEvent.CorrelationId,
                     marine,
                     additionalMarines,
                     priority);

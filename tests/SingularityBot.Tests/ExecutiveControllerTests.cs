@@ -6,6 +6,16 @@ namespace SingularityBot.Tests;
 public sealed class ExecutiveControllerTests
 {
     [Fact]
+    public void ContextName_SatisfiesMutableFsmApiContextContract()
+    {
+        using var executive = new ExecutiveController(1234);
+
+        executive.Name = "Renamed executive cycle";
+
+        Assert.Equal("Renamed executive cycle", executive.Name);
+    }
+
+    [Fact]
     public void ControlCycle_RequiresTheFourLayersInDeclaredOrder()
     {
         using var executive = new ExecutiveController(1234);

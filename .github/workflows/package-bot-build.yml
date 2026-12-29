@@ -43,6 +43,12 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.FSM_Execution
           ref: development
           path: dependencies/FSM_Execution
+      - name: Check out CiAi development source for FSM_Execution workflow project reference
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.CiAi
+          ref: development
+          path: dependencies/FSM_Execution/ci-ai
       - name: Check out FSM_UserIO development source
         uses: actions/checkout@v4
         with:

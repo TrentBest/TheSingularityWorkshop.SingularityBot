@@ -138,6 +138,23 @@ public sealed class ProductionActionSubmissionRouter
         return true;
     }
 
+    /// <summary>Reconciles every retained route against one authoritative observation.</summary>
+    public int ReconcileObservedOrders(
+        NormalizedObservation observation,
+        ProductionActionCoordinator coordinator)
+    {
+        ArgumentNullException.ThrowIfNull(observation);
+        ArgumentNullException.ThrowIfNull(coordinator);
+        var resolved = 0;
+        foreach (var route in _routes.Values.ToArray())
+        {
+            if (ReconcileObservedProducerOrder(
+                    route.StepId, route.ProducerTag, observation, coordinator))
+                resolved++;
+        }
+        return resolved;
+    }
+
     public void Clear() => _routes.Clear();
 
     private sealed class Route(

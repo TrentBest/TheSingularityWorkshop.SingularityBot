@@ -103,6 +103,33 @@ public sealed class Sc2OpeningRallyControllerTests
         Assert.NotNull(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true));
     }
 
+    [Fact]
+    public void DuplicateAndPriorMatchActionResultsCannotChangeTheCurrentLifecycle()
+    {
+        using var controller = new Sc2OpeningRallyController();
+        var assignments = new Dictionary<ulong, WorkerResourceAssignment> { [10] = Assignment() };
+        var observation = Snapshot(
+            Fact(1, "CommandCenter", 10, 10, UnitAlliance.Self),
+            Fact(200, "MineralField750", 6, 12, UnitAlliance.Neutral));
+        var gameData = GameData();
+
+        Assert.NotNull(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true));
+        AdvanceProductionGroup(controller);
+        controller.OnActionResult(ActionResult.Success);
+        // A contradictory duplicate result must not reverse the accepted FSM state.
+        controller.OnActionResult(ActionResult.NotSupported);
+        AdvanceProductionGroup(controller);
+        Assert.True(controller.IsRestoreAccepted);
+
+        controller.Reset();
+        // A delayed callback from the prior match has no submitted action to resolve.
+        controller.OnActionResult(ActionResult.NotSupported);
+        AdvanceProductionGroup(controller);
+
+        Assert.False(controller.IsRestoreAccepted);
+        Assert.NotNull(controller.TryCreateAction(observation, Map(), gameData, assignments, builderDispatched: true));
+    }
+
     private static void AdvanceProductionGroup(Sc2OpeningRallyController controller) =>
         BotFsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
 

@@ -43,7 +43,7 @@ public sealed class RaceModuleCatalogTests
 
         Assert.True(catalog.TryResolve(race, out var module));
         Assert.Equal(executionMode, module.ExecutionMode);
-        Assert.Equal(expected, module.ExecutionMode == RaceModuleExecutionMode.LegacyTerranRuntime);
+        Assert.Equal(expected, module.CanEnterSharedHostPath);
     }
 
     [Fact]

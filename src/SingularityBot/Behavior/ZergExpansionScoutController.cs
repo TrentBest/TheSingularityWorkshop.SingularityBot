@@ -85,7 +85,8 @@ public sealed class ZergExpansionScoutController
         // Survival preemption suspends no objective permanently: the active
         // job is deferred to the queue tail before the damaged scout retreats.
         foreach (var scout in scouts.Where(unit =>
-            unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase)))
+            unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase) ||
+            unit.UnitKind.Equals("Zergling", StringComparison.OrdinalIgnoreCase)))
         {
             if (scout.HealthMax <= 0 || scout.Health / scout.HealthMax > RetreatHealthFraction)
                 continue;

@@ -260,12 +260,22 @@ namespace SC2API_CSharp
 
                 if (observation == null)
                 {
+                    Console.WriteLine($"[SC2Protocol] Terminal observation is null; status={response.Status}; playerId={playerId}.");
                     bot.OnEnd(observation, Result.Unset);
                     break;
                 }
                 if (response.Status == Status.Ended || response.Status == Status.Quit)
                 {
-                    bot.OnEnd(observation, observation.PlayerResult[(int)playerId - 1].Result);
+                    var terminalResult = observation.PlayerResult
+                        .FirstOrDefault(result => result.PlayerId == playerId)?.Result ?? Result.Unset;
+                    var terminalGameLoop = observation.Observation?.GameLoop ?? 0;
+                    var playerResults = string.Join(",", observation.PlayerResult
+                        .Select(result => $"{result.PlayerId}:{result.Result}"));
+                    Console.WriteLine(
+                        $"[SC2Protocol] Terminal response before OnFrame; status={response.Status}; " +
+                        $"gameLoop={terminalGameLoop}; playerId={playerId}; result={terminalResult}; " +
+                        $"playerResults=[{playerResults}].");
+                    bot.OnEnd(observation, terminalResult);
                     break;
                 }
 

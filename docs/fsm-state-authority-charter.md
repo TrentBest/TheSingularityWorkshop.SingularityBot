@@ -10,6 +10,8 @@ The Workshop's FSM_API is the default and preferred authority for application st
 
 When the choice is genuinely close, choose FSM_API. An implementation agent must not introduce a private state machine merely because it is easier to write, familiar, locally convenient, or already present in a neighboring file.
 
+**Repository ownership boundary:** SingularityBot authors StarCraft II-specific FSM definitions and contexts by consuming FSM_API's public API. FSM_API owns the reusable builder implementation, definition registry, integer-backed runtime, handles, transition evaluation, and processing-group execution. SingularityBot must not implement missing library capabilities or recreate those mechanisms locally. If the public API lacks a required reusable capability, document the exact consumer requirement and route implementation to `TrentBest/FSM_API`; do not build a substitute in this repository. A thin game-domain adapter is permitted only when it delegates to the real FSM_API implementation.
+
 This is an architectural requirement, not a suggestion.
 
 ## 2. What belongs in an FSM

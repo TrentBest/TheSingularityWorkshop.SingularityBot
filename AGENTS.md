@@ -5,6 +5,7 @@
 Read [docs/fsm-state-authority-charter.md](docs/fsm-state-authority-charter.md) before designing, adding, or changing stateful behavior. This charter is a mandatory project-owner architecture decision.
 
 - Use the Workshop's integer-backed FSM_API for meaningful lifecycle, behavioral, workflow, coordination, and decision state.
+- SingularityBot is a consumer, not an FSM_API implementation repository: author game-specific definitions through the public API, but do not implement or extend reusable FSM_API builders, runtime, handles, transition evaluation, or scheduler behavior here. If a reusable capability is missing, specify it and route implementation to `TrentBest/FSM_API`.
 - When the choice is close, choose FSM_API. Convenience, familiarity, fewer lines of code, or an existing enum/boolean implementation do not justify a custom state machine.
 - Do not create private FSM engines, parallel lifecycle enums, shadow status fields, ad hoc transition dispatchers, or a second scheduler.
 - Keep observations, facts, protocol payloads, action-result correlation, reservations, and evidence in the owning context. FSM_API owns authoritative lifecycle state and transitions; guards consume context facts.

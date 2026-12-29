@@ -29,7 +29,7 @@ public sealed class ExecutiveController : IStateContext, IDisposable
     private readonly int _contextId = System.Threading.Interlocked.Increment(ref _nextContextId);
     private bool _disposed;
 
-    public string Name { get; }
+    public string Name { get; set; }
     public bool IsValid { get; set; } = true;
     public int Context_ID => _contextId;
     public uint GameLoop { get; }

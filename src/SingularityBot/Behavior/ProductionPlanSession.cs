@@ -68,7 +68,7 @@ public sealed class ProductionPlanSession : IDisposable
     /// the adapter supplies facts but does not transfer command ownership.
     /// </summary>
     public void ApplyObservation(
-        SingularityBot.Observation.NormalizedObservation observation,
+        global::SingularityBot.Observation.NormalizedObservation observation,
         Sc2GameDataCatalog gameData,
         Race actualRace,
         BuildJobRuntime buildJobs,

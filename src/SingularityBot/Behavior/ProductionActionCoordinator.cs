@@ -195,8 +195,9 @@ public sealed class ProductionActionCoordinator : IDisposable
     }
 
     /// <summary>
-    /// Applies one correlated result. Unknown/missing results are deliberately
-    /// non-resolving; accepted actions retain reservations until observed.
+    /// Applies one correlated result after host submission. The host callback may
+    /// arrive before the next FSM_API group tick, so submission ownership—not the
+    /// lagging FSM state label—is the gate. Unknown/missing results are non-resolving.
     /// </summary>
     public bool ResolveActionResult(
         string stepId,
@@ -204,7 +205,7 @@ public sealed class ProductionActionCoordinator : IDisposable
         ProductionActionResultDisposition disposition)
     {
         if (!_active.TryGetValue(stepId, out var batch) ||
-            batch.Handle.CurrentState == Reserved || batch.IsTerminal ||
+            !batch.SubmissionHandedOff || batch.IsTerminal ||
             disposition == ProductionActionResultDisposition.Unknown ||
             !batch.ActionsByProducer.TryGetValue(producerTag, out var action) ||
             action.Result != ProductionActionResultDisposition.Unknown ||
@@ -219,13 +220,14 @@ public sealed class ProductionActionCoordinator : IDisposable
     }
 
     /// <summary>
-    /// Reconciles authoritative observation evidence for one producer. The host
-    /// calls this only after it has matched the observed order to the target ability.
+    /// Reconciles authoritative observation evidence for one producer after host
+    /// submission. The host calls this only after matching the observed order to
+    /// the target ability; this may precede the next FSM_API group tick.
     /// </summary>
     public bool ReconcileObservedProducerOrder(string stepId, ulong producerTag)
     {
         if (!_active.TryGetValue(stepId, out var batch) ||
-            batch.Handle.CurrentState == Reserved || batch.IsTerminal ||
+            !batch.SubmissionHandedOff || batch.IsTerminal ||
             !batch.ActionsByProducer.TryGetValue(producerTag, out var action) ||
             action.Observed || action.Result == ProductionActionResultDisposition.Rejected)
             return false;

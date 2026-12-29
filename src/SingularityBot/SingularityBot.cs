@@ -987,6 +987,13 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 workerIntents, normalized, _gameData.SmartAbilityId, workerAssignments);
             raceActions.AddRange(workerActions);
 
+            // The opener branch returns before the shared scheduler below. Its FSM
+            // still belongs to ProductionProcessingGroup, so advance that group
+            // exactly once here after this frame's opener observations and query
+            // callbacks have updated the FSM context. Without this tick the opener
+            // remains in NeedPlacement forever and never submits the approved Pool.
+            FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+
             if (_writeDiagnostics)
             {
                 _binaryTrace.RecordFrame(

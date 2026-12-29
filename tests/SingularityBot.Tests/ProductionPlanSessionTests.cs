@@ -146,6 +146,9 @@ public sealed class ProductionPlanSessionTests
         // authority and retires the batch on its next single group update.
         Assert.Equal(0, session.ReconcileTerminalCoordinatorIntents());
         FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+        // FSM_API evaluates the transition on one group pass and runs terminal
+        // state entry/retirement on the following pass.
+        FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
         Assert.Equal(1, session.ReconcileTerminalCoordinatorIntents());
         Assert.False(step.RequestPending);
         Assert.Equal(0, session.IntentBuffer.Count);

@@ -1,20 +1,25 @@
 namespace SingularityBot.Behavior;
 
 /// <summary>
-/// Authoritative desired production quantities, keyed by SC2's match-resolved
-/// UnitTypeId. This is strategic intent only; it never emits an SC2 action.
+/// Aggregates independently owned production intents by authoritative SC2
+/// UnitTypeId. Each source owns its own contribution; no source can overwrite
+/// another source's target. This ledger records strategic intent only and
+/// never emits an SC2 action.
 /// </summary>
 public sealed class ProductionDemandLedger
 {
     public const int MaximumUnitTypes = 512;
     public const int MaximumDesiredCount = 10000;
     public const int MaximumAppliedRequests = 4096;
+    public const int MaximumSourcesPerUnit = 256;
+    public const int MaximumSourceIdLength = 128;
+    private const string LegacySourceId = "legacy";
 
     private readonly object _gate = new();
-    private readonly Dictionary<uint, ProductionDemand> _demands = new();
-    private readonly HashSet<string> _appliedRequests = new(StringComparer.Ordinal);
+    private readonly Dictionary<uint, UnitDemandSources> _demands = new();
+    private readonly HashSet<SourceRequestKey> _appliedRequests = new();
 
-    /// <summary>Dictionary-style desired total. Missing unit types read as zero.</summary>
+    /// <summary>Dictionary-style desired total, backed by the legacy contribution.</summary>
     public int this[Sc2UnitFacts unit]
     {
         get
@@ -30,16 +35,11 @@ public sealed class ProductionDemandLedger
         }
     }
 
-    public bool Set(Sc2UnitFacts unit, int desiredCount, int priority = 50)
-    {
-        if (!IsValid(unit, desiredCount, priority))
-            return false;
+    /// <summary>Sets the legacy source's absolute contribution.</summary>
+    public bool Set(Sc2UnitFacts unit, int desiredCount, int priority = 50) =>
+        SetSource(LegacySourceId, unit, desiredCount, priority);
 
-        lock (_gate)
-            return SetLocked(unit, desiredCount, priority);
-    }
-
-    /// <summary>Adds a signed delta to the desired total. Negative deltas lower the target.</summary>
+    /// <summary>Adds a signed delta to the legacy source's contribution.</summary>
     public bool Add(Sc2UnitFacts unit, int delta, int priority = 50)
     {
         if (!IsValidUnit(unit) || priority is < 0 or > 100)
@@ -47,42 +47,79 @@ public sealed class ProductionDemandLedger
 
         lock (_gate)
         {
-            var current = _demands.TryGetValue(unit.UnitId, out var existing)
-                ? existing.DesiredCount
-                : 0;
+            var current = GetSourceCountLocked(LegacySourceId, unit.UnitId);
             var next = (long)current + delta;
-            if (next is < 0 or > MaximumDesiredCount)
-                return false;
-            return SetLocked(unit, (int)next, priority);
+            return next is >= 0 and <= MaximumDesiredCount &&
+                SetSourceLocked(LegacySourceId, unit, (int)next, priority);
         }
     }
 
     /// <summary>
-    /// Applies an additive request at most once. Event/workflow correlation IDs
-    /// should be used as requestId so replay cannot inflate the desired quantity.
+    /// Applies an additive legacy contribution once for the supplied request ID.
     /// </summary>
-    public bool AddOnce(string requestId, Sc2UnitFacts unit, int delta, int priority = 50)
+    public bool AddOnce(string requestId, Sc2UnitFacts unit, int delta, int priority = 50) =>
+        AddSourceOnce(LegacySourceId, requestId, unit, delta, priority);
+
+    /// <summary>
+    /// Sets one owner's absolute contribution. Contributions from different
+    /// owners are summed when producing the aggregate desired count.
+    /// </summary>
+    public bool SetSource(string sourceId, Sc2UnitFacts unit, int desiredCount, int priority = 50)
     {
-        if (string.IsNullOrWhiteSpace(requestId) || requestId.Length > 192 ||
-            !IsValidUnit(unit) || priority is < 0 or > 100)
+        if (!IsValidSource(sourceId) || !IsValid(unit, desiredCount, priority))
+            return false;
+
+        lock (_gate)
+            return SetSourceLocked(sourceId, unit, desiredCount, priority);
+    }
+
+    /// <summary>
+    /// Adds a source-owned delta once. Request IDs are unique within a source,
+    /// so independent owners may use the same local correlation ID safely.
+    /// </summary>
+    public bool AddSourceOnce(
+        string sourceId,
+        string requestId,
+        Sc2UnitFacts unit,
+        int delta,
+        int priority = 50)
+    {
+        if (!IsValidSource(sourceId) || string.IsNullOrWhiteSpace(requestId) ||
+            requestId.Length > 192 || !IsValidUnit(unit) || priority is < 0 or > 100)
             return false;
 
         lock (_gate)
         {
-            if (_appliedRequests.Contains(requestId) ||
-                _appliedRequests.Count >= MaximumAppliedRequests)
+            var key = new SourceRequestKey(sourceId, requestId);
+            if (_appliedRequests.Contains(key) || _appliedRequests.Count >= MaximumAppliedRequests)
                 return false;
 
-            var current = _demands.TryGetValue(unit.UnitId, out var existing)
-                ? existing.DesiredCount
-                : 0;
+            var current = GetSourceCountLocked(sourceId, unit.UnitId);
             var next = (long)current + delta;
             if (next is < 0 or > MaximumDesiredCount ||
-                !SetLocked(unit, (int)next, priority))
+                !SetSourceLocked(sourceId, unit, (int)next, priority))
                 return false;
 
-            _appliedRequests.Add(requestId);
+            _appliedRequests.Add(key);
             return true;
+        }
+    }
+
+    /// <summary>Removes all contributions and replay markers owned by one source.</summary>
+    public bool RemoveSource(string sourceId)
+    {
+        if (!IsValidSource(sourceId) || string.Equals(sourceId, LegacySourceId, StringComparison.Ordinal))
+            return false;
+
+        lock (_gate)
+        {
+            var removed = false;
+            foreach (var entry in _demands.Values)
+                removed |= entry.Sources.Remove(sourceId);
+            _appliedRequests.RemoveWhere(request => string.Equals(
+                request.SourceId, sourceId, StringComparison.Ordinal));
+            RemoveEmptyUnitsLocked();
+            return removed;
         }
     }
 
@@ -98,32 +135,75 @@ public sealed class ProductionDemandLedger
     public bool TryGet(uint unitTypeId, out ProductionDemand demand)
     {
         lock (_gate)
-            return _demands.TryGetValue(unitTypeId, out demand);
+        {
+            if (_demands.TryGetValue(unitTypeId, out var sources))
+            {
+                demand = Aggregate(unitTypeId, sources);
+                return true;
+            }
+
+            demand = default!;
+            return false;
+        }
     }
 
     public IReadOnlyDictionary<uint, ProductionDemand> Snapshot()
     {
         lock (_gate)
-            return new System.Collections.ObjectModel.ReadOnlyDictionary<uint, ProductionDemand>(
-                new Dictionary<uint, ProductionDemand>(_demands));
+        {
+            var snapshot = _demands.ToDictionary(
+                pair => pair.Key,
+                pair => Aggregate(pair.Key, pair.Value));
+            return new System.Collections.ObjectModel.ReadOnlyDictionary<uint, ProductionDemand>(snapshot);
+        }
     }
 
-    private bool SetLocked(Sc2UnitFacts unit, int desiredCount, int priority)
+    private bool SetSourceLocked(string sourceId, Sc2UnitFacts unit, int desiredCount, int priority)
     {
-        if (_demands.TryGetValue(unit.UnitId, out var existing))
+        if (!_demands.TryGetValue(unit.UnitId, out var entry))
         {
-            if (!string.Equals(existing.UnitTypeName, unit.Name, StringComparison.OrdinalIgnoreCase))
+            if (_demands.Count >= MaximumUnitTypes)
                 return false;
+            entry = new UnitDemandSources(unit.Name);
+            _demands.Add(unit.UnitId, entry);
         }
-        else if (_demands.Count >= MaximumUnitTypes)
+        else if (!string.Equals(entry.UnitTypeName, unit.Name, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
 
-        _demands[unit.UnitId] = new ProductionDemand(
-            unit.UnitId, unit.Name, desiredCount, priority);
+        if (!entry.Sources.ContainsKey(sourceId) && entry.Sources.Count >= MaximumSourcesPerUnit)
+            return false;
+
+        var aggregate = entry.Sources
+            .Where(pair => !string.Equals(pair.Key, sourceId, StringComparison.Ordinal))
+            .Sum(pair => (long)pair.Value.DesiredCount) + desiredCount;
+        if (aggregate > MaximumDesiredCount)
+            return false;
+
+        entry.Sources[sourceId] = new SourceDemand(desiredCount, priority);
         return true;
     }
+
+    private int GetSourceCountLocked(string sourceId, uint unitTypeId) =>
+        _demands.TryGetValue(unitTypeId, out var entry) &&
+        entry.Sources.TryGetValue(sourceId, out var demand)
+            ? demand.DesiredCount
+            : 0;
+
+    private void RemoveEmptyUnitsLocked()
+    {
+        foreach (var key in _demands.Where(pair => pair.Value.Sources.Count == 0)
+                     .Select(pair => pair.Key).ToArray())
+            _demands.Remove(key);
+    }
+
+    private static ProductionDemand Aggregate(uint unitTypeId, UnitDemandSources sources) =>
+        new(
+            unitTypeId,
+            sources.UnitTypeName,
+            sources.Sources.Values.Sum(source => source.DesiredCount),
+            sources.Sources.Count == 0 ? 0 : sources.Sources.Values.Max(source => source.Priority));
 
     private static bool IsValid(Sc2UnitFacts unit, int desiredCount, int priority) =>
         IsValidUnit(unit) && desiredCount is >= 0 and <= MaximumDesiredCount &&
@@ -131,9 +211,21 @@ public sealed class ProductionDemandLedger
 
     private static bool IsValidUnit(Sc2UnitFacts unit) =>
         unit is not null && unit.UnitId != 0 && !string.IsNullOrWhiteSpace(unit.Name);
+
+    private static bool IsValidSource(string sourceId) =>
+        !string.IsNullOrWhiteSpace(sourceId) && sourceId.Length <= MaximumSourceIdLength;
+
+    private sealed class UnitDemandSources(string unitTypeName)
+    {
+        public string UnitTypeName { get; } = unitTypeName;
+        public Dictionary<string, SourceDemand> Sources { get; } = new(StringComparer.Ordinal);
+    }
+
+    private sealed record SourceDemand(int DesiredCount, int Priority);
+    private readonly record struct SourceRequestKey(string SourceId, string RequestId);
 }
 
-/// <summary>A desired total for one authoritative SC2 unit type.</summary>
+/// <summary>A combined desired total for one authoritative SC2 unit type.</summary>
 public sealed record ProductionDemand(
     uint UnitTypeId,
     string UnitTypeName,

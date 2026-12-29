@@ -74,6 +74,77 @@ public sealed class ProductionDemandLedger
     }
 
     /// <summary>
+    /// Atomically replaces every contribution owned by one source. Validation
+    /// completes before mutation, so a rejected replacement leaves the previous
+    /// source contribution and every other owner unchanged.
+    /// </summary>
+    public bool ReplaceSource(
+        string sourceId,
+        IEnumerable<(Sc2UnitFacts Unit, int DesiredCount, int Priority)> contributions)
+    {
+        if (!IsValidSource(sourceId) ||
+            string.Equals(sourceId, LegacySourceId, StringComparison.Ordinal) ||
+            contributions is null)
+            return false;
+
+        var replacement = contributions.ToArray();
+        if (replacement.Length > MaximumUnitTypes ||
+            replacement.Any(item => !IsValid(item.Unit, item.DesiredCount, item.Priority)) ||
+            replacement.Select(item => item.Unit.UnitId).Distinct().Count() != replacement.Length)
+            return false;
+
+        lock (_gate)
+        {
+            var replacementIds = replacement.Select(item => item.Unit.UnitId).ToHashSet();
+            var resultingIds = _demands
+                .Where(pair => pair.Value.Sources.Keys.Any(owner =>
+                    !string.Equals(owner, sourceId, StringComparison.Ordinal)) ||
+                    replacementIds.Contains(pair.Key))
+                .Select(pair => pair.Key)
+                .Concat(replacementIds)
+                .Distinct()
+                .ToArray();
+            if (resultingIds.Length > MaximumUnitTypes)
+                return false;
+
+            foreach (var item in replacement)
+            {
+                if (_demands.TryGetValue(item.Unit.UnitId, out var existing))
+                {
+                    if (!string.Equals(existing.UnitTypeName, item.Unit.Name, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                    if (!existing.Sources.ContainsKey(sourceId) &&
+                        existing.Sources.Count >= MaximumSourcesPerUnit)
+                        return false;
+                    var otherTotal = existing.Sources
+                        .Where(pair => !string.Equals(pair.Key, sourceId, StringComparison.Ordinal))
+                        .Sum(pair => (long)pair.Value.DesiredCount);
+                    if (otherTotal + item.DesiredCount > MaximumDesiredCount)
+                        return false;
+                }
+            }
+
+            foreach (var entry in _demands.Values)
+                entry.Sources.Remove(sourceId);
+            RemoveEmptyUnitsLocked();
+
+            foreach (var item in replacement)
+            {
+                if (!_demands.TryGetValue(item.Unit.UnitId, out var entry))
+                {
+                    entry = new UnitDemandSources(item.Unit.Name);
+                    _demands.Add(item.Unit.UnitId, entry);
+                }
+                entry.Sources[sourceId] = new SourceDemand(item.DesiredCount, item.Priority);
+            }
+
+            _appliedRequests.RemoveWhere(request =>
+                string.Equals(request.SourceId, sourceId, StringComparison.Ordinal));
+            return true;
+        }
+    }
+
+    /// <summary>
     /// Adds a source-owned delta once. Request IDs are unique within a source,
     /// so independent owners may use the same local correlation ID safely.
     /// </summary>

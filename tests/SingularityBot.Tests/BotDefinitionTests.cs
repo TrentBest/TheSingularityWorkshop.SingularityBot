@@ -340,6 +340,39 @@ public sealed class BotDefinitionTests
             activePlan.DefaultRole == GoalActionRole.Engage;
     }
 
+    [Fact]
+    public void TypedCompositionGoalConfigurationTracksActiveGoalAndCanClearIt()
+    {
+        var bot = new global::SingularityBot.SingularityBot(
+            botDefinition: BotDefinitionCatalog.CreateDefault());
+        var goal = new CompositionGoalDefinition
+        {
+            GoalId = "typed-main-force",
+            Units = [new("Marine", 20)]
+        };
+        var recipes = new Dictionary<string, ProductionRecipe>
+        {
+            ["Marine"] = new("Marine", "Barracks", 18)
+        };
+
+        var configured = bot.ConfigureCompositionGoal(goal, recipes);
+
+        Assert.Empty(configured.Errors);
+        Assert.Same(goal, bot.CompositionGoal);
+
+        var invalidReplacement = new CompositionGoalDefinition
+        {
+            GoalId = "invalid-replacement",
+            Units = [new("Marauder", 10)]
+        };
+        var rejected = bot.ConfigureCompositionGoal(invalidReplacement, recipes);
+
+        Assert.NotEmpty(rejected.Errors);
+        Assert.Same(goal, bot.CompositionGoal);
+        Assert.True(bot.ClearCompositionGoal() > 0);
+        Assert.Null(bot.CompositionGoal);
+    }
+
     private static BotDefinition Copy(BotDefinition source, BotAiPolicy ai) => new()
     {
         SchemaVersion = source.SchemaVersion,

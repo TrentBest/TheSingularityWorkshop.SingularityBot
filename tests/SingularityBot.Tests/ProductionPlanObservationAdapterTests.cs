@@ -43,6 +43,35 @@ public sealed class ProductionPlanObservationAdapterTests
     }
 
     [Fact]
+    public void ExplicitRaceScopedUnitsPerOrderOverridesTheCompatibilityDefault()
+    {
+        using var runtime = new ProductionPlanRuntime(_ => { });
+        var step = runtime.AddStep(new ProductionStepDefinition(
+            "marine-core", "Marine", "Barracks", 6, 0, 80));
+        var rules = new Dictionary<string, ProductionObservationRule>(
+            StringComparer.OrdinalIgnoreCase)
+        {
+            ["Marine"] = new("Marine", "Barracks", new[] { "Barracks" })
+        };
+        var raceScopedOrderCounts = new Dictionary<string, int>(
+            StringComparer.OrdinalIgnoreCase)
+        {
+            ["Marine"] = 2
+        };
+
+        new ProductionPlanObservationAdapter().Apply(
+            runtime,
+            CreateObservation(100, 10, 1, 1f, 0, marineTrainingOrder: true),
+            CreateGameData(),
+            new BuildJobRuntime(),
+            new HashSet<ulong>(),
+            rules,
+            unitsPerOrderByTarget: raceScopedOrderCounts);
+
+        Assert.Equal(2, step.InProgressCount);
+    }
+
+    [Fact]
     public void ProducerTrainingOrderCountsAsInProgressBeforeTargetUnitIsVisible()
     {
         using var runtime = new ProductionPlanRuntime(_ => { });

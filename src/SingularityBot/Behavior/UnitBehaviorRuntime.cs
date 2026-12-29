@@ -219,7 +219,8 @@ public sealed class UnitBehaviorRuntime
         _activeEmit = null;
     }
 
-    public void UpdateGroup(string processingGroup)
+    /// <summary>Manual group tick for isolated tests; the live frame owner must schedule groups.</summary>
+    internal void UpdateGroup(string processingGroup)
     {
         if (string.IsNullOrWhiteSpace(processingGroup))
             throw new ArgumentException("A processing group is required.", nameof(processingGroup));
@@ -229,10 +230,12 @@ public sealed class UnitBehaviorRuntime
     public void EndFrame() => _activeEmit = null;
 
     /// <summary>Advances every declared processing group in the same order as the frame owner.</summary>
-    public void Update()
+    /// <summary>Manual all-group tick for isolated tests; never layer onto the live host frame loop.</summary>
+    internal void Update()
     {
         foreach (var processingGroup in ProcessGroupsThisFrame)
             UpdateGroup(processingGroup);
     }
-    public void UpdateRepair() => UpdateGroup(UnitBehaviorCatalog.RepairProcessingGroup);
+    /// <summary>Manual repair-group tick for isolated tests; live scheduling belongs to the host.</summary>
+    internal void UpdateRepair() => UpdateGroup(UnitBehaviorCatalog.RepairProcessingGroup);
 }

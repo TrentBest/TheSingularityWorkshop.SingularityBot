@@ -803,7 +803,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             string.Equals(_activeOpener.ModeId, _activeMode?.Id, StringComparison.Ordinal);
         if (!openerEnabled &&
             (_activeRaceModule is null ||
-             _activeRaceModule.ExecutionMode != RaceModuleExecutionMode.LegacyTerranRuntime ||
+             !_activeRaceModule.CanEnterSharedHostPath ||
              !_activeRaceModule.CanIssueGameplayActions ||
              _activeMode is null || !_activeMode.CanIssueGameplayActions))
         {

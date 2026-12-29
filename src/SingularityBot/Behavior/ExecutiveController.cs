@@ -14,6 +14,8 @@ public sealed class ExecutiveController : IStateContext, IDisposable
     public const string FsmName = "SingularityBot.ExecutiveControlCycle";
     public const string ProcessingGroup = "SingularityBot.ExecutiveControlCycle";
     private const string StartState = "Start";
+    private static readonly object DefinitionSync = new();
+    private static int _nextContextId;
 
     private static readonly (ExecutiveStage Stage, string State)[] OrderedStages =
     {
@@ -24,11 +26,12 @@ public sealed class ExecutiveController : IStateContext, IDisposable
     };
 
     private readonly BotFsmHandle _handle;
+    private readonly int _contextId = System.Threading.Interlocked.Increment(ref _nextContextId);
     private bool _disposed;
 
     public string Name { get; }
     public bool IsValid { get; set; } = true;
-    public int Context_ID => unchecked((int)GameLoop);
+    public int Context_ID => _contextId;
     public uint GameLoop { get; }
 
     public ExecutiveStage? CurrentStage
@@ -113,20 +116,23 @@ public sealed class ExecutiveController : IStateContext, IDisposable
 
     private static void EnsureDefinition()
     {
-        if (FsmApi.Interaction.Exists(FsmName, ProcessingGroup))
-            return;
+        lock (DefinitionSync)
+        {
+            if (FsmApi.Interaction.Exists(FsmName, ProcessingGroup))
+                return;
 
-        FsmApi.Create.CreateFiniteStateMachine(
-                FsmName,
-                processRate: -1,
-                processingGroup: ProcessingGroup)
-            .State(StartState, null, null, null)
-            .State(nameof(ExecutiveStage.ExecutiveReaction), null, null, null)
-            .State(nameof(ExecutiveStage.SubControllers), null, null, null)
-            .State(nameof(ExecutiveStage.ExecutiveReview), null, null, null)
-            .State(nameof(ExecutiveStage.UnitAi), null, null, null)
-            .WithInitialState(StartState)
-            .BuildDefinition();
+            FsmApi.Create.CreateFiniteStateMachine(
+                    FsmName,
+                    processRate: -1,
+                    processingGroup: ProcessingGroup)
+                .State(StartState, null, null, null)
+                .State(nameof(ExecutiveStage.ExecutiveReaction), null, null, null)
+                .State(nameof(ExecutiveStage.SubControllers), null, null, null)
+                .State(nameof(ExecutiveStage.ExecutiveReview), null, null, null)
+                .State(nameof(ExecutiveStage.UnitAi), null, null, null)
+                .WithInitialState(StartState)
+                .BuildDefinition();
+        }
     }
 }
 

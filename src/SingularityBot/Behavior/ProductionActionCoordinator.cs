@@ -175,6 +175,7 @@ public sealed class ProductionActionCoordinator : IDisposable
             this,
             intent.StepId,
             modeId,
+            target.AbilityId,
             translation.Actions.ToArray(),
             translation.ProducerTags.ToArray(),
             AllocateShares(translation.ReservedMinerals, translation.Actions.Count),
@@ -240,10 +241,11 @@ public sealed class ProductionActionCoordinator : IDisposable
     /// submission. The host calls this only after matching the observed order to
     /// the target ability; this may precede the next FSM_API group tick.
     /// </summary>
-    public bool ReconcileObservedProducerOrder(string stepId, ulong producerTag)
+    public bool ReconcileObservedProducerOrder(string stepId, ulong producerTag, uint observedAbilityId)
     {
         if (!_active.TryGetValue(stepId, out var batch) ||
             !batch.SubmissionHandedOff || batch.IsTerminal ||
+            observedAbilityId != batch.TargetAbilityId ||
             !batch.ActionsByProducer.TryGetValue(producerTag, out var action) ||
             action.Observed || action.Result == ProductionActionResultDisposition.Rejected)
             return false;
@@ -454,6 +456,7 @@ public sealed class ProductionActionCoordinator : IDisposable
             ProductionActionCoordinator owner,
             string stepId,
             string modeId,
+            uint targetAbilityId,
             IReadOnlyList<SC2APIProtocol.Action> actions,
             IReadOnlyList<ulong> producerTags,
             IReadOnlyList<uint> mineralsByAction,
@@ -467,6 +470,7 @@ public sealed class ProductionActionCoordinator : IDisposable
             Name = $"ProductionBatch:{stepId}";
             StepId = stepId;
             ModeId = modeId;
+            TargetAbilityId = targetAbilityId;
             Actions = Array.AsReadOnly(actions.ToArray());
             ActionsByProducer = producerTags.Select((tag, index) => (tag, index))
                 .ToDictionary(
@@ -492,6 +496,7 @@ public sealed class ProductionActionCoordinator : IDisposable
         public bool IsTerminal => ActionsByProducer.Count > 0 && ActionsByProducer.Values.All(action => action.Observed || action.Result == ProductionActionResultDisposition.Rejected);
         public string StepId { get; }
         public string ModeId { get; }
+        public uint TargetAbilityId { get; }
         public IReadOnlyList<SC2APIProtocol.Action> Actions { get; }
         public Dictionary<ulong, PendingAction> ActionsByProducer { get; }
         public uint ReservedMinerals { get; set; }

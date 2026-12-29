@@ -26,6 +26,26 @@ public sealed class Sc2RaceProductionProfileCatalogTests
     }
 
     [Fact]
+    public void Catalog_ResolvesDeclaredAlternativeWhenPrimaryProducerIsAbsent()
+    {
+        var profile = new Sc2RaceProductionProfile(
+            "terran.marine.alt.v1", Race.Terran, "Marine", "Barracks",
+            Array.Empty<string>(), false, "Alternative producer test.")
+        {
+            AdditionalProducerUnits = new[] { "Factory" }
+        };
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData { UnitId = 48, Name = "Marine", AbilityId = 560, MineralCost = 50, FoodRequired = 1 });
+        data.Units.Add(new UnitTypeData { UnitId = 27, Name = "Factory", AbilityId = 328, MineralCost = 150 });
+
+        Assert.True(new Sc2RaceProductionProfileCatalog(new[] { profile }).TryResolveGameData(
+            profile.ModeId, Race.Terran, Sc2GameDataCatalog.Create(data),
+            out _, out var target, out var producer, out var error), error);
+        Assert.Equal("Marine", target.Name);
+        Assert.Equal("Factory", producer.Name);
+    }
+
+    [Fact]
     public void TerranMarineProfile_RejectsWrongRaceAndAmbiguousMatchData()
     {
         var profiles = Sc2RaceProductionProfileCatalog.CreateDefault();

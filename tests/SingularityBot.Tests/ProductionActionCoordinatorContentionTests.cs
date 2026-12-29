@@ -19,7 +19,7 @@ public sealed class ProductionActionCoordinatorContentionTests
         Assert.True(coordinator.TryPrepare(
             new ProductionIntent("first", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, gameData, observation,
-            new HashSet<ulong>(), false, null,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out var firstTranslation, out var firstReason), firstReason);
         Assert.Equal(new ulong[] { 7 }, firstTranslation.ProducerTags);
         Assert.True(ledger.IsReserved(7));
@@ -29,7 +29,7 @@ public sealed class ProductionActionCoordinatorContentionTests
         Assert.False(coordinator.TryPrepare(
             new ProductionIntent("second", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, gameData, observation,
-            new HashSet<ulong>(), false, null,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out var secondTranslation, out var secondReason));
 
         Assert.True(secondTranslation.IsBlocked);

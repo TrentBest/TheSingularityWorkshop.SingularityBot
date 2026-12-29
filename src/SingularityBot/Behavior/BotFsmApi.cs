@@ -135,7 +135,11 @@ public static class BotFsmApi
         public static void Update(string processingGroup) =>
             IntegerFsmApi.Interaction.Update(GetProcessingGroupId(processingGroup));
 
-        public static void UpdateAll() => IntegerFsmApi.Interaction.UpdateAll();
+        /// <summary>
+        /// Diagnostic/test-only escape hatch for isolated global-tick probes.
+        /// Live match execution must use the host-owned, group-scoped frame schedule.
+        /// </summary>
+        internal static void UpdateAll() => IntegerFsmApi.Interaction.UpdateAll();
 
         public static bool DestroyInstance(BotFsmHandle handle) =>
             handle != null && IntegerFsmApi.Interaction.DestroyInstance(handle.Inner);

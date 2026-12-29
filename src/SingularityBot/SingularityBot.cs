@@ -1069,7 +1069,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             PublishStudioSnapshot(normalized, "running");
             return raceActions;
         }
-        var executive = new ExecutiveController(normalized.GameLoop);
+        using var executive = new ExecutiveController(normalized.GameLoop);
         RecordIdleWorkerEvidence(normalized);
         _currentStrategyEvidence = _strategyEvidenceCollector.Apply(normalized);
         var intents = new BehaviorIntentBuffer();

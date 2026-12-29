@@ -129,6 +129,38 @@ public sealed class Sc2RaceProductionProfileCatalogTests
             new Sc2RaceProductionProfileCatalog(new[] { invalid }));
     }
 
+    [Fact]
+    public void Catalog_ProducesRaceScopedUnitsPerOrderForSelectedMode()
+    {
+        var profiles = Sc2RaceProductionProfileCatalog.CreateDefault();
+
+        Assert.True(profiles.TryGetUnitsPerOrderByTarget(
+            "zerg.zergling.v1", Race.Zerg, out var zergCounts, out var zergError), zergError);
+        Assert.Equal(2, zergCounts["Zergling"]);
+        Assert.Single(zergCounts);
+
+        Assert.True(profiles.TryGetUnitsPerOrderByTarget(
+            "terran.marine.v1", Race.Terran, out var terranCounts, out var terranError), terranError);
+        Assert.Equal(1, terranCounts["Marine"]);
+        Assert.Single(terranCounts);
+    }
+
+    [Fact]
+    public void Catalog_RejectsRaceScopedUnitsPerOrderForUnknownModeOrWrongRace()
+    {
+        var profiles = Sc2RaceProductionProfileCatalog.CreateDefault();
+
+        Assert.False(profiles.TryGetUnitsPerOrderByTarget(
+            "zerg.queen.v1", Race.Zerg, out var unknownCounts, out var unknownError));
+        Assert.Empty(unknownCounts);
+        Assert.Contains("No production profile", unknownError);
+
+        Assert.False(profiles.TryGetUnitsPerOrderByTarget(
+            "zerg.zergling.v1", Race.Terran, out var wrongRaceCounts, out var wrongRaceError));
+        Assert.Empty(wrongRaceCounts);
+        Assert.Contains("requires race Zerg", wrongRaceError);
+    }
+
     private static uint TrainAbilityId() => 1343;
     private static uint gatewayUnitId() => 62;
 }

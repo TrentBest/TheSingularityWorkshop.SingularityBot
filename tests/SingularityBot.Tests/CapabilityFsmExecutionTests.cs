@@ -104,4 +104,21 @@ public sealed class CapabilityFsmExecutionTests
 
         runtime.RemoveAll();
     }
+    [Fact]
+    public void ManualProcessingGroupTickHooks_AreNotPublicRuntimeSurface()
+    {
+        // The live host owns the only production frame schedule. These helpers
+        // remain available to the friend test assembly for deterministic probes,
+        // but downstream consumers cannot accidentally double-tick shared groups.
+        Assert.Null(typeof(UnitBehaviorRuntime).GetMethod(nameof(UnitBehaviorRuntime.UpdateGroup)));
+        Assert.Null(typeof(UnitBehaviorRuntime).GetMethod(nameof(UnitBehaviorRuntime.Update)));
+        Assert.Null(typeof(UnitBehaviorRuntime).GetMethod(nameof(UnitBehaviorRuntime.UpdateRepair)));
+
+        Assert.Null(typeof(BuildingBehaviorRuntime).GetMethod(nameof(BuildingBehaviorRuntime.UpdateLifecycle)));
+        Assert.Null(typeof(BuildingBehaviorRuntime).GetMethod(nameof(BuildingBehaviorRuntime.UpdateActivityAndAccess)));
+        Assert.Null(typeof(BuildingBehaviorRuntime).GetMethod(nameof(BuildingBehaviorRuntime.Update)));
+
+        Assert.Null(typeof(BotFsmApi.Interaction).GetMethod(nameof(BotFsmApi.Interaction.UpdateAll)));
+    }
+
 }

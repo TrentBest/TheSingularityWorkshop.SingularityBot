@@ -39,6 +39,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private bool _doctrineObservationBaselineEstablished;
     private bool _doctrineEnemyForceConcernActive;
     private readonly ProductionDemandLedger _productionDemands = new();
+    private ProductionPlanSession? _productionPlanSession;
     private readonly StrategyEvidenceCollector _strategyEvidenceCollector = new();
     private readonly ConstructionSiteSafety _constructionSiteSafety = new();
     private IReadOnlyList<StrategyEvidence> _currentStrategyEvidence = Array.Empty<StrategyEvidence>();
@@ -535,6 +536,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         // query assembled for the previous match before accepting the new match's
         // action-result stream.
         _actionResultRoutes.Clear();
+        ResetProductionPlanSession();
         _pendingQuery = null;
         _openingRally.Reset();
         _openingSpray.Reset();
@@ -721,13 +723,18 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             Console.WriteLine($"[Spatial] Map geometry unresolved for {gameInfo?.MapName ?? "unknown map"}; the bot needs valid playable bounds, a visible starting town hall, and one or two start locations.");
         }
 
-        if (_behaviorCatalogRegistered)
-            return;
+        if (!_behaviorCatalogRegistered)
+        {
+            UnitBehaviorCatalog.Register();
+            BuildingBehaviorRuntime.RegisterDefinitions();
+            FsmApi.Create.CreateInstance("SingularityBot.GameState", _gameState, UnitBehaviorCatalog.StrategyProcessingGroup);
+            _behaviorCatalogRegistered = true;
+        }
 
-        UnitBehaviorCatalog.Register();
-        BuildingBehaviorRuntime.RegisterDefinitions();
-        FsmApi.Create.CreateInstance("SingularityBot.GameState", _gameState, UnitBehaviorCatalog.StrategyProcessingGroup);
-        _behaviorCatalogRegistered = true;
+        // Rebuild match-scoped production composition after the shared FSM
+        // definitions are registered. This is intentionally not a command-lane
+        // handoff; legacy controllers remain the only live action owners.
+        _productionPlanSession = new ProductionPlanSession(_raceProductionProfiles);
 
         Console.WriteLine($"[Runtime] SC2 game data: units={_gameData.UnitNames.Count}, buffs={_gameData.BuffNames.Count}, smart={_gameData.SmartAbilityId?.ToString() ?? "unavailable"}, spray={_gameData.SprayAbilityId?.ToString() ?? "unavailable"}, generate-creep={_gameData.GenerateCreepAbilityId?.ToString() ?? "unavailable"}, rally-workers={_gameData.RallyWorkersAbilityId?.ToString() ?? "unavailable"}, train-SCV={_gameData.ScvTrainAbilityId?.ToString() ?? "unavailable"} (minerals={_gameData.ScvMineralCost}, supply={_gameData.ScvFoodRequired}), move={_gameData.MoveAbilityId?.ToString() ?? "unavailable"}, build-Depot={_gameData.SupplyDepotBuildAbilityId?.ToString() ?? "unavailable"} (minerals={_gameData.SupplyDepotMineralCost}), build-Barracks={_gameData.BarracksBuildAbilityId?.ToString() ?? "unavailable"} (minerals={_gameData.BarracksMineralCost}), train-Marine={_gameData.MarineTrainAbilityId?.ToString() ?? "unavailable"} (minerals={_gameData.MarineMineralCost}, supply={_gameData.MarineFoodRequired}).");
     }
@@ -1074,6 +1081,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             PublishStudioSnapshot(normalized, "running");
             return raceActions;
         }
+        // Keep the demand projection live on the shared non-opening path. The
+        // session creates stable FSM_API objectives and buffers intents only;
+        // observation eligibility and exclusive submission ownership are separate
+        // follow-up gates, so legacy controllers remain the sole action owners.
+        _productionPlanSession?.SyncDemands(_productionDemands, _gameData, _actualRace);
+
         using var executive = new ExecutiveController(normalized.GameLoop);
         RecordIdleWorkerEvidence(normalized);
         _currentStrategyEvidence = _strategyEvidenceCollector.Apply(normalized);
@@ -3109,6 +3122,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
 
         var details = $"exceptionType={exception.GetType().FullName};message={exception.Message}";
         _studioEvents.Publish("lifecycle", "match.host-failed", "error", _lastGameLoop, details);
+        ResetProductionPlanSession();
         _unitObservationMemory.Dispose();
         if (!_writeDiagnostics)
             return;
@@ -3121,6 +3135,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         _openingTrace.Dispose();
         _workerRouteTrace.Dispose();
         _binaryTrace.Dispose();
+    }
+
+    private void ResetProductionPlanSession()
+    {
+        _productionPlanSession?.Dispose();
+        _productionPlanSession = null;
     }
 
     public void OnEnd(ResponseObservation observation, Result result)
@@ -3163,6 +3183,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             _baselineRecorder.Write(
                 Sc2Diagnostics.OutputDirectory,
                 _passiveBaseline ? "passive-baseline" : "active-run");
+        ResetProductionPlanSession();
         _unitObservationMemory.Dispose();
         _unitBehaviors.RemoveAll();
         _strategyEvidenceCollector.Reset();

@@ -2195,6 +2195,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     AdvisorWorkScheduler.Advance(_gameState.Phase);
                 }
             }
+            // A coordinator batch becomes terminal only through its FSM_API
+            // processing group. Release the corresponding host intent latch after
+            // that single ordered group pass, never from the result callback.
+            _productionPlanSession?.ReconcileTerminalCoordinatorIntents();
+
             foreach (var buildingEvent in _buildings.DrainEvents())
             {
                 if (buildingEvent.Kind == BuildingEventKind.Operational &&

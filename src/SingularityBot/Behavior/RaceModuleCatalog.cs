@@ -80,7 +80,7 @@ public sealed class RaceModuleCatalog
             "sc2.race.zerg.experimental-opener.v1",
             RaceModuleExecutionMode.ExperimentalOpener,
             new[] { "units.zergling", "production.zergling", "opening.zergling-pair" },
-            "Bounded Spawning Pool → first Zergling-pair opener only; sustainable economy, expansion, scouting, Queen progression, and follow-on composition remain outside the current executable scope. Queen progression is not registered.")
+            "Bounded Spawning Pool → first Zergling-pair opener only; sustainable economy, expansion, scouting, and follow-on composition remain pending. Queen progression is not registered.")
         { IsRaceSelectionEligible = false }
     });
 }

@@ -53,6 +53,10 @@ public sealed class ProductionPlanSessionTests
         var session = new ProductionPlanSession(Sc2RaceProductionProfileCatalog.CreateDefault());
         session.SyncDemands(demands, gameData, Race.Terran);
         Assert.True(session.PlanRuntime.TryGetStep(ProductionDemandPlanAdapter.GetStepId(48), out var step));
+        step.ApplyObservation(10, 0, 0, true, true, true);
+        FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+        FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+        Assert.Equal(1, session.IntentBuffer.Count);
 
         session.Dispose();
 

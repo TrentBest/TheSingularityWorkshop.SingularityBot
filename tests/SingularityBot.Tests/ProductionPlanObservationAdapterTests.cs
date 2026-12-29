@@ -275,6 +275,84 @@ public sealed class ProductionPlanObservationAdapterTests
         Assert.False(step.CanIssue);
     }
 
+    [Fact]
+    public void AdditionalEquivalentProducerCanSatisfyProducerAvailability()
+    {
+        using var runtime = new ProductionPlanRuntime(_ => { });
+        var step = runtime.AddStep(new ProductionStepDefinition(
+            "marine-core", "Marine", "Barracks", 6, 0, 80));
+        var observation = new NormalizedObservation(10, 1, new[]
+        {
+            new UnitObservationFacts(
+                101, 22, "Factory", 1, UnitAlliance.Self, UnitVisibility.Visible,
+                1000, 1000, 0, 0, 1f, 10, 10, true, false, false,
+                false, false, false, 10)
+        }, new HashSet<ulong>())
+        {
+            Minerals = 100,
+            FoodCap = 10,
+            FoodUsed = 1
+        };
+        var rules = new Dictionary<string, ProductionObservationRule>(
+            StringComparer.OrdinalIgnoreCase)
+        {
+            ["Marine"] = new("Marine", "Barracks", Array.Empty<string>(),
+                new[] { "Factory" })
+        };
+
+        new ProductionPlanObservationAdapter().Apply(
+            runtime, observation, CreateGameData(), new BuildJobRuntime(),
+            new HashSet<ulong>(), rules);
+
+        Assert.True(step.ProducerAvailable);
+        Assert.True(step.PrerequisitesSatisfied);
+        Assert.True(step.CanIssue);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public void PoweredProducerRequirementFailsClosedWithoutPositivePowerEvidence(
+        bool hasPowerEvidence,
+        bool isPowered,
+        bool expectedAvailable)
+    {
+        using var runtime = new ProductionPlanRuntime(_ => { });
+        var step = runtime.AddStep(new ProductionStepDefinition(
+            "marine-core", "Marine", "Barracks", 6, 0, 80));
+        var observation = new NormalizedObservation(10, 1, new[]
+        {
+            new UnitObservationFacts(
+                101, 22, "Gateway", 1, UnitAlliance.Self, UnitVisibility.Visible,
+                1000, 1000, 0, 0, 1f, 10, 10, true, false, false,
+                false, false, false, 10)
+            {
+                HasPowerEvidence = hasPowerEvidence,
+                IsPowered = isPowered
+            }
+        }, new HashSet<ulong>())
+        {
+            Minerals = 100,
+            FoodCap = 10,
+            FoodUsed = 1
+        };
+        var rules = new Dictionary<string, ProductionObservationRule>(
+            StringComparer.OrdinalIgnoreCase)
+        {
+            ["Marine"] = new("Marine", "Gateway", Array.Empty<string>(),
+                RequiresPoweredProducer: true)
+        };
+
+        new ProductionPlanObservationAdapter().Apply(
+            runtime, observation, CreateGameData(), new BuildJobRuntime(),
+            new HashSet<ulong>(), rules);
+
+        Assert.Equal(expectedAvailable, step.ProducerAvailable);
+        Assert.True(step.PrerequisitesSatisfied);
+        Assert.Equal(expectedAvailable, step.CanIssue);
+    }
+
     private static NormalizedObservation CreateObservation(
         uint minerals,
         uint foodCap,

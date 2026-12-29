@@ -138,6 +138,39 @@ public sealed class Sc2OpeningSprayControllerTests
         Assert.Null(controller.WorkerTag);
     }
 
+    [Fact]
+    public void DuplicateAndPriorMatchActionResultsCannotChangeTheCurrentLifecycle()
+    {
+        using var controller = new Sc2OpeningSprayController();
+        var planner = new WorkerResourceAssignmentPlanner();
+        var data = GameData();
+        var observation = StandardObservation();
+        var assignments = planner.Reconcile(observation);
+        PrepareSprayReady(controller, planner, data, observation, assignments);
+
+        Assert.NotNull(controller.TryCreateAction(observation, data, planner));
+        AdvanceProductionGroup();
+        controller.OnSprayActionResult(ActionResult.Success, planner);
+        // A contradictory duplicate result for the same submitted action is stale.
+        controller.OnSprayActionResult(ActionResult.NotSupported, planner);
+        AdvanceProductionGroup();
+
+        Assert.NotNull(controller.TryCreateAction(observation, data, planner));
+        AdvanceProductionGroup();
+        controller.OnSmartActionResult(ActionResult.Success, planner);
+        controller.OnSmartActionResult(ActionResult.NotSupported, planner);
+        AdvanceProductionGroup();
+        Assert.True(controller.IsComplete);
+
+        controller.Reset();
+        controller.OnSprayActionResult(ActionResult.NotSupported, planner);
+        controller.OnSmartActionResult(ActionResult.NotSupported, planner);
+        AdvanceProductionGroup();
+
+        Assert.False(controller.IsComplete);
+        Assert.Null(controller.WorkerTag);
+    }
+
     private static void PrepareSprayReady(
         Sc2OpeningSprayController controller,
         WorkerResourceAssignmentPlanner planner,

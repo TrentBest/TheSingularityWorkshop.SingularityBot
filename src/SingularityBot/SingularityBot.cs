@@ -57,6 +57,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private readonly AdvisorJobBoard _advisorJobBoard = new();
     private readonly StrategicPlanner _strategicPlanner = new();
     private CompositionGoalDefinition? _compositionGoal;
+    private int _compositionGoalPriority = 50;
     private readonly GameStateContext _gameState = new();
     private readonly bool _passiveBaseline;
     private readonly bool _writeDiagnostics;
@@ -442,15 +443,37 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         IReadOnlyDictionary<string, ProductionRecipe> recipes,
         int priority)
     {
+        var previousGoal = _compositionGoal;
+        var previousPriority = _compositionGoalPriority;
+        var projectionErrors = _gameData is null
+            ? Array.Empty<string>()
+            : CompositionGoalDemandProjector.Apply(
+                goal, _gameData, _productionDemands, priority).ToArray();
+        if (projectionErrors.Length > 0)
+            return new CompositionPlanResult(Array.Empty<StrategicJobPosting>(), projectionErrors);
+
         var result = CompositionGoalCompiler.Compile(
             goal, recipes, _advisorJobBoard, _lastGameLoop, priority);
-        if (result.Errors.Count == 0)
+        if (result.Errors.Count > 0)
         {
-            if (_compositionGoal is not null &&
-                !string.Equals(_compositionGoal.GoalId, goal.GoalId, StringComparison.Ordinal))
-                _advisorJobBoard.WithdrawComposition(_compositionGoal.GoalId);
-            _compositionGoal = goal;
+            if (_gameData is not null)
+            {
+                if (previousGoal is null)
+                    _productionDemands.ReplaceSource(
+                        CompositionGoalDemandProjector.SourceId,
+                        Array.Empty<(Sc2UnitFacts Unit, int DesiredCount, int Priority)>());
+                else
+                    CompositionGoalDemandProjector.Apply(
+                        previousGoal, _gameData, _productionDemands, previousPriority);
+            }
+            return result;
         }
+
+        if (previousGoal is not null &&
+            !string.Equals(previousGoal.GoalId, goal.GoalId, StringComparison.Ordinal))
+            _advisorJobBoard.WithdrawComposition(previousGoal.GoalId);
+        _compositionGoal = goal;
+        _compositionGoalPriority = priority;
         return result;
     }
 
@@ -587,6 +610,13 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             _marineRally.Reset();
         }
         _gameData = Sc2GameDataCatalog.Create(data);
+        if (_compositionGoal is not null)
+        {
+            var compositionErrors = CompositionGoalDemandProjector.Apply(
+                _compositionGoal, _gameData, _productionDemands, _compositionGoalPriority);
+            if (compositionErrors.Count > 0)
+                Console.WriteLine($"[CompositionGoal] Production demand projection rejected: {string.Join(" ", compositionErrors)}");
+        }
         if (_actualRace == Race.Terran)
             _terranUpgrades.Initialize(data);
         _constructionAbilityIds = _gameData.AbilitiesById.Values

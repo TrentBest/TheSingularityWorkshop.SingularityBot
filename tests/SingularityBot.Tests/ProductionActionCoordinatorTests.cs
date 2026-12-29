@@ -22,7 +22,7 @@ public sealed class ProductionActionCoordinatorTests
             GameData(),
             Observation(100, 10, 20, 1, 2, 3),
             new HashSet<ulong>(),
-            activeOpener: false,
+            ownership: ProductionActionOwnership.CoordinatorExclusive,
             hasPositivePowerEvidence: null,
             out var translation,
             out var reason);

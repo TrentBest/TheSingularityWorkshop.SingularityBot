@@ -167,6 +167,30 @@ public sealed class Sc2RaceProductionProfileCatalog
             new[] { "Barracks" }, false,
             "Terran Marine production requires a completed Barracks and an available producer."),
         new Sc2RaceProductionProfile(
+            "terran.reaper.v1", Race.Terran, "Reaper", "Barracks",
+            new[] { "Barracks" }, false,
+            "Terran Reaper production requires a completed Barracks and an available producer."),
+        new Sc2RaceProductionProfile(
+            "terran.hellion.v1", Race.Terran, "Hellion", "Factory",
+            new[] { "Factory" }, false,
+            "Terran Hellion production requires a completed Factory and an available producer."),
+        new Sc2RaceProductionProfile(
+            "terran.widow-mine.v1", Race.Terran, "WidowMine", "Factory",
+            new[] { "Factory" }, false,
+            "Terran Widow Mine production requires a completed Factory and an available producer."),
+        new Sc2RaceProductionProfile(
+            "terran.medivac.v1", Race.Terran, "Medivac", "Starport",
+            new[] { "Starport" }, false,
+            "Terran Medivac production requires a completed Starport and an available producer."),
+        new Sc2RaceProductionProfile(
+            "terran.viking-fighter.v1", Race.Terran, "VikingFighter", "Starport",
+            new[] { "Starport" }, false,
+            "Terran Viking production requires a completed Starport and an available producer."),
+        new Sc2RaceProductionProfile(
+            "terran.liberator.v1", Race.Terran, "Liberator", "Starport",
+            new[] { "Starport" }, false,
+            "Terran Liberator production requires a completed Starport and an available producer."),
+        new Sc2RaceProductionProfile(
             "zerg.zergling.v1", Race.Zerg, "Zergling", "Larva",
             new[] { "SpawningPool" }, false,
             "First Zerg production path; requires a completed Spawning Pool and an available Larva.")

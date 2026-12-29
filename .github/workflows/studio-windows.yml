@@ -55,6 +55,7 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.CiAi
           ref: development
           path: dependencies/FSM_Execution/ci-ai
+          submodules: recursive
       - name: Check out FSM_API source for Execution.Workflow project reference
         uses: actions/checkout@v4
         with:

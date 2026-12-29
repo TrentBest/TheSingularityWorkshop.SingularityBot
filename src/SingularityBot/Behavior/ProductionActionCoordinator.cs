@@ -11,6 +11,18 @@ public enum ProductionActionResultDisposition
     Rejected
 }
 
+/// <summary>
+/// Explicit declaration of who owns the live production command lane. The
+/// coordinator may prepare actions only after the host has transferred exclusive
+/// ownership; merely having no active opener is not sufficient.
+/// </summary>
+public enum ProductionActionOwnership
+{
+    ActiveOpener,
+    LegacyControllers,
+    CoordinatorExclusive
+}
+
 public enum ProductionActionBatchStatus
 {
     Reserved,
@@ -87,7 +99,7 @@ public sealed class ProductionActionCoordinator : IDisposable
         Sc2GameDataCatalog gameData,
         NormalizedObservation observation,
         IReadOnlySet<ulong> unavailableProducerTags,
-        bool activeOpener,
+        ProductionActionOwnership ownership,
         Func<UnitObservationFacts, bool>? hasPositivePowerEvidence,
         out Sc2RaceProductionTranslation translation,
         out string blockReason)
@@ -105,8 +117,12 @@ public sealed class ProductionActionCoordinator : IDisposable
             return Block(intent.StepId, modeId, "Intent identity is incomplete.", out translation, out blockReason);
         if (_active.ContainsKey(intent.StepId))
             return Block(intent.StepId, modeId, "This production step already owns an unresolved action batch.", out translation, out blockReason);
-        if (activeOpener)
-            return Block(intent.StepId, modeId, "The active opener owns this mode; production-plan coordination is disabled until an explicit handoff.", out translation, out blockReason);
+        if (ownership != ProductionActionOwnership.CoordinatorExclusive)
+            return Block(intent.StepId, modeId,
+                ownership == ProductionActionOwnership.ActiveOpener
+                    ? "The active opener owns this mode; production-plan coordination is disabled until an explicit handoff."
+                    : "Legacy production controllers still own this command lane; coordinator preparation requires an explicit exclusive handoff.",
+                out translation, out blockReason);
         if (intent.DesiredRemainingUnits <= 0)
             return Block(intent.StepId, modeId, "Intent has no remaining production deficit.", out translation, out blockReason);
         if (intent.Lane != ProductionLane.Units)

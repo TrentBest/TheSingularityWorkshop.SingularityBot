@@ -85,6 +85,63 @@ public sealed class ProductionDemandLedgerTests
     }
 
     [Fact]
+    public void ReplaceSourceAtomicallyReplacesOnlyItsOwnContributions()
+    {
+        var production = new ProductionDemandLedger();
+
+        Assert.True(production.SetSource("doctrine:enemy-force", Marine, 10, priority: 85));
+        Assert.True(production.SetSource("composition:active", Marine, 20, priority: 60));
+        Assert.True(production.SetSource("composition:active", Barracks, 2, priority: 60));
+
+        Assert.True(production.ReplaceSource("composition:active", new[]
+        {
+            (Marine, 12, 70)
+        }));
+
+        var snapshot = production.Snapshot();
+        Assert.Equal(22, snapshot[Marine.UnitId].DesiredCount);
+        Assert.Equal(85, snapshot[Marine.UnitId].Priority);
+        Assert.False(snapshot.ContainsKey(Barracks.UnitId));
+    }
+
+    [Fact]
+    public void RejectedSourceReplacementLeavesPreviousContributionAndOtherOwnersIntact()
+    {
+        var production = new ProductionDemandLedger();
+
+        Assert.True(production.SetSource("composition:active", Marine, 20));
+        Assert.True(production.SetSource("doctrine:enemy-force", Marine, 10));
+
+        Assert.False(production.ReplaceSource("composition:active", new[]
+        {
+            (Marine, ProductionDemandLedger.MaximumDesiredCount, 70)
+        }));
+
+        Assert.Equal(30, production.Snapshot()[Marine.UnitId].DesiredCount);
+    }
+
+    [Fact]
+    public void ReplaceSourceRejectsDuplicateUnitTypesAndClearsSourceReplayMarkers()
+    {
+        var production = new ProductionDemandLedger();
+
+        Assert.True(production.AddSourceOnce("composition:active", "event-1", Marine, 5));
+        Assert.False(production.ReplaceSource("composition:active", new[]
+        {
+            (Marine, 2, 50),
+            (Marine, 3, 50)
+        }));
+        Assert.Equal(5, production.Snapshot()[Marine.UnitId].DesiredCount);
+
+        Assert.True(production.ReplaceSource("composition:active", new[]
+        {
+            (Marine, 8, 60)
+        }));
+        Assert.True(production.AddSourceOnce("composition:active", "event-1", Marine, 1));
+        Assert.Equal(9, production.Snapshot()[Marine.UnitId].DesiredCount);
+    }
+
+    [Fact]
     public void SourceContributionCannotPushAggregatePastMaximum()
     {
         var production = new ProductionDemandLedger();

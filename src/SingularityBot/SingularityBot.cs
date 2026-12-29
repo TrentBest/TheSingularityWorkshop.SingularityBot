@@ -40,7 +40,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private bool _doctrineEnemyForceConcernActive;
     private readonly ProductionDemandLedger _productionDemands = new();
     private ProductionPlanSession? _productionPlanSession;
-    private ProductionPlanSession? _productionPlanSession;
     private readonly StrategyEvidenceCollector _strategyEvidenceCollector = new();
     private readonly ConstructionSiteSafety _constructionSiteSafety = new();
     private IReadOnlyList<StrategyEvidence> _currentStrategyEvidence = Array.Empty<StrategyEvidence>();
@@ -537,7 +536,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         // query assembled for the previous match before accepting the new match's
         // action-result stream.
         _actionResultRoutes.Clear();
-        ResetProductionPlanSession();
         ResetProductionPlanSession();
         _pendingQuery = null;
         _openingRally.Reset();

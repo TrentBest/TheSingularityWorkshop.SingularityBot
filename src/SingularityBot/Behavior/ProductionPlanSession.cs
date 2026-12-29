@@ -114,6 +114,38 @@ public sealed class ProductionPlanSession : IDisposable
             unitsPerOrder);
     }
 
+
+    /// <summary>
+    /// Releases host intent latches only after FSM_API has retired a coordinator
+    /// batch as observed or explicitly rejected. Call after the shared production
+    /// processing group has advanced; accepted or unknown results remain pending.
+    /// </summary>
+    public int ReconcileTerminalCoordinatorIntents()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var terminalStepIds = ActionCoordinator.Diagnostics
+            .Where(batch => batch.Status is ProductionActionBatchStatus.Observed or
+                ProductionActionBatchStatus.Rejected)
+            .Select(batch => batch.StepId)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        var resolved = 0;
+        foreach (var stepId in terminalStepIds)
+        {
+            if (!IntentBuffer.Contains(stepId))
+                continue;
+
+            if (PlanRuntime.TryGetStep(stepId, out var step))
+                step.ResolveSubmission();
+
+            if (IntentBuffer.Resolve(stepId))
+                resolved++;
+        }
+
+        return resolved;
+    }
+
     public void Dispose()
     {
         if (_disposed) return;

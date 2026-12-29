@@ -14,7 +14,7 @@ public static class UnitDefinitions
 {
     private static UnitCapabilityDefinition Capability(string fsm, string group) => new(fsm, group);
 
-    private static UnitCapabilityDefinition[] MobileCore() =>
+    private static UnitCapabilityDefinition[] MobileCore(bool canTakeScoutJobs = true) =>
     [
         Capability(UnitBehaviorCatalog.MoveTowardsFsm, UnitBehaviorCatalog.LowDpsProcessingGroup),
         Capability(UnitBehaviorCatalog.MoveAwayFsm, UnitBehaviorCatalog.LowDpsProcessingGroup),
@@ -24,7 +24,9 @@ public static class UnitDefinitions
         Capability(UnitBehaviorCatalog.FlankRightFsm, UnitBehaviorCatalog.LowDpsProcessingGroup),
         Capability(UnitBehaviorCatalog.AttackTargetFsm, UnitBehaviorCatalog.HighDpsProcessingGroup),
         Capability(UnitBehaviorCatalog.GoalActionFsm, UnitBehaviorCatalog.GoalActionProcessingGroup),
-        Capability(UnitBehaviorCatalog.ScoutSectorFsm, UnitBehaviorCatalog.LowDpsProcessingGroup),
+        .. (canTakeScoutJobs
+            ? new[] { Capability(UnitBehaviorCatalog.ScoutSectorFsm, UnitBehaviorCatalog.LowDpsProcessingGroup) }
+            : Array.Empty<UnitCapabilityDefinition>()),
         Capability(UnitBehaviorCatalog.StutterStepFsm, UnitBehaviorCatalog.HighDpsProcessingGroup),
         Capability(UnitBehaviorCatalog.CombatFsm, UnitBehaviorCatalog.HighDpsProcessingGroup)
     ];
@@ -54,8 +56,8 @@ public static class UnitDefinitions
     public static readonly UnitDefinition Hellion = new("Hellion", MobileCore());
     public static readonly UnitDefinition Hellbat = new("Hellbat", MobileCore());
     public static readonly UnitDefinition WidowMine = new("WidowMine", MobileCore());
-    public static readonly UnitDefinition SiegeTank = new("SiegeTank", MobileCore());
-    public static readonly UnitDefinition SiegeTankSieged = new("SiegeTankSieged", MobileCore());
+    public static readonly UnitDefinition SiegeTank = new("SiegeTank", MobileCore(canTakeScoutJobs: false));
+    public static readonly UnitDefinition SiegeTankSieged = new("SiegeTankSieged", MobileCore(canTakeScoutJobs: false));
     public static readonly UnitDefinition Cyclone = new("Cyclone", MobileCore());
     public static readonly UnitDefinition Thor = new("Thor", MobileCore());
     public static readonly UnitDefinition VikingFighter = new("VikingFighter", MobileCore());

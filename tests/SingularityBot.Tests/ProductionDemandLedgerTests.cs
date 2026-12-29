@@ -60,16 +60,16 @@ public sealed class ProductionDemandLedgerTests
     }
 
     [Fact]
-    public void RemovingOneSourcePreservesOtherOwnersAndTheirReplayMarkers()
+    public void RemovingOneSourcePreservesOtherOwnersAndClearsRemovedReplayMarkers()
     {
         var production = new ProductionDemandLedger();
 
         Assert.True(production.SetSource("composition:main", Marine, 20));
         Assert.True(production.AddSourceOnce("doctrine:enemy-force", "contact-2", Marine, 10));
         Assert.True(production.RemoveSource("doctrine:enemy-force"));
-        Assert.False(production.AddSourceOnce("doctrine:enemy-force", "contact-2", Marine, 10));
+        Assert.True(production.AddSourceOnce("doctrine:enemy-force", "contact-2", Marine, 10));
 
-        Assert.Equal(20, production.Snapshot()[Marine.UnitId].DesiredCount);
+        Assert.Equal(30, production.Snapshot()[Marine.UnitId].DesiredCount);
     }
 
     [Fact]

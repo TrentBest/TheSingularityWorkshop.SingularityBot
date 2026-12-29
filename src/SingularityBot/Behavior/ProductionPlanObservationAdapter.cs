@@ -75,7 +75,8 @@ public sealed class ProductionPlanObservationAdapter
         IReadOnlyDictionary<string, ProductionObservationRule> rules,
         uint reservedMinerals = 0,
         uint reservedVespene = 0,
-        float reservedFood = 0)
+        float reservedFood = 0,
+        IReadOnlyDictionary<string, int>? unitsPerOrderByTarget = null)
     {
         ArgumentNullException.ThrowIfNull(runtime);
         ArgumentNullException.ThrowIfNull(observation);
@@ -85,6 +86,9 @@ public sealed class ProductionPlanObservationAdapter
         ArgumentNullException.ThrowIfNull(rules);
         if (!float.IsFinite(reservedFood) || reservedFood < 0)
             throw new ArgumentOutOfRangeException(nameof(reservedFood));
+        if (unitsPerOrderByTarget is not null &&
+            unitsPerOrderByTarget.Any(entry => string.IsNullOrWhiteSpace(entry.Key) || entry.Value <= 0))
+            throw new ArgumentException("Per-target units-per-order values must have a nonblank target and a positive count.", nameof(unitsPerOrderByTarget));
 
         var liveSelf = observation.Units.Where(unit =>
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
@@ -118,9 +122,13 @@ public sealed class ProductionPlanObservationAdapter
             // target unit or BuildJobRuntime entry appears. Count only orders
             // whose ability is the target's authoritative ResponseData ability.
             // Zerg morph output is reported on Egg containers, not Larva.
-            var unitsPerOrder = UnitsPerOrderByTarget.TryGetValue(target.Name, out var configuredUnitsPerOrder)
-                ? configuredUnitsPerOrder
-                : 1;
+            var unitsPerOrder = unitsPerOrderByTarget is not null
+                ? unitsPerOrderByTarget.TryGetValue(target.Name, out var scopedUnitsPerOrder)
+                    ? scopedUnitsPerOrder
+                    : 1
+                : UnitsPerOrderByTarget.TryGetValue(target.Name, out var configuredUnitsPerOrder)
+                    ? configuredUnitsPerOrder
+                    : 1;
 
             var producerOrders = liveSelf
                 .Where(unit => unit.UnitKind.Equals(definition.Producer, StringComparison.OrdinalIgnoreCase))

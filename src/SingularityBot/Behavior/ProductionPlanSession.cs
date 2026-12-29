@@ -11,6 +11,7 @@ namespace SingularityBot.Behavior;
 public sealed class ProductionPlanSession : IDisposable
 {
     private readonly ProductionDemandPlanAdapter _demandAdapter = new();
+    private readonly ProductionPlanObservationAdapter _observationAdapter = new();
     private readonly Sc2RaceProductionProfileCatalog _profiles;
     private bool _disposed;
 
@@ -59,6 +60,53 @@ public sealed class ProductionPlanSession : IDisposable
             gameData,
             _profiles,
             actualRace);
+    }
+
+    /// <summary>
+    /// Applies the current normalized match observation to every active objective.
+    /// Rules and units-per-order values come only from the selected race profiles;
+    /// the adapter supplies facts but does not transfer command ownership.
+    /// </summary>
+    public void ApplyObservation(
+        SingularityBot.Observation.NormalizedObservation observation,
+        Sc2GameDataCatalog gameData,
+        Race actualRace,
+        BuildJobRuntime buildJobs,
+        IReadOnlySet<ulong> unavailableProducerTags)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(observation);
+        ArgumentNullException.ThrowIfNull(gameData);
+        ArgumentNullException.ThrowIfNull(buildJobs);
+        ArgumentNullException.ThrowIfNull(unavailableProducerTags);
+
+        var raceProfiles = _profiles.Profiles
+            .Where(profile => profile.Race == actualRace)
+            .GroupBy(profile => profile.TargetUnit, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() == 1)
+            .Select(group => group.Single())
+            .ToArray();
+        var rules = raceProfiles.ToDictionary(
+            profile => profile.TargetUnit,
+            profile => new ProductionObservationRule(
+                profile.TargetUnit, profile.ProducerUnit, profile.RequiredCompletedUnits),
+            StringComparer.OrdinalIgnoreCase);
+        var unitsPerOrder = raceProfiles.ToDictionary(
+            profile => profile.TargetUnit,
+            profile => profile.UnitsPerOrder,
+            StringComparer.OrdinalIgnoreCase);
+
+        _observationAdapter.Apply(
+            PlanRuntime,
+            observation,
+            gameData,
+            buildJobs,
+            unavailableProducerTags,
+            rules,
+            ActionCoordinator.ReservedMinerals,
+            ActionCoordinator.ReservedVespene,
+            ActionCoordinator.ReservedFood,
+            unitsPerOrder);
     }
 
     public void Dispose()

@@ -794,14 +794,17 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             return Array.Empty<SC2APIProtocol.Action>();
         }
 
-        // An initialized opener is an explicit executable capability. All other
-        // modes remain fail-closed until their complete gameplay path is registered.
-        // Completion is the opener's observation-backed release of production ownership.
-        // The next frame enters the shared host path; the existing FSM group loop remains the sole tick.
+        // An initialized opener is an explicit executable capability. Experimental
+        // opener modules own only that bounded path: once observation proves completion,
+        // they return to fail-closed mode rather than entering the Terran legacy host.
+        // The shared host path is currently executable only for the audited Terran module.
+        // The existing FSM group loop remains the sole tick owner in either path.
         var openerEnabled = _activeOpener is not null && !_activeOpener.IsComplete &&
             string.Equals(_activeOpener.ModeId, _activeMode?.Id, StringComparison.Ordinal);
         if (!openerEnabled &&
-            (_activeRaceModule is null || !_activeRaceModule.CanIssueGameplayActions ||
+            (_activeRaceModule is null ||
+             _activeRaceModule.ExecutionMode != RaceModuleExecutionMode.LegacyTerranRuntime ||
+             !_activeRaceModule.CanIssueGameplayActions ||
              _activeMode is null || !_activeMode.CanIssueGameplayActions))
         {
             if (!_unsupportedRaceLogged)

@@ -13,6 +13,15 @@ def main() -> None:
     launcher = (ROOT / "tools/Run-LocalMatch.ps1").read_text(encoding="utf-8")
     sync = (ROOT / "tools/Sync-LocalMatchResults.ps1").read_text(encoding="utf-8")
     host = (ROOT / "src/SingularityBot/Program.cs").read_text(encoding="utf-8")
+    bot = (ROOT / "src/SingularityBot/SingularityBot.cs").read_text(encoding="utf-8")
+
+    opener_start = bot.index("        if (openerEnabled)")
+    opener_return = bot.index("            return raceActions;", opener_start)
+    opener_path = bot[opener_start:opener_return]
+    require(
+        "FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);" in opener_path,
+        "The early-return opener path must tick its ProductionProcessingGroup exactly once per frame.",
+    )
 
     require(
         "'Zerg'      { $launchArguments = @('--race=Zerg', '--mode=zerg.zergling.v1') }" in launcher,

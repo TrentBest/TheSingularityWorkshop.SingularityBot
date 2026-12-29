@@ -34,7 +34,7 @@ public sealed class Sc2RaceProductionProfileCatalogTests
         data.Units.Add(new UnitTypeData { UnitId = 28, Name = "Starport", AbilityId = 329, MineralCost = 150 });
         data.Units.Add(new UnitTypeData { UnitId = 48, Name = "Marine", AbilityId = 560, MineralCost = 50, FoodRequired = 1 });
         data.Units.Add(new UnitTypeData { UnitId = 49, Name = "Reaper", AbilityId = 561, MineralCost = 50, VespeneCost = 50, FoodRequired = 1 });
-        data.Units.Add(new UnitTypeData { UnitId = 53, Name = "Hellion", AbilityId =  IgniteAbilityId(), MineralCost = 100, FoodRequired = 2 });
+        data.Units.Add(new UnitTypeData { UnitId = 53, Name = "Hellion", AbilityId = 562, MineralCost = 100, FoodRequired = 2 });
         data.Units.Add(new UnitTypeData { UnitId = 498, Name = "WidowMine", AbilityId = 562, MineralCost = 75, VespeneCost = 25, FoodRequired = 2 });
         data.Units.Add(new UnitTypeData { UnitId = 54, Name = "Medivac", AbilityId = 563, MineralCost = 100, VespeneCost = 100, FoodRequired = 2 });
         data.Units.Add(new UnitTypeData { UnitId = 55, Name = "VikingFighter", AbilityId = 564, MineralCost = 150, VespeneCost = 75, FoodRequired = 2 });

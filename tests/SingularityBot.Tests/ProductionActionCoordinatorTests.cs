@@ -258,6 +258,44 @@ public sealed class ProductionActionCoordinatorTests
     }
 
     [Fact]
+    public void AcceptedAction_RejectsWrongObservedAbilityAndRetainsReservationUntilMatch()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("ability-match", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 63),
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
+            out _, out var reason), reason);
+
+        Assert.True(coordinator.MarkSubmitted("ability-match"));
+        Assert.True(coordinator.ResolveActionResult(
+            "ability-match", 63, ProductionActionResultDisposition.Accepted));
+        AdvanceProductionGroup(coordinator);
+        AdvanceProductionGroup(coordinator);
+
+        // An accepted command is not proof that the intended order was observed.
+        // An unrelated order on the same producer must not release its reservation.
+        Assert.False(coordinator.ReconcileObservedProducerOrder("ability-match", 63, 9999));
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+        Assert.Equal(1f, coordinator.ReservedFood);
+        Assert.True(ledger.IsReserved(63));
+        Assert.Equal(ProductionActionBatchStatus.AwaitingObservation,
+            Assert.Single(coordinator.Diagnostics).Status);
+
+        Assert.True(coordinator.ReconcileObservedProducerOrder("ability-match", 63, 1343));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.Equal(0f, coordinator.ReservedFood);
+        Assert.False(ledger.IsReserved(63));
+        AdvanceProductionGroup(coordinator);
+        Assert.Equal(ProductionActionBatchStatus.Observed,
+            Assert.Single(coordinator.Diagnostics).Status);
+    }
+
+    [Fact]
     public void ObservationMayArriveAfterSubmissionBeforeTheNextProcessingGroupTick()
     {
         var ledger = new ProductionProducerReservationLedger();

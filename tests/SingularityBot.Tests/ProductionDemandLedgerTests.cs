@@ -45,6 +45,56 @@ public sealed class ProductionDemandLedgerTests
     }
 
     [Fact]
+    public void SourceOwnedContributionsAggregateWithoutOverwritingEachOther()
+    {
+        var production = new ProductionDemandLedger();
+
+        Assert.True(production.SetSource("composition:main", Marine, 20, priority: 60));
+        Assert.True(production.AddSourceOnce("doctrine:enemy-force", "contact-2", Marine, 10, priority: 85));
+        Assert.True(production.SetSource("infrastructure:macro", Barracks, 2, priority: 40));
+
+        var snapshot = production.Snapshot();
+        Assert.Equal(30, snapshot[Marine.UnitId].DesiredCount);
+        Assert.Equal(85, snapshot[Marine.UnitId].Priority);
+        Assert.Equal(2, snapshot[Barracks.UnitId].DesiredCount);
+    }
+
+    [Fact]
+    public void RemovingOneSourcePreservesOtherOwnersAndTheirReplayMarkers()
+    {
+        var production = new ProductionDemandLedger();
+
+        Assert.True(production.SetSource("composition:main", Marine, 20));
+        Assert.True(production.AddSourceOnce("doctrine:enemy-force", "contact-2", Marine, 10));
+        Assert.True(production.RemoveSource("doctrine:enemy-force"));
+        Assert.False(production.AddSourceOnce("doctrine:enemy-force", "contact-2", Marine, 10));
+
+        Assert.Equal(20, production.Snapshot()[Marine.UnitId].DesiredCount);
+    }
+
+    [Fact]
+    public void SourceScopedReplayIdsDoNotCollideAcrossOwners()
+    {
+        var production = new ProductionDemandLedger();
+
+        Assert.True(production.AddSourceOnce("doctrine:a", "event-1", Marine, 3));
+        Assert.True(production.AddSourceOnce("doctrine:b", "event-1", Marine, 4));
+        Assert.False(production.AddSourceOnce("doctrine:a", "event-1", Marine, 3));
+
+        Assert.Equal(7, production.Snapshot()[Marine.UnitId].DesiredCount);
+    }
+
+    [Fact]
+    public void SourceContributionCannotPushAggregatePastMaximum()
+    {
+        var production = new ProductionDemandLedger();
+
+        Assert.True(production.SetSource("composition:main", Marine, 9000));
+        Assert.False(production.SetSource("doctrine:response", Marine, 1001));
+        Assert.Equal(9000, production.Snapshot()[Marine.UnitId].DesiredCount);
+    }
+
+    [Fact]
     public void InvalidOrAmbiguousUnitIdentityAndOutOfRangeDemandFailClosed()
     {
         var production = new ProductionDemandLedger();

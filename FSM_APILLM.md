@@ -13,6 +13,15 @@ Read this file together with the canonical [FSM_API LLM usage reference](https:/
 
 ## Ownership boundaries
 
+**Implementation ownership is strict: SingularityBot is an FSM_API consumer, not an FSM_API implementation repository.**
+
+- SingularityBot authors only its game-specific FSM definitions and contexts by calling the public FSM_API API. The definition's states and guards describe StarCraft II behavior; they are application configuration/usage, not a reimplementation of the library.
+- FSM_API owns the reusable builder implementation, definition registry, integer-backed runtime, handles, transition evaluation, processing-group execution, and supported lifecycle operations.
+- SingularityBot may retain a thin adapter that translates game-readable names/IDs and delegates to FSM_API. It must not recreate or extend the FSM engine, builder semantics, handle lifecycle, transition dispatcher, or scheduler.
+- If a required reusable capability is absent, do not implement a substitute in SingularityBot. Record the exact consumer requirement and send the implementation work to `TrentBest/FSM_API`; SingularityBot may proceed only with capabilities that actually exist in its referenced FSM_API development source.
+- The bot owns the SC2 host cadence and calls FSM_API's update API once per processing group per frame. This is host integration, not a second FSM scheduler.
+
+
 - SingularityBot owns SC2 observations, game-data facts, domain contexts, action-result correlation, reservations, protocol validation/translation, and the host update cadence.
 - FSM_API owns registered FSM definitions, handles, authoritative state transitions, and processing-group execution.
 - FSM_Execution owns Hub workflow orchestration/outcomes; FSM_COS owns MicroBundle composition. Neither replaces the live SC2 frame owner.
@@ -51,7 +60,7 @@ These are confirmed audit findings, not a claim that the entire repository has b
 
 1. **Zergling opening runtime — migrated on 2026-12-28:** `ZerglingOpeningRuntime` now derives its lifecycle from the integer-backed `SingularityBot.ZerglingOpening` FSM handle. The private `OpeningState` and direct lifecycle mutation are removed. Selected worker/placement, query state, action-result evidence, consumed Drone, Pool/Egg/Larva observations, reservations, and production baselines remain consumer-owned facts in its `IStateContext`. See the verification record below.
 2. **Protoss Zealot opening runtime — migrated on 2026-12-28:** `ProtossZealotOpeningRuntime` now derives its lifecycle from the integer-backed `SingularityBot.ProtossZealotOpening` FSM handle. The private `Stage` enum and direct stage mutation are removed. Pylon/Gateway placement and action evidence, power facts, producer reservations, and Zealot observations remain consumer-owned context facts. See the verification record below.
-3. **Production action batches:** `ProductionActionCoordinator` has a batch lifecycle status model. Move batch lifecycle authority into FSM_API; retain immutable intent, producer/resource/food reservations, per-producer evidence, action correlation, and observed/rejected facts in context. Derive diagnostic status from the FSM handle.
+3. **Production action batches:** `ProductionActionCoordinator` is a SingularityBot domain consumer of FSM_API. Express the game-specific batch lifecycle through FSM_API's public definition/handle API; retain immutable intent, producer/resource/food reservations, per-producer evidence, action correlation, and observed/rejected facts in the application context. Derive diagnostic status from the FSM handle. Do not implement reusable batch/FSM runtime machinery in SingularityBot; any missing reusable FSM_API capability belongs in `TrentBest/FSM_API`.
 4. **Barracks and expansion controllers — migrated on 2026-12-28:** `Sc2SecondBarracksController` and `Sc2ExpansionCommandCenterController` now derive lifecycle from integer-backed FSM_API handles in the existing production group. Action callback correlation, query facts, SC2 observations, worker reservations, and cooldown evidence remain context-owned. See the verification record below.
 5. **Opening rally — migrated on 2026-12-28:** `Sc2OpeningRallyController` now derives its persistent phase from the integer-backed `SingularityBot.OpeningRallyRestoration` FSM handle. The pending-action enum and parallel accepted boolean are removed; submission/result facts remain in the controller's `IStateContext`.
 6. **Opening Spray control proof — migrated on 2026-12-28:** `Sc2OpeningSprayController` now derives the query/Spray/Smart/terminal lifecycle from integer-backed `SingularityBot.OpeningSprayControlProof` on the existing production group. The private `Stage` enum is removed; worker assignment, ability/query evidence, command submission, and correlated result facts remain in context.

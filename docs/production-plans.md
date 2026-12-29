@@ -33,15 +33,18 @@ These examples demonstrate production-plan shape, not a claim that the current r
 
 ## Runtime demand and doctrine reactions
 
-The live strategic request is a desired-total dictionary, not a stream of build commands:
+The live strategic request is a set of independently owned contributions, not a stream of build commands:
 
 ```csharp
-production[marineFacts] = 10;  // desired total: 10 Marines
-production[marineFacts] += 10; // desired total increases to 20
-production[barracksFacts] = 2; // desired total: 2 Barracks
+production.SetSource("composition:main", marineFacts, 20, priority: 60);
+production.AddSourceOnce("doctrine:large-enemy-force", "contact-42",
+    marineFacts, 10, priority: 85);
+production.SetSource("infrastructure:macro", barracksFacts, 2, priority: 40);
 ```
 
-`ProductionDemandLedger` keys entries by the authoritative SC2 `UnitTypeId` resolved from the match's `ResponseData`. It stores the desired total and priority; it does not issue actions. Additive event requests can carry a correlation ID through `AddOnce`, so replaying the same event cannot repeatedly inflate the target. Demand is bounded and reset between matches.
+`ProductionDemandLedger` keys entries by the authoritative SC2 `UnitTypeId` resolved from the match's `ResponseData`. Each source owns an absolute contribution; independent contributions are summed into the projected desired total, and the aggregate priority is the highest contributing priority. A source can remove only its own contribution and replay markers with `RemoveSource`. Event requests are idempotent within their source, so unrelated owners may reuse a local correlation ID without colliding. The original `Set`, `Add`, and `AddOnce` APIs remain as a compatibility contribution under the `legacy` source. Demand remains bounded and reset between matches.
+
+Doctrine reinforcement requests now use a dedicated doctrine source, while Orbital recovery and building-triggered Orbital requests use an infrastructure source. This prevents a later absolute update from one subsystem from silently overwriting another subsystem's demand. The ledger still does not issue actions, and no source currently has permission to bypass the coordinator's future submission boundary.
 
 The nervous system emits `observation.enemy-force-concern` when the first complete observation already contains more than four currently visible live enemy units, or when the visible count later crosses above four. The trusted `production.respond-to-large-enemy-force.v1` BotMethod reads that event's `enemy.count` and adds ten Marines to the desired total. A doctrine must explicitly bind that event to that method. This is an example response, not a hard-coded universal strategy.
 

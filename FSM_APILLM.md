@@ -7,7 +7,7 @@ Read this file together with the canonical [FSM_API LLM usage reference](https:/
 ## Authority and source provenance
 
 - FSM_API repository truth is authoritative for API signatures and lifecycle semantics: current `development` source, then tests, then maintained documentation. Never substitute remembered APIs or generic FSM conventions.
-- Inspected FSM_API source head: `cee81bdc095edd940334d6e229f01e145a63d905`. Re-verify the current head before implementation.
+- Inspected FSM_API `development` head during this continuation: `0a020348353c1d471093deb8b6013132b902a520`. Re-verify the branch head and the exact integer-backed source signatures before implementation.
 - SingularityBot's source dependency prefers the sibling FSM_API source ProjectReference; inspect the current project file and checkout fallback before changing dependency wiring. Development verification must use FSM_API `development` source, not rely only on a NuGet snapshot.
 - Follow the repository's root `AGENTS.md` package-aware branch policy. Work on `development`; do not publish NuGet, change protected refs, merge, deploy, force-push, or delete branches without the required explicit owner authorization.
 
@@ -23,7 +23,7 @@ Read this file together with the canonical [FSM_API LLM usage reference](https:/
 
 
 - SingularityBot owns SC2 observations, game-data facts, domain contexts, action-result correlation, reservations, protocol validation/translation, and the host update cadence.
-- FSM_API owns registered FSM definitions, handles, authoritative state transitions, and processing-group execution.
+- SingularityBot authors game-specific definitions through the public builder API; FSM_API owns the definition registry, reusable builder/runtime implementation, handles, authoritative transition evaluation, and processing-group execution.
 - FSM_Execution owns Hub workflow orchestration/outcomes; FSM_COS owns MicroBundle composition. Neither replaces the live SC2 frame owner.
 - A submitted SC2 action is not completion. Only correlated action results or authoritative observations resolve action facts.
 - Missing visibility is not evidence of death, safety, or completion.

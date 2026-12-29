@@ -1083,12 +1083,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         }
         // Keep the demand projection live on the shared non-opening path. The
         // session creates stable FSM_API objectives and buffers intents only;
-        // observation eligibility and exclusive submission ownership are separate
-        // follow-up gates, so legacy controllers remain the sole action owners.
-        _productionPlanSession?.SyncDemands(_productionDemands, _gameData, _actualRace);
-
-        // Keep demand projection live on the shared non-opening path. The
-        // session creates stable FSM_API objectives and buffers intents only;
         // observation eligibility and exclusive submission ownership remain
         // separate gates, so legacy controllers stay the only action owners.
         _productionPlanSession?.SyncDemands(_productionDemands, _gameData, _actualRace);
@@ -3129,7 +3123,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         var details = $"exceptionType={exception.GetType().FullName};message={exception.Message}";
         _studioEvents.Publish("lifecycle", "match.host-failed", "error", _lastGameLoop, details);
         ResetProductionPlanSession();
-        ResetProductionPlanSession();
         _unitObservationMemory.Dispose();
         if (!_writeDiagnostics)
             return;
@@ -3142,12 +3135,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         _openingTrace.Dispose();
         _workerRouteTrace.Dispose();
         _binaryTrace.Dispose();
-    }
-
-    private void ResetProductionPlanSession()
-    {
-        _productionPlanSession?.Dispose();
-        _productionPlanSession = null;
     }
 
     private void ResetProductionPlanSession()
@@ -3196,7 +3183,6 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             _baselineRecorder.Write(
                 Sc2Diagnostics.OutputDirectory,
                 _passiveBaseline ? "passive-baseline" : "active-run");
-        ResetProductionPlanSession();
         ResetProductionPlanSession();
         _unitObservationMemory.Dispose();
         _unitBehaviors.RemoveAll();

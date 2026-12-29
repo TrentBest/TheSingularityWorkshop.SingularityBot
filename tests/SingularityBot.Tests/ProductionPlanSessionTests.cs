@@ -63,6 +63,97 @@ public sealed class ProductionPlanSessionTests
         Assert.Equal(0u, session.ActionCoordinator.ReservedMinerals);
     }
 
+
+    [Fact]
+    public void Session_ReleasesIntentLatchOnlyAfterRejectedCoordinatorBatchRetires()
+    {
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData { UnitId = 151, Name = "Larva" });
+        data.Units.Add(new UnitTypeData
+        {
+            UnitId = 105, Name = "Zergling", AbilityId = 1343,
+            MineralCost = 25, FoodRequired = 0.5f
+        });
+        data.Units.Add(new UnitTypeData
+        {
+            UnitId = 89, Name = "SpawningPool", AbilityId = 1344, MineralCost = 200
+        });
+        data.Abilities.Add(new AbilityData { AbilityId = 1343, LinkName = "TrainZergling" });
+        var gameData = Sc2GameDataCatalog.Create(data);
+        using var session = new ProductionPlanSession(Sc2RaceProductionProfileCatalog.CreateDefault());
+        var plan = new ProductionPlanDefinition
+        {
+            Id = "zerg-coordinator-lifecycle",
+            Name = "Zerg coordinator lifecycle",
+            Race = "Zerg",
+            Steps = new[]
+            {
+                new ProductionStepDefinition(
+                    "zerg.zergling.v1", "Zergling", "Larva", 4, 0, 85)
+            }
+        };
+        Assert.Empty(session.PlanRuntime.AddPlan(plan));
+
+        var units = new[]
+        {
+            new Observation.UnitObservationFacts(
+                11, 151, "Larva", 1, Observation.UnitAlliance.Self,
+                Observation.UnitVisibility.Visible, 25, 25, 0, 0, 1f, 10, 10,
+                true, false, false, false, false, false, 100),
+            new Observation.UnitObservationFacts(
+                12, 151, "Larva", 1, Observation.UnitAlliance.Self,
+                Observation.UnitVisibility.Visible, 25, 25, 0, 0, 1f, 10, 10,
+                true, false, false, false, false, false, 100),
+            new Observation.UnitObservationFacts(
+                100, 89, "SpawningPool", 1, Observation.UnitAlliance.Self,
+                Observation.UnitVisibility.Visible, 200, 200, 0, 0, 1f, 11, 10,
+                true, false, false, false, false, false, 100)
+        };
+        var observation = new Observation.NormalizedObservation(
+            100, 1, units, new HashSet<ulong>())
+        {
+            Minerals = 100,
+            FoodUsed = 1,
+            FoodCap = 20
+        };
+        session.ApplyObservation(
+            observation, gameData, Race.Zerg, new BuildJobRuntime(), new HashSet<ulong>());
+        FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+        FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+
+        Assert.True(session.IntentBuffer.TryPeek(out var intent));
+        Assert.True(intent is not null);
+        Assert.True(session.PlanRuntime.TryGetStep(intent.StepId, out var step));
+        Assert.True(step.RequestPending);
+
+        Assert.True(session.ActionCoordinator.TryPrepare(
+            intent, "zerg.zergling.v1", Race.Zerg, gameData, observation,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
+            out var translation, out var reason), reason);
+        Assert.True(session.SubmissionRouter.RegisterPreparedBatch(intent.StepId, translation));
+        Assert.True(session.IntentBuffer.MarkSubmitted(intent.StepId));
+        Assert.True(session.SubmissionRouter.MarkSubmitted(intent.StepId, session.ActionCoordinator));
+
+        var rejected = new ResponseAction();
+        for (var index = 0; index < translation.Actions.Count; index++)
+            rejected.Result.Add(ActionResult.Error);
+        Assert.Equal(
+            translation.Actions.Count,
+            session.SubmissionRouter.ResolveActionResults(
+                translation.Actions, rejected, session.ActionCoordinator));
+
+        // The result callback records evidence; FSM_API remains the lifecycle
+        // authority and retires the batch on its next single group update.
+        Assert.Equal(0, session.ReconcileTerminalCoordinatorIntents());
+        FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+        Assert.Equal(1, session.ReconcileTerminalCoordinatorIntents());
+        Assert.False(step.RequestPending);
+        Assert.Equal(0, session.IntentBuffer.Count);
+        Assert.Equal(0, session.SubmissionRouter.PendingRouteCount);
+        Assert.Equal(ProductionActionBatchStatus.Rejected,
+            Assert.Single(session.ActionCoordinator.Diagnostics).Status);
+    }
+
     [Fact]
     public void Session_DisposeRetiresPlanContextsAndClearsBufferedIntents()
     {

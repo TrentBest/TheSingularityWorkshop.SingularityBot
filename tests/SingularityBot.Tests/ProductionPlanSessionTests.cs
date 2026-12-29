@@ -1,6 +1,7 @@
 using SC2APIProtocol;
 using SingularityBot.Behavior;
 using FsmApi = SingularityBot.Behavior.BotFsmApi;
+using Observation = global::SingularityBot.Observation;
 using Xunit;
 
 namespace SingularityBot.Tests;
@@ -31,14 +32,14 @@ public sealed class ProductionPlanSessionTests
 
         // Reconciliation derives producer, prerequisite, count and resource
         // eligibility from the normalized SC2 observation and race profile.
-        var observation = new SingularityBot.Observation.NormalizedObservation(
+        var observation = new Observation.NormalizedObservation(
             10, 1,
             new[]
             {
-                new SingularityBot.Observation.UnitObservationFacts(
+                new Observation.UnitObservationFacts(
                     1, 21, "Barracks", 1,
-                    SingularityBot.Observation.UnitAlliance.Self,
-                    SingularityBot.Observation.UnitVisibility.Visible,
+                    Observation.UnitAlliance.Self,
+                    Observation.UnitVisibility.Visible,
                     1000, 1000, 0, 0, 1f, 10, 10, true, false, false,
                     false, false, false, 10)
             },
@@ -74,14 +75,14 @@ public sealed class ProductionPlanSessionTests
         var session = new ProductionPlanSession(Sc2RaceProductionProfileCatalog.CreateDefault());
         session.SyncDemands(demands, gameData, Race.Terran);
         Assert.True(session.PlanRuntime.TryGetStep(ProductionDemandPlanAdapter.GetStepId(48), out var step));
-        var observation = new SingularityBot.Observation.NormalizedObservation(
+        var observation = new Observation.NormalizedObservation(
             10, 1,
             new[]
             {
-                new SingularityBot.Observation.UnitObservationFacts(
+                new Observation.UnitObservationFacts(
                     1, 21, "Barracks", 1,
-                    SingularityBot.Observation.UnitAlliance.Self,
-                    SingularityBot.Observation.UnitVisibility.Visible,
+                    Observation.UnitAlliance.Self,
+                    Observation.UnitVisibility.Visible,
                     1000, 1000, 0, 0, 1f, 10, 10, true, false, false,
                     false, false, false, 10)
             },

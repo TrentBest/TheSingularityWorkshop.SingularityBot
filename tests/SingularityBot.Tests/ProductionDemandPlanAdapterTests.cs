@@ -17,6 +17,66 @@ public sealed class ProductionDemandPlanAdapterTests
     }
 
     [Fact]
+    public void CompositionGoalProjectorResolvesNamesAndAtomicallyReplacesItsSource()
+    {
+        var (gameData, ledger) = CreateTerranFixture();
+        Assert.True(ledger.SetSource("doctrine:enemy-force", new Sc2UnitFacts(48, "Marine", 560, 50, 0, 1, 0), 5, 85));
+        var goal = new CompositionGoalDefinition
+        {
+            GoalId = "primary-force",
+            Units = new[]
+            {
+                new CompositionUnitTarget("Marine", 20),
+                new CompositionUnitTarget("Barracks", 2)
+            }
+        };
+
+        var errors = CompositionGoalDemandProjector.Apply(goal, gameData, ledger, priority: 60);
+
+        Assert.Empty(errors);
+        var snapshot = ledger.Snapshot();
+        Assert.Equal(25, snapshot[48].DesiredCount);
+        Assert.Equal(85, snapshot[48].Priority);
+        Assert.Equal(2, snapshot[21].DesiredCount);
+    }
+
+    [Fact]
+    public void CompositionGoalProjectorRejectsUnknownUnitWithoutReplacingPriorSource()
+    {
+        var (gameData, ledger) = CreateTerranFixture();
+        Assert.True(ledger.SetSource(CompositionGoalDemandProjector.SourceId,
+            new Sc2UnitFacts(48, "Marine", 560, 50, 0, 1, 0), 20));
+        var goal = new CompositionGoalDefinition
+        {
+            Units = new[] { new CompositionUnitTarget("UnknownUnit", 10) }
+        };
+
+        var errors = CompositionGoalDemandProjector.Apply(goal, gameData, ledger);
+
+        Assert.NotEmpty(errors);
+        Assert.Equal(20, ledger.Snapshot()[48].DesiredCount);
+    }
+
+    [Fact]
+    public void CompositionGoalProjectorRejectsAmbiguousUnitNames()
+    {
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData { UnitId = 48, Name = "Marine", AbilityId = 560, MineralCost = 50 });
+        data.Units.Add(new UnitTypeData { UnitId = 999, Name = "Marine", AbilityId = 561, MineralCost = 50 });
+        var gameData = Sc2GameDataCatalog.Create(data);
+        var ledger = new ProductionDemandLedger();
+        var goal = new CompositionGoalDefinition
+        {
+            Units = new[] { new CompositionUnitTarget("Marine", 10) }
+        };
+
+        var errors = CompositionGoalDemandProjector.Apply(goal, gameData, ledger);
+
+        Assert.NotEmpty(errors);
+        Assert.Empty(ledger.Snapshot());
+    }
+
+    [Fact]
     public void Apply_CreatesStableUnitObjectiveAndUpdatesItWithoutReplacingContext()
     {
         var (gameData, ledger) = CreateTerranFixture();

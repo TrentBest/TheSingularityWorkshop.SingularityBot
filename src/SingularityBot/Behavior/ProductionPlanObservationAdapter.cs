@@ -11,7 +11,13 @@ namespace SingularityBot.Behavior;
 public sealed record ProductionObservationRule(
     string Target,
     string Producer,
-    IReadOnlyList<string>? PrerequisiteStructures = null);
+    IReadOnlyList<string>? PrerequisiteStructures = null,
+    IReadOnlyList<string>? AdditionalProducerUnits = null,
+    bool RequiresPoweredProducer = false)
+{
+    public IReadOnlyList<string> ProducerUnitNames =>
+        new[] { Producer }.Concat(AdditionalProducerUnits ?? Array.Empty<string>()).ToArray();
+}
 
 /// <summary>
 /// Reconciles named production objectives against the current observation,
@@ -152,16 +158,27 @@ public sealed class ProductionPlanObservationAdapter
             // Keep producer readiness distinct from prerequisite evidence so a
             // plan cannot train from a partially constructed producer even if
             // its author omits that producer from the prerequisite list.
-            var producers = liveSelf.Where(unit =>
-                unit.BuildProgress >= 1f &&
-                unit.UnitKind.Equals(definition.Producer, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var hasRule = rules.TryGetValue(target.Name, out var rule);
+            var producerNames = hasRule
+                ? rule!.ProducerUnitNames
+                : Array.Empty<string>();
+            var producerMatchesRule = producerNames.Contains(
+                definition.Producer, StringComparer.OrdinalIgnoreCase);
+            var producers = producerMatchesRule
+                ? liveSelf.Where(unit =>
+                    unit.BuildProgress >= 1f &&
+                    producerNames.Contains(unit.UnitKind, StringComparer.OrdinalIgnoreCase) &&
+                    (!rule!.RequiresPoweredProducer ||
+                     (unit.HasPowerEvidence && unit.IsPowered))).ToArray()
+                : Array.Empty<UnitObservationFacts>();
             var producerAvailable = definition.Lane == ProductionLane.Buildings
                 ? producers.Any(unit => !unit.HasCargo && !unavailableProducerTags.Contains(unit.Tag))
                 : producers.Any(unit => !unit.HasOrders && !unavailableProducerTags.Contains(unit.Tag));
 
-            var prerequisitesSatisfied = rules.TryGetValue(target.Name, out var rule) &&
-                string.Equals(rule.Producer, definition.Producer, StringComparison.OrdinalIgnoreCase) &&
-                (rule.PrerequisiteStructures ?? Array.Empty<string>()).All(prerequisite =>
+            // A power-gated profile requires positive per-producer power evidence.
+            // Missing capture, unknown power, or an unpowered producer is not eligible.
+            var prerequisitesSatisfied = hasRule && producerMatchesRule &&
+                (rule!.PrerequisiteStructures ?? Array.Empty<string>()).All(prerequisite =>
                     liveSelf.Any(unit =>
                         unit.UnitKind.Equals(prerequisite, StringComparison.OrdinalIgnoreCase) &&
                         unit.BuildProgress >= 1f));

@@ -49,6 +49,7 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.CiAi
           ref: development
           path: dependencies/FSM_Execution/ci-ai
+          submodules: recursive
       - name: Check out FSM_UserIO development source
         uses: actions/checkout@v4
         with:

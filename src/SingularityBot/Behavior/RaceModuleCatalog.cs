@@ -24,6 +24,13 @@ public sealed record RaceModuleDescriptor(
 
     public bool CanIssueGameplayActions =>
         ExecutionMode is RaceModuleExecutionMode.LegacyTerranRuntime or RaceModuleExecutionMode.ExperimentalOpener;
+
+    /// <summary>
+    /// True only when this race has a complete shared-host implementation.
+    /// Experimental opener modules are executable only through their bounded opener.
+    /// </summary>
+    public bool CanEnterSharedHostPath =>
+        ExecutionMode == RaceModuleExecutionMode.LegacyTerranRuntime;
 }
 
 /// <summary>

@@ -422,6 +422,45 @@ public sealed class ZergExpansionScoutControllerTests
         Assert.Equal(original.Target, retained.Target);
     }
 
+
+    [Fact]
+    public void Advance_AssignsZerglingOnlyToFriendlyGroundScoutJobs()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Zergling", 12, 12, 35, 35));
+
+        var action = Assert.Single(controller.Advance(observation, Map())).ActionRaw.UnitCommand;
+
+        Assert.Equal(16, action.AbilityId);
+        Assert.Equal(7ul, Assert.Single(action.UnitTags));
+        var assigned = Assert.Single(controller.Catalog.Jobs.Where(job =>
+            job.AssignedUnitTag == 7));
+        Assert.Contains(assigned.Kind, new[] { "NaturalSearch", "SectorSweep" });
+        Assert.Contains(assigned.Side, new[] { ScoutJobSide.Bot, ScoutJobSide.Neutral });
+        Assert.True(assigned.RequiredCapabilities.HasFlag(ScoutUnitCapability.Ground));
+        Assert.DoesNotContain(assigned.Kind, new[] { "OpeningTransit", "OpeningSectorSweep", "OpponentStart" });
+    }
+
+    [Fact]
+    public void Advance_RetreatsZerglingAtOrBelowHalfHealthAndRequeuesItsScoutJob()
+    {
+        var controller = new ZergExpansionScoutController(16);
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Zergling", 40, 40, 17, 35));
+
+        var action = Assert.Single(controller.Advance(observation, Map())).ActionRaw.UnitCommand;
+
+        Assert.Equal(16, action.AbilityId);
+        Assert.Equal(7ul, Assert.Single(action.UnitTags));
+        Assert.Equal(10f, action.TargetWorldSpacePos.X);
+        Assert.Equal(10f, action.TargetWorldSpacePos.Y);
+        Assert.DoesNotContain(controller.Catalog.Jobs, job =>
+            job.AssignedUnitTag == 7 && job.State is ScoutJobState.Reserved or ScoutJobState.InProgress);
+    }
+
     private static SpatialMap Map()=>new(new MapBounds(0,0,100,100),new MapPoint(10,10),new MapPoint(90,90));
     private static NormalizedObservation Observation(params UnitObservationFacts[] units)=>new(100,1,units,new HashSet<ulong>());
     private static UnitObservationFacts Mineral(ulong tag,float x,float y)=>Unit(tag,"MineralField750",x,y,0,0,UnitAlliance.Neutral);

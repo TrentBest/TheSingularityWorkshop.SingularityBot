@@ -89,7 +89,11 @@ public sealed class ProductionPlanSession : IDisposable
         var rules = raceProfiles.ToDictionary(
             profile => profile.TargetUnit,
             profile => new ProductionObservationRule(
-                profile.TargetUnit, profile.ProducerUnit, profile.RequiredCompletedUnits),
+                profile.TargetUnit,
+                profile.ProducerUnit,
+                profile.RequiredCompletedUnits,
+                profile.AdditionalProducerUnits,
+                profile.RequiresPoweredProducer),
             StringComparer.OrdinalIgnoreCase);
         var unitsPerOrder = raceProfiles.ToDictionary(
             profile => profile.TargetUnit,

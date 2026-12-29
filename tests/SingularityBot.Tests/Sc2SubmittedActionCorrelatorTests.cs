@@ -19,6 +19,15 @@ public sealed class Sc2SubmittedActionCorrelatorTests
     }
 
     [Fact]
+    public void DoesNotGuessWhenTheSameActionInstanceAppearsInMultipleSubmissionSlots()
+    {
+        var duplicated = BuildAction(319, 7);
+
+        Assert.Equal(-1, Sc2SubmittedActionCorrelator.FindSubmittedActionIndex(
+            new[] { duplicated, duplicated }, duplicated));
+    }
+
+    [Fact]
     public void MatchesCopiedActionByCompleteUnitCommandIdentity()
     {
         var submitted = BuildAction(319, 7);

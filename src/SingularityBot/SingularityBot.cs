@@ -531,8 +531,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         uint playerId,
         string opponentId)
     {
-        // A bot instance may be reused by a host. Never carry a query assembled
-        // for the previous match into the next match's callback stream.
+        // A bot instance may be reused by a host. Retire every callback route and
+        // query assembled for the previous match before accepting the new match's
+        // action-result stream.
+        _actionResultRoutes.Clear();
         _pendingQuery = null;
         _openingRally.Reset();
         _openingSpray.Reset();

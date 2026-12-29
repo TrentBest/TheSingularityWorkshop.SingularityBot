@@ -76,7 +76,7 @@ public sealed class ProductionActionCoordinatorTests
             new ProductionIntent("three-lings", "Zergling", "Larva", 80, 6),
             "zerg.zergling.v1", Race.Zerg, GameData(),
             Observation(150, 10, 20, 1, 2, 3),
-            new HashSet<ulong>(), false, null,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out var translation, out var reason), reason);
 
         Assert.Equal(3, translation.Actions.Count);
@@ -117,11 +117,11 @@ public sealed class ProductionActionCoordinatorTests
 
         Assert.True(coordinator.TryPrepare(
             first, "zerg.zergling.v1", Race.Zerg, GameData(), observation,
-            new HashSet<ulong>(), false, null, out var firstTranslation, out var firstReason), firstReason);
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null, out var firstTranslation, out var firstReason), firstReason);
         Assert.Equal(2, firstTranslation.Actions.Count);
         Assert.True(coordinator.TryPrepare(
             second, "zerg.zergling.v1", Race.Zerg, GameData(), observation,
-            new HashSet<ulong>(), false, null, out var secondTranslation, out var secondReason), secondReason);
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null, out var secondTranslation, out var secondReason), secondReason);
 
         Assert.Single(secondTranslation.Actions);
         Assert.Equal(new ulong[] { 3 }, secondTranslation.ProducerTags);
@@ -140,25 +140,47 @@ public sealed class ProductionActionCoordinatorTests
         Assert.False(coordinator.TryPrepare(
             new ProductionIntent("opener", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(), observation,
-            new HashSet<ulong>(), true, null, out _, out var openerReason));
+            new HashSet<ulong>(), ProductionActionOwnership.ActiveOpener, null, out _, out var openerReason));
         Assert.Contains("active opener", openerReason);
 
         Assert.False(coordinator.TryPrepare(
             new ProductionIntent("wrong-race", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Terran, GameData(), observation,
-            new HashSet<ulong>(), false, null, out _, out var raceReason));
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null, out _, out var raceReason));
         Assert.Contains("requires race", raceReason);
 
         Assert.False(coordinator.TryPrepare(
             new ProductionIntent("building", "Zergling", "Larva", 80, 2, Lane: ProductionLane.Buildings),
             "zerg.zergling.v1", Race.Zerg, GameData(), observation,
-            new HashSet<ulong>(), false, null, out _, out var buildingReason));
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null, out _, out var buildingReason));
         Assert.Contains("Building-lane", buildingReason);
         Assert.Equal(ProductionActionBatchStatus.Blocked, coordinator.Diagnostics.Last().Status);
         Assert.Contains("Building-lane", coordinator.Diagnostics.Last().Diagnostic);
         Assert.Equal(0u, coordinator.ReservedMinerals);
     }
 
+
+    [Fact]
+    public void Prepare_RejectsWhileLegacyControllersStillOwnTheProductionLane()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        var groupId = BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+        var baselineHandles = TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId);
+
+        var prepared = coordinator.TryPrepare(
+            new ProductionIntent("legacy-owned", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 71),
+            new HashSet<ulong>(), ProductionActionOwnership.LegacyControllers, null,
+            out _, out var reason);
+
+        Assert.False(prepared);
+        Assert.Contains("Legacy production controllers", reason);
+        Assert.False(ledger.IsReserved(71));
+        Assert.Equal(baselineHandles, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+    }
 
     [Fact]
     public void ReconcileObservedOrder_ResolvesUnknownAcceptanceWithoutReleasingEarly()
@@ -173,7 +195,7 @@ public sealed class ProductionActionCoordinatorTests
             new ProductionIntent("observed-ling", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(),
             Observation(50, 10, 20, 7),
-            new HashSet<ulong>(), false, null,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out _, out var reason), reason);
         Assert.Equal(baselineHandles + 1, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
         Assert.True(MarkSubmittedAndTick(coordinator, "observed-ling"));
@@ -206,7 +228,7 @@ public sealed class ProductionActionCoordinatorTests
             new ProductionIntent("early-result", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(),
             Observation(50, 10, 20, 61),
-            new HashSet<ulong>(), false, null,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out _, out var reason), reason);
 
         // The host can receive an action result after OnFrame returns but before
@@ -242,7 +264,7 @@ public sealed class ProductionActionCoordinatorTests
             new ProductionIntent("early-observation", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(),
             Observation(50, 10, 20, 62),
-            new HashSet<ulong>(), false, null,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out _, out var reason), reason);
 
         Assert.True(coordinator.MarkSubmitted("early-observation"));
@@ -267,7 +289,7 @@ public sealed class ProductionActionCoordinatorTests
             new ProductionIntent("snapshot-ling", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(),
             Observation(50, 10, 20, 9),
-            new HashSet<ulong>(), false, null,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out _, out var reason), reason);
 
         var diagnostics = coordinator.Diagnostics;
@@ -296,13 +318,13 @@ public sealed class ProductionActionCoordinatorTests
         Assert.False(coordinator.TryPrepare(
             new ProductionIntent("blocked", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(), observation,
-            new HashSet<ulong>(), true, null, out _, out _));
+            new HashSet<ulong>(), ProductionActionOwnership.ActiveOpener, null, out _, out _));
         Assert.Equal(baselineHandles, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
 
         Assert.True(coordinator.TryPrepare(
             new ProductionIntent("clear-me", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(), observation,
-            new HashSet<ulong>(), false, null, out _, out var reason), reason);
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null, out _, out var reason), reason);
         Assert.Equal(baselineHandles + 1, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
         coordinator.Clear();
         Assert.Equal(baselineHandles, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
@@ -312,14 +334,14 @@ public sealed class ProductionActionCoordinatorTests
         Assert.True(coordinator.TryPrepare(
             new ProductionIntent("dispose-me", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(), observation,
-            new HashSet<ulong>(), false, null, out _, out reason), reason);
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null, out _, out reason), reason);
         Assert.Equal(baselineHandles + 1, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
         coordinator.Dispose();
         Assert.Equal(baselineHandles, TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
         Assert.Throws<ObjectDisposedException>(() => coordinator.TryPrepare(
             new ProductionIntent("after-dispose", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(), observation,
-            new HashSet<ulong>(), false, null, out _, out _));
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null, out _, out _));
     }
 
     private static bool MarkSubmittedAndTick(ProductionActionCoordinator coordinator, string stepId)
@@ -404,7 +426,7 @@ public sealed class ProductionActionCoordinatorTests
             new ProductionIntent("accepted-pair", "Zergling", "Larva", 80, 4),
             "zerg.zergling.v1", Race.Zerg, GameData(),
             Observation(100, 10, 20, 11, 12),
-            new HashSet<ulong>(), false, null,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out var translation, out var reason), reason);
         Assert.Equal(2, translation.Actions.Count);
         Assert.True(MarkSubmittedAndTick(coordinator, "accepted-pair"));
@@ -446,7 +468,7 @@ public sealed class ProductionActionCoordinatorTests
             new ProductionIntent("result-order", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(),
             Observation(50, 10, 20, 21),
-            new HashSet<ulong>(), false, null,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out _, out var reason), reason);
 
         Assert.False(ResolveActionResultAndTick(coordinator, 
@@ -481,7 +503,7 @@ public sealed class ProductionActionCoordinatorTests
             new ProductionIntent("reject-late", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(),
             Observation(50, 10, 20, 41),
-            new HashSet<ulong>(), false, null,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out _, out var reason), reason);
         Assert.Equal(baselineHandles + 1,
             TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
@@ -522,7 +544,7 @@ public sealed class ProductionActionCoordinatorTests
             new ProductionIntent("reverse-order", "Zergling", "Larva", 80, 4),
             "zerg.zergling.v1", Race.Zerg, GameData(),
             Observation(100, 10, 20, 51, 52),
-            new HashSet<ulong>(), false, null,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out var translation, out var reason), reason);
         Assert.Equal(2, translation.Actions.Count);
         Assert.True(MarkSubmittedAndTick(coordinator, "reverse-order"));

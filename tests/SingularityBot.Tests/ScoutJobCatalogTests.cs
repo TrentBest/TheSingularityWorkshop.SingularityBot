@@ -139,4 +139,28 @@ public sealed class ScoutJobCatalogTests
         Assert.Equal(120u, job.LastVerifiedGameLoop);
         Assert.Equal(ScoutJobState.Available, job.State);
     }
+    [Fact]
+    public void Reserve_IsExclusiveAndCannotBeStolenOrReopenedAfterDispatch()
+    {
+        var catalog = new ScoutJobCatalog();
+        catalog.Open("sector:1", "SectorSweep", new MapPoint(10, 20),
+            ScoutJobSide.Bot, "NW", 1);
+
+        Assert.True(catalog.Reserve("sector:1", 7));
+        Assert.True(catalog.Reserve("sector:1", 7)); // idempotent for owner
+        Assert.False(catalog.Reserve("sector:1", 8));
+
+        var reserved = Assert.Single(catalog.Jobs);
+        Assert.Equal(ScoutJobState.Reserved, reserved.State);
+        Assert.Equal(7ul, reserved.AssignedUnitTag);
+
+        Assert.True(catalog.Begin("sector:1", 7));
+        Assert.False(catalog.Reserve("sector:1", 7));
+        Assert.False(catalog.Reserve("sector:1", 8));
+
+        var inProgress = Assert.Single(catalog.Jobs);
+        Assert.Equal(ScoutJobState.InProgress, inProgress.State);
+        Assert.Equal(7ul, inProgress.AssignedUnitTag);
+    }
+
 }

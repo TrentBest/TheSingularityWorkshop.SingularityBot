@@ -94,6 +94,32 @@ public sealed class ProductionActionSubmissionRouterTests
     }
 
     [Fact]
+    public void FrameObservationEntryPointReconcilesEveryMatchingSubmittedProducer()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+        var router = new ProductionActionSubmissionRouter();
+        var observation = CreateObservation(100, 10, 20, 31, 32);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("frame-reconcile", "Zergling", "Larva", 80, 4),
+            "zerg.zergling.v1", Race.Zerg, GameData(), observation,
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
+            out var translation, out var reason), reason);
+        Assert.True(router.RegisterPreparedBatch("frame-reconcile", translation));
+        Assert.True(router.MarkSubmitted("frame-reconcile", coordinator));
+
+        var observed = AddObservedOrder(
+            AddObservedOrder(observation, 31, 1343), 32, 1343);
+        Assert.Equal(2, router.ReconcileObservedOrders(observed, coordinator));
+        Assert.Equal(0, router.PendingRouteCount);
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.False(ledger.IsReserved(31));
+        Assert.False(ledger.IsReserved(32));
+    }
+
+    [Fact]
     public void ObservationDoesNotResolveWrongAbilityEnemyHiddenOrDeadProducer()
     {
         var ledger = new ProductionProducerReservationLedger();

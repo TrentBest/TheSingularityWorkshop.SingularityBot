@@ -42,6 +42,7 @@ public sealed class ProductionPlanSession : IDisposable
     public ProductionIntentBuffer IntentBuffer { get; }
     public ProductionProducerReservationLedger ProducerReservations { get; }
     public ProductionActionCoordinator ActionCoordinator { get; }
+    public ProductionActionSubmissionRouter SubmissionRouter { get; } = new();
 
     /// <summary>
     /// Synchronizes strategic demand into stable FSM_API objectives. This only
@@ -117,6 +118,7 @@ public sealed class ProductionPlanSession : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        SubmissionRouter.Clear();
         ActionCoordinator.Dispose();
         IntentBuffer.Clear();
         PlanRuntime.Dispose();

@@ -50,7 +50,8 @@ public sealed class Sc2TerranRosterProductionController
         NormalizedObservation observation,
         ResponseObservation rawObservation,
         Sc2GameDataCatalog gameData,
-        uint reservedMinerals = 0)
+        uint reservedMinerals = 0,
+        IReadOnlySet<ulong>? unavailableProducerTags = null)
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(gameData);
@@ -63,7 +64,9 @@ public sealed class Sc2TerranRosterProductionController
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
             !observation.DeadUnitTags.Contains(unit.Tag)).ToArray();
 
+        unavailableProducerTags ??= new HashSet<ulong>();
         foreach (var producer in visibleSelf.Where(unit =>
+                     !unavailableProducerTags.Contains(unit.Tag) &&
                      unit.BuildProgress >= 1f && unit.HasPosition &&
                      (unit.UnitKind.Equals("Barracks", StringComparison.OrdinalIgnoreCase) ||
                       unit.UnitKind.Equals("Factory", StringComparison.OrdinalIgnoreCase) ||

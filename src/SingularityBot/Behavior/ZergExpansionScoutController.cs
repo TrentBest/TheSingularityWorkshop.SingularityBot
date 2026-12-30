@@ -149,7 +149,7 @@ public sealed class ZergExpansionScoutController
                 candidates = candidates.Where(candidate =>
                     candidate.Kind is not ("OpeningTransit" or "OpeningSectorSweep" or "OpponentStart") &&
                     candidate.Side is ScoutJobSide.Bot or ScoutJobSide.Neutral &&
-                    !observation.Units.Any(enemy => enemy.Alliance != UnitAlliance.Self &&
+                    !observation.Units.Any(enemy => enemy.Alliance == UnitAlliance.Enemy &&
                         enemy.IsLiveVisible && enemy.HasPosition &&
                         DistanceSquared(candidate.Target.X, candidate.Target.Y,
                             enemy.PositionX, enemy.PositionY) <= 144f))

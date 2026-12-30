@@ -40,7 +40,9 @@ public sealed class ZergOverlordCreepScreenController
 
     public bool HasPendingAction => _pendingKind != PendingKind.None;
 
-    public IReadOnlyList<SC2APIProtocol.Action> Advance(NormalizedObservation observation)
+    public IReadOnlyList<SC2APIProtocol.Action> Advance(
+        NormalizedObservation observation,
+        IReadOnlySet<ulong>? excludedUnitTags = null)
     {
         ArgumentNullException.ThrowIfNull(observation);
         _lastGameLoop = observation.GameLoop;
@@ -51,6 +53,7 @@ public sealed class ZergOverlordCreepScreenController
             .ToArray();
         var overlords = friendlies
             .Where(unit => unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase))
+            .Where(unit => excludedUnitTags is null || !excludedUnitTags.Contains(unit.Tag))
             .OrderBy(unit => unit.Tag)
             .ToArray();
 

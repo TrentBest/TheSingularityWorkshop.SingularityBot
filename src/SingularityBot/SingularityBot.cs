@@ -1139,7 +1139,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             if (_zergExtractorReservedBuilderTag != 0 &&
                 (_zergExtractor?.BuilderTag is null || _zergExtractor.ExtractorTag is not null))
             {
-                _workerAssignments.Unreserve(_zergExtractorReservedBuilderTag);
+                if (_zergExtractor?.ExtractorTag is not null)
+                    _workerAssignments.RetireReservation(_zergExtractorReservedBuilderTag);
+                // A missing/dead/morphed builder has already been retired by
+                // Reconcile; do not restore a mineral route for a consumed Drone.
                 _zergExtractorReservedBuilderTag = 0;
             }
 

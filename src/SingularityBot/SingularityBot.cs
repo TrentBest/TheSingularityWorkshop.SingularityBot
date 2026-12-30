@@ -134,6 +134,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private readonly WorkerResourceAssignmentPlanner _workerAssignments = new();
     private readonly ZergGasWorkerAssignmentController _zergGasWorkers = new();
     private ZergExpansionScoutController _zergExpansionScout;
+    private ZergOverlordCreepScreenController _zergOverlordCreepScreen;
     private readonly WorkerScoutCoordinator _workerScoutCoordinator = new();
     private readonly Sc2WorkerProgressWatchdog _workerProgressWatchdog = new();
     private Sc2GameDataCatalog _gameData;
@@ -627,6 +628,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         _zergExpansionScout = _actualRace == Race.Zerg && _gameData.MoveAbilityId is > 0
             ? new ZergExpansionScoutController(_gameData.MoveAbilityId.Value)
             : null;
+        _zergOverlordCreepScreen = _actualRace == Race.Zerg &&
+            _gameData.MoveAbilityId is > 0 && _gameData.GenerateCreepAbilityId is > 0
+                ? new ZergOverlordCreepScreenController(
+                    _gameData.MoveAbilityId.Value, _gameData.GenerateCreepAbilityId.Value)
+                : null;
         if (_compositionGoal is not null)
         {
             var compositionErrors = CompositionGoalDemandProjector.Apply(
@@ -1081,6 +1087,37 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     });
             }
             raceActions.AddRange(zergScoutActions);
+
+            // Do not let the creep-screen controller issue a second command to
+            // an Overlord that the scout dispatcher claimed earlier this frame.
+            // Previously observed scout orders are independently respected by
+            // the controller's order checks.
+            var scoutClaimedUnitTags = zergScoutActions
+                .Where(action => action.ActionRaw?.UnitCommand is not null)
+                .SelectMany(action => action.ActionRaw.UnitCommand.UnitTags)
+                .ToHashSet();
+            var zergCreepScreenActions = !_mimicWorkersOnly
+                ? _zergOverlordCreepScreen?.Advance(normalized, scoutClaimedUnitTags)
+                    ?? Array.Empty<SC2APIProtocol.Action>()
+                : Array.Empty<SC2APIProtocol.Action>();
+            foreach (var creepAction in zergCreepScreenActions)
+            {
+                RegisterActionResultRoute(
+                    creepAction,
+                    result =>
+                    {
+                        if (!result.HasValue)
+                        {
+                            _zergOverlordCreepScreen?.OnActionResult(null);
+                            return;
+                        }
+
+                        var creepResponse = new ResponseAction();
+                        creepResponse.Result.Add(result.Value);
+                        _zergOverlordCreepScreen?.OnActionResult(creepResponse);
+                    });
+            }
+            raceActions.AddRange(zergCreepScreenActions);
 
             // The opener branch returns before the shared scheduler below. Its FSM
             // still belongs to ProductionProcessingGroup, so advance that group

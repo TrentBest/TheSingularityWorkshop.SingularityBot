@@ -207,8 +207,9 @@ public sealed class ZergExtractorController
         if (observation.DeadUnitTags.Contains(_builderTag))
         {
             _builderTag = 0;
-            if (!IsStarted)
+            if (ExtractorTag is null)
             {
+                IsStarted = false;
                 _geyserTag = 0;
                 _actionPending = false;
                 _actionAccepted = false;

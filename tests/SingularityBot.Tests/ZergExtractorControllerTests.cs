@@ -21,6 +21,7 @@ public sealed class ZergExtractorControllerTests
         Assert.Equal(7ul, Assert.Single(action.ActionRaw.UnitCommand.UnitTags));
         Assert.Equal(100ul, action.ActionRaw.UnitCommand.TargetUnitTag);
         Assert.Equal("ExtractorBuildSubmitted", controller.State);
+        Assert.Equal(7ul, controller.BuilderTag);
 
         var accepted = new ResponseAction();
         accepted.Result.Add(ActionResult.Success);

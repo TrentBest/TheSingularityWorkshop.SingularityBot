@@ -143,7 +143,6 @@ public sealed class ZergExpansionScoutController
             // Retrieve the full eligible queue before applying territorial
             // policy. Filtering only the single top candidate can hide a valid
             // lower-priority job behind an ineligible opponent-side objective.
-            var isZergling = scout.UnitKind.Equals("Zergling", StringComparison.OrdinalIgnoreCase);
             var candidates = _catalog.HighestPriority(
                 isOverlord || isZergling ? ScoutJobScope.EntireMap : ScoutJobScope.OpponentsSide,
                 profile, int.MaxValue);

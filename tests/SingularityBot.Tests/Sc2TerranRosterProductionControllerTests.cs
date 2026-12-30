@@ -28,6 +28,38 @@ public sealed class Sc2TerranRosterProductionControllerTests
         Assert.False(pending.Contains(producerTag));
     }
 
+
+    [Fact]
+    public void TryCreateAction_AcceptsUnavailableProducerOwnershipSet()
+    {
+        var controller = new Sc2TerranRosterProductionController();
+        var observation = new SingularityBot.Observation.NormalizedObservation(
+            100, 1,
+            new[]
+            {
+                new SingularityBot.Observation.UnitObservationFacts(
+                    44, 21, "Barracks", 1, SingularityBot.Observation.UnitAlliance.Self,
+                    SingularityBot.Observation.UnitVisibility.Visible,
+                    150, 150, 0, 0, 1f, 10, 10, true, false, false,
+                    false, false, false, 100)
+            },
+            new HashSet<ulong>())
+        {
+            Minerals = 500,
+            FoodUsed = 1,
+            FoodCap = 10
+        };
+
+        var action = controller.TryCreateAction(
+            observation,
+            rawObservation: null!,
+            Sc2GameDataCatalog.Create(new ResponseData()),
+            unavailableProducerTags: new HashSet<ulong> { 44 });
+
+        Assert.Null(action);
+        Assert.Equal("no-specialist-production-needed", controller.LastDecision);
+    }
+
     private static SC2APIProtocol.Action CreateAction(ulong producerTag, int abilityId) => new()
     {
         ActionRaw = new ActionRaw

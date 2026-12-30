@@ -30,9 +30,8 @@ public sealed class Sc2TerranRosterProductionControllerTests
 
 
     [Fact]
-    public void TryCreateAction_AcceptsUnavailableProducerOwnershipSet()
+    public void TryCreateAction_SkipsProducerOwnedByAnotherCommandLane()
     {
-        var controller = new Sc2TerranRosterProductionController();
         var observation = new SingularityBot.Observation.NormalizedObservation(
             100, 1,
             new[]
@@ -49,15 +48,35 @@ public sealed class Sc2TerranRosterProductionControllerTests
             FoodUsed = 1,
             FoodCap = 10
         };
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData { UnitId = 21, Name = "Barracks", AbilityId = 321, MineralCost = 150 });
+        data.Units.Add(new UnitTypeData { UnitId = 49, Name = "Reaper", AbilityId = 560, MineralCost = 50, FoodRequired = 1 });
+        data.Abilities.Add(new AbilityData { AbilityId = 560, LinkName = "TrainReaper" });
+        var gameData = Sc2GameDataCatalog.Create(data);
+        var rawObservation = new ResponseObservation
+        {
+            Observation = new Observation
+            {
+                RawData = new ObservationRaw
+                {
+                    Units = { new SC2APIProtocol.Unit { Tag = 44, UnitType = 21 } }
+                }
+            }
+        };
 
-        var action = controller.TryCreateAction(
-            observation,
-            rawObservation: null!,
-            Sc2GameDataCatalog.Create(new ResponseData()),
+        var availableController = new Sc2TerranRosterProductionController();
+        var availableAction = availableController.TryCreateAction(
+            observation, rawObservation, gameData);
+        Assert.NotNull(availableAction);
+        Assert.Contains("submit-Reaper", availableController.LastDecision);
+
+        var excludedController = new Sc2TerranRosterProductionController();
+        var excludedAction = excludedController.TryCreateAction(
+            observation, rawObservation, gameData,
             unavailableProducerTags: new HashSet<ulong> { 44 });
 
-        Assert.Null(action);
-        Assert.Equal("no-specialist-production-needed", controller.LastDecision);
+        Assert.Null(excludedAction);
+        Assert.Equal("no-specialist-production-needed", excludedController.LastDecision);
     }
 
     private static SC2APIProtocol.Action CreateAction(ulong producerTag, int abilityId) => new()

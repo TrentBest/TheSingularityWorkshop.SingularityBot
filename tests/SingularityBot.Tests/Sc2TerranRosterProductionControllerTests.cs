@@ -32,11 +32,11 @@ public sealed class Sc2TerranRosterProductionControllerTests
     [Fact]
     public void TryCreateAction_SkipsProducerOwnedByAnotherCommandLane()
     {
-        var observation = new SingularityBot.Observation.NormalizedObservation(
+        var observation = new global::SingularityBot.Observation.NormalizedObservation(
             100, 1,
             new[]
             {
-                new SingularityBot.Observation.UnitObservationFacts(
+                new global::SingularityBot.Observation.UnitObservationFacts(
                     44, 21, "Barracks", 1, SingularityBot.Observation.UnitAlliance.Self,
                     SingularityBot.Observation.UnitVisibility.Visible,
                     150, 150, 0, 0, 1f, 10, 10, true, false, false,
@@ -55,7 +55,7 @@ public sealed class Sc2TerranRosterProductionControllerTests
         var gameData = Sc2GameDataCatalog.Create(data);
         var rawObservation = new ResponseObservation
         {
-            Observation = new Observation
+            Observation = new SC2APIProtocol.Observation
             {
                 RawData = new ObservationRaw
                 {

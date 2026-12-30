@@ -31,6 +31,24 @@ public sealed class WorkerResourceAssignmentPlannerTests
     }
 
     [Fact]
+    public void RetireReservation_DropsSuspendedMineralRouteWithoutRestoringIt()
+    {
+        var planner = new WorkerResourceAssignmentPlanner();
+        planner.Reconcile(Snapshot(
+            Fact(1, "CommandCenter", UnitAlliance.Self, 0, 0),
+            Fact(10, "SCV", UnitAlliance.Self, 1, 0),
+            Fact(20, "MineralField750", UnitAlliance.Neutral, 5, 0)));
+
+        Assert.Equal(1, planner.Count);
+        planner.Reserve(10);
+
+        Assert.True(planner.RetireReservation(10));
+        Assert.False(planner.IsReserved(10));
+        Assert.False(planner.Unreserve(10));
+        Assert.Equal(0, planner.Count);
+    }
+
+    [Fact]
     public void ReassignsEmptyWorkerWhoseCompletedReturnOrderStillTargetsTownHall()
     {
         var planner = new WorkerResourceAssignmentPlanner();

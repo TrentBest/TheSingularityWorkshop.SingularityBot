@@ -65,7 +65,7 @@ public sealed class ZergExtractorControllerTests
         var observation = Observation(
             Unit(1, "Hatchery", 10, 10, 1500, 1500),
             Unit(7, "Drone", 12, 12, 40, 40),
-            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250));
+            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250, UnitAlliance.Neutral));
 
         Assert.Single(controller.Advance(observation, 1));
         var rejected = new ResponseAction();
@@ -85,7 +85,7 @@ public sealed class ZergExtractorControllerTests
         var observation = Observation(
             Unit(1, "Hatchery", 10, 10, 1500, 1500),
             Unit(7, "Drone", 12, 12, 40, 40),
-            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250));
+            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250, UnitAlliance.Neutral));
 
         Assert.Single(controller.Advance(observation, 1));
         controller.OnActionResult(null);
@@ -102,7 +102,7 @@ public sealed class ZergExtractorControllerTests
         var opening = Observation(
             Unit(1, "Hatchery", 10, 10, 1500, 1500),
             Unit(7, "Drone", 12, 12, 40, 40),
-            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250));
+            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250, UnitAlliance.Neutral));
         Assert.Single(controller.Advance(opening, 1));
         var accepted = new ResponseAction();
         accepted.Result.Add(ActionResult.Success);
@@ -131,7 +131,7 @@ public sealed class ZergExtractorControllerTests
         var opening = Observation(
             Unit(1, "Hatchery", 10, 10, 1500, 1500),
             Unit(7, "Drone", 12, 12, 40, 40),
-            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250));
+            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250, UnitAlliance.Neutral));
         Assert.Single(controller.Advance(opening, 1));
         var accepted = new ResponseAction();
         accepted.Result.Add(ActionResult.Success);

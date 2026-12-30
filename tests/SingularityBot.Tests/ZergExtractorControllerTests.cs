@@ -59,6 +59,93 @@ public sealed class ZergExtractorControllerTests
     }
 
     [Fact]
+    public void OnActionResult_RejectionReleasesBuilderAndAllowsRetry()
+    {
+        var controller = CreateController();
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Drone", 12, 12, 40, 40),
+            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250));
+
+        Assert.Single(controller.Advance(observation, 1));
+        var rejected = new ResponseAction();
+        rejected.Result.Add(ActionResult.NotEnoughMinerals);
+        controller.OnActionResult(rejected);
+
+        Assert.Null(controller.BuilderTag);
+        Assert.False(controller.HasPendingBuildAction);
+        Assert.False(controller.IsStarted);
+        Assert.Single(controller.Advance(observation, 1));
+    }
+
+    [Fact]
+    public void OnActionResult_MissingResultReleasesBuilderAndAllowsRetry()
+    {
+        var controller = CreateController();
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Drone", 12, 12, 40, 40),
+            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250));
+
+        Assert.Single(controller.Advance(observation, 1));
+        controller.OnActionResult(null);
+
+        Assert.Null(controller.BuilderTag);
+        Assert.False(controller.HasPendingBuildAction);
+        Assert.Single(controller.Advance(observation, 1));
+    }
+
+    [Fact]
+    public void Advance_DeadAcceptedBuilderReleasesReservationAndRetries()
+    {
+        var controller = CreateController();
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Drone", 12, 12, 40, 40),
+            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250));
+        Assert.Single(controller.Advance(opening, 1));
+        var accepted = new ResponseAction();
+        accepted.Result.Add(ActionResult.Success);
+        controller.OnActionResult(accepted);
+
+        var deadBuilder = new NormalizedObservation(
+            101, 1,
+            new[]
+            {
+                Unit(1, "Hatchery", 10, 10, 1500, 1500),
+                Unit(100, "VespeneGeyser", 14, 14, 2250, 2250, UnitAlliance.Neutral)
+            },
+            new HashSet<ulong> { 7 })
+        { Minerals = 100, Vespene = 0 };
+
+        Assert.Single(controller.Advance(deadBuilder, 1));
+        Assert.Null(controller.BuilderTag);
+        Assert.False(controller.IsStarted);
+    }
+
+    [Fact]
+    public void Advance_ObservedExtractorMorphRetiresBuilderIdentity()
+    {
+        var controller = CreateController();
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Drone", 12, 12, 40, 40),
+            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250));
+        Assert.Single(controller.Advance(opening, 1));
+        var accepted = new ResponseAction();
+        accepted.Result.Add(ActionResult.Success);
+        controller.OnActionResult(accepted);
+
+        var morph = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Extractor", 14, 14, 200, 500, buildProgress: 0.2f));
+        Assert.Empty(controller.Advance(morph, 1));
+        Assert.Null(controller.BuilderTag);
+        Assert.Equal(7ul, controller.ExtractorTag);
+        Assert.True(controller.IsStarted);
+    }
+
+    [Fact]
     public void Advance_DoesNotIssueExtractorWhenNoFreeGeyserIsVisible()
     {
         var controller = CreateController();

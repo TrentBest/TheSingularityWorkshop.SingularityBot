@@ -285,7 +285,7 @@ public sealed class ZergExpansionScoutController
             {
                 var side = ToScoutJobSide(AssessScoutSide(map, sector.Center));
                 _seedQueue.Add(($"sector:{sector.Id.Column}:{sector.Id.Row}", "SectorSweep",
-                    sector.Center, side, ScoutUnitCapability.None));
+                    sector.Center, side, ScoutUnitCapability.Ground | ScoutUnitCapability.Flyer));
             }
 
             foreach (var candidate in map.SpawnState.OpponentCandidates.Where(candidate =>
@@ -320,7 +320,7 @@ public sealed class ZergExpansionScoutController
                 var side = ToScoutJobSide(AssessScoutSide(map, stableTarget));
                 var id = $"expansion:{stableTarget.X:F0}:{stableTarget.Y:F0}";
                 OpenJob(id, "ObservedExpansion", stableTarget, side, map,
-                    observation.GameLoop, ScoutUnitCapability.None);
+                    observation.GameLoop, ScoutUnitCapability.Ground | ScoutUnitCapability.Flyer);
             }
         }
     }

@@ -135,6 +135,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private readonly ZergGasWorkerAssignmentController _zergGasWorkers = new();
     private ZergExpansionScoutController _zergExpansionScout;
     private ZergOverlordCreepScreenController _zergOverlordCreepScreen;
+    private ZergExtractorController _zergExtractor;
     private readonly WorkerScoutCoordinator _workerScoutCoordinator = new();
     private readonly Sc2WorkerProgressWatchdog _workerProgressWatchdog = new();
     private Sc2GameDataCatalog _gameData;
@@ -633,6 +634,27 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 ? new ZergOverlordCreepScreenController(
                     _gameData.MoveAbilityId.Value, _gameData.GenerateCreepAbilityId.Value)
                 : null;
+        _zergExtractor = null;
+        if (_actualRace == Race.Zerg &&
+            _gameData.TryGetUniqueUnit("Drone", out var extractorDroneFacts) &&
+            _gameData.TryGetUniqueUnit("Extractor", out var extractorFacts) &&
+            _gameData.TryGetAbility(extractorFacts.AbilityId, out var extractorBuildAbility) &&
+            extractorBuildAbility.IsBuilding)
+        {
+            var interruptibleGatherAbilityIds = _gameData.FindAbilities("Harvest_Gather")
+                .Concat(_gameData.FindAbilities("Harvest_Return"))
+                .Where(ability => ability.LinkIndex == 0)
+                .Select(ability => ability.AbilityId)
+                .Where(abilityId => abilityId > 0)
+                .ToHashSet();
+            _zergExtractor = new ZergExtractorController(
+                extractorDroneFacts, extractorFacts, extractorBuildAbility,
+                interruptibleGatherAbilityIds);
+        }
+        else if (_actualRace == Race.Zerg)
+        {
+            Console.WriteLine("[ZergExtractor] FAIL-CLOSED: authoritative Drone, Extractor, or Extractor build ability data is unavailable.");
+        }
         if (_compositionGoal is not null)
         {
             var compositionErrors = CompositionGoalDemandProjector.Apply(
@@ -1061,6 +1083,50 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             var workerActions = Sc2ActionTranslator.Translate(
                 workerIntents, normalized, _gameData.SmartAbilityId, workerAssignments);
             raceActions.AddRange(workerActions);
+
+            // Reserve the selected Drone only after this frame's opener and
+            // mineral commands have been assembled. This prevents two commands
+            // from claiming the same worker in one submission batch.
+            var extractorExcludedDroneTags = raceCommandedWorkerTags
+                .Concat(workerActions
+                    .Where(action => action.ActionRaw?.UnitCommand is not null)
+                    .SelectMany(action => action.ActionRaw.UnitCommand.UnitTags))
+                .Concat(normalized.Units
+                    .Where(unit => unit.Alliance == UnitAlliance.Self &&
+                        unit.UnitKind.Equals("Drone", StringComparison.OrdinalIgnoreCase) &&
+                        _workerAssignments.IsReserved(unit.Tag))
+                    .Select(unit => unit.Tag))
+                .ToHashSet();
+            var zergExtractorActions = !_mimicWorkersOnly
+                ? _zergExtractor?.Advance(normalized, preferredBaseTag: null, extractorExcludedDroneTags)
+                    ?? Array.Empty<SC2APIProtocol.Action>()
+                : Array.Empty<SC2APIProtocol.Action>();
+            foreach (var extractorAction in zergExtractorActions)
+            {
+                var builderTag = _zergExtractor?.BuilderTag;
+                if (builderTag is not ulong reservedBuilderTag)
+                    continue;
+
+                _workerAssignments.Reserve(reservedBuilderTag);
+                RegisterActionResultRoute(
+                    extractorAction,
+                    result =>
+                    {
+                        if (!result.HasValue)
+                        {
+                            _zergExtractor?.OnActionResult(null);
+                            _workerAssignments.Unreserve(reservedBuilderTag);
+                            return;
+                        }
+
+                        var extractorResponse = new ResponseAction();
+                        extractorResponse.Result.Add(result.Value);
+                        _zergExtractor?.OnActionResult(extractorResponse);
+                        if (result.Value != ActionResult.Success)
+                            _workerAssignments.Unreserve(reservedBuilderTag);
+                    });
+            }
+            raceActions.AddRange(zergExtractorActions);
 
             // Zerg map-intelligence owns only its scout movement lane. Its
             // action result is correlated by the exact submitted action below,

@@ -47,6 +47,49 @@ public sealed class ProductionActionCoordinatorContentionTests
             });
     }
 
+
+    [Fact]
+    public void Prepare_TerranMarineIntentIsBlockedWhileLegacyBarracksControllersOwnTheLane()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        var groupId = BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+        var baselineHandles = TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId);
+
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData { UnitId = 21, Name = "Barracks", AbilityId = 321, MineralCost = 150 });
+        data.Units.Add(new UnitTypeData { UnitId = 48, Name = "Marine", AbilityId = 560, MineralCost = 50, FoodRequired = 1 });
+        var observation = new NormalizedObservation(
+            100, 1,
+            new[]
+            {
+                new UnitObservationFacts(
+                    44, 21, "Barracks", 1, UnitAlliance.Self, UnitVisibility.Visible,
+                    150, 150, 0, 0, 1f, 10, 10, true, false, false,
+                    false, false, false, 100)
+            },
+            new HashSet<ulong>())
+        {
+            Minerals = 100,
+            FoodUsed = 1,
+            FoodCap = 10
+        };
+
+        var prepared = coordinator.TryPrepare(
+            new ProductionIntent("legacy-terran-marine", "Marine", "Barracks", 80, 1),
+            "terran.marine.v1", Race.Terran, Sc2GameDataCatalog.Create(data), observation,
+            new HashSet<ulong>(), ProductionActionOwnership.LegacyControllers, null,
+            out _, out var reason);
+
+        Assert.False(prepared);
+        Assert.Contains("Legacy production controllers", reason);
+        Assert.False(ledger.IsReserved(44));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.Equal(baselineHandles,
+            TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+    }
+
     private static Sc2GameDataCatalog CreateGameData()
     {
         var data = new ResponseData();

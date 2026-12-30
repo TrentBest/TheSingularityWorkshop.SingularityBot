@@ -15,6 +15,7 @@ namespace SingularityBot.Behavior;
 public sealed class ZergExpansionScoutController
 {
     public const float RetreatHealthFraction = 0.25f;
+    public const float ZerglingRetreatHealthFraction = 0.50f;
     private const float ArrivalRadius = 2.5f;
     private readonly uint _moveAbilityId;
     private readonly ScoutJobCatalog _catalog = new();
@@ -88,7 +89,10 @@ public sealed class ZergExpansionScoutController
             unit.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase) ||
             unit.UnitKind.Equals("Zergling", StringComparison.OrdinalIgnoreCase)))
         {
-            if (scout.HealthMax <= 0 || scout.Health / scout.HealthMax > RetreatHealthFraction)
+            var retreatThreshold = scout.UnitKind.Equals("Zergling", StringComparison.OrdinalIgnoreCase)
+                ? ZerglingRetreatHealthFraction
+                : RetreatHealthFraction;
+            if (scout.HealthMax <= 0 || scout.Health / scout.HealthMax > retreatThreshold)
                 continue;
 
             DeferAssignment(scout.Tag);
@@ -136,9 +140,21 @@ public sealed class ZergExpansionScoutController
             // Retrieve the full eligible queue before applying territorial
             // policy. Filtering only the single top candidate can hide a valid
             // lower-priority job behind an ineligible opponent-side objective.
+            var isZergling = scout.UnitKind.Equals("Zergling", StringComparison.OrdinalIgnoreCase);
             var candidates = _catalog.HighestPriority(
-                isOverlord ? ScoutJobScope.EntireMap : ScoutJobScope.OpponentsSide,
+                isOverlord || isZergling ? ScoutJobScope.EntireMap : ScoutJobScope.OpponentsSide,
                 profile, int.MaxValue);
+            if (isZergling)
+            {
+                candidates = candidates.Where(candidate =>
+                    candidate.Kind is not ("OpeningTransit" or "OpeningSectorSweep" or "OpponentStart") &&
+                    candidate.Side is ScoutJobSide.Bot or ScoutJobSide.Neutral &&
+                    !observation.Units.Any(enemy => enemy.Alliance != UnitAlliance.Self &&
+                        enemy.IsLiveVisible && enemy.HasPosition &&
+                        DistanceSquared(candidate.Target.X, candidate.Target.Y,
+                            enemy.PositionX, enemy.PositionY) <= 144f))
+                    .ToArray();
+            }
 
             if (isOverlord)
             {
@@ -242,7 +258,7 @@ public sealed class ZergExpansionScoutController
                 _openingSectorTarget = target;
                 var side = ToScoutJobSide(AssessScoutSide(map, target));
                 OpenJob("opening-transit:overlord-1", "OpeningTransit", target,
-                    side, map, observation.GameLoop, ScoutUnitCapability.Flyer);
+                    side, map, observation.GameLoop, ScoutUnitCapability.Flyer | ScoutUnitCapability.Ground);
                 _openingSectorJobId = $"opening-sector:{openingSector.Id.Column}:{openingSector.Id.Row}";
                 OpenJob(_openingSectorJobId,
                     "OpeningSectorSweep", target, side, map, observation.GameLoop,
@@ -260,14 +276,14 @@ public sealed class ZergExpansionScoutController
             {
                 var target = naturalSearch[index];
                 _seedQueue.Add(($"natural-search:{index}", "NaturalSearch", target,
-                    ScoutJobSide.Bot, ScoutUnitCapability.Flyer));
+                    ScoutJobSide.Bot, ScoutUnitCapability.Flyer | ScoutUnitCapability.Ground));
             }
 
             foreach (var sector in map.Sectors)
             {
                 var side = ToScoutJobSide(AssessScoutSide(map, sector.Center));
                 _seedQueue.Add(($"sector:{sector.Id.Column}:{sector.Id.Row}", "SectorSweep",
-                    sector.Center, side, ScoutUnitCapability.Flyer));
+                    sector.Center, side, ScoutUnitCapability.Flyer | ScoutUnitCapability.Ground));
             }
 
             foreach (var candidate in map.SpawnState.OpponentCandidates.Where(candidate =>
@@ -549,7 +565,9 @@ public sealed class ZergExpansionScoutController
 
     private static ScoutUnitProfile CreateProfile(UnitObservationFacts scout, SpatialMap map)
     {
-        var capabilities = ScoutUnitCapability.Flyer;
+        var capabilities = scout.UnitKind.Equals("Zergling", StringComparison.OrdinalIgnoreCase)
+            ? ScoutUnitCapability.Ground
+            : ScoutUnitCapability.Flyer;
         if (scout.UnitKind.Equals("Overseer", StringComparison.OrdinalIgnoreCase))
             capabilities |= ScoutUnitCapability.Overseer;
         var startQuadrant = map.GetQuadrant(map.SpawnState.FriendlyStart).Kind.ToString();
@@ -605,7 +623,8 @@ public sealed class ZergExpansionScoutController
 
     private static bool IsScout(string kind) =>
         kind.Equals("Overlord", StringComparison.OrdinalIgnoreCase) ||
-        kind.Equals("Overseer", StringComparison.OrdinalIgnoreCase);
+        kind.Equals("Overseer", StringComparison.OrdinalIgnoreCase) ||
+        kind.Equals("Zergling", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsBase(string kind) =>
         kind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) ||

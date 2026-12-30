@@ -46,6 +46,8 @@ public sealed class ZergExtractorController
     public bool IsComplete { get; private set; }
     public string State { get; private set; } = "WaitingForGeyser";
     public ulong? ExtractorTag { get; private set; }
+    /// <summary>The Drone currently reserved for the pending or accepted Extractor build.</summary>
+    public ulong? BuilderTag => _builderTag == 0 ? null : _builderTag;
     public ulong? GeyserTag => _geyserTag == 0 ? null : _geyserTag;
     public bool HasPendingBuildAction => _actionPending;
 

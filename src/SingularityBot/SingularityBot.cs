@@ -1098,7 +1098,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     .Select(unit => unit.Tag))
                 .ToHashSet();
             var zergExtractorActions = !_mimicWorkersOnly
-                ? _zergExtractor?.Advance(normalized, preferredBaseTag: null, extractorExcludedDroneTags)
+                ? _zergExtractor?.Advance(normalized, preferredBaseTag: null, excludedDroneTags: extractorExcludedDroneTags)
                     ?? Array.Empty<SC2APIProtocol.Action>()
                 : Array.Empty<SC2APIProtocol.Action>();
             foreach (var extractorAction in zergExtractorActions)

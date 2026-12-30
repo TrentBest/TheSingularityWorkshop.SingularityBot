@@ -73,7 +73,7 @@ public sealed class ZergExpansionScoutController
         {
             if (!_missingScoutLogged)
             {
-                Console.WriteLine("[ZergScoutJobs] No live Overlord or Overseer is available; opened jobs remain queued.");
+                Console.WriteLine("[ZergScoutJobs] No live scout is available; opened jobs remain queued.");
                 _missingScoutLogged = true;
             }
             return Array.Empty<SC2APIProtocol.Action>();
@@ -318,7 +318,7 @@ public sealed class ZergExpansionScoutController
                 var side = ToScoutJobSide(AssessScoutSide(map, stableTarget));
                 var id = $"expansion:{stableTarget.X:F0}:{stableTarget.Y:F0}";
                 OpenJob(id, "ObservedExpansion", stableTarget, side, map,
-                    observation.GameLoop, ScoutUnitCapability.Flyer);
+                    observation.GameLoop, ScoutUnitCapability.Flyer | ScoutUnitCapability.Ground);
             }
         }
     }

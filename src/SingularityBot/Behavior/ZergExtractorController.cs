@@ -76,6 +76,7 @@ public sealed class ZergExtractorController
         }
 
         ObserveExtractor(observation);
+        ReconcileBuilder(observation);
         if (IsComplete || IsStarted || _actionAccepted || _actionPending)
             return Array.Empty<SC2APIProtocol.Action>();
 
@@ -171,8 +172,17 @@ public sealed class ZergExtractorController
 
     public void OnActionResult(ResponseAction response)
     {
-        if (!_actionPending || response?.Result is not { Count: > 0 })
+        if (!_actionPending)
             return;
+        if (response?.Result is not { Count: > 0 })
+        {
+            _actionPending = false;
+            _builderTag = 0;
+            _geyserTag = 0;
+            _actionAccepted = false;
+            State = "ExtractorBuildResultMissing";
+            return;
+        }
         _actionPending = false;
         if (response.Result[0] == ActionResult.Success)
         {
@@ -187,6 +197,37 @@ public sealed class ZergExtractorController
         _builderTag = 0;
         State = "ExtractorBuildRejected:" + response.Result[0];
         Console.WriteLine($"[ZergExtractor] Extractor build rejected: {response.Result[0]}.");
+    }
+
+    private void ReconcileBuilder(NormalizedObservation observation)
+    {
+        if (_builderTag == 0)
+            return;
+
+        if (observation.DeadUnitTags.Contains(_builderTag))
+        {
+            _builderTag = 0;
+            if (!IsStarted)
+            {
+                _geyserTag = 0;
+                _actionPending = false;
+                _actionAccepted = false;
+                State = "ExtractorBuilderDied";
+            }
+            return;
+        }
+
+        var builder = observation.Units.FirstOrDefault(unit =>
+            unit.Tag == _builderTag && unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible);
+        if (builder is null ||
+            builder.UnitKind.Equals(_drone.Name, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        // A Drone is consumed by the Extractor morph. The worker planner observes
+        // the same non-worker transition and retires its reservation automatically.
+        _builderTag = 0;
+        if (!IsStarted)
+            State = "AwaitingObservedExtractor";
     }
 
     private void ObserveExtractor(NormalizedObservation observation)

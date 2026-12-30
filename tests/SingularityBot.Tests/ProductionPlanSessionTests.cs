@@ -143,10 +143,8 @@ public sealed class ProductionPlanSessionTests
                 translation.Actions, rejected, session.ActionCoordinator));
 
         // The result callback records evidence; FSM_API remains the lifecycle
-        // authority. The shared group first advances the submitted state, then
-        // evaluates and enters the terminal state on the subsequent pass.
-        Assert.Equal(0, session.ReconcileTerminalCoordinatorIntents());
-        FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
+        // authority. One group tick advances Reserved to Submitted; the next
+        // evaluates the explicit rejection and retires the terminal batch.
         Assert.Equal(0, session.ReconcileTerminalCoordinatorIntents());
         FsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
         Assert.Equal(0, session.ReconcileTerminalCoordinatorIntents());

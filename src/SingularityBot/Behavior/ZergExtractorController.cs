@@ -51,7 +51,8 @@ public sealed class ZergExtractorController
 
     public IReadOnlyList<SC2APIProtocol.Action> Advance(
         NormalizedObservation observation,
-        ulong? preferredBaseTag)
+        ulong? preferredBaseTag,
+        IReadOnlySet<ulong>? excludedDroneTags = null)
     {
         ArgumentNullException.ThrowIfNull(observation);
         if (!_baselineCaptured)
@@ -128,6 +129,7 @@ public sealed class ZergExtractorController
                 !observation.DeadUnitTags.Contains(unit.Tag) &&
                 unit.UnitKind.Equals(_drone.Name, StringComparison.OrdinalIgnoreCase) &&
                 !unit.HasCargo &&
+                !(excludedDroneTags?.Contains(unit.Tag) ?? false) &&
                 (!unit.HasOrders || (unit.Orders.Count > 0 &&
                     unit.Orders.All(order => _interruptibleGatherAbilityIds.Contains(order.AbilityId)))))
             .OrderBy(unit => DistanceSquared(unit.PositionX, unit.PositionY,

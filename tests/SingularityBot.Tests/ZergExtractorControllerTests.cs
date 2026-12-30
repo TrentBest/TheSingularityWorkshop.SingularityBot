@@ -113,13 +113,14 @@ public sealed class ZergExtractorControllerTests
             new[]
             {
                 Unit(1, "Hatchery", 10, 10, 1500, 1500),
+                Unit(8, "Drone", 13, 13, 40, 40),
                 Unit(100, "VespeneGeyser", 14, 14, 2250, 2250, UnitAlliance.Neutral)
             },
             new HashSet<ulong> { 7 })
         { Minerals = 100, Vespene = 0 };
 
         Assert.Single(controller.Advance(deadBuilder, 1));
-        Assert.Null(controller.BuilderTag);
+        Assert.Equal(8ul, controller.BuilderTag);
         Assert.False(controller.IsStarted);
     }
 

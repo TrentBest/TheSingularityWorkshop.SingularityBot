@@ -1065,10 +1065,18 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             {
                 RegisterActionResultRoute(
                     scoutAction,
-                    result => _zergExpansionScout?.OnActionResult(new ResponseAction
+                    result =>
                     {
-                        Result = { result.HasValue ? new[] { result.Value } : Array.Empty<ActionResult>() }
-                    }));
+                        if (!result.HasValue)
+                        {
+                            _zergExpansionScout?.OnActionResult(null);
+                            return;
+                        }
+
+                        var scoutResponse = new ResponseAction();
+                        scoutResponse.Result.Add(result.Value);
+                        _zergExpansionScout?.OnActionResult(scoutResponse);
+                    });
             }
             raceActions.AddRange(zergScoutActions);
 

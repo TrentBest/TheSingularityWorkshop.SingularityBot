@@ -44,6 +44,20 @@ public sealed class ZergExtractorControllerTests
     }
 
     [Fact]
+    public void Advance_SkipsDroneReservedByAnotherController()
+    {
+        var controller = CreateController();
+        var observation = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Unit(7, "Drone", 12, 12, 40, 40),
+            Unit(8, "Drone", 13, 13, 40, 40),
+            Unit(100, "VespeneGeyser", 14, 14, 2250, 2250, UnitAlliance.Neutral));
+
+        var action = Assert.Single(controller.Advance(observation, 1, new HashSet<ulong> { 7 }));
+        Assert.Equal(8ul, Assert.Single(action.ActionRaw.UnitCommand.UnitTags));
+    }
+
+    [Fact]
     public void Advance_DoesNotIssueExtractorWhenNoFreeGeyserIsVisible()
     {
         var controller = CreateController();

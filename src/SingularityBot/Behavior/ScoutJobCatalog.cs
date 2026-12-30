@@ -205,9 +205,24 @@ public sealed class ScoutJobCatalog
                 ScoutJobScope.StartQuadrant => string.Equals(job.QuadrantId, scout.StartQuadrantId, StringComparison.Ordinal),
                 _ => true
             })
-            .Where(job => (scout.Capabilities & job.RequiredCapabilities) == job.RequiredCapabilities)
+            .Where(job => IsEligibleForScout(job.RequiredCapabilities, scout.Capabilities))
             .Take(maximum)
             .ToArray();
+    }
+
+    private static bool IsEligibleForScout(
+        ScoutUnitCapability required, ScoutUnitCapability available)
+    {
+        // Ground and Flyer are alternative movement classes for shared map
+        // intelligence. Any other requested capability (for example Overseer)
+        // remains an additional requirement and must be present.
+        const ScoutUnitCapability movement = ScoutUnitCapability.Ground | ScoutUnitCapability.Flyer;
+        var requiredMovement = required & movement;
+        var requiredSpecialized = required & ~movement;
+        var movementSatisfied = requiredMovement == ScoutUnitCapability.None ||
+            (available & requiredMovement) != ScoutUnitCapability.None;
+        var specializedSatisfied = (available & requiredSpecialized) == requiredSpecialized;
+        return movementSatisfied && specializedSatisfied;
     }
 
     private void RefreshIndexes()

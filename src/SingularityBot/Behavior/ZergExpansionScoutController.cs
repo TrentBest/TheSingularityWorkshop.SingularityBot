@@ -261,7 +261,7 @@ public sealed class ZergExpansionScoutController
                 _openingSectorTarget = target;
                 var side = ToScoutJobSide(AssessScoutSide(map, target));
                 OpenJob("opening-transit:overlord-1", "OpeningTransit", target,
-                    side, map, observation.GameLoop, ScoutUnitCapability.Flyer | ScoutUnitCapability.Ground);
+                    side, map, observation.GameLoop, ScoutUnitCapability.Flyer);
                 _openingSectorJobId = $"opening-sector:{openingSector.Id.Column}:{openingSector.Id.Row}";
                 OpenJob(_openingSectorJobId,
                     "OpeningSectorSweep", target, side, map, observation.GameLoop,

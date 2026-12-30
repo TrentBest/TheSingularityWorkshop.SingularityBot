@@ -37,8 +37,8 @@ public sealed class Sc2TerranRosterProductionControllerTests
             new[]
             {
                 new global::SingularityBot.Observation.UnitObservationFacts(
-                    44, 21, "Barracks", 1, SingularityBot.Observation.UnitAlliance.Self,
-                    SingularityBot.Observation.UnitVisibility.Visible,
+                    44, 21, "Barracks", 1, global::SingularityBot.Observation.UnitAlliance.Self,
+                    global::SingularityBot.Observation.UnitVisibility.Visible,
                     150, 150, 0, 0, 1f, 10, 10, true, false, false,
                     false, false, false, 100)
             },

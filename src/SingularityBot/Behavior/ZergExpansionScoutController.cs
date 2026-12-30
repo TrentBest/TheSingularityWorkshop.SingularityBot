@@ -107,7 +107,7 @@ public sealed class ZergExpansionScoutController
                 HasMoveOrderNear(scout, nearestHome.PositionX, nearestHome.PositionY))
                 continue;
 
-            Console.WriteLine($"[ZergScoutJobs] Damaged Overlord {scout.Tag} retreating to base {nearestHome.Tag}; its scout job returned to the queue tail.");
+            Console.WriteLine($"[ZergScoutJobs] Damaged {scout.UnitKind} {scout.Tag} retreating to base {nearestHome.Tag}; its scout job returned to the queue tail.");
             return new[] { Move(scout.Tag, nearestHome.PositionX, nearestHome.PositionY) };
         }
 
@@ -122,8 +122,11 @@ public sealed class ZergExpansionScoutController
         foreach (var scout in scouts)
         {
             var isOverlord = scout.UnitKind.Equals("Overlord", StringComparison.OrdinalIgnoreCase);
+            var isZergling = scout.UnitKind.Equals("Zergling", StringComparison.OrdinalIgnoreCase);
             if (isOverlord && (scout.HealthMax <= 0 ||
-                scout.Health / scout.HealthMax <= RetreatHealthFraction))
+                    scout.Health / scout.HealthMax <= RetreatHealthFraction) ||
+                isZergling && (scout.HealthMax <= 0 ||
+                    scout.Health / scout.HealthMax <= ZerglingRetreatHealthFraction))
                 continue;
             // Never commandeer a scout that already has an observed order.
             // Orders not created by this catalog (opening, transport, retreat,

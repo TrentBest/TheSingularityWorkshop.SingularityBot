@@ -1059,8 +1059,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             // Zerg map-intelligence owns only its scout movement lane. Its
             // action result is correlated by the exact submitted action below,
             // independently of the opener's production-result latch.
-            var zergScoutActions = _zergExpansionScout?.Advance(normalized, SpatialMap)
-                ?? Array.Empty<SC2APIProtocol.Action>();
+            var zergScoutActions = !_mimicWorkersOnly
+                ? _zergExpansionScout?.Advance(normalized, SpatialMap)
+                    ?? Array.Empty<SC2APIProtocol.Action>()
+                : Array.Empty<SC2APIProtocol.Action>();
             foreach (var scoutAction in zergScoutActions)
             {
                 RegisterActionResultRoute(

@@ -619,6 +619,19 @@ public sealed class WorkerResourceAssignmentPlanner
         return true;
     }
 
+    /// <summary>
+    /// Retire a worker reservation whose worker was consumed by a morph or otherwise
+    /// ceased to exist. Unlike Unreserve, this never restores the suspended mineral route.
+    /// </summary>
+    public bool RetireReservation(ulong workerTag)
+    {
+        if (workerTag == 0) throw new ArgumentOutOfRangeException(nameof(workerTag));
+        var retired = _reservedWorkers.Remove(workerTag);
+        retired |= _suspendedAssignments.Remove(workerTag);
+        retired |= _assignments.Remove(workerTag);
+        return retired;
+    }
+
     /// <summary>Restore a previously reserved worker to its exact mineral route.</summary>
     public void Restore(WorkerResourceAssignment assignment)
     {

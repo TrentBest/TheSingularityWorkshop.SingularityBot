@@ -278,7 +278,7 @@ public sealed class ZergExpansionScoutController
             {
                 var target = naturalSearch[index];
                 _seedQueue.Add(($"natural-search:{index}", "NaturalSearch", target,
-                    ScoutJobSide.Bot, ScoutUnitCapability.None));
+                    ScoutJobSide.Bot, ScoutUnitCapability.Ground | ScoutUnitCapability.Flyer));
             }
 
             foreach (var sector in map.Sectors)

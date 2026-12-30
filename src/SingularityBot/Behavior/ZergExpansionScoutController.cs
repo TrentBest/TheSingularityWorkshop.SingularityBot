@@ -278,14 +278,14 @@ public sealed class ZergExpansionScoutController
             {
                 var target = naturalSearch[index];
                 _seedQueue.Add(($"natural-search:{index}", "NaturalSearch", target,
-                    ScoutJobSide.Bot, ScoutUnitCapability.Flyer | ScoutUnitCapability.Ground));
+                    ScoutJobSide.Bot, ScoutUnitCapability.None));
             }
 
             foreach (var sector in map.Sectors)
             {
                 var side = ToScoutJobSide(AssessScoutSide(map, sector.Center));
                 _seedQueue.Add(($"sector:{sector.Id.Column}:{sector.Id.Row}", "SectorSweep",
-                    sector.Center, side, ScoutUnitCapability.Flyer | ScoutUnitCapability.Ground));
+                    sector.Center, side, ScoutUnitCapability.None));
             }
 
             foreach (var candidate in map.SpawnState.OpponentCandidates.Where(candidate =>
@@ -320,7 +320,7 @@ public sealed class ZergExpansionScoutController
                 var side = ToScoutJobSide(AssessScoutSide(map, stableTarget));
                 var id = $"expansion:{stableTarget.X:F0}:{stableTarget.Y:F0}";
                 OpenJob(id, "ObservedExpansion", stableTarget, side, map,
-                    observation.GameLoop, ScoutUnitCapability.Flyer | ScoutUnitCapability.Ground);
+                    observation.GameLoop, ScoutUnitCapability.None);
             }
         }
     }

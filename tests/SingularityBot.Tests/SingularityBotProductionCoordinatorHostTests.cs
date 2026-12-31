@@ -62,8 +62,9 @@ public sealed class SingularityBotProductionCoordinatorHostTests
             4,
             producerOrders: new HashSet<ulong> { 200, 300 })).ToArray();
         Assert.DoesNotContain(
-            observedOrders.SelectMany(action => action.ActionRaw?.UnitCommand?.UnitTags ?? { }),
-            tag => tag is 200 or 300);
+            observedOrders,
+            action => action.ActionRaw?.UnitCommand?.UnitTags.Contains(200) == true ||
+                action.ActionRaw?.UnitCommand?.UnitTags.Contains(300) == true);
     }
 
     private static ResponseData CreateGameData()
@@ -99,7 +100,7 @@ public sealed class SingularityBotProductionCoordinatorHostTests
                 BuildProgress = 1,
                 Health = 1000,
                 HealthMax = 1000,
-                Pos = new Point2D { X = 20 + (float)(tag % 10), Y = 20 }
+                Pos = new Point { X = 20 + (float)(tag % 10), Y = 20, Z = 0 }
             };
             if (producerOrders?.Contains(tag) == true)
                 unit.Orders.Add(new UnitOrder { AbilityId = 560 });

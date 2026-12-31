@@ -450,6 +450,37 @@ public sealed class ProductionActionCoordinatorTests
     private static void AdvanceProductionGroup(ProductionActionCoordinator coordinator) =>
         BotFsmApi.Interaction.Update(UnitBehaviorCatalog.ProductionProcessingGroup);
 
+    private static Sc2GameDataCatalog CoordinatorMarineGameData()
+    {
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData
+        {
+            UnitId = 21, Name = "Barracks"
+        });
+        data.Units.Add(new UnitTypeData
+        {
+            UnitId = 48, Name = "Marine", AbilityId = 560,
+            MineralCost = 50, FoodRequired = 1
+        });
+        data.Abilities.Add(new AbilityData { AbilityId = 560, LinkName = "TrainMarine" });
+        return Sc2GameDataCatalog.Create(data);
+    }
+
+    private static NormalizedObservation CoordinatorMarineObservation(
+        uint minerals, uint foodUsed, uint foodCap, params ulong[] barracksTags)
+    {
+        var units = barracksTags.Select(tag => new UnitObservationFacts(
+            tag, 21, "Barracks", 1, UnitAlliance.Self, UnitVisibility.Visible,
+            1000, 1000, 0, 0, 1f, 20, 20, true, false, false,
+            false, false, false, 100)).ToArray();
+        return new NormalizedObservation(100, 1, units, new HashSet<ulong>())
+        {
+            Minerals = minerals,
+            FoodUsed = foodUsed,
+            FoodCap = foodCap
+        };
+    }
+
     private static Sc2GameDataCatalog GameData()
     {
         var data = new ResponseData();
@@ -793,6 +824,51 @@ public sealed class ProductionActionCoordinatorTests
         Assert.True(ledger.IsReserved(78));
         Assert.True(ledger.IsReserved(79));
         Assert.Equal(2, router.PendingRouteCount);
+    }
+
+    [Fact]
+    public void CoordinatorMarineHandoff_PreparedBatchIsOnlyNewMarineSubmission()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+        var router = new ProductionActionSubmissionRouter();
+        var legacyController = new Sc2BarracksProductionController();
+        var jobs = new BuildJobRuntime();
+        var gameData = CoordinatorMarineGameData();
+        var observation = CoordinatorMarineObservation(
+            200, 10, 20, 100, 200, 300, 400);
+        var intent = new ProductionIntent("marine-exclusive", "Marine", "Barracks", 80, 2);
+
+        Assert.True(coordinator.TryPrepare(
+            intent, "terran.marine.v1", Race.Terran, gameData, observation,
+            new HashSet<ulong> { 100 },
+            ProductionActionOwnership.CoordinatorExclusive, null,
+            out var translation, out var reason), reason);
+        Assert.Equal(new ulong[] { 200, 300 }, translation.ProducerTags);
+        Assert.Equal(100u, coordinator.ReservedMinerals);
+        Assert.True(router.RegisterPreparedBatch(intent.StepId, translation));
+
+        // A fourth secondary Barracks is affordable to the legacy controller
+        // after accounting for coordinator reservations. It must still not emit
+        // a third Marine command while the coordinator owns this intent lane.
+        var legacyAction = legacyController.TryCreateMarineTrainingAction(
+            observation, gameData, jobs, coordinator.ReservedMinerals,
+            excludedProducerTags: translation.ProducerTags.ToHashSet(),
+            suppressNewMarineSubmission: true);
+        Assert.Null(legacyAction);
+        Assert.Empty(jobs.Jobs);
+        Assert.True(router.MarkSubmitted(intent.StepId, coordinator));
+
+        var outgoingMarineActions = translation.Actions.ToArray();
+        Assert.Equal(2, outgoingMarineActions.Length);
+        Assert.Equal(
+            new ulong[] { 200, 300 },
+            outgoingMarineActions.SelectMany(action => action.ActionRaw.UnitCommand.UnitTags));
+        Assert.True(ledger.IsReserved(200));
+        Assert.True(ledger.IsReserved(300));
+        Assert.False(ledger.IsReserved(400));
+        jobs.Clear();
     }
 
     [Fact]

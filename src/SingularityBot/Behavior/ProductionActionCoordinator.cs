@@ -31,6 +31,7 @@ public enum ProductionActionBatchStatus
     AwaitingObservation,
     Observed,
     Rejected,
+    Cancelled,
     Blocked
 }
 
@@ -198,6 +199,38 @@ public sealed class ProductionActionCoordinator : IDisposable
         _active.Add(intent.StepId, batch);
         _diagnostics.Add(new DiagnosticEntry(batch));
         blockReason = string.Empty;
+        return true;
+    }
+
+    /// <summary>
+    /// Cancels one prepared batch only while it is still locally reserved and
+    /// has not been handed to the host. Submitted work cannot be rolled back.
+    /// </summary>
+    public bool CancelPreparedBatch(string stepId)
+    {
+        if (string.IsNullOrWhiteSpace(stepId) ||
+            !_active.TryGetValue(stepId, out var batch) ||
+            batch.SubmissionHandedOff ||
+            batch.Handle.CurrentState != Reserved)
+            return false;
+
+        var snapshot = new ProductionActionBatchSnapshot(
+            batch.StepId,
+            batch.ModeId,
+            ProductionActionBatchStatus.Cancelled,
+            Array.AsReadOnly(batch.ActionsByProducer.OrderBy(pair => pair.Key)
+                .Select(pair => new ProductionActionItemSnapshot(
+                    pair.Key, pair.Value.Result, pair.Value.Observed)).ToArray()),
+            batch.ReservedMinerals,
+            batch.ReservedVespene,
+            batch.ReservedFood,
+            "Prepared batch cancelled before submission; producer and resource reservations released.");
+
+        _diagnostics.Single(entry => entry.References(batch)).Complete(snapshot);
+        _producerReservations.Release(batch.StepId);
+        _active.Remove(batch.StepId);
+        batch.IsValid = false;
+        BotFsmApi.Interaction.DestroyInstance(batch.Handle);
         return true;
     }
 

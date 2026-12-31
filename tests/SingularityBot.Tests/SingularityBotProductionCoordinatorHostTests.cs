@@ -42,7 +42,7 @@ public sealed class SingularityBotProductionCoordinatorHostTests
         Assert.All(submitted, action =>
         {
             Assert.NotNull(action.ActionRaw?.UnitCommand);
-            Assert.Equal((uint)560, action.ActionRaw.UnitCommand.AbilityId);
+            Assert.Equal(560, action.ActionRaw.UnitCommand.AbilityId);
         });
         Assert.Equal(
             new ulong[] { 200, 300 },

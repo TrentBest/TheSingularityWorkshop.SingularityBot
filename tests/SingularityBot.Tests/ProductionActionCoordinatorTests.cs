@@ -849,9 +849,19 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(100u, coordinator.ReservedMinerals);
         Assert.True(router.RegisterPreparedBatch(intent.StepId, translation));
 
-        // A fourth secondary Barracks is affordable to the legacy controller
-        // after accounting for coordinator reservations. It must still not emit
-        // a third Marine command while the coordinator owns this intent lane.
+        // Without lane ownership, a fourth secondary Barracks would still be
+        // affordable after accounting for the coordinator's reservation.
+        var legacyControlJobs = new BuildJobRuntime();
+        var legacyControl = new Sc2BarracksProductionController();
+        var wouldHaveSubmitted = legacyControl.TryCreateMarineTrainingAction(
+            observation, gameData, legacyControlJobs, coordinator.ReservedMinerals,
+            excludedProducerTags: translation.ProducerTags.ToHashSet());
+        Assert.NotNull(wouldHaveSubmitted);
+        Assert.Equal(new ulong[] { 400 }, wouldHaveSubmitted.ActionRaw.UnitCommand.UnitTags);
+        legacyControlJobs.Clear();
+
+        // The actual frame path suppresses all new legacy Marine submissions
+        // while the coordinator owns this intent lane.
         var legacyAction = legacyController.TryCreateMarineTrainingAction(
             observation, gameData, jobs, coordinator.ReservedMinerals,
             excludedProducerTags: translation.ProducerTags.ToHashSet(),

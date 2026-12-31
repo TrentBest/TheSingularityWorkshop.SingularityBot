@@ -1238,6 +1238,66 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         // separate gates, so legacy controllers stay the only action owners.
         _productionPlanSession?.SyncDemands(_productionDemands, _gameData, _actualRace);
 
+        // Consume only a previously emitted, positive Marine intent at this
+        // frame boundary. The opener retains the first Barracks; the legacy
+        // adapter retains any already-pending producer. All other lanes remain
+        // under their existing owners.
+        Sc2RaceProductionTranslation coordinatorMarineTranslation = null;
+        string coordinatorMarineStepId = null;
+        var coordinatorMarineProducerTags = new HashSet<ulong>();
+        if (_productionPlanSession is { } marineProductionSession &&
+            marineProductionSession.IntentBuffer.TryPeek(out var marineIntent) &&
+            marineIntent.Lane == ProductionLane.Units &&
+            marineIntent.DesiredRemainingUnits > 0 &&
+            string.Equals(marineIntent.Target, "Marine", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(marineIntent.Producer, "Barracks", StringComparison.OrdinalIgnoreCase))
+        {
+            var matchingMarineProfiles = _raceProductionProfiles.Profiles
+                .Where(profile => profile.Race == _actualRace &&
+                    string.Equals(profile.TargetUnit, marineIntent.Target, StringComparison.OrdinalIgnoreCase) &&
+                    profile.ProducerUnitNames.Contains(marineIntent.Producer, StringComparer.OrdinalIgnoreCase))
+                .ToArray();
+            var unavailableMarineProducers = new HashSet<ulong>();
+            var firstBarracksTag = normalized.Units
+                .Where(unit => unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
+                    unit.BuildProgress >= 1f &&
+                    unit.UnitKind.Equals("Barracks", StringComparison.OrdinalIgnoreCase) &&
+                    !normalized.DeadUnitTags.Contains(unit.Tag))
+                .OrderBy(unit => unit.Tag)
+                .Select(unit => (ulong?)unit.Tag)
+                .FirstOrDefault();
+            if (firstBarracksTag is ulong openingBarracksTag)
+                unavailableMarineProducers.Add(openingBarracksTag);
+            if (_barracksProduction.PendingProducerTag is ulong pendingMarineProducer)
+                unavailableMarineProducers.Add(pendingMarineProducer);
+
+            if (matchingMarineProfiles.Length == 1 &&
+                marineProductionSession.ActionCoordinator.TryPrepare(
+                    marineIntent,
+                    matchingMarineProfiles[0].ModeId,
+                    _actualRace,
+                    _gameData,
+                    normalized,
+                    unavailableMarineProducers,
+                    ProductionActionOwnership.CoordinatorExclusive,
+                    hasPositivePowerEvidence: null,
+                    out var preparedMarineTranslation,
+                    out _) &&
+                marineProductionSession.SubmissionRouter.RegisterPreparedBatch(
+                    marineIntent.StepId, preparedMarineTranslation))
+            {
+                coordinatorMarineTranslation = preparedMarineTranslation;
+                coordinatorMarineStepId = marineIntent.StepId;
+                coordinatorMarineProducerTags.UnionWith(preparedMarineTranslation.ProducerTags);
+            }
+            else if (marineProductionSession.ActionCoordinator.Diagnostics.Any(batch =>
+                string.Equals(batch.StepId, marineIntent.StepId, StringComparison.Ordinal) &&
+                batch.Status == ProductionActionBatchStatus.Reserved))
+            {
+                marineProductionSession.ActionCoordinator.CancelPreparedBatch(marineIntent.StepId);
+            }
+        }
+
         using var executive = new ExecutiveController(normalized.GameLoop);
         RecordIdleWorkerEvidence(normalized);
         _currentStrategyEvidence = _strategyEvidenceCollector.Apply(normalized);
@@ -2079,7 +2139,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             {
                 barracksProductionAction = _barracksProduction.TryCreateMarineTrainingAction(
                     normalized, _gameData, _buildJobs, reservedInfrastructureMinerals,
-                    desiredMarineCount: _desiredMarineCount);
+                    desiredMarineCount: _desiredMarineCount,
+                    excludedProducerTags: coordinatorMarineProducerTags);
                 _barracksProductionActionSubmitted = barracksProductionAction is not null;
                 if (barracksProductionAction is not null) RegisterActionResultRoute(barracksProductionAction, result => _barracksProduction.OnActionResult(result, _buildJobs));
             }
@@ -2455,6 +2516,27 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             actions.Add(expansionCommandCenterAction);
         if (barracksProductionAction is not null)
             actions.Add(barracksProductionAction);
+        if (coordinatorMarineTranslation is not null &&
+            coordinatorMarineStepId is not null &&
+            _productionPlanSession is { } submittedMarineSession)
+        {
+            foreach (var coordinatorAction in coordinatorMarineTranslation.Actions)
+                actions.Add(coordinatorAction);
+
+            if (submittedMarineSession.SubmissionRouter.MarkSubmitted(
+                    coordinatorMarineStepId, submittedMarineSession.ActionCoordinator))
+            {
+                submittedMarineSession.IntentBuffer.MarkSubmitted(coordinatorMarineStepId);
+            }
+            else
+            {
+                foreach (var coordinatorAction in coordinatorMarineTranslation.Actions)
+                    actions.Remove(coordinatorAction);
+                submittedMarineSession.SubmissionRouter.UnregisterPreparedBatch(coordinatorMarineStepId);
+                submittedMarineSession.ActionCoordinator.CancelPreparedBatch(coordinatorMarineStepId);
+                coordinatorMarineProducerTags.Clear();
+            }
+        }
         if (orbitalSupportAction is not null)
             actions.Add(orbitalSupportAction);
         if (muleReturnAction is not null)

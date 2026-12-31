@@ -1282,19 +1282,19 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     ProductionActionOwnership.CoordinatorExclusive,
                     hasPositivePowerEvidence: null,
                     out var preparedMarineTranslation,
-                    out _) &&
-                marineProductionSession.SubmissionRouter.RegisterPreparedBatch(
-                    marineIntent.StepId, preparedMarineTranslation))
+                    out _))
             {
-                coordinatorMarineTranslation = preparedMarineTranslation;
-                coordinatorMarineStepId = marineIntent.StepId;
-                coordinatorMarineProducerTags.UnionWith(preparedMarineTranslation.ProducerTags);
-            }
-            else if (marineProductionSession.ActionCoordinator.Diagnostics.Any(batch =>
-                string.Equals(batch.StepId, marineIntent.StepId, StringComparison.Ordinal) &&
-                batch.Status == ProductionActionBatchStatus.Reserved))
-            {
-                marineProductionSession.ActionCoordinator.CancelPreparedBatch(marineIntent.StepId);
+                if (marineProductionSession.SubmissionRouter.RegisterPreparedBatch(
+                        marineIntent.StepId, preparedMarineTranslation))
+                {
+                    coordinatorMarineTranslation = preparedMarineTranslation;
+                    coordinatorMarineStepId = marineIntent.StepId;
+                    coordinatorMarineProducerTags.UnionWith(preparedMarineTranslation.ProducerTags);
+                }
+                else
+                {
+                    marineProductionSession.ActionCoordinator.CancelPreparedBatch(marineIntent.StepId);
+                }
             }
         }
 

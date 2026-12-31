@@ -2386,9 +2386,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             _gameData.ScvTrainAbilityId, _gameData.OrbitalUpgradeAbilityId,
             _gameData.StructureUnitTypeIds);
 
-        // Reconcile the match's authoritative observation into the FSM_API
-        // production objectives before their single shared-group tick. The
-        // coordinator remains non-owning; legacy controllers still submit actions.
+        // Reconcile the match's authoritative observation into FSM_API
+        // production objectives and submitted coordinator batches before the
+        // single shared-group tick. Coordinator-owned Marine actions are routed
+        // by exact step/producer identity; other lanes retain their existing owners.
         _productionPlanSession?.ApplyObservation(
             normalized, _gameData, _actualRace, _buildJobs, new HashSet<ulong>());
         if (_productionPlanSession is { } productionSession)

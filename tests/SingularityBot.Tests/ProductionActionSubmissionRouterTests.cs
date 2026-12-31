@@ -56,6 +56,14 @@ public sealed class ProductionActionSubmissionRouterTests
         Assert.False(ledger.IsReserved(2));
         Assert.Equal(0u, coordinator.ReservedMinerals);
         Assert.Equal(0, router.PendingRouteCount);
+
+        // A late duplicate callback after authoritative observation cannot
+        // recreate a route or alter the already-terminal producer reservation.
+        Assert.Equal(0, router.ResolveActionResults(submitted, response, coordinator));
+        Assert.False(router.ReconcileObservedProducerOrder(
+            "routed-pair", 2, withObservedOrder, coordinator));
+        Assert.Equal(0u, coordinator.ReservedMinerals);
+        Assert.Equal(0, router.PendingRouteCount);
     }
 
     [Fact]

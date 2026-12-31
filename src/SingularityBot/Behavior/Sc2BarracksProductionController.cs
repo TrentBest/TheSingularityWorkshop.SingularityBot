@@ -24,7 +24,8 @@ public sealed class Sc2BarracksProductionController
         BuildJobRuntime buildJobs,
         uint reservedMinerals = 0,
         int desiredMarineCount = 60,
-        IReadOnlySet<ulong>? excludedProducerTags = null)
+        IReadOnlySet<ulong>? excludedProducerTags = null,
+        bool suppressNewMarineSubmission = false)
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(gameData);
@@ -73,6 +74,12 @@ public sealed class Sc2BarracksProductionController
                 return null;
             }
         }
+
+        // Reconciliation above must continue even while another owner holds
+        // the Marine lane. Suppress only new legacy submissions for this frame;
+        // do not abandon or reset an already-pending BuildJob correlation.
+        if (suppressNewMarineSubmission)
+            return null;
 
         // Sc2OpeningMarineController owns the first Barracks and its first
         // Marine. This controller scales the rest of the production line.

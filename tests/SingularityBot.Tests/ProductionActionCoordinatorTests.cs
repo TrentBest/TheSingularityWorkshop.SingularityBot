@@ -804,7 +804,9 @@ public sealed class ProductionActionCoordinatorTests
         Assert.Equal(100u, coordinator.ReservedMinerals);
         Assert.True(ledger.IsReserved(78));
         Assert.True(ledger.IsReserved(79));
-        Assert.Equal(1, router.PendingRouteCount);
+        // Both routes remain retained: the first is accepted but awaits
+        // authoritative order observation; the second has no result yet.
+        Assert.Equal(2, router.PendingRouteCount);
 
         // Replaying the same partial callback cannot resolve the first producer
         // twice, and the missing second result remains unresolved.

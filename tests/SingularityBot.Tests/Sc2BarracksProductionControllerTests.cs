@@ -59,6 +59,54 @@ public sealed class Sc2BarracksProductionControllerTests
     }
 
     [Fact]
+    public void CoordinatorOwnedMarineLaneSuppressesAllLegacySubmissions()
+    {
+        var controller = new Sc2BarracksProductionController();
+        var jobs = new BuildJobRuntime();
+
+        var action = controller.TryCreateMarineTrainingAction(
+            Snapshot(150, 10, 15,
+                Fact(100, "Barracks"), Fact(200, "Barracks"), Fact(300, "Barracks")),
+            GameData(), jobs,
+            suppressNewMarineSubmission: true);
+
+        Assert.Null(action);
+        Assert.Null(controller.PendingProducerTag);
+        Assert.Empty(jobs.Jobs);
+        jobs.Clear();
+    }
+
+    [Fact]
+    public void CoordinatorLaneSuppressionStillReconcilesAnExistingLegacyJob()
+    {
+        var controller = new Sc2BarracksProductionController();
+        var jobs = new BuildJobRuntime();
+        Assert.NotNull(controller.TryCreateMarineTrainingAction(
+            Snapshot(50, 10, 15, Fact(100, "Barracks"), Fact(200, "Barracks"), Fact(300, "Barracks")),
+            GameData(), jobs));
+        jobs.Update();
+
+        var executingProducer = Fact(200, "Barracks") with
+        {
+            HasOrders = true,
+            Orders = new[] { new UnitOrderObservationFacts(560, null, null, null) }
+        };
+        var action = controller.TryCreateMarineTrainingAction(
+            SnapshotAt(101, 100, 10, 15,
+                Fact(100, "Barracks"), executingProducer, Fact(300, "Barracks")),
+            GameData(), jobs,
+            suppressNewMarineSubmission: true);
+
+        Assert.Null(action);
+        Assert.Null(controller.PendingProducerTag);
+        Assert.Single(jobs.Jobs);
+        Assert.True(Assert.Single(jobs.Jobs).HasExecutionEvidence);
+        jobs.Update();
+        Assert.True(Assert.Single(jobs.Jobs).IsExecuting);
+        jobs.Clear();
+    }
+
+    [Fact]
     public void DoesNotTrainWithoutMarineResourcesOrSupply()
     {
         var controller = new Sc2BarracksProductionController();

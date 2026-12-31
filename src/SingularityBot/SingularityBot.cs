@@ -1244,6 +1244,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         Sc2RaceProductionTranslation coordinatorMarineTranslation = null;
         string coordinatorMarineStepId = null;
         var coordinatorMarineProducerTags = new HashSet<ulong>();
+        var coordinatorMarineLaneOwnsFrame = false;
         if (_productionPlanSession is { } marineProductionSession &&
             marineProductionSession.IntentBuffer.TryPeek(
                 intent => intent.Lane == ProductionLane.Units &&
@@ -1252,6 +1253,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     string.Equals(intent.Producer, "Barracks", StringComparison.OrdinalIgnoreCase),
                 out var marineIntent))
         {
+            // A ready intent transfers this frame's Marine lane to the
+            // coordinator even when preparation fails; failure stays fail-closed
+            // and the buffered intent is retried on a later frame.
+            coordinatorMarineLaneOwnsFrame = true;
             var matchingMarineProfiles = _raceProductionProfiles.Profiles
                 .Where(profile => profile.Race == _actualRace &&
                     string.Equals(profile.TargetUnit, marineIntent.Target, StringComparison.OrdinalIgnoreCase) &&
@@ -2143,7 +2148,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                         (_productionPlanSession?.ActionCoordinator.ReservedMinerals ?? 0)),
                     desiredMarineCount: _desiredMarineCount,
                     excludedProducerTags: coordinatorMarineProducerTags,
-                    suppressNewMarineSubmission: coordinatorMarineTranslation is not null);
+                    suppressNewMarineSubmission: coordinatorMarineLaneOwnsFrame);
                 _barracksProductionActionSubmitted = barracksProductionAction is not null;
                 if (barracksProductionAction is not null) RegisterActionResultRoute(barracksProductionAction, result => _barracksProduction.OnActionResult(result, _buildJobs));
             }

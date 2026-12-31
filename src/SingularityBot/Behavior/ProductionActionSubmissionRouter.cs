@@ -155,6 +155,26 @@ public sealed class ProductionActionSubmissionRouter
         return resolved;
     }
 
+    /// <summary>
+    /// Removes only one prepared batch's routes before submission. Once any
+    /// route has been marked submitted, the batch is immutable and cannot be
+    /// unregistered through this rollback path.
+    /// </summary>
+    public bool UnregisterPreparedBatch(string stepId)
+    {
+        if (string.IsNullOrWhiteSpace(stepId))
+            return false;
+
+        var routes = _routes.Values.Where(route =>
+            string.Equals(route.StepId, stepId, StringComparison.Ordinal)).ToArray();
+        if (routes.Length == 0 || routes.Any(route => route.Submitted))
+            return false;
+
+        foreach (var route in routes)
+            _routes.Remove((route.StepId, route.ProducerTag));
+        return true;
+    }
+
     public void Clear() => _routes.Clear();
 
     private sealed class Route(

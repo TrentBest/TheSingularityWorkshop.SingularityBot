@@ -31,10 +31,18 @@ public sealed class ProductionIntentBuffer
     }
 
     /// <summary>Returns the highest-priority unsubmitted intent deterministically.</summary>
-    public bool TryPeek(out ProductionIntent intent)
+    public bool TryPeek(out ProductionIntent intent) =>
+        TryPeek(static _ => true, out intent);
+
+    /// <summary>
+    /// Returns the highest-priority unsubmitted intent matching a lane-specific
+    /// consumer. Unsupported intents remain buffered without head-of-line blocking.
+    /// </summary>
+    public bool TryPeek(Func<ProductionIntent, bool> predicate, out ProductionIntent intent)
     {
+        ArgumentNullException.ThrowIfNull(predicate);
         var next = _entries.Values
-            .Where(entry => !entry.Submitted)
+            .Where(entry => !entry.Submitted && predicate(entry.Intent))
             .OrderByDescending(entry => entry.Intent.Priority)
             .ThenBy(entry => entry.Intent.StepId, StringComparer.Ordinal)
             .Select(entry => entry.Intent)

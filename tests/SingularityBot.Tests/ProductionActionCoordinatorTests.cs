@@ -746,6 +746,56 @@ public sealed class ProductionActionCoordinatorTests
     }
 
     [Fact]
+    public void SubmissionRouter_CorrelatesPartialResultsAndRetainsMissingProducerReservations()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+        var router = new ProductionActionSubmissionRouter();
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("partial-route", "Zergling", "Larva", 80, 4),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(100, 10, 20, 78, 79),
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
+            out var translation, out var reason), reason);
+        Assert.Equal(2, translation.Actions.Count);
+        Assert.True(router.RegisterPreparedBatch("partial-route", translation));
+        Assert.True(router.MarkSubmitted("partial-route", coordinator));
+        AdvanceProductionGroup(coordinator);
+
+        var partialResponse = new ResponseAction();
+        partialResponse.Result.Add(ActionResult.Success);
+        Assert.Equal(1, router.ResolveActionResults(
+            translation.Actions, partialResponse, coordinator));
+        AdvanceProductionGroup(coordinator);
+
+        Assert.Equal(100u, coordinator.ReservedMinerals);
+        Assert.True(ledger.IsReserved(78));
+        Assert.True(ledger.IsReserved(79));
+        Assert.Equal(1, router.PendingRouteCount);
+
+        // Replaying the same partial callback cannot resolve the first producer
+        // twice, and the missing second result remains unresolved.
+        Assert.Equal(0, router.ResolveActionResults(
+            translation.Actions, partialResponse, coordinator));
+        Assert.Equal(100u, coordinator.ReservedMinerals);
+        Assert.True(ledger.IsReserved(79));
+
+        var completeResponse = new ResponseAction();
+        completeResponse.Result.Add(ActionResult.Success);
+        completeResponse.Result.Add(ActionResult.Success);
+        Assert.Equal(1, router.ResolveActionResults(
+            translation.Actions, completeResponse, coordinator));
+        AdvanceProductionGroup(coordinator);
+
+        Assert.Equal(100u, coordinator.ReservedMinerals);
+        Assert.True(ledger.IsReserved(78));
+        Assert.True(ledger.IsReserved(79));
+        Assert.Equal(2, router.PendingRouteCount);
+    }
+
+    [Fact]
     public void SubmissionRouter_RefusesToUnregisterSubmittedRoutes()
     {
         var ledger = new ProductionProducerReservationLedger();

@@ -662,13 +662,13 @@ public sealed class ProductionActionCoordinatorTests
         Assert.True(coordinator.TryPrepare(
             new ProductionIntent("cancel-one", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(),
-            Observation(50, 10, 20, 71),
+            Observation(100, 10, 20, 71),
             new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out _, out var reason), reason);
         Assert.True(coordinator.TryPrepare(
             new ProductionIntent("keep-two", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(),
-            Observation(50, 10, 20, 72),
+            Observation(100, 10, 20, 72),
             new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out _, out reason), reason);
 
@@ -688,7 +688,7 @@ public sealed class ProductionActionCoordinatorTests
         Assert.True(coordinator.TryPrepare(
             new ProductionIntent("cancel-one", "Zergling", "Larva", 80, 2),
             "zerg.zergling.v1", Race.Zerg, GameData(),
-            Observation(50, 10, 20, 73),
+            Observation(100, 10, 20, 73),
             new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
             out _, out reason), reason);
         Assert.True(ledger.IsReserved(73));

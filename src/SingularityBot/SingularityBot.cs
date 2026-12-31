@@ -1232,10 +1232,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             PublishStudioSnapshot(normalized, "running");
             return raceActions;
         }
-        // Keep the demand projection live on the shared non-opening path. The
-        // session creates stable FSM_API objectives and buffers intents only;
-        // observation eligibility and exclusive submission ownership remain
-        // separate gates, so legacy controllers stay the only action owners.
+        // Keep demand projection live on the shared non-opening path. FSM_API
+        // owns plan lifecycles; the coordinator owns only explicitly transferred
+        // lanes, while every other lane remains with its existing controller.
         _productionPlanSession?.SyncDemands(_productionDemands, _gameData, _actualRace);
 
         // Consume only a previously emitted, positive Marine intent at this
@@ -1246,11 +1245,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         string coordinatorMarineStepId = null;
         var coordinatorMarineProducerTags = new HashSet<ulong>();
         if (_productionPlanSession is { } marineProductionSession &&
-            marineProductionSession.IntentBuffer.TryPeek(out var marineIntent) &&
-            marineIntent.Lane == ProductionLane.Units &&
-            marineIntent.DesiredRemainingUnits > 0 &&
-            string.Equals(marineIntent.Target, "Marine", StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(marineIntent.Producer, "Barracks", StringComparison.OrdinalIgnoreCase))
+            marineProductionSession.IntentBuffer.TryPeek(
+                intent => intent.Lane == ProductionLane.Units &&
+                    intent.DesiredRemainingUnits > 0 &&
+                    string.Equals(intent.Target, "Marine", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(intent.Producer, "Barracks", StringComparison.OrdinalIgnoreCase),
+                out var marineIntent))
         {
             var matchingMarineProfiles = _raceProductionProfiles.Profiles
                 .Where(profile => profile.Race == _actualRace &&

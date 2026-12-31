@@ -2142,7 +2142,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     checked(reservedInfrastructureMinerals +
                         (_productionPlanSession?.ActionCoordinator.ReservedMinerals ?? 0)),
                     desiredMarineCount: _desiredMarineCount,
-                    excludedProducerTags: coordinatorMarineProducerTags);
+                    excludedProducerTags: coordinatorMarineProducerTags,
+                    suppressNewMarineSubmission: coordinatorMarineTranslation is not null);
                 _barracksProductionActionSubmitted = barracksProductionAction is not null;
                 if (barracksProductionAction is not null) RegisterActionResultRoute(barracksProductionAction, result => _barracksProduction.OnActionResult(result, _buildJobs));
             }

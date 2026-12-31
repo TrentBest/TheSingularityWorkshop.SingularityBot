@@ -2144,8 +2144,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             {
                 barracksProductionAction = _barracksProduction.TryCreateMarineTrainingAction(
                     normalized, _gameData, _buildJobs,
-                    checked(reservedInfrastructureMinerals +
-                        (_productionPlanSession?.ActionCoordinator.ReservedMinerals ?? 0)),
+                    (uint)Math.Min(
+                        uint.MaxValue,
+                        (ulong)reservedInfrastructureMinerals +
+                        (_productionPlanSession?.ActionCoordinator.ReservedMinerals ?? 0UL)),
                     desiredMarineCount: _desiredMarineCount,
                     excludedProducerTags: coordinatorMarineProducerTags,
                     suppressNewMarineSubmission: coordinatorMarineLaneOwnsFrame);

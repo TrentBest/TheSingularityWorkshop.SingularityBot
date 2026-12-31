@@ -649,4 +649,121 @@ public sealed class ProductionActionCoordinatorTests
             Assert.Single(coordinator.Diagnostics).Status);
         AdvanceProductionGroup(coordinator);
     }
+
+    [Fact]
+    public void CancelPreparedBatch_ReleasesOnlyItsReservationsAndAllowsStepIdReuse()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        var groupId = BotFsmApi.Create.CreateProcessingGroup(UnitBehaviorCatalog.ProductionProcessingGroup);
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+        var baselineHandles = TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("cancel-one", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 71),
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
+            out _, out var reason), reason);
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("keep-two", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 72),
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
+            out _, out reason), reason);
+
+        Assert.Equal(baselineHandles + 2,
+            TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+        Assert.True(coordinator.CancelPreparedBatch("cancel-one"));
+        Assert.False(ledger.IsReserved(71));
+        Assert.True(ledger.IsReserved(72));
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+        Assert.Equal(baselineHandles + 1,
+            TheSingularityWorkshop.FSM_API.IntegerBacked.FsmApi.Runtime.GetHandleCount(groupId));
+        Assert.Contains(coordinator.Diagnostics,
+            snapshot => snapshot.StepId == "cancel-one" &&
+                        snapshot.Status == ProductionActionBatchStatus.Cancelled);
+
+        Assert.False(coordinator.CancelPreparedBatch("cancel-one"));
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("cancel-one", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 73),
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
+            out _, out reason), reason);
+        Assert.True(ledger.IsReserved(73));
+    }
+
+    [Fact]
+    public void CancelPreparedBatch_RefusesSubmittedBatch()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("already-submitted", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 74),
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
+            out _, out var reason), reason);
+
+        Assert.True(coordinator.MarkSubmitted("already-submitted"));
+        Assert.False(coordinator.CancelPreparedBatch("already-submitted"));
+        Assert.True(ledger.IsReserved(74));
+        Assert.Equal(50u, coordinator.ReservedMinerals);
+    }
+
+    [Fact]
+    public void SubmissionRouter_UnregistersOnlyUnsubmittedStepRoutes()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+        var router = new ProductionActionSubmissionRouter();
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("route-one", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(100, 10, 20, 75),
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
+            out var first, out var reason), reason);
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("route-two", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(100, 10, 20, 76),
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
+            out var second, out reason), reason);
+
+        Assert.True(router.RegisterPreparedBatch("route-one", first));
+        Assert.True(router.RegisterPreparedBatch("route-two", second));
+        Assert.Equal(2, router.PendingRouteCount);
+        Assert.True(router.UnregisterPreparedBatch("route-one"));
+        Assert.Equal(1, router.PendingRouteCount);
+        Assert.False(router.UnregisterPreparedBatch("route-one"));
+        Assert.True(router.UnregisterPreparedBatch("route-two"));
+        Assert.Equal(0, router.PendingRouteCount);
+    }
+
+    [Fact]
+    public void SubmissionRouter_RefusesToUnregisterSubmittedRoutes()
+    {
+        var ledger = new ProductionProducerReservationLedger();
+        using var coordinator = new ProductionActionCoordinator(
+            Sc2RaceProductionProfileCatalog.CreateDefault(), ledger);
+        var router = new ProductionActionSubmissionRouter();
+
+        Assert.True(coordinator.TryPrepare(
+            new ProductionIntent("submitted-route", "Zergling", "Larva", 80, 2),
+            "zerg.zergling.v1", Race.Zerg, GameData(),
+            Observation(50, 10, 20, 77),
+            new HashSet<ulong>(), ProductionActionOwnership.CoordinatorExclusive, null,
+            out var translation, out var reason), reason);
+        Assert.True(router.RegisterPreparedBatch("submitted-route", translation));
+        Assert.True(router.MarkSubmitted("submitted-route", coordinator));
+        Assert.False(router.UnregisterPreparedBatch("submitted-route"));
+        Assert.Equal(1, router.PendingRouteCount);
+        Assert.True(ledger.IsReserved(77));
+    }
+
 }

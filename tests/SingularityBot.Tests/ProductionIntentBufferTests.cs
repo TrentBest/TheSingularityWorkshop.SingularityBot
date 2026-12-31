@@ -34,6 +34,28 @@ public sealed class ProductionIntentBufferTests
     }
 
     [Fact]
+    public void TryPeek_FilteredLaneSkipsHigherPriorityUnsupportedIntentWithoutConsumingIt()
+    {
+        var buffer = new ProductionIntentBuffer();
+        var unsupported = new ProductionIntent(
+            "high-priority-reaper", "Reaper", "Barracks", 100);
+        var marine = new ProductionIntent(
+            "marine-core", "Marine", "Barracks", 80);
+        buffer.Enqueue(unsupported);
+        buffer.Enqueue(marine);
+
+        Assert.True(buffer.TryPeek(
+            intent => intent.Target == "Marine" && intent.Producer == "Barracks",
+            out var selected));
+        Assert.Equal(marine, selected);
+        Assert.Equal(2, buffer.Count);
+        Assert.Equal(2, buffer.ReadyCount);
+
+        Assert.True(buffer.TryPeek(out var globallyHighest));
+        Assert.Equal(unsupported, globallyHighest);
+    }
+
+    [Fact]
     public void ControllerDecline_LeavesIntentReadyForRetry()
     {
         var buffer = new ProductionIntentBuffer();

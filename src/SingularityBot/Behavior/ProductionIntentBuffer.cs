@@ -2,7 +2,7 @@ namespace SingularityBot.Behavior;
 
 /// <summary>
 /// Deterministic frame-boundary handoff for production FSM intents. It does not
-/// schedule or submit actions; existing controllers remain the only action owners.
+/// schedule or submit actions; lane owners consume intents and report submission.
 /// </summary>
 public sealed class ProductionIntentBuffer
 {
@@ -51,7 +51,7 @@ public sealed class ProductionIntentBuffer
         return next is not null;
     }
 
-    /// <summary>Marks the intent submitted only after its existing controller emitted an action.</summary>
+    /// <summary>Marks the intent submitted only after its owning lane appended the action batch.</summary>
     public bool MarkSubmitted(string stepId)
     {
         if (!_entries.TryGetValue(stepId, out var entry) || entry.Submitted)

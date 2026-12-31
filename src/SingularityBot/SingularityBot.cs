@@ -2138,7 +2138,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 marineAction is null && sprayAction is null)
             {
                 barracksProductionAction = _barracksProduction.TryCreateMarineTrainingAction(
-                    normalized, _gameData, _buildJobs, reservedInfrastructureMinerals,
+                    normalized, _gameData, _buildJobs,
+                    checked(reservedInfrastructureMinerals +
+                        (_productionPlanSession?.ActionCoordinator.ReservedMinerals ?? 0)),
                     desiredMarineCount: _desiredMarineCount,
                     excludedProducerTags: coordinatorMarineProducerTags);
                 _barracksProductionActionSubmitted = barracksProductionAction is not null;

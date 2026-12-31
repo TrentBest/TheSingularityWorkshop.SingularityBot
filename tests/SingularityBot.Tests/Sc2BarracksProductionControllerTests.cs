@@ -28,6 +28,37 @@ public sealed class Sc2BarracksProductionControllerTests
     }
 
     [Fact]
+    public void ExcludesCoordinatorOwnedSecondaryBarracksWithoutBlockingOtherProducers()
+    {
+        var controller = new Sc2BarracksProductionController();
+        var jobs = new BuildJobRuntime();
+        var action = controller.TryCreateMarineTrainingAction(
+            Snapshot(50, 10, 15, Fact(100, "Barracks"), Fact(200, "Barracks"), Fact(300, "Barracks")),
+            GameData(), jobs, excludedProducerTags: new HashSet<ulong> { 200 });
+
+        Assert.NotNull(action);
+        Assert.Equal(new[] { 300UL }, action.ActionRaw.UnitCommand.UnitTags);
+        Assert.Equal(300UL, controller.PendingProducerTag);
+        Assert.Equal(300UL, Assert.Single(jobs.Jobs).ProducerTag);
+        jobs.Clear();
+    }
+
+    [Fact]
+    public void ReturnsNoLegacyActionWhenEverySecondaryBarracksIsExcluded()
+    {
+        var controller = new Sc2BarracksProductionController();
+        var jobs = new BuildJobRuntime();
+        var action = controller.TryCreateMarineTrainingAction(
+            Snapshot(50, 10, 15, Fact(100, "Barracks"), Fact(200, "Barracks"), Fact(300, "Barracks")),
+            GameData(), jobs, excludedProducerTags: new HashSet<ulong> { 200, 300 });
+
+        Assert.Null(action);
+        Assert.Null(controller.PendingProducerTag);
+        Assert.Empty(jobs.Jobs);
+        jobs.Clear();
+    }
+
+    [Fact]
     public void DoesNotTrainWithoutMarineResourcesOrSupply()
     {
         var controller = new Sc2BarracksProductionController();

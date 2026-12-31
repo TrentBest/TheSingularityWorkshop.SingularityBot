@@ -23,7 +23,8 @@ public sealed class Sc2BarracksProductionController
         Sc2GameDataCatalog gameData,
         BuildJobRuntime buildJobs,
         uint reservedMinerals = 0,
-        int desiredMarineCount = 60)
+        int desiredMarineCount = 60,
+        IReadOnlySet<ulong>? excludedProducerTags = null)
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(gameData);
@@ -77,7 +78,9 @@ public sealed class Sc2BarracksProductionController
         // Marine. This controller scales the rest of the production line.
         if (barracks.Length < 2)
             return null;
-        var secondaryBarracks = barracks.Skip(1).ToArray();
+        var secondaryBarracks = barracks.Skip(1)
+            .Where(unit => excludedProducerTags is null || !excludedProducerTags.Contains(unit.Tag))
+            .ToArray();
 
         // The opening force goal is 60 Marines. Stop adding units at the
         // target so the economy can fund expansions and later composition goals.

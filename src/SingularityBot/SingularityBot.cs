@@ -141,6 +141,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private ulong _zergExpansionReservedBuilderTag;
     private string _lastZergExpansionState;
     private ulong _zergExtractorReservedBuilderTag;
+    private ZergTownHallFootprintReservations _zergTownHallReservations;
     private readonly WorkerScoutCoordinator _workerScoutCoordinator = new();
     private readonly Sc2WorkerProgressWatchdog _workerProgressWatchdog = new();
     private Sc2GameDataCatalog _gameData;
@@ -220,6 +221,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     /// <summary>The active user-authored goal policy consumed by GoalActionPlanner.</summary>
     public GoalActionPlanDefinition GoalActionPlan => _goalActionPlan;
     public SpatialMap SpatialMap { get; private set; }
+    /// <summary>Shared, SC2-footprint-backed own-townhall and expansion reservations for Zerg placement systems.</summary>
+    public ZergTownHallFootprintReservations ZergTownHallReservations => _zergTownHallReservations;
     public SpatialIntelligence SpatialIntelligence { get; private set; }
     /// <summary>Immutable pathing, placement and elevation layers cached from SC2 OnStart data.</summary>
     public SpatialTerrain SpatialTerrain { get; private set; }
@@ -641,6 +644,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 : null;
         _zergExtractor = null;
         _zergHatcheryExpansion = null;
+        _zergTownHallReservations = _actualRace == Race.Zerg
+            ? new ZergTownHallFootprintReservations()
+            : null;
         _zergExpansionQueryInFlight = false;
         _zergExpansionReservedBuilderTag = 0;
         _lastZergExpansionState = null;
@@ -1236,6 +1242,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             }
             raceActions.AddRange(zergCreepScreenActions);
 
+            // Refresh the shared own-townhall footprint authority from live,
+            // visible SC2 units before any future Queen/tumor placement consumer.
+            _zergTownHallReservations?.RefreshObservedTownHalls(normalized, _gameData);
+
             // Hatchery expansion is a separate, bounded construction lane. It
             // starts only after the first-pair opener has completed, and its
             // placement response has an explicit owner so it cannot be consumed
@@ -1250,6 +1260,15 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     .ToHashSet();
                 var expansionActions = _zergHatcheryExpansion.Advance(
                     normalized, SpatialMap, expansionExcludedDroneTags);
+                var pendingExpansionSite = _zergHatcheryExpansion.IsStarted
+                    ? null
+                    : _zergHatcheryExpansion.ExpansionSite;
+                var hasAuthoritativeHatcheryFootprint =
+                    _gameData.TryGetUniqueUnit("Hatchery", out var reservationHatcheryFacts) &&
+                    _gameData.TryGetAbility(reservationHatcheryFacts.AbilityId, out var reservationHatcheryBuildAbility);
+                _zergTownHallReservations?.SetPendingExpansion(
+                    pendingExpansionSite,
+                    hasAuthoritativeHatcheryFootprint ? reservationHatcheryBuildAbility : null);
                 if (_writeDiagnostics &&
                     !string.Equals(_lastZergExpansionState, _zergHatcheryExpansion.State, StringComparison.Ordinal))
                 {

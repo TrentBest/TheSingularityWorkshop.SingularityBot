@@ -165,9 +165,10 @@ public sealed class ZergHatcheryExpansionControllerTests
             Minerals = 600,
             Vespene = 0
         };
-        Assert.Empty(controller.Advance(retry, Map()));
-        Assert.Equal("QueryingFirstExpansionPlacement", controller.State);
-        Assert.NotNull(controller.TakeQueryRequest());
+        Assert.Single(controller.Advance(retry, Map()));
+        Assert.Equal("ExpansionDroneMoveSubmitted", controller.State);
+        Assert.True(controller.HasReservedBuilder);
+        Assert.Equal(7ul, controller.BuilderTag!.Value);
     }
 
     [Fact]

@@ -54,6 +54,56 @@ public sealed class ZergQueenInjectControllerTests
     }
 
     [Fact]
+    public void MissingPendingTarget_ClearsInjectWithoutSubmittingAnotherCommand()
+    {
+        var controller = new ZergQueenInjectController(251, 5);
+        Assert.Single(controller.Advance(Observation(100, Queen(10, 50), TownHall(20, "Hatchery"))));
+
+        Assert.Empty(controller.Advance(Observation(110)));
+
+        Assert.False(controller.HasPendingAction);
+        Assert.Equal("PendingInjectTargetLost", controller.State);
+    }
+
+    [Fact]
+    public void ObservedInjectOrderSupersedesLaterContradictoryActionResult()
+    {
+        var controller = new ZergQueenInjectController(251, 5);
+        Assert.Single(controller.Advance(Observation(100, Queen(10, 50), TownHall(20, "Hatchery"))));
+        var actionId = controller.PendingActionId;
+
+        Assert.Empty(controller.Advance(Observation(110,
+            Queen(10, 25, hasOrders: true, orderAbilityId: 251, targetUnitTag: 20),
+            TownHall(20, "Hatchery"))));
+        Assert.Equal("InjectOrderObserved", controller.State);
+
+        controller.OnActionResult(SC2APIProtocol.ActionResult.NotEnoughEnergy, 111, actionId);
+
+        Assert.True(controller.HasPendingAction);
+        Assert.Equal("InjectOrderObserved", controller.State);
+    }
+
+    [Fact]
+    public void LateResultFromTimedOutInject_CannotRejectNewSubmission()
+    {
+        var controller = new ZergQueenInjectController(251, 5);
+        Assert.Single(controller.Advance(Observation(100, Queen(10, 50), TownHall(20, "Hatchery"))));
+        var staleActionId = controller.PendingActionId;
+
+        Assert.Empty(controller.Advance(Observation(324, Queen(10, 50), TownHall(20, "Hatchery"))));
+        Assert.Single(controller.Advance(Observation(356, Queen(10, 50), TownHall(20, "Hatchery"))));
+        var currentActionId = controller.PendingActionId;
+
+        Assert.NotEqual(staleActionId, currentActionId);
+        controller.OnActionResult(SC2APIProtocol.ActionResult.NotEnoughEnergy, 357, staleActionId);
+
+        Assert.True(controller.HasPendingAction);
+        Assert.Equal("InjectSubmitted", controller.State);
+        controller.OnActionResult(SC2APIProtocol.ActionResult.Success, 358, currentActionId);
+        Assert.Equal("InjectAcceptedAwaitingBuff", controller.State);
+    }
+
+    [Fact]
     public void RejectedInject_UsesShortRetryDelayAndDoesNotResubmitImmediately()
     {
         var controller = new ZergQueenInjectController(251, 5);
@@ -128,14 +178,14 @@ public sealed class ZergQueenInjectControllerTests
         uint loop, params UnitObservationFacts[] units) =>
         new(loop, 1, units, new HashSet<ulong>());
 
-    private static UnitObservationFacts Queen(ulong tag, float energy, bool hasOrders = false) =>
+    private static UnitObservationFacts Queen(ulong tag, float energy, bool hasOrders = false,\n        uint orderAbilityId = 16, ulong? targetUnitTag = null) =>
         new(tag, 1, "Queen", 1, UnitAlliance.Self, UnitVisibility.Visible,
             175, 175, 0, 0, 1, 10, 10, true, false, hasOrders,
             false, false, false, 0)
         {
             Energy = energy,
             Orders = hasOrders
-                ? new[] { new UnitOrderObservationFacts(16, null, null, null) }
+                ? new[] { new UnitOrderObservationFacts(orderAbilityId, null, targetUnitTag, null) }
                 : Array.Empty<UnitOrderObservationFacts>()
         };
 

@@ -447,6 +447,21 @@ public sealed class Sc2GameDataCatalogTests
     }
 
     [Fact]
+    public void QueenInjectBuffId_ResolvesOnlyUniqueAuthoritativeBuffName()
+    {
+        var data = new ResponseData();
+        data.Buffs.Add(new BuffData { BuffId = 5, Name = "QueenSpawnLarvaTimer" });
+        data.Buffs.Add(new BuffData { BuffId = 6, Name = "QueenSpawnLarvaTimer" });
+
+        var ambiguous = Sc2GameDataCatalog.Create(data);
+        Assert.Null(ambiguous.QueenInjectBuffId);
+
+        data.Buffs.RemoveAt(1);
+        var unique = Sc2GameDataCatalog.Create(data);
+        Assert.Equal((uint)5, unique.QueenInjectBuffId);
+    }
+
+    [Fact]
     public void ResolveUniquePrimaryAbilityId_FailsClosedWhenPrimaryIsAmbiguous()
     {
         var data = new ResponseData();

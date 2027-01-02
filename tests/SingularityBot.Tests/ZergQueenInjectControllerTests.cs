@@ -29,12 +29,11 @@ public sealed class ZergQueenInjectControllerTests
         controller.Advance(Observation(Queen(10, 50), TownHall(20, "Hatchery")));
         controller.OnActionResult(SC2APIProtocol.ActionResult.Success, 100);
 
-        Assert.Empty(controller.Advance(Observation(Queen(10, 25), TownHall(20, "Hatchery"), loop: 110)));
+        Assert.Empty(controller.Advance(Observation(110, Queen(10, 25), TownHall(20, "Hatchery"))));
         Assert.True(controller.HasPendingAction);
         Assert.Equal("AwaitingInjectBuff", controller.State);
 
-        Assert.Empty(controller.Advance(Observation(
-            Queen(10, 25), TownHall(20, "Hatchery", buffIds: new uint[] { 5 }), loop: 120)));
+        Assert.Empty(controller.Advance(Observation(120, Queen(10, 25), TownHall(20, "Hatchery", buffIds: new uint[] { 5 }))));
         Assert.False(controller.HasPendingAction);
         Assert.Equal("InjectObserved", controller.State);
     }
@@ -61,8 +60,7 @@ public sealed class ZergQueenInjectControllerTests
             Queen(10, 24), TownHall(20, "Hatchery"))));
         Assert.Equal("WaitingForQueenEnergyOrAvailability", controller.State);
 
-        Assert.Empty(controller.Advance(Observation(
-            Queen(10, 50, hasOrders: true), TownHall(20, "Hatchery"), loop: 1)));
+        Assert.Empty(controller.Advance(Observation(1, Queen(10, 50, hasOrders: true), TownHall(20, "Hatchery"))));
         Assert.Equal("WaitingForQueenEnergyOrAvailability", controller.State);
     }
 
@@ -70,7 +68,7 @@ public sealed class ZergQueenInjectControllerTests
         params UnitObservationFacts[] units) => Observation(units, 0);
 
     private static NormalizedObservation Observation(
-        UnitObservationFacts[] units, uint loop) =>
+        uint loop, params UnitObservationFacts[] units) =>
         new(loop, 1, units, new HashSet<ulong>());
 
     private static UnitObservationFacts Queen(ulong tag, float energy, bool hasOrders = false) =>

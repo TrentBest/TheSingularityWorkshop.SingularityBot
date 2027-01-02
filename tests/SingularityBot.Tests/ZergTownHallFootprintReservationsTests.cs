@@ -14,22 +14,22 @@ public sealed class ZergTownHallFootprintReservationsTests
         var authority = new ZergTownHallFootprintReservations();
         var gameData = GameData();
         authority.RefreshObservedTownHalls(Observation(
-            Unit(1, 86, "Hatchery", 20, 20)), gameData);
+            Unit(1, 86, "Hatchery", 20, 20)), gameData, Grid());
         var tumor = new Sc2AbilityFacts(
             254, "Build_CreepTumor_Queen", 0, "CreepTumor",
             "Build Creep Tumor", 0, true, AbilityData.Types.Target.Point,
             true, false, 0.5f, 0);
 
         Assert.False(authority.CanPlaceOwnCreepTumor(
-            new MapPoint(22.9f, 20), tumor, out var blocked));
+            new MapPoint(22.9f, 20), tumor, Grid(), out var blocked));
         Assert.Equal("OwnTownHallFootprint", blocked);
 
         Assert.False(authority.CanPlaceOwnCreepTumor(
-            new MapPoint(22.9f, 22.9f), tumor, out var diagonalBlocked));
+            new MapPoint(22.9f, 22.9f), tumor, Grid(), out var diagonalBlocked));
         Assert.Equal("OwnTownHallFootprint", diagonalBlocked);
 
         Assert.True(authority.CanPlaceOwnCreepTumor(
-            new MapPoint(23.1f, 20), tumor, out var allowed));
+            new MapPoint(23.1f, 20), tumor, Grid(), out var allowed));
         Assert.Equal(string.Empty, allowed);
         Assert.Contains(1ul, authority.ObservedTownHallTags);
     }
@@ -49,7 +49,7 @@ public sealed class ZergTownHallFootprintReservationsTests
         authority.RefreshObservedTownHalls(Observation(
             Unit(1, 86, "Hatchery", 10, 10),
             Unit(2, 100, "Lair", 30, 30),
-            Unit(3, 101, "Hive", 50, 50)), Sc2GameDataCatalog.Create(data));
+            Unit(3, 101, "Hive", 50, 50)), Sc2GameDataCatalog.Create(data), Grid());
 
         Assert.Equal(new ulong[] { 1, 2, 3 }, authority.ObservedTownHallTags);
         Assert.True(authority.HasAuthoritativeObservedFootprints);
@@ -68,15 +68,15 @@ public sealed class ZergTownHallFootprintReservationsTests
             "Build Creep Tumor", 0, true, AbilityData.Types.Target.Point,
             true, false, 0.5f, 0);
 
-        authority.SetPendingExpansion(new MapPoint(40, 40), hatchery);
+        authority.SetPendingExpansion(new MapPoint(40, 40), hatchery, Grid());
 
         Assert.False(authority.CanPlaceOwnCreepTumor(
-            new MapPoint(42.9f, 40), tumor, out var blocked));
+            new MapPoint(42.9f, 40), tumor, Grid(), out var blocked));
         Assert.Equal("OwnExpansionReservation", blocked);
 
-        authority.SetPendingExpansion(null, null);
+        authority.SetPendingExpansion(null, null, Grid());
         Assert.True(authority.CanPlaceOwnCreepTumor(
-            new MapPoint(42.9f, 40), tumor, out _));
+            new MapPoint(42.9f, 40), tumor, Grid(), out _));
     }
 
     [Fact]
@@ -88,15 +88,15 @@ public sealed class ZergTownHallFootprintReservationsTests
             "Build Creep Tumor", 0, true, AbilityData.Types.Target.Point,
             true, false, 0.5f, 0);
 
-        authority.SetPendingExpansion(new MapPoint(40, 40), null);
+        authority.SetPendingExpansion(new MapPoint(40, 40), null, Grid());
 
         Assert.False(authority.CanPlaceOwnCreepTumor(
-            new MapPoint(80, 80), tumor, out var blocked));
+            new MapPoint(80, 80), tumor, Grid(), out var blocked));
         Assert.Equal("OwnExpansionReservationUnresolved", blocked);
 
         authority.SetPendingExpansion(null, null);
         Assert.True(authority.CanPlaceOwnCreepTumor(
-            new MapPoint(80, 80), tumor, out _));
+            new MapPoint(80, 80), tumor, Grid(), out _));
     }
 
     [Fact]
@@ -113,14 +113,14 @@ public sealed class ZergTownHallFootprintReservationsTests
         });
         var catalog = Sc2GameDataCatalog.Create(data);
         authority.RefreshObservedTownHalls(
-            Observation(Unit(1, 86, "Hatchery", 20, 20)), catalog);
+            Observation(Unit(1, 86, "Hatchery", 20, 20)), catalog, Grid());
         var tumor = new Sc2AbilityFacts(
             254, "Build_CreepTumor_Queen", 0, "CreepTumor",
             "Build Creep Tumor", 0, true, AbilityData.Types.Target.Point,
             true, false, 0.5f, 0);
 
         Assert.False(authority.CanPlaceOwnCreepTumor(
-            new MapPoint(80, 80), tumor, out var blocked));
+            new MapPoint(80, 80), tumor, Grid(), out var blocked));
         Assert.Equal("OwnTownHallFootprintUnresolved", blocked);
     }
 
@@ -143,6 +143,9 @@ public sealed class ZergTownHallFootprintReservationsTests
         });
         return Sc2GameDataCatalog.Create(data);
     }
+
+    private static SpatialGridSnapshot Grid() =>
+        new(100, 100, 100, 100, Enumerable.Repeat((byte)1, 10_000).ToArray());
 
     private static NormalizedObservation Observation(params UnitObservationFacts[] units) =>
         new(100, 1, units, new HashSet<ulong>());

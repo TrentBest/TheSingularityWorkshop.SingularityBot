@@ -1387,8 +1387,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 var queenInjectActions = _zergQueenInject.Advance(normalized);
                 foreach (var injectAction in queenInjectActions)
                 {
+                    // Capture the submission identity now; a delayed result must
+                    // never resolve a later Inject after timeout/retry.
+                    var pendingInjectId = _zergQueenInject.PendingActionId;
                     RegisterActionResultRoute(injectAction, result =>
-                        _zergQueenInject?.OnActionResult(result, normalized.GameLoop));
+                        _zergQueenInject?.OnActionResult(result, normalized.GameLoop, pendingInjectId));
                 }
                 raceActions.AddRange(queenInjectActions);
             }

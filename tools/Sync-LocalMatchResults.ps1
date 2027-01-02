@@ -49,20 +49,12 @@ try {
     if (-not (Test-Path -LiteralPath $runRoot -PathType Container)) { throw "No local match-run folder exists: $runRoot" }
 
     $stage = 'remote synchronization'
-    Write-Host '[Git] Fetching only origin/development.'
+    # Evidence publication is built in an isolated index directly on the live
+    # origin/development head. The user's local branch, index and worktree may
+    # be dirty or divergent; none of those states should block evidence sync.
+    # Fetch only the development ref so commit-tree has the remote parent object.
+    Write-Host '[Git] Fetching only origin/development; local worktree state will not block evidence sync.'
     Invoke-GitChecked -Arguments @('fetch', 'origin', '+refs/heads/development:refs/remotes/origin/development') -FailureMessage 'Could not fetch origin/development.'
-    $localHead = Get-GitText -Arguments @('rev-parse', 'HEAD')
-    $remoteHead = Get-GitText -Arguments @('rev-parse', 'refs/remotes/origin/development')
-    & git -C $repoRoot merge-base --is-ancestor $remoteHead $localHead
-    if ($LASTEXITCODE -ne 0) {
-        & git -C $repoRoot merge-base --is-ancestor $localHead $remoteHead
-        if ($LASTEXITCODE -ne 0) { throw 'Local and remote development have diverged. Nothing was overwritten.' }
-        & git -C $repoRoot diff --quiet
-        if ($LASTEXITCODE -ne 0) { throw 'Tracked local changes prevent safe fast-forward.' }
-        & git -C $repoRoot diff --cached --quiet
-        if ($LASTEXITCODE -ne 0) { throw 'Staged changes prevent safe fast-forward.' }
-        Invoke-GitChecked -Arguments @('merge', '--ff-only', 'origin/development') -FailureMessage 'Safe fast-forward failed.'
-    }
 
     $stage = 'run selection'
     $runs = @(Get-ChildItem -LiteralPath $runRoot -Directory | Sort-Object LastWriteTime -Descending)
@@ -316,6 +308,6 @@ catch {
     Write-Host '[SYNC STOPPED] Evidence was not fully synchronized.'
     Write-Host "Stage: $stage"
     Write-Host $_.Exception.Message
-    Write-Host 'Copied evidence and local commits are preserved. Nothing was reset, stashed, discarded, or deleted.'
+    Write-Host 'The selected source run and any completed evidence package are preserved. Local branch, index and worktree are not rewritten by this sync operation.'
     exit 1
 }

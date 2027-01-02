@@ -101,6 +101,33 @@ public sealed class ZergHatcheryExpansionControllerTests
 
 
     [Fact]
+    public void OnQueryResult_WhenPlacementSweepIsRejected_ReleasesBuilderAndDefersRetry()
+    {
+        var controller = CreateController();
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19),
+            Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Unit(7, "Drone", 12, 12, 40, 40));
+
+        Assert.Empty(controller.Advance(opening, Map()));
+        Assert.Equal(7ul, controller.BuilderTag);
+        Assert.True(controller.HasReservedBuilder);
+        Assert.NotNull(controller.TakeQueryRequest());
+
+        var rejected = new ResponseQuery();
+        controller.OnQueryResult(rejected);
+
+        Assert.False(controller.HasPendingPlacementQuery);
+        Assert.False(controller.HasReservedBuilder);
+        Assert.Null(controller.BuilderTag);
+        Assert.Null(controller.ExpansionSite);
+        Assert.Equal("HatcheryPlacementRejected", controller.State);
+        Assert.Empty(controller.Advance(opening, Map()));
+        Assert.Equal("WaitingForPlacementRetry", controller.State);
+    }
+
+    [Fact]
     public void Advance_SkipsDroneAlreadyClaimedBySameFrameWorkerCommands()
     {
         var controller = CreateController();

@@ -1241,15 +1241,20 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             if (!_mimicWorkersOnly && _activeOpener.IsComplete &&
                 _zergHatcheryExpansion is not null && SpatialMap is not null)
             {
-                var expansionActions = _zergHatcheryExpansion.Advance(normalized, SpatialMap);
+                var expansionActions = _zergHatcheryExpansion.Advance(
+                    normalized, SpatialMap, extractorExcludedDroneTags);
+                if (_zergHatcheryExpansion.HasReservedBuilder &&
+                    _zergHatcheryExpansion.BuilderTag is ulong selectedBuilderTag)
+                {
+                    _workerAssignments.Reserve(selectedBuilderTag);
+                    _zergExpansionReservedBuilderTag = selectedBuilderTag;
+                }
                 foreach (var expansionAction in expansionActions)
                 {
                     var builderTag = _zergHatcheryExpansion.BuilderTag;
                     if (builderTag is not ulong reservedBuilderTag)
                         continue;
 
-                    _workerAssignments.Reserve(reservedBuilderTag);
-                    _zergExpansionReservedBuilderTag = reservedBuilderTag;
                     RegisterActionResultRoute(
                         expansionAction,
                         result =>

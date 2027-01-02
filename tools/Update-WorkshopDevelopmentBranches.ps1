@@ -195,7 +195,7 @@ Write-Host ("Updated: {0} | Current: {1} | Skipped: {2} | Errors: {3}" -f $updat
 Write-Host 'Master worktrees, packages, commits, pushes, and Pages deployments were not changed.'
 Write-Host '============================================================'
 if ($failed -gt 0) {
-    Write-Host 'ERROR: one or more fetch/restore/fast-forward operations failed.'
+    Write-Host 'ERROR: one or more fetch/reset/cleanup operations failed.'
     exit 2
 }
 exit 0

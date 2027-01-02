@@ -1291,11 +1291,17 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                                 expansionResponse.Result.Add(result.Value);
                             _zergHatcheryExpansion?.OnActionResult(
                                 result.HasValue ? expansionResponse : null);
-                            if (!result.HasValue || result.Value != ActionResult.Success)
+                            if (result.HasValue && result.Value != ActionResult.Success)
                             {
                                 _workerAssignments.Unreserve(reservedBuilderTag);
                                 if (_zergExpansionReservedBuilderTag == reservedBuilderTag)
                                     _zergExpansionReservedBuilderTag = 0;
+                            }
+                            else if (!result.HasValue && _writeDiagnostics)
+                            {
+                                _binaryTrace.RecordDecision(
+                                    _lastGameLoop, "ZergExpansionActionResultMissing",
+                                    $"builder={reservedBuilderTag};state={_zergHatcheryExpansion?.State ?? "unavailable"};reservation=retained");
                             }
                         });
                 }

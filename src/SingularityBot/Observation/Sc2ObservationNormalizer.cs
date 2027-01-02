@@ -103,6 +103,7 @@ public static class Sc2ObservationNormalizer
                     TimedLifeRemainingGameLoops = 0,
                     TimedLifeMaximumGameLoops = 0,
                     Orders = orders,
+                    BuffIds = unit.BuffIds.ToHashSet(),
                     CapturedFields = fields
                 };
             })

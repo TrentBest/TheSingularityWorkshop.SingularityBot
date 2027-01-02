@@ -178,7 +178,8 @@ public sealed class ZergQueenInjectControllerTests
         uint loop, params UnitObservationFacts[] units) =>
         new(loop, 1, units, new HashSet<ulong>());
 
-    private static UnitObservationFacts Queen(ulong tag, float energy, bool hasOrders = false,\n        uint orderAbilityId = 16, ulong? targetUnitTag = null) =>
+    private static UnitObservationFacts Queen(ulong tag, float energy, bool hasOrders = false,
+        uint orderAbilityId = 16, ulong? targetUnitTag = null) =>
         new(tag, 1, "Queen", 1, UnitAlliance.Self, UnitVisibility.Visible,
             175, 175, 0, 0, 1, 10, 10, true, false, hasOrders,
             false, false, false, 0)

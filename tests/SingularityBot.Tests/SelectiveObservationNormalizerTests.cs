@@ -236,6 +236,33 @@ public sealed class SelectiveObservationNormalizerTests
     }
 
     [Fact]
+    public void Normalizer_PreservesObservedBuffIdsForTimedAbilityReconciliation()
+    {
+        var raw = new ObservationRaw();
+        raw.Units.Add(new Unit
+        {
+            Tag = 91,
+            UnitType = 86,
+            Owner = 1,
+            Alliance = Alliance.Self,
+            DisplayType = DisplayType.Visible,
+            BuffIds = { 5, 7 }
+        });
+        var response = new ResponseObservation
+        {
+            Observation = new SC2APIProtocol.Observation { RawData = raw }
+        };
+
+        var normalized = Sc2ObservationNormalizer.Normalize(
+            response, 1, new Dictionary<uint, string> { [86] = "Hatchery" },
+            new Dictionary<uint, string> { [5] = "QueenSpawnLarvaTimer", [7] = "OtherBuff" },
+            ObservationRequirements.None);
+
+        var hatchery = Assert.Single(normalized.Units);
+        Assert.Equal(new uint[] { 5, 7 }, hatchery.BuffIds.OrderBy(id => id));
+    }
+
+    [Fact]
     public void Normalizer_CapturesAuthoritativeIdleWorkerCountOnlyWhenEconomyRequested()
     {
         var response = new ResponseObservation

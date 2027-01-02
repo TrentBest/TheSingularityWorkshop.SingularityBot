@@ -31,6 +31,27 @@ public sealed class ZergTownHallFootprintReservationsTests
     }
 
     [Fact]
+    public void RefreshObservedTownHalls_TracksHatcheryLairAndHive()
+    {
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData { UnitId = 86, Name = "Hatchery", AbilityId = 1152 });
+        data.Units.Add(new UnitTypeData { UnitId = 100, Name = "Lair", AbilityId = 1216 });
+        data.Units.Add(new UnitTypeData { UnitId = 101, Name = "Hive", AbilityId = 1220 });
+        data.Abilities.Add(new AbilityData { AbilityId = 1152, FootprintRadius = 2.5f });
+        data.Abilities.Add(new AbilityData { AbilityId = 1216, FootprintRadius = 2.5f });
+        data.Abilities.Add(new AbilityData { AbilityId = 1220, FootprintRadius = 2.5f });
+        var authority = new ZergTownHallFootprintReservations();
+
+        authority.RefreshObservedTownHalls(Observation(
+            Unit(1, 86, "Hatchery", 10, 10),
+            Unit(2, 100, "Lair", 30, 30),
+            Unit(3, 101, "Hive", 50, 50)), Sc2GameDataCatalog.Create(data));
+
+        Assert.Equal(new ulong[] { 1, 2, 3 }, authority.ObservedTownHallTags);
+        Assert.True(authority.HasAuthoritativeObservedFootprints);
+    }
+
+    [Fact]
     public void CanPlaceOwnCreepTumor_BlocksPendingExpansionReservation()
     {
         var authority = new ZergTownHallFootprintReservations();

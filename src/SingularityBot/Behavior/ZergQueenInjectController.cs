@@ -8,7 +8,7 @@ namespace SingularityBot.Behavior;
 /// from the authoritative Hatchery buff. Energy and ability identities are
 /// supplied by the live SC2 observation/game-data catalog.
 /// </summary>
-public sealed class ZergQueenInjectController
+public sealed class ZergQueenInjectController : IDisposable
 {
     public const float InjectEnergyCost = 25f;
     private const uint ResolutionTimeoutGameLoops = 224;
@@ -23,6 +23,7 @@ public sealed class ZergQueenInjectController
     private bool _actionAccepted;
     private ulong _nextActionId;
     private ulong _pendingActionId;
+    private bool _disposed;
 
     public ZergQueenInjectController(uint injectAbilityId, uint injectBuffId)
     {
@@ -44,6 +45,8 @@ public sealed class ZergQueenInjectController
     public IReadOnlyList<SC2APIProtocol.Action> Advance(NormalizedObservation observation)
     {
         ArgumentNullException.ThrowIfNull(observation);
+        if (_disposed)
+            return Array.Empty<SC2APIProtocol.Action>();
         var friendlies = observation.Units.Where(unit =>
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible &&
             !observation.DeadUnitTags.Contains(unit.Tag)).ToArray();
@@ -150,6 +153,8 @@ public sealed class ZergQueenInjectController
     /// </summary>
     public void OnActionResult(ActionResult? result, uint gameLoop, ulong? actionId)
     {
+        if (_disposed)
+            return;
         // Once SC2 has accepted this command, a contradictory duplicate result
         // must not revoke the pending operation. The authoritative Hatchery buff
         // (or the bounded observation timeout) resolves it.
@@ -166,6 +171,15 @@ public sealed class ZergQueenInjectController
         ClearPending();
         _retryAfterGameLoop = checked(gameLoop + RetryDelayGameLoops);
         State = "InjectRejected:" + result.Value;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        ClearPending();
+        State = "Disposed";
     }
 
     private void ClearPending()

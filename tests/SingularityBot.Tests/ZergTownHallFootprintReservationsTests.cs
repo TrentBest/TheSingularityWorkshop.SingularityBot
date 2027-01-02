@@ -9,7 +9,7 @@ namespace SingularityBot.Tests;
 public sealed class ZergTownHallFootprintReservationsTests
 {
     [Fact]
-    public void CanPlaceOwnCreepTumor_BlocksObservedHatcheryFootprintUsingSc2Radii()
+    public void CanPlaceOwnCreepTumor_BlocksObservedHatcheryPlacementCells()
     {
         var authority = new ZergTownHallFootprintReservations();
         var gameData = GameData();
@@ -94,7 +94,7 @@ public sealed class ZergTownHallFootprintReservationsTests
             new MapPoint(80, 80), tumor, Grid(), out var blocked));
         Assert.Equal("OwnExpansionReservationUnresolved", blocked);
 
-        authority.SetPendingExpansion(null, null);
+        authority.SetPendingExpansion(null, null, Grid());
         Assert.True(authority.CanPlaceOwnCreepTumor(
             new MapPoint(80, 80), tumor, Grid(), out _));
     }

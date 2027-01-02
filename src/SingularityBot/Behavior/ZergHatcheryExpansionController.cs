@@ -12,6 +12,8 @@ namespace SingularityBot.Behavior;
 public sealed class ZergHatcheryExpansionController
 {
     private const uint ExpansionMineralBuffer = 50;
+    private const uint UnknownMoveResolutionTimeoutGameLoops = 224;
+    private const uint UnknownMoveRetryDelayGameLoops = 32;
 
     private readonly Sc2UnitFacts _drone;
     private readonly Sc2UnitFacts _hatchery;
@@ -33,6 +35,7 @@ public sealed class ZergHatcheryExpansionController
     private uint _lastNoSiteLogLoop;
     private uint _lastObservedGameLoop;
     private uint _retryAfterGameLoop;
+    private uint _moveSubmittedGameLoop;
 
     public ZergHatcheryExpansionController(
         Sc2UnitFacts drone,
@@ -123,10 +126,37 @@ public sealed class ZergHatcheryExpansionController
             {
                 if (_moveActionPending)
                 {
-                    State = "PrepositioningExpansionDrone";
-                    return Array.Empty<SC2APIProtocol.Action>();
+                    // A missing action result is ambiguous. Keep the Drone
+                    // reserved while waiting for either an observed move order
+                    // or a bounded timeout; never infer rejection from silence.
+                    var moveObserved = worker.Orders.Any(order =>
+                        order.AbilityId == _moveAbilityId &&
+                        order.TargetPositionX.HasValue && order.TargetPositionY.HasValue &&
+                        DistanceSquared(order.TargetPositionX.Value, order.TargetPositionY.Value,
+                            _site.Value.X, _site.Value.Y) <= 9f);
+                    if (moveObserved)
+                    {
+                        _moveActionPending = false;
+                        _moveAccepted = true;
+                        State = "ExpansionDroneMovingToSite";
+                    }
+                    else if (observation.GameLoop >=
+                        _moveSubmittedGameLoop + UnknownMoveResolutionTimeoutGameLoops)
+                    {
+                        _moveActionPending = false;
+                        _retryAfterGameLoop = checked(observation.GameLoop + UnknownMoveRetryDelayGameLoops);
+                        State = "ExpansionDroneMoveUnresolvedRetryDeferred";
+                        Console.WriteLine($"[ZergExpansion] No move result or matching observed order for Drone {worker.Tag}; reservation retained and retry deferred until game loop {_retryAfterGameLoop}.");
+                        return Array.Empty<SC2APIProtocol.Action>();
+                    }
+                    else
+                    {
+                        State = "PrepositioningExpansionDrone";
+                        return Array.Empty<SC2APIProtocol.Action>();
+                    }
                 }
                 _moveActionPending = true;
+                _moveSubmittedGameLoop = observation.GameLoop;
                 State = "ExpansionDroneMoveSubmitted";
                 Console.WriteLine($"[ZergExpansion] Prepositioning reserved Drone {worker.Tag} at approved Hatchery site ({_site.Value.X:F1},{_site.Value.Y:F1}) while minerals bank.");
                 return new[]

@@ -139,6 +139,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private ZergHatcheryExpansionController _zergHatcheryExpansion;
     private bool _zergExpansionQueryInFlight;
     private ulong _zergExpansionReservedBuilderTag;
+    private string _lastZergExpansionState;
     private ulong _zergExtractorReservedBuilderTag;
     private readonly WorkerScoutCoordinator _workerScoutCoordinator = new();
     private readonly Sc2WorkerProgressWatchdog _workerProgressWatchdog = new();
@@ -642,6 +643,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         _zergHatcheryExpansion = null;
         _zergExpansionQueryInFlight = false;
         _zergExpansionReservedBuilderTag = 0;
+        _lastZergExpansionState = null;
         _zergExtractorReservedBuilderTag = 0;
         if (_actualRace == Race.Zerg &&
             _gameData.TryGetUniqueUnit("Drone", out var extractorDroneFacts) &&
@@ -1248,6 +1250,14 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     .ToHashSet();
                 var expansionActions = _zergHatcheryExpansion.Advance(
                     normalized, SpatialMap, expansionExcludedDroneTags);
+                if (_writeDiagnostics &&
+                    !string.Equals(_lastZergExpansionState, _zergHatcheryExpansion.State, StringComparison.Ordinal))
+                {
+                    _binaryTrace.RecordDecision(
+                        normalized.GameLoop, "ZergExpansionState",
+                        $"state={_zergHatcheryExpansion.State};builder={_zergHatcheryExpansion.BuilderTag?.ToString() ?? "none"};site={(_zergHatcheryExpansion.ExpansionSite is { } site ? $"{site.X:F1},{site.Y:F1}" : "none")};minerals={normalized.Minerals};gas={normalized.Vespene};workers={normalized.Units.Count(unit => unit.Alliance == UnitAlliance.Self && unit.UnitKind.Equals("Drone", StringComparison.OrdinalIgnoreCase) && unit.IsLiveVisible)}");
+                    _lastZergExpansionState = _zergHatcheryExpansion.State;
+                }
                 var selectedBuilderTag = _zergHatcheryExpansion.HasReservedBuilder
                     ? _zergHatcheryExpansion.BuilderTag
                     : null;

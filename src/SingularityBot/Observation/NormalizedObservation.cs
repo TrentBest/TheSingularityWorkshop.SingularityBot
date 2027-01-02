@@ -72,6 +72,9 @@ public sealed record UnitObservationFacts(
     /// <summary>Optional fields actually populated by the normalizer; manually authored facts default to full capture.</summary>
     public ObservationFields CapturedFields { get; init; } = ObservationFields.All;
 
+    /// <summary>Raw SC2 buff IDs observed on this unit; used to reconcile timed abilities such as Inject.</summary>
+    public IReadOnlySet<uint> BuffIds { get; init; } = new HashSet<uint>();
+
     public IReadOnlyList<UnitOrderObservationFacts> Orders { get; init; } = Array.Empty<UnitOrderObservationFacts>();
 
     public bool IsLiveVisible => Visibility == UnitVisibility.Visible;

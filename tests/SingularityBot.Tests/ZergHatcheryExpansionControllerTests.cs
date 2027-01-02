@@ -111,7 +111,7 @@ public sealed class ZergHatcheryExpansionControllerTests
             Unit(7, "Drone", 12, 12, 40, 40));
 
         Assert.Empty(controller.Advance(opening, Map()));
-        Assert.Equal(7ul, controller.BuilderTag);
+        Assert.Equal(7ul, controller.BuilderTag!.Value);
         Assert.True(controller.HasReservedBuilder);
         Assert.NotNull(controller.TakeQueryRequest());
 

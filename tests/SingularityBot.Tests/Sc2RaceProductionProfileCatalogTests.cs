@@ -156,7 +156,7 @@ public sealed class Sc2RaceProductionProfileCatalogTests
         Assert.Equal("Queen", target.Name);
         Assert.Equal((uint)1632, target.AbilityId);
         Assert.Equal((uint)150, target.MineralCost);
-        Assert.Equal(2, target.FoodRequired);
+        Assert.Equal(2f, target.FoodRequired);
         Assert.Equal("Hatchery", producer.Name);
         Assert.Equal(new[] { "Hatchery", "Lair", "Hive" }, profile.ProducerUnitNames);
         Assert.Equal("SpawningPool", Assert.Single(profile.RequiredCompletedUnits));

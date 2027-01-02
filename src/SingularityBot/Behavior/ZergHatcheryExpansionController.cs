@@ -64,7 +64,8 @@ public sealed class ZergHatcheryExpansionController
         : _preexistingHatcheryTags.OrderBy(tag => tag).First();
     public ulong? ExpansionHatcheryTag { get; private set; }
     public MapPoint? ExpansionSite => _site;
-    public bool HasPendingPlacementQuery => _queryInFlight;
+    public bool HasPendingPlacementQuery => _queryPending || _queryInFlight;
+    public bool HasPlacementQueryRequest => _queryPending;
     public bool HasPendingBuildAction => _buildActionPending;
 
     public IReadOnlyList<SC2APIProtocol.Action> Advance(

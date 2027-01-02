@@ -56,12 +56,12 @@ public sealed class ZergQueenInjectControllerTests
         var controller = new ZergQueenInjectController(251, 5);
         Assert.Single(controller.Advance(Observation(100, Queen(10, 50), TownHall(20, "Hatchery"))));
 
-        Assert.Empty(controller.Advance(Observation(323, Queen(10, 50), TownHall(20, "Hatchery"))));
+        Assert.Empty(controller.Advance(Observation(324, Queen(10, 50), TownHall(20, "Hatchery"))));
         Assert.False(controller.HasPendingAction);
         Assert.Equal("InjectResolutionTimedOut", controller.State);
 
-        Assert.Empty(controller.Advance(Observation(354, Queen(10, 50), TownHall(20, "Hatchery"))));
-        Assert.Single(controller.Advance(Observation(355, Queen(10, 50), TownHall(20, "Hatchery"))));
+        Assert.Empty(controller.Advance(Observation(355, Queen(10, 50), TownHall(20, "Hatchery"))));
+        Assert.Single(controller.Advance(Observation(356, Queen(10, 50), TownHall(20, "Hatchery"))));
     }
 
     [Fact]

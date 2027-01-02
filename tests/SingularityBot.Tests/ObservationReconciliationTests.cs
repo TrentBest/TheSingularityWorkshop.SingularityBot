@@ -59,8 +59,17 @@ public sealed class ObservationReconciliationTests
             new Dictionary<uint, string> { [7] = "SCV", [8] = "Marine" },
             new Dictionary<uint, string> { [11] = "CarryingMinerals" });
         Assert.Equal(
-            normalized.Units.Select(unit => unit with { Orders = Array.Empty<UnitOrderObservationFacts>() }),
-            replay.Units.Select(unit => unit with { Orders = Array.Empty<UnitOrderObservationFacts>() }));
+            normalized.Units.Select(unit => (
+                unit.Tag, unit.UnitTypeId, unit.UnitKind, unit.OwnerId, unit.Alliance,
+                unit.Visibility, unit.IsLiveVisible, unit.Health, unit.HasCargo, unit.HasOrders)),
+            replay.Units.Select(unit => (
+                unit.Tag, unit.UnitTypeId, unit.UnitKind, unit.OwnerId, unit.Alliance,
+                unit.Visibility, unit.IsLiveVisible, unit.Health, unit.HasCargo, unit.HasOrders)));
+        Assert.Equal(
+            normalized.Units.SelectMany(unit => unit.Orders)
+                .Select(order => (order.AbilityId, order.TargetUnitTag, order.TargetPoint)),
+            replay.Units.SelectMany(unit => unit.Orders)
+                .Select(order => (order.AbilityId, order.TargetUnitTag, order.TargetPoint)));
         Assert.True(normalized.Units[1].HasCargo);
         Assert.Single(normalized.Units[1].Orders);
         Assert.Equal((uint)3666, normalized.Units[1].Orders[0].AbilityId);

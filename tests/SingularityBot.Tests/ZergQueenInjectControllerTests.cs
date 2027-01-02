@@ -65,7 +65,7 @@ public sealed class ZergQueenInjectControllerTests
     }
 
     private static NormalizedObservation Observation(
-        params UnitObservationFacts[] units) => Observation(units, 0);
+        params UnitObservationFacts[] units) => Observation(0, units);
 
     private static NormalizedObservation Observation(
         uint loop, params UnitObservationFacts[] units) =>

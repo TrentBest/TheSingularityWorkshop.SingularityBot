@@ -33,6 +33,11 @@ $updated = 0
 $alreadyCurrent = 0
 $skipped = 0
 $failed = 0
+$failedRepositories = New-Object 'System.Collections.Generic.List[string]'
+$runLogRoot = Join-Path $env:LOCALAPPDATA 'Workshop\UpdateLogs'
+New-Item -ItemType Directory -Force -Path $runLogRoot | Out-Null
+$runLogPath = Join-Path $runLogRoot ('development-sync-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '.log')
+try { Start-Transcript -Path $runLogPath -Force | Out-Null } catch { Write-Warning ('Could not start transcript: ' + $_.Exception.Message) }
 
 function ConvertTo-NativeArgument {
     param([Parameter(Mandatory = $true)][string]$Value)
@@ -85,6 +90,8 @@ Write-Host ' WORKSHOP DEVELOPMENT BRANCH SYNCHRONIZER'
 Write-Host '============================================================'
 Write-Host "Source root: $SourceRoot"
 Write-Host 'Discovery: direct Workshop checkouts plus nested dependencies Git worktrees.'
+Write-Host 'Overwrite: tracked edits, untracked files, and ignored generated files on checked-out development.'
+Write-Host "Run log: $runLogPath"
 Write-Host 'Policy: origin/development only; master and NuGet remain untouched.'
 Write-Host ''
 
@@ -124,7 +131,7 @@ foreach ($repo in $repositories) {
         }
         else {
             Write-Host "  SKIP: fetch failed: $($fetch.Output)"
-            $failed++
+            $failedRepositories.Add($repoName) | Out-Null; $failed++
         }
         continue
     }
@@ -166,7 +173,7 @@ foreach ($repo in $repositories) {
         # remain protected.
         $clean = $null
         for ($cleanAttempt = 1; $cleanAttempt -le 3; $cleanAttempt++) {
-            $clean = Invoke-Git -Repo $repo -Arguments @('clean', '-fd')
+            $clean = Invoke-Git -Repo $repo -Arguments @('clean', '-fdx')
             if ($clean.Code -eq 0) { break }
             if ($cleanAttempt -lt 3) {
                 Write-Host ("  RETRY: untracked cleanup attempt {0}/3 failed; waiting for transient file locks to clear." -f $cleanAttempt)
@@ -224,9 +231,17 @@ Write-Host ''
 Write-Host '============================================================'
 Write-Host ("Updated: {0} | Current: {1} | Skipped: {2} | Errors: {3}" -f $updated, $alreadyCurrent, $skipped, $failed)
 Write-Host 'Master worktrees, packages, commits, pushes, and Pages deployments were not changed.'
-Write-Host '============================================================'
-if ($failed -gt 0) {
-    Write-Host 'ERROR: one or more fetch/reset/cleanup operations failed.'
-    exit 2
+if ($failedRepositories.Count -gt 0) {
+    Write-Host ''
+    Write-Host 'FAILED REPOSITORIES (review the per-repository error above):'
+    foreach ($name in ($failedRepositories | Sort-Object -Unique)) { Write-Host ("  - {0}" -f $name) }
 }
+Write-Host ''
+Write-Host 'FINAL RESULT:'
+if ($failed -gt 0) { Write-Host ("  INCOMPLETE: {0} repository operation(s) failed. Fix the listed repositories, then rerun the updater." -f $failed) }
+else { Write-Host '  SUCCESS: all eligible development checkouts were reconciled.' }
+Write-Host ("  Detailed run log: {0}" -f $runLogPath)
+Write-Host '============================================================'
+try { Stop-Transcript | Out-Null } catch {}
+if ($failed -gt 0) { exit 2 }
 exit 0

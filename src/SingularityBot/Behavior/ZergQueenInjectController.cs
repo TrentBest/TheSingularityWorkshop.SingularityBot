@@ -56,11 +56,13 @@ public sealed class ZergQueenInjectController
             {
                 ClearPending();
                 State = "PendingInjectTargetLost";
+                return Array.Empty<SC2APIProtocol.Action>();
             }
             else if (hatchery.BuffIds.Contains(_injectBuffId))
             {
                 ClearPending();
                 State = "InjectObserved";
+                return Array.Empty<SC2APIProtocol.Action>();
             }
             else if (queen.Orders.Any(order =>
                 order.AbilityId == _injectAbilityId &&

@@ -9,6 +9,24 @@ param(
     [switch]$SkipBrowser
 )
 
+# Resolve defaults after parameter binding. Some Windows PowerShell hosts leave
+# automatic script-path variables empty while evaluating param() defaults.
+$scriptPath = $PSCommandPath
+if ([string]::IsNullOrWhiteSpace($scriptPath)) {
+    $scriptPath = $MyInvocation.MyCommand.Path
+}
+if ([string]::IsNullOrWhiteSpace($scriptPath)) {
+    throw 'Cannot determine the launcher script path. Run this file with -File or pass both -AnyAppRoot and -WorkshopSourceRoot.'
+}
+$scriptDirectory = Split-Path -Parent $scriptPath
+$repositoryRoot = Split-Path -Parent $scriptDirectory
+if ([string]::IsNullOrWhiteSpace($WorkshopSourceRoot)) {
+    $WorkshopSourceRoot = Split-Path -Parent $repositoryRoot
+}
+if ([string]::IsNullOrWhiteSpace($AnyAppRoot)) {
+    $AnyAppRoot = Join-Path $WorkshopSourceRoot 'AnyApp'
+}
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 

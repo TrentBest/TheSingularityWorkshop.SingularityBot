@@ -1,6 +1,6 @@
 # PowerShell local match and evidence workflow
 
-**Purpose:** document the separate Windows operator tasks of updating source checkouts, launching one private local SC2 match through a .NET 10 development host, and optionally reviewing/syncing evidence to `development`. The double-click updater scans every direct Workshop checkout under the shared `Source` folder plus nested Git checkouts under each repo's `dependencies` folder. It fetches `origin/development` and safely advances local `development` refs where possible. The match launcher runs this workspace synchronization before a non-incremental LocalHost build and direct execution of the resulting assembly; after the match it syncs only that run's diagnostics.
+**Purpose:** document the separate Windows operator tasks of updating source checkouts, launching one private local SC2 match through a .NET 10 development host, and optionally reviewing/syncing evidence to `development`. The double-click updater scans every direct Workshop checkout under the shared `Source` folder plus nested Git checkouts under each repo's `dependencies` folder. It fetches `origin/development` and makes each checked-out local `development` worktree match the remote by default. The match launcher runs this workspace synchronization before a non-incremental LocalHost build and direct execution of the resulting assembly; after the match it syncs only that run's diagnostics.
 
 This is a local development workflow, not a deployment to Battle.net, ladder, tournament, or a hosted server. The LocalHost's no-argument mode launches its local bot-vs-built-in-computer path. Do not add ladder arguments.
 
@@ -10,7 +10,7 @@ For the one-click operator path, use the race launcher documented in [Local matc
 
 - Run these commands in Windows PowerShell from the SingularityBot checkout.
 - Use only the `development` branch. The repository's long-lived branch set is `development` and `master`.
-- Tracked SingularityBot changes and unrelated untracked files must be resolved or preserved before updating. The known dependencies\DataWarehouse nested checkout is a separate Git repository and is intentionally untracked by the parent; validate it independently and do not stage it in SingularityBot. Never stash, reset, discard, or overwrite local work to make the commands pass.
+- Remote `origin/development` is authoritative. The updater intentionally overwrites tracked edits, staged changes, divergent local commits, and untracked non-ignored files in a checked-out `development` worktree. Do not keep local source changes there; commit development work remotely. The updater does not use `git clean -x`, so ignored build caches remain. Nested Git repositories under `dependencies` are discovered and updated independently.
 - Local diagnostics are enabled by default. This workflow also sets `SINGULARITYBOT_DIAGNOSTICS_DIR` explicitly so the output location is predictable.
 - A match run is not considered a win or proof of a behavior merely because the process starts or exits successfully.
 - Review evidence for personal paths or other sensitive local details before pushing. Do not commit credentials, tokens, or unrelated files.
@@ -35,18 +35,22 @@ The path above is the confirmed machine-specific path, not a universal clone loc
 
 ## 2. Update all local Workshop development checkouts
 
-Double-click `launchers\\Update-Workshop-Development.cmd` from the SingularityBot checkout. The script resolves the shared `Source` directory automatically, scans sibling Workshop repositories and nested `dependencies` Git worktrees, fetches only `origin/development`, and fast-forwards each local `development` branch when safe. Untracked build output such as `bin/` and `obj/` does not block an update. Tracked local edits, ahead/diverged commits, and non-development worktrees are preserved and reported. Fetch or Git failures are warnings: the match launcher continues against the available local source, and restore/tests/compiler decide whether it can run. It never checks out another branch, resets, cleans, stashes, commits, pushes source, touches `master`, or publishes NuGet packages.
+Double-click `launchers\\Update-Workshop-Development.cmd` from the SingularityBot checkout. The script resolves the shared `Source` directory automatically, scans sibling Workshop repositories and nested `dependencies` Git worktrees, and fetches only `origin/development`.
 
-To run it from PowerShell instead:
+For every checkout currently on `development`, the updater runs `git reset --hard origin/development` followed by `git clean -fd`. This is intentional: remote development is authoritative and local tracked edits, staged changes, local-only commits, and untracked non-ignored files are discarded. Ignored files (including normal `bin/` and `obj/` caches) are retained. Nested Git repositories are not force-deleted; they are discovered and synchronized as independent checkouts.
+
+If another branch is checked out, the updater moves only the local `development` ref to the fetched remote commit and leaves the checked-out branch and worktree alone. In particular, it never checks out, resets, or cleans `master`. It never pushes source, creates commits, publishes NuGet packages, or deploys Pages.
+
+To run it from PowerShell:
 
 ```powershell
-$repo = 'C:\\Users\\TheSi\\OneDrive\\Desktop\\Workshop02\\Source\\SingularityBot'
+$repo = (Get-Location).Path
 & (Join-Path $repo 'tools\\Update-WorkshopDevelopmentBranches.ps1') -SourceRoot (Split-Path -Parent $repo)
 ```
 
-The same synchronizer runs automatically at the beginning of every double-click match launcher.
+The same synchronizer runs automatically at the beginning of every double-click match launcher. Local match evidence is stored separately under `%LOCALAPPDATA%\\SingularityBot\\Runs`; publish a selected run with `tools\\Sync-LocalMatchResults.ps1` before an update if you want to ensure a pending run is pushed first.
 
-## 3. Legacy manual single-repository update reference
+## 3. Legacy manual single-repository update reference (not the normal workflow)
 
 Open Windows PowerShell and run this version for the confirmed checkout. It validates the nested DataWarehouse repository separately, permits only the known parent-level ?? dependencies/ status, and still stops for any other parent changes. If the dependency folder contains additional entries, stop and inspect them rather than broadening the allow-list blindly.
 

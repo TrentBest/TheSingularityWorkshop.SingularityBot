@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$AnyAppRoot = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'AnyApp'),
-    [string]$WorkshopSourceRoot = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
+    [string]$AnyAppRoot = '',
+    [string]$WorkshopSourceRoot = '',
     [string]$PublishDirectory = (Join-Path $env:LOCALAPPDATA 'SingularityWorkshop\AnyApp\Forge'),
     [string]$ForgeUrl = 'https://trentbest.github.io/TheSingularityWorkshop.SingularityBot/forge/',
     [ValidateSet('Debug', 'Release')]

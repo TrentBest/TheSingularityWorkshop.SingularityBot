@@ -18,11 +18,14 @@ if ([string]::IsNullOrWhiteSpace($SourceRoot)) {
     $SourceRoot = Split-Path -Parent $repositoryRoot
 }
 
-# Workshop-wide safe updater:
+# Workshop-wide development synchronizer:
 # - discovers direct Workshop repositories under Source plus nested dependencies checkouts
-# - fetches only origin/development and fast-forwards local development only when safe
-# - ignores untracked build output but preserves tracked edits, divergent history and non-development worktrees
-# - never checks out branches, changes master, resets, stashes, commits, pushes, or deploys
+# - fetches only origin/development
+# - when development is checked out, makes the local worktree exactly match origin/development
+# - when another branch is checked out, updates only the local development ref without checkout
+# - never checks out or modifies master, creates commits, pushes, publishes packages, or deploys
+# Local edits, staged changes, untracked non-ignored files and divergent local development commits
+# are intentionally disposable under the user's overwrite-by-default workflow.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $SourceRoot = (Resolve-Path -LiteralPath $SourceRoot).Path
@@ -131,70 +134,65 @@ foreach ($repo in $repositories) {
         Write-Host '  SKIP: origin has no development branch.'; $skipped++; continue
     }
 
-    # Never repair or rewrite a caller's working tree or index. In particular,
-    # do not restore tracked deletions: they may be intentional staged changes
-    # (including large diagnostic captures). The updater is allowed to advance
-    # a clean development checkout only; every dirty checkout is preserved.
     $local = Invoke-Git -Repo $repo -Arguments @('rev-parse', '--verify', 'refs/heads/development')
     if ($local.Code -ne 0) {
         $create = Invoke-Git -Repo $repo -Arguments @('branch', 'development', 'origin/development')
         if ($create.Code -eq 0) { Write-Host '  CREATED local development tracking branch (without checkout).'; $updated++ }
-        else { Write-Host "  SKIP: could not create local development: $($create.Output)"; $failed++ }
-        continue
-    }
-
-    if ($local.Output -eq $remote.Output) {
-        $trackedChanges = Invoke-Git -Repo $repo -Arguments @('diff', '--quiet', 'HEAD', '--')
-        if ($trackedChanges.Code -eq 0) {
-            Write-Host '  CURRENT (tracked files match origin/development).'
-        }
-        else {
-            Write-Host '  AT REMOTE HEAD; tracked local edits are present and preserved.'
-        }
-        $alreadyCurrent++
-        continue
-    }
-
-    $remoteIsAncestor = Invoke-Git -Repo $repo -Arguments @('merge-base', '--is-ancestor', $remote.Output, $local.Output)
-    if ($remoteIsAncestor.Code -eq 0) {
-        Write-Host '  LOCAL development is ahead of origin; preserving local commits (no push).'
-        $skipped++
-        continue
-    }
-
-    $localIsAncestor = Invoke-Git -Repo $repo -Arguments @('merge-base', '--is-ancestor', $local.Output, $remote.Output)
-    if ($localIsAncestor.Code -ne 0) {
-        Write-Host '  SKIP: local and remote development diverged; manual reconciliation required.'
-        $skipped++
+        else { Write-Host "  ERROR: could not create local development: $($create.Output)"; $failed++ }
         continue
     }
 
     $current = Invoke-Git -Repo $repo -Arguments @('branch', '--show-current')
-    if ($current.Code -eq 0 -and $current.Output -eq 'development') {
-        $trackedChanges = Invoke-Git -Repo $repo -Arguments @('diff', '--quiet', 'HEAD', '--')
-        if ($trackedChanges.Code -ne 0) {
-            # Dirty worktrees are immutable to this updater. Do not restore
-            # even an apparently clean individual file: staged/unstaged state
-            # and intentional deletions belong to the operator.
-            Write-Host '  SKIP repository fast-forward: tracked local edits remain preserved.'
-            $skipped++
+    if ($current.Code -ne 0) {
+        Write-Host "  ERROR: could not determine checked-out branch: $($current.Output)"
+        $failed++
+        continue
+    }
+
+    if ($current.Output -eq 'development') {
+        # The user explicitly prefers remote development to replace all local
+        # tracked and untracked work. Keep ignored build caches to avoid needless
+        # rebuilds; do not use -x. Nested Git repositories are protected by the
+        # normal single-force git clean behavior.
+        $reset = Invoke-Git -Repo $repo -Arguments @('reset', '--hard', 'origin/development')
+        if ($reset.Code -ne 0) {
+            Write-Host "  ERROR: could not reset development to origin: $($reset.Output)"
+            $failed++
             continue
         }
-        $merge = Invoke-Git -Repo $repo -Arguments @('merge', '--ff-only', 'origin/development')
-        if ($merge.Code -eq 0) { Write-Host '  FAST-FORWARDED checked-out development.'; $updated++ }
-        else { Write-Host "  SKIP: fast-forward failed: $($merge.Output)"; $failed++ }
+        $clean = Invoke-Git -Repo $repo -Arguments @('clean', '-fd')
+        if ($clean.Code -ne 0) {
+            Write-Host "  ERROR: development reset succeeded but untracked cleanup failed: $($clean.Output)"
+            $failed++
+            continue
+        }
+        if ($local.Output -eq $remote.Output) {
+            Write-Host '  RECONCILED: checked-out development now exactly matches origin/development; local edits removed.'
+        }
+        else {
+            Write-Host '  OVERWROTE: checked-out development now exactly matches origin/development; local commits and edits removed.'
+        }
+        $updated++
     }
     else {
+        # Do not disturb a checked-out branch such as master. Only move the
+        # local development pointer to the fetched remote commit.
         $ref = Invoke-Git -Repo $repo -Arguments @('update-ref', 'refs/heads/development', $remote.Output, $local.Output)
-        if ($ref.Code -eq 0) { Write-Host '  FAST-FORWARDED local development ref (no checkout or worktree changes).'; $updated++ }
-        else { Write-Host "  SKIP: branch changed concurrently; retry later. $($ref.Output)"; $failed++ }
+        if ($ref.Code -eq 0) {
+            Write-Host ("  UPDATED development ref only; checked-out branch '{0}' and worktree untouched." -f $current.Output)
+            $updated++
+        }
+        else {
+            Write-Host "  ERROR: could not update local development ref: $($ref.Output)"
+            $failed++
+        }
     }
 }
 
 Write-Host ''
 Write-Host '============================================================'
-Write-Host ("Updated: {0} | Current: {1} | Preserved/skipped: {2} | Errors: {3}" -f $updated, $alreadyCurrent, $skipped, $failed)
-Write-Host 'No master branch, package, commit, push, or Pages deployment was changed.'
+Write-Host ("Updated: {0} | Current: {1} | Skipped: {2} | Errors: {3}" -f $updated, $alreadyCurrent, $skipped, $failed)
+Write-Host 'Master worktrees, packages, commits, pushes, and Pages deployments were not changed.'
 Write-Host '============================================================'
 if ($failed -gt 0) {
     Write-Host 'ERROR: one or more fetch/restore/fast-forward operations failed.'

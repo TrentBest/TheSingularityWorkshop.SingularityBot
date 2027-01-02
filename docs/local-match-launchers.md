@@ -1,6 +1,6 @@
 # One-click Windows local match launchers
 
-The match launchers in `launchers` update safe Workshop development checkouts, compile the LocalHost project, and start the selected local match. A source build failure is the launch gate. Git update warnings, optional diagnostics, test status, and missing auxiliary inspection tools do not suppress a match attempt.
+The match launchers in `launchers` reconcile Workshop development checkouts to remote `origin/development`, initialize pinned Git submodules, compile the LocalHost project, and start the selected local match. Remote `development` is authoritative: local edits and local-only commits on checked-out `development` branches are intentionally overwritten. A source build failure is the launch gate. Git update warnings, optional diagnostics, test status, and missing auxiliary inspection tools do not suppress a match attempt.
 
 | Launcher | Bot race | Purpose |
 |---|---|---|
@@ -18,7 +18,7 @@ The match launchers in `launchers` update safe Workshop development checkouts, c
 ## What the launcher does
 
 1. Locates the repository relative to the clicked `.cmd` file. It does not depend on the current PowerShell directory.
-2. Runs `tools/Update-WorkshopDevelopmentBranches.ps1` against the shared `Source` directory. It fetches only `origin/development` and fast-forwards local `development` refs only when safe. Dirty tracked work, local-ahead/diverged history, and non-development checkouts are preserved. An updater warning is reported, but it does not block the match attempt.
+2. Runs `tools/Update-WorkshopDevelopmentBranches.ps1` against the shared `Source` directory. For each checkout currently on `development`, it fetches `origin/development`, hard-resets the checked-out worktree to that remote commit, removes untracked non-ignored files, then initializes pinned submodules recursively. This intentionally discards local tracked edits, staged changes, local-only commits, and untracked non-ignored files. If another branch is checked out, only the local `development` ref is advanced; the checked-out branch and worktree are left alone. An updater warning is reported, but it does not block the match attempt.
 3. Builds `src/SingularityBot.LocalHost/SingularityBot.LocalHost.csproj` in Release with `--no-incremental`, so the build does not reuse stale incremental outputs. Restore is part of this build operation.
 4. Verifies that the expected `src/SingularityBot.LocalHost/bin/Release/net10.0/SingularityBot.LocalHost.dll` exists, then executes that exact assembly with `dotnet`. It does not ask `dotnet run --no-build` to resolve an output a second time.
 5. Starts LocalHost with the requested race/mode. No regression suite, dependency-graph inspector, or optional preflight script sits between a successful build and match launch.
@@ -31,7 +31,7 @@ The Zerg and ZergTrainer wrappers both call `Run-LocalMatch.ps1 -Mode Zerg`. Tha
 
 ## Automatic evidence handoff and manual recovery
 
-The normal match launcher attempts to sync its own run automatically when LocalHost exits. If automatic sync fails, or you want to submit an earlier run, double-click `launchers\Sync-SingularityBot-Results.cmd`. The recovery sync program:
+The normal match launcher attempts to sync its own run automatically after both a successful LocalHost exit and a launcher/build failure. If automatic sync fails, or you want to submit an earlier run, double-click `launchers\Sync-SingularityBot-Results.cmd`. The recovery sync program:
 
 1. Lists local run folders under `%LOCALAPPDATA%\SingularityBot\Runs`, newest first; press Enter to choose the newest or enter another run number.
 2. Copies supported JSON, CSV, binary timeline, text, and log files into `data/diagnostics/launcher-runs/<run-id>`.
@@ -44,7 +44,7 @@ It does not stage or commit unrelated changes, even if other files are already s
 
 ## Update all Workshop development checkouts
 
-From any repo containing the launcher, double-click `launchers\Update-Workshop-Development.cmd`. It scans immediate child directories of the shared `Source` folder and fetches only `origin/development` for Git worktrees with an `origin` remote. It fast-forwards an existing local `development` branch only when the remote is strictly ahead and the update is safe. Dirty or divergent worktrees are preserved and reported. Neither the updater nor the match launcher switches branches, resets, cleans, stashes, commits source, pushes source, changes `master`, publishes NuGet, or deploys Pages.
+From any repo containing the launcher, double-click `launchers\Update-Workshop-Development.cmd`. It scans direct Workshop repositories under the shared `Source` folder and nested Git checkouts under each repository's `dependencies` folder. For every checkout currently on `development`, it fetches only `origin/development`, resets the local worktree to that remote commit, removes untracked non-ignored files, and initializes pinned submodules recursively. When another branch is checked out, it updates only the local `development` ref and leaves the current worktree alone. The updater never checks out, resets, or cleans `master`; it does not create commits, push source, publish NuGet, or deploy Pages.
 
 ## Race-selection truth
 

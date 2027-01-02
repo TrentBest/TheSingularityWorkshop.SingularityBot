@@ -19,8 +19,12 @@ public sealed class ZergHatcheryExpansionControllerTests
             Unit(7, "Drone", 12, 12, 40, 40));
 
         Assert.Empty(controller.Advance(opening, Map()));
+        Assert.True(controller.HasPendingPlacementQuery);
+        Assert.True(controller.HasPlacementQueryRequest);
         var query = controller.TakeQueryRequest();
         Assert.NotNull(query);
+        Assert.True(controller.HasPendingPlacementQuery);
+        Assert.False(controller.HasPlacementQueryRequest);
         Assert.Equal(33, query.Placements.Count);
         Assert.All(query.Placements, placement =>
         {

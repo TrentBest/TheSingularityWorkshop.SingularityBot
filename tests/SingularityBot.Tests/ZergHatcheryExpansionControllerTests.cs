@@ -101,6 +101,23 @@ public sealed class ZergHatcheryExpansionControllerTests
 
 
     [Fact]
+    public void Advance_SkipsDroneAlreadyClaimedBySameFrameWorkerCommands()
+    {
+        var controller = CreateController();
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19),
+            Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Unit(7, "Drone", 12, 12, 40, 40),
+            Unit(8, "Drone", 13, 12, 40, 40));
+
+        Assert.Empty(controller.Advance(opening, Map(), new HashSet<ulong> { 7 }));
+        var query = Assert.IsType<RequestQuery>(controller.TakeQueryRequest());
+        Assert.All(query.Placements, placement => Assert.Equal(8ul, placement.PlacingUnitTag));
+        Assert.Equal(8ul, controller.BuilderTag);
+    }
+
+    [Fact]
     public void Advance_QueriesNaturalWhenEnemyStartIsUnresolved()
     {
         var controller = CreateController();

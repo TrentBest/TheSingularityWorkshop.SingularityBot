@@ -1,0 +1,19 @@
+﻿{
+    "runId":  "20270102T041136165Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "StoppedOrFailed",
+    "launcherStage":  "Compile LocalHost",
+    "sourceCommit":  "462ed5b3e6dba7dc1107fef434d0cb32b7dd114b",
+    "sourceBranch":  "development",
+    "launchProvenanceStatus":  "not-applicable-before-host-launch",
+    "sourceRunFolder":  "\u003cLOCAL_RUN_FOLDER\u003e",
+    "syncedAtUtc":  "2027-01-02T04:13:41.3534774Z",
+    "fileCount":  4,
+    "files":  [
+                  "dotnet-build-localhost.log",
+                  "failure-report.md",
+                  "launcher-run.json"
+              ],
+    "localPathsRedacted":  true,
+    "binaryCapturesCopiedWithoutModification":  true
+}

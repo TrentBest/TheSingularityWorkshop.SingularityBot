@@ -1,0 +1,26 @@
+{
+    "runId":  "20270102T041136165Z-zerg",
+    "mode":  "Zerg",
+    "outcome":  "StoppedOrFailed",
+    "stage":  "Compile LocalHost",
+    "detail":  "LocalHost compilation/build failed (exit code 1). This is the only launcher-stage failure that prevents a match. Full output: <LOCAL_PATH>\\SingularityBot\\Runs\\20270102T041136165Z-zerg\\dotnet-build-localhost.log",
+    "repository":  "<LOCAL_PATH>",
+    "sourceCommit":  "462ed5b3e6dba7dc1107fef434d0cb32b7dd114b",
+    "sourceBranch":  "development",
+    "startedAtUtc":  "2027-01-02T04:11:36.1719622Z",
+    "finishedAtUtc":  "2027-01-02T04:13:40.0511105Z",
+    "localHostExitCode":  null,
+    "launchArguments":  [
+
+                        ],
+    "effectiveArguments":  [
+
+                           ],
+    "workingTreeStatus":  [
+
+                          ],
+    "provenanceFiles":  [
+
+                        ],
+    "launchProvenancePath":  "<LOCAL_PATH>\\SingularityBot\\Runs\\20270102T041136165Z-zerg\\launch-provenance.json"
+}

@@ -141,7 +141,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private ulong _zergExpansionReservedBuilderTag;
     private string _lastZergExpansionState;
     private ulong _zergExtractorReservedBuilderTag;
-    private ZergTownHallFootprintReservations _zergTownHallReservations;
+    private ZergTownHallFootprintReservations? _zergTownHallReservations;
     private readonly WorkerScoutCoordinator _workerScoutCoordinator = new();
     private readonly Sc2WorkerProgressWatchdog _workerProgressWatchdog = new();
     private Sc2GameDataCatalog _gameData;
@@ -222,7 +222,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     public GoalActionPlanDefinition GoalActionPlan => _goalActionPlan;
     public SpatialMap SpatialMap { get; private set; }
     /// <summary>Shared, SC2-footprint-backed own-townhall and expansion reservations for Zerg placement systems.</summary>
-    public ZergTownHallFootprintReservations ZergTownHallReservations => _zergTownHallReservations;
+    public ZergTownHallFootprintReservations? ZergTownHallReservations => _zergTownHallReservations;
     public SpatialIntelligence SpatialIntelligence { get; private set; }
     /// <summary>Immutable pathing, placement and elevation layers cached from SC2 OnStart data.</summary>
     public SpatialTerrain SpatialTerrain { get; private set; }
@@ -1263,9 +1263,10 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 var pendingExpansionSite = _zergHatcheryExpansion.IsStarted
                     ? null
                     : _zergHatcheryExpansion.ExpansionSite;
+                Sc2AbilityFacts reservationHatcheryBuildAbility = null;
                 var hasAuthoritativeHatcheryFootprint =
                     _gameData.TryGetUniqueUnit("Hatchery", out var reservationHatcheryFacts) &&
-                    _gameData.TryGetAbility(reservationHatcheryFacts.AbilityId, out var reservationHatcheryBuildAbility);
+                    _gameData.TryGetAbility(reservationHatcheryFacts.AbilityId, out reservationHatcheryBuildAbility);
                 _zergTownHallReservations?.SetPendingExpansion(
                     pendingExpansionSite,
                     hasAuthoritativeHatcheryFootprint ? reservationHatcheryBuildAbility : null);

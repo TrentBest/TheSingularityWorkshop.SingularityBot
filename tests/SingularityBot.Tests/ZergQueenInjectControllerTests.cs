@@ -39,6 +39,21 @@ public sealed class ZergQueenInjectControllerTests
     }
 
     [Fact]
+    public void DuplicateContradictoryResult_CannotRevokeAcceptedInject()
+    {
+        var controller = new ZergQueenInjectController(251, 5);
+        controller.Advance(Observation(Queen(10, 50), TownHall(20, "Hatchery")));
+        controller.OnActionResult(SC2APIProtocol.ActionResult.Success, 100);
+
+        controller.OnActionResult(SC2APIProtocol.ActionResult.NotEnoughEnergy, 101);
+
+        Assert.True(controller.HasPendingAction);
+        Assert.Equal("InjectAcceptedAwaitingBuff", controller.State);
+        Assert.Empty(controller.Advance(Observation(132, Queen(10, 25), TownHall(20, "Hatchery"))));
+        Assert.True(controller.HasPendingAction);
+    }
+
+    [Fact]
     public void RejectedInject_UsesShortRetryDelayAndDoesNotResubmitImmediately()
     {
         var controller = new ZergQueenInjectController(251, 5);

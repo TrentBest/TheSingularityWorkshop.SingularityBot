@@ -75,6 +75,51 @@ public sealed class SpatialGridSnapshot
         value = _cells[index];
         return true;
     }
+
+    public bool TryGetValue(int index, out byte value)
+    {
+        value = 0;
+        if (index < 0 || index >= _cells.Length)
+            return false;
+        value = _cells[index];
+        return true;
+    }
+
+    /// <summary>
+    /// Rasterizes the authoritative SC2 footprint radius to placement-grid cell
+    /// indices using cell centers. Returns false when the footprint is invalid
+    /// or extends beyond the captured grid.
+    /// </summary>
+    public bool TryGetFootprintCellIndices(
+        MapPoint center,
+        float footprintRadius,
+        out int[] cellIndices)
+    {
+        cellIndices = Array.Empty<int>();
+        if (!float.IsFinite(center.X) || !float.IsFinite(center.Y) ||
+            !float.IsFinite(footprintRadius) || footprintRadius <= 0)
+            return false;
+
+        var cellWidth = WorldWidth / Width;
+        var cellHeight = WorldHeight / Height;
+        var minX = (int)Math.Ceiling((center.X - footprintRadius - WorldOriginX) / cellWidth - 0.5f);
+        var maxX = (int)Math.Floor((center.X + footprintRadius - WorldOriginX) / cellWidth - 0.5f);
+        var minY = (int)Math.Ceiling((center.Y - footprintRadius - WorldOriginY) / cellHeight - 0.5f);
+        var maxY = (int)Math.Floor((center.Y + footprintRadius - WorldOriginY) / cellHeight - 0.5f);
+
+        if (minX > maxX || minY > maxY ||
+            minX < 0 || minY < 0 || maxX >= Width || maxY >= Height)
+            return false;
+
+        var indices = new int[checked((maxX - minX + 1) * (maxY - minY + 1))];
+        var index = 0;
+        for (var y = minY; y <= maxY; y++)
+        for (var x = minX; x <= maxX; x++)
+            indices[index++] = y * Width + x;
+
+        cellIndices = indices;
+        return true;
+    }
 }
 
 /// <summary>
@@ -116,24 +161,12 @@ public sealed class SpatialTerrain
             !float.IsFinite(footprintRadius) || footprintRadius <= 0)
             return false;
 
-        var cellWidth = grid.WorldWidth / grid.Width;
-        var cellHeight = grid.WorldHeight / grid.Height;
-        var minX = (int)Math.Ceiling((point.X - footprintRadius - grid.WorldOriginX) / cellWidth - 0.5f);
-        var maxX = (int)Math.Floor((point.X + footprintRadius - grid.WorldOriginX) / cellWidth - 0.5f);
-        var minY = (int)Math.Ceiling((point.Y - footprintRadius - grid.WorldOriginY) / cellHeight - 0.5f);
-        var maxY = (int)Math.Floor((point.Y + footprintRadius - grid.WorldOriginY) / cellHeight - 0.5f);
-
-        if (minX > maxX || minY > maxY ||
-            minX < 0 || minY < 0 || maxX >= grid.Width || maxY >= grid.Height)
+        if (!grid.TryGetFootprintCellIndices(point, footprintRadius, out var footprintCells))
             return true;
 
-        for (var y = minY; y <= maxY; y++)
-        for (var x = minX; x <= maxX; x++)
+        foreach (var cellIndex in footprintCells)
         {
-            var cellCenter = new MapPoint(
-                grid.WorldOriginX + (x + 0.5f) * cellWidth,
-                grid.WorldOriginY + (y + 0.5f) * cellHeight);
-            if (!grid.TryGetValue(cellCenter, out var cell))
+            if (!grid.TryGetValue(cellIndex, out var cell))
                 return false;
             if (cell == 0)
                 return true;

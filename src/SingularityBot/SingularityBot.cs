@@ -1303,7 +1303,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     (!_zergHatcheryExpansion.HasReservedBuilder ||
                      _zergHatcheryExpansion.ExpansionHatcheryTag is not null))
                 {
-                    if (_zergHatcheryExpansion.ExpansionHatcheryTag is not null)
+                    if (_zergHatcheryExpansion.IsStarted ||
+                        _zergHatcheryExpansion.ExpansionHatcheryTag is not null)
                         _workerAssignments.RetireReservation(_zergExpansionReservedBuilderTag);
                     else
                         _workerAssignments.Unreserve(_zergExpansionReservedBuilderTag);

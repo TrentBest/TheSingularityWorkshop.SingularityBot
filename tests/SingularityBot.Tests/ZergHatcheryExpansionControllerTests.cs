@@ -114,7 +114,7 @@ public sealed class ZergHatcheryExpansionControllerTests
         Assert.Empty(controller.Advance(opening, Map(), new HashSet<ulong> { 7 }));
         var query = Assert.IsType<RequestQuery>(controller.TakeQueryRequest());
         Assert.All(query.Placements, placement => Assert.Equal(8ul, placement.PlacingUnitTag));
-        Assert.Equal(8ul, controller.BuilderTag);
+        Assert.Equal(8ul, controller.BuilderTag!.Value);
     }
 
     [Fact]

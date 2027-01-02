@@ -138,10 +138,29 @@ public sealed class Sc2RaceProductionProfileCatalogTests
     }
 
     [Fact]
-    public void QueenProductionProfileAndOpenerAreNotRegistered()
+    public void QueenProductionProfile_UsesHatcheryFamilyAndCompletedPool()
     {
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData { UnitId = 59, Name = "Queen", AbilityId = 1632, MineralCost = 150, FoodRequired = 2 });
+        data.Units.Add(new UnitTypeData { UnitId = 86, Name = "Hatchery", AbilityId = 1152, MineralCost = 300 });
+        data.Units.Add(new UnitTypeData { UnitId = 100, Name = "Lair", AbilityId =  upgradeAbilityId(), MineralCost = 150 });
+        data.Units.Add(new UnitTypeData { UnitId = 101, Name = "Hive", AbilityId =  upgradeAbilityId(), MineralCost = 200 });
+        data.Units.Add(new UnitTypeData { UnitId = 89, Name = "SpawningPool", AbilityId = 1162, MineralCost = 200 });
+
         var profiles = Sc2RaceProductionProfileCatalog.CreateDefault();
-        Assert.False(profiles.TryResolve("zerg.queen.v1", out _));
+        var catalog = Sc2GameDataCatalog.Create(data);
+
+        Assert.True(profiles.TryResolveGameData(
+            "zerg.queen.v1", Race.Zerg, catalog,
+            out var profile, out var target, out var producer, out var error), error);
+        Assert.Equal("Queen", target.Name);
+        Assert.Equal((uint)1632, target.AbilityId);
+        Assert.Equal((uint)150, target.MineralCost);
+        Assert.Equal(2, target.FoodRequired);
+        Assert.Equal("Hatchery", producer.Name);
+        Assert.Equal(new[] { "Hatchery", "Lair", "Hive" }, profile.ProducerUnitNames);
+        Assert.Equal("SpawningPool", Assert.Single(profile.RequiredCompletedUnits));
+
         Assert.False(OpeningCatalog.CreateDefault().TryCreate("zerg.queen.v1", out _));
     }
 
@@ -224,4 +243,5 @@ public sealed class Sc2RaceProductionProfileCatalogTests
 
     private static uint TrainAbilityId() => 1343;
     private static uint gatewayUnitId() => 62;
+    private static uint upgradeAbilityId() => 1216;
 }

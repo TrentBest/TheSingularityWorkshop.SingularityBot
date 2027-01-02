@@ -160,9 +160,26 @@ foreach ($repo in $repositories) {
             $failed++
             continue
         }
-        $clean = Invoke-Git -Repo $repo -Arguments @('clean', '-fd')
+        # OneDrive, antivirus scanners, and build processes can briefly hold
+        # generated files open. Retry ordinary safe cleanup before declaring the
+        # checkout dirty. Never use a second -f: nested Git repositories must
+        # remain protected.
+        $clean = $null
+        for ($cleanAttempt = 1; $cleanAttempt -le 3; $cleanAttempt++) {
+            $clean = Invoke-Git -Repo $repo -Arguments @('clean', '-fd')
+            if ($clean.Code -eq 0) { break }
+            if ($cleanAttempt -lt 3) {
+                Write-Host ("  RETRY: untracked cleanup attempt {0}/3 failed; waiting for transient file locks to clear." -f $cleanAttempt)
+                Start-Sleep -Seconds 2
+            }
+        }
         if ($clean.Code -ne 0) {
-            Write-Host "  ERROR: development reset succeeded but untracked cleanup failed: $($clean.Output)"
+            $status = Invoke-Git -Repo $repo -Arguments @('status', '--short', '--untracked-files=all')
+            Write-Host "  ERROR: development reset succeeded, but untracked cleanup remained blocked after 3 attempts: $($clean.Output)"
+            if (-not [string]::IsNullOrWhiteSpace($status.Output)) {
+                Write-Host "  REMAINING WORKTREE ITEMS:"
+                Write-Host $status.Output
+            }
             $failed++
             continue
         }

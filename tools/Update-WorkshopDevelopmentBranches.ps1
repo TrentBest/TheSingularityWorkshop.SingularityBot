@@ -98,27 +98,47 @@ Write-Host "Run log: $runLogPath"
 Write-Host 'Policy: origin/development only; master and NuGet remain untouched.'
 Write-Host ''
 
-# FSM_API is a required source dependency for FSM_Execution and SingularityBot.
-# Restore its canonical sibling checkout when absent so source-only project
-# references resolve after a disposable local folder has been deleted.
-$fsmApiCheckout = Join-Path $SourceRoot 'FSM_API'
-if (-not (Test-Path -LiteralPath $fsmApiCheckout)) {
-    Write-Host '[FSM_API] Missing required source checkout; cloning origin development.'
-    $cloneOutput = & git.exe clone --branch development --single-branch 'https://github.com/TrentBest/FSM_API.git' $fsmApiCheckout 2>&1
-    $cloneExit = $LASTEXITCODE
-    if ($cloneExit -ne 0) {
-        Write-Host ("  ERROR: could not restore FSM_API checkout: {0}" -f (($cloneOutput | Out-String).Trim()))
-        $failedRepositories.Add('FSM_API') | Out-Null
+# Required source-only dependencies that were deliberately removed from the
+# local Source workspace are provisioned here before repository synchronization.
+# The three previously blocking repositories are CommandAi, FSM_COS, and
+# FSM_Serialization. FSM_API is included because the latest LocalHost build
+# failed on its missing project reference. All are cloned from development;
+# no NuGet substitution or master checkout is permitted.
+$requiredSourceRepositories = @(
+    @{ Name = 'CommandAi'; Url = 'https://github.com/TrentBest/TheSingularityWorkshop.CommandAi.git'; Project = 'TheSingularityWorkshop.CommandAi.csproj' },
+    @{ Name = 'TheSingularityWorkshop.FSM_COS'; Url = 'https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS.git'; Project = 'src/FSM_COS/FSM_COS.csproj' },
+    @{ Name = 'TheSingularityWorkshop.FSM_Serialization'; Url = 'https://github.com/TrentBest/TheSingularityWorkshop.FSM_Serialization.git'; Project = 'TheSingularityWorkshop.FSM_Serialization.csproj' },
+    @{ Name = 'FSM_API'; Url = 'https://github.com/TrentBest/FSM_API.git'; Project = 'FSM_API/FSM_API.csproj' }
+)
+
+foreach ($dependency in $requiredSourceRepositories) {
+    $checkout = Join-Path $SourceRoot $dependency.Name
+    $projectFile = Join-Path $checkout ($dependency.Project -replace '/', [IO.Path]::DirectorySeparatorChar)
+
+    if (-not (Test-Path -LiteralPath $checkout)) {
+        Write-Host ("[{0}] Missing required source checkout; cloning origin/development." -f $dependency.Name)
+        $cloneOutput = & git.exe clone --branch development --single-branch $dependency.Url $checkout 2>&1
+        $cloneExit = $LASTEXITCODE
+        if ($cloneExit -ne 0) {
+            Write-Host ("  ERROR: clone failed: {0}" -f (($cloneOutput | Out-String).Trim()))
+            $failedRepositories.Add($dependency.Name) | Out-Null
+            $failed++
+            continue
+        }
+        Write-Host ("  RESTORED: {0} from origin/development." -f $dependency.Name)
+    }
+    elseif (-not (Test-Path -LiteralPath (Join-Path $checkout '.git'))) {
+        Write-Host ("[{0}] ERROR: expected checkout path exists but is not a Git worktree: {1}" -f $dependency.Name, $checkout)
+        $failedRepositories.Add($dependency.Name) | Out-Null
+        $failed++
+        continue
+    }
+
+    if (-not (Test-Path -LiteralPath $projectFile)) {
+        Write-Host ("[{0}] ERROR: checkout exists but required project file is missing: {1}" -f $dependency.Name, $projectFile)
+        $failedRepositories.Add($dependency.Name) | Out-Null
         $failed++
     }
-    else {
-        Write-Host '  RESTORED: FSM_API source checkout from origin/development.'
-    }
-}
-elseif (-not (Test-Path -LiteralPath (Join-Path $fsmApiCheckout '.git'))) {
-    Write-Host ("[FSM_API] ERROR: expected checkout path exists but is not a Git worktree: {0}" -f $fsmApiCheckout)
-    $failedRepositories.Add('FSM_API') | Out-Null
-    $failed++
 }
 
 $repositoryPaths = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)

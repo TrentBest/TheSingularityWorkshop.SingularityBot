@@ -80,6 +80,32 @@ public sealed class ZergTownHallFootprintReservationsTests
     }
 
     [Fact]
+    public void ExpansionReservationTransfersToObservedHatcheryWithoutPlacementGap()
+    {
+        var authority = new ZergTownHallFootprintReservations();
+        var gameData = GameData();
+        var hatchery = gameData.AbilitiesById[1152];
+        var tumor = new Sc2AbilityFacts(
+            254, "Build_CreepTumor_Queen", 0, "CreepTumor",
+            "Build Creep Tumor", 0, true, AbilityData.Types.Target.Point,
+            true, false, 0.5f, 0);
+        var center = new MapPoint(40, 40);
+
+        authority.SetPendingExpansion(center, hatchery, Grid());
+        Assert.False(authority.CanPlaceOwnCreepTumor(
+            new MapPoint(42.9f, 40), tumor, Grid(), out var pendingReason));
+        Assert.Equal("OwnExpansionReservation", pendingReason);
+
+        authority.RefreshObservedTownHalls(
+            Observation(Unit(7, 86, "Hatchery", center.X, center.Y)), gameData, Grid());
+        authority.SetPendingExpansion(null, null, Grid());
+
+        Assert.False(authority.CanPlaceOwnCreepTumor(
+            new MapPoint(42.9f, 40), tumor, Grid(), out var observedReason));
+        Assert.Equal("OwnTownHallFootprint", observedReason);
+    }
+
+    [Fact]
     public void CanPlaceOwnCreepTumor_FailsClosedWhenPendingExpansionFootprintIsUnknown()
     {
         var authority = new ZergTownHallFootprintReservations();

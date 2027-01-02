@@ -75,6 +75,7 @@ public sealed class RaceModuleCatalogTests
         Assert.Contains("opening.zergling-pair", zerg.Capabilities);
         Assert.DoesNotContain("economy.zerg", zerg.Capabilities);
         Assert.Contains("follow-on composition remain pending", zerg.Status);
-        Assert.Contains("Queen progression is not registered", zerg.Status);
+        Assert.Contains("Queen Inject lane is now integrated", zerg.Status);
+        Assert.Contains("sustained Queen production", zerg.Status);
     }
 }

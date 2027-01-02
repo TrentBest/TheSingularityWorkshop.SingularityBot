@@ -24,8 +24,8 @@ if ([string]::IsNullOrWhiteSpace($SourceRoot)) {
 # - when development is checked out, makes the local worktree exactly match origin/development
 # - when another branch is checked out, updates only the local development ref without checkout
 # - never checks out or modifies master, creates commits, pushes, publishes packages, or deploys
-# Local edits, staged changes, untracked non-ignored files and divergent local development commits
-# are intentionally disposable under the user's overwrite-by-default workflow.
+# All local development worktrees are disposable: tracked edits, staged changes, untracked files,
+# ignored files, nested repositories, and divergent local development commits may be destroyed.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $SourceRoot = (Resolve-Path -LiteralPath $SourceRoot).Path
@@ -90,7 +90,7 @@ Write-Host ' WORKSHOP DEVELOPMENT BRANCH SYNCHRONIZER'
 Write-Host '============================================================'
 Write-Host "Source root: $SourceRoot"
 Write-Host 'Discovery: direct Workshop checkouts plus nested dependencies Git worktrees.'
-Write-Host 'Overwrite: tracked edits, untracked files, and ignored generated files on checked-out development.'
+Write-Host 'OVERWRITE MODE: all local content on checked-out development is disposable, including nested repositories.'
 Write-Host "Run log: $runLogPath"
 Write-Host 'Policy: origin/development only; master and NuGet remain untouched.'
 Write-Host ''
@@ -131,7 +131,7 @@ foreach ($repo in $repositories) {
         }
         else {
             Write-Host "  SKIP: fetch failed: $($fetch.Output)"
-            $failedRepositories.Add($repoName) | Out-Null; $failedRepositories.Add($repoName) | Out-Null; $failed++
+            $failedRepositories.Add($repoName) | Out-Null; $failed++
         }
         continue
     }
@@ -157,23 +157,20 @@ foreach ($repo in $repositories) {
     }
 
     if ($current.Output -eq 'development') {
-        # The user explicitly prefers remote development to replace all local
-        # tracked and untracked work. Keep ignored build caches to avoid needless
-        # rebuilds; do not use -x. Nested Git repositories are protected by the
-        # normal single-force git clean behavior.
+        # The user explicitly confirmed that local checkouts are disposable and all
+        # authoritative work is remote. Remove ignored files and nested Git
+        # repositories too; -ff is required for nested repository directories.
         $reset = Invoke-Git -Repo $repo -Arguments @('reset', '--hard', 'origin/development')
         if ($reset.Code -ne 0) {
             Write-Host "  ERROR: could not reset development to origin: $($reset.Output)"
             $failedRepositories.Add($repoName) | Out-Null; $failed++
             continue
         }
-        # OneDrive, antivirus scanners, and build processes can briefly hold
-        # generated files open. Retry ordinary safe cleanup before declaring the
-        # checkout dirty. Never use a second -f: nested Git repositories must
-        # remain protected.
+        # OneDrive, antivirus scanners, and build processes can briefly hold files
+        # open. Retry destructive cleanup; the user has authorized full removal.
         $clean = $null
         for ($cleanAttempt = 1; $cleanAttempt -le 3; $cleanAttempt++) {
-            $clean = Invoke-Git -Repo $repo -Arguments @('clean', '-fdx')
+            $clean = Invoke-Git -Repo $repo -Arguments @('clean', '-ffdx')
             if ($clean.Code -eq 0) { break }
             if ($cleanAttempt -lt 3) {
                 Write-Host ("  RETRY: untracked cleanup attempt {0}/3 failed; waiting for transient file locks to clear." -f $cleanAttempt)
@@ -191,11 +188,11 @@ foreach ($repo in $repositories) {
             continue
         }
         if ($local.Output -eq $remote.Output) {
-            Write-Host '  RECONCILED: checked-out development now exactly matches origin/development; local edits removed.'
+            Write-Host '  RECONCILED: checked-out development now exactly matches origin/development; all local-only content removed.'
             $alreadyCurrent++
         }
         else {
-            Write-Host '  OVERWROTE: checked-out development now exactly matches origin/development; local commits and edits removed.'
+            Write-Host '  OVERWROTE: checked-out development now exactly matches origin/development; local commits, ignored output, and nested repositories removed.'
             $updated++
         }
 
@@ -231,6 +228,7 @@ Write-Host ''
 Write-Host '============================================================'
 Write-Host ("Updated: {0} | Current: {1} | Skipped: {2} | Errors: {3}" -f $updated, $alreadyCurrent, $skipped, $failed)
 Write-Host 'Master worktrees, packages, commits, pushes, and Pages deployments were not changed.'
+Write-Host 'Local development checkout contents were treated as disposable and replaced from origin/development.'
 if ($failedRepositories.Count -gt 0) {
     Write-Host ''
     Write-Host 'FAILED REPOSITORIES (review the per-repository error above):'

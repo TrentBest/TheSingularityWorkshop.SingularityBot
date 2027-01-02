@@ -6,6 +6,18 @@ Forge is the browser-facing authoring surface for the existing, versioned `BotDe
 
 When GitHub Pages is published, open the `/forge/` route from the documentation site. The Pages workflow automatically builds and deploys qualifying documentation and Forge changes pushed to `development`; it also supports manual dispatch. A successful build is not proof of deployment, so verify the deploy job in the exact workflow run.
 
+## Launch through AnyApp on Windows
+
+From the SingularityBot checkout, with the Workshop repositories checked out as siblings under the same `Source` directory, run:
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-ForgeAnyApp.ps1
+```
+
+The launcher builds and publishes the existing AnyApp WPF host from local Workshop development sources, starts it with AnyApp's checked-in Forge Experience manifest, and opens this browser workbench. It accepts `-AnyAppRoot`, `-WorkshopSourceRoot`, `-PublishDirectory`, and `-ForgeUrl` overrides; use `-SkipBrowser` to launch only the native host.
+
+This is the first usable desktop handoff, not a claim that the browser editor has already been reimplemented as native WPF controls. The AnyApp window currently composes its Forge MicroBundle landing surface; the full BotDefinition editor remains the browser workbench opened alongside it. The Pages workflow deploys this editor when qualifying changes reach `development`; the launcher checks the published URL and warns rather than claiming a deployment succeeded. It does not publish NuGet packages, change branches, or alter `master`.
+
 ## Current slice
 
 - Loads the checked-in adaptive Marine example and exposes Terran, Zerg and Protoss as first-class race choices.

@@ -24,6 +24,10 @@ public sealed class ZergTownHallFootprintReservationsTests
             new MapPoint(22.9f, 20), tumor, out var blocked));
         Assert.Equal("OwnTownHallFootprint", blocked);
 
+        Assert.False(authority.CanPlaceOwnCreepTumor(
+            new MapPoint(22.9f, 22.9f), tumor, out var diagonalBlocked));
+        Assert.Equal("OwnTownHallFootprint", diagonalBlocked);
+
         Assert.True(authority.CanPlaceOwnCreepTumor(
             new MapPoint(23.1f, 20), tumor, out var allowed));
         Assert.Equal(string.Empty, allowed);

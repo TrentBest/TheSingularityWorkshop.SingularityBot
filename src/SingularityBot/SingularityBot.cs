@@ -1260,7 +1260,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     .ToHashSet();
                 var expansionActions = _zergHatcheryExpansion.Advance(
                     normalized, SpatialMap, expansionExcludedDroneTags);
-                var pendingExpansionSite = _zergHatcheryExpansion.IsStarted
+                var pendingExpansionSite = _zergHatcheryExpansion.ExpansionHatcheryTag is not null
                     ? null
                     : _zergHatcheryExpansion.ExpansionSite;
                 Sc2AbilityFacts reservationHatcheryBuildAbility = null;

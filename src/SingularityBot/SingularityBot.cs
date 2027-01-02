@@ -2722,7 +2722,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             _studioEvents.Publish("action", "action.result.missing", "warning", _lastGameLoop,
                 "SC2 returned no per-action result; acceptance is unknown.");
         }
-        if (_activeOpener is not null && !_activeOpener.IsComplete)
+        if (_activeOpener is not null &&
+            string.Equals(_activeOpener.ModeId, _activeMode?.Id, StringComparison.Ordinal))
         {
             if (_writeDiagnostics)
             {

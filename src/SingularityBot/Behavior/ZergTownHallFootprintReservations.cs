@@ -91,9 +91,14 @@ public sealed class ZergTownHallFootprintReservations
             return false;
         }
 
-        if (_hasUnresolvedOwnTownHall || _hasUnresolvedPendingExpansion)
+        if (_hasUnresolvedOwnTownHall)
         {
             blockReason = "OwnTownHallFootprintUnresolved";
+            return false;
+        }
+        if (_hasUnresolvedPendingExpansion)
+        {
+            blockReason = "OwnExpansionReservationUnresolved";
             return false;
         }
 

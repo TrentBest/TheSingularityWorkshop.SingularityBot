@@ -186,9 +186,8 @@ public sealed class ZergQueenInjectControllerTests
         {
             Energy = energy,
             Orders = hasOrders
-                ? new[] { new UnitOrderObservationFacts(orderAbilityId, null, targetUnitTag, null) }
-                : Array.Empty<UnitOrderObservationFacts>(),
-            IsLiveVisible = true
+                ? new[] { new UnitOrderObservationFacts(orderAbilityId, targetUnitTag, null, null) }
+                : Array.Empty<UnitOrderObservationFacts>()
         };
 
     private static UnitObservationFacts TownHall(
@@ -197,7 +196,6 @@ public sealed class ZergQueenInjectControllerTests
             1500, 1500, 0, 0, 1, 12, 12, true,
             false, false, false, false, false, 0)
         {
-            BuffIds = (buffIds ?? Array.Empty<uint>()).ToHashSet(),
-            IsLiveVisible = true
+            BuffIds = (buffIds ?? Array.Empty<uint>()).ToHashSet()
         };
 }

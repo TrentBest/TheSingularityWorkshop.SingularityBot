@@ -67,9 +67,9 @@ public sealed class ObservationReconciliationTests
                 unit.Visibility, unit.IsLiveVisible, unit.Health, unit.HasCargo, unit.HasOrders)));
         Assert.Equal(
             normalized.Units.SelectMany(unit => unit.Orders)
-                .Select(order => (order.AbilityId, order.TargetUnitTag, order.TargetPoint)),
+                .Select(order => (order.AbilityId, order.TargetUnitTag, order.TargetPositionX, order.TargetPositionY)),
             replay.Units.SelectMany(unit => unit.Orders)
-                .Select(order => (order.AbilityId, order.TargetUnitTag, order.TargetPoint)));
+                .Select(order => (order.AbilityId, order.TargetUnitTag, order.TargetPositionX, order.TargetPositionY)));
         Assert.True(normalized.Units[1].HasCargo);
         Assert.Single(normalized.Units[1].Orders);
         Assert.Equal((uint)3666, normalized.Units[1].Orders[0].AbilityId);

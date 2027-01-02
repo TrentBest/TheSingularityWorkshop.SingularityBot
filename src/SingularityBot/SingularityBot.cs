@@ -1269,7 +1269,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 }
                 raceActions.AddRange(expansionActions);
 
-                if (_zergHatcheryExpansion.HasPlacementQueryRequest)
+                if (!UseHostQueryTransport && _zergHatcheryExpansion.HasPlacementQueryRequest)
                 {
                     var expansionQuery = _zergHatcheryExpansion.TakeQueryRequest();
                     if (expansionQuery is not null)

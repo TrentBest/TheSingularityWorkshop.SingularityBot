@@ -54,6 +54,8 @@ The repository's intended branch set is exactly `master` and `development`. Do n
 
 SingularityBot development builds use the active `development` branch of each Workshop dependency as a local project reference. **Do not use published Workshop NuGet packages for this development build.** The repository-level `Directory.Build.props` enables `WorkshopUseRepositorySources=true`, including for FSM_COS and its own dependencies.
 
+The automatic launcher updater now restores missing sibling checkouts for the three previously blocking repositories — `TheSingularityWorkshop.CommandAi`, `TheSingularityWorkshop.FSM_COS`, and `TheSingularityWorkshop.FSM_Serialization` — plus `FSM_API`, all from `origin/development`. It verifies each expected project file before synchronizing the rest of the workspace. The manual initialization below remains the complete reference for the other dependencies.
+
 From the SingularityBot repository root, initialize the required source checkouts:
 
 ```powershell

@@ -1241,8 +1241,13 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             if (!_mimicWorkersOnly && _activeOpener.IsComplete &&
                 _zergHatcheryExpansion is not null && SpatialMap is not null)
             {
+                var expansionExcludedDroneTags = raceCommandedWorkerTags
+                    .Concat(workerActions
+                        .Where(action => action.ActionRaw?.UnitCommand is not null)
+                        .SelectMany(action => action.ActionRaw.UnitCommand.UnitTags))
+                    .ToHashSet();
                 var expansionActions = _zergHatcheryExpansion.Advance(
-                    normalized, SpatialMap, extractorExcludedDroneTags);
+                    normalized, SpatialMap, expansionExcludedDroneTags);
                 if (_zergHatcheryExpansion.HasReservedBuilder &&
                     _zergHatcheryExpansion.BuilderTag is ulong selectedBuilderTag)
                 {

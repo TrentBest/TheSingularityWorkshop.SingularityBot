@@ -128,6 +128,10 @@ public sealed class Sc2GameDataCatalog
     public uint? SprayAbilityId { get; }
     /// <summary>Primary Overlord GenerateCreep command, resolved only from authoritative match ResponseData.</summary>
     public uint? GenerateCreepAbilityId { get; }
+    /// <summary>Queen Inject command, resolved only from the match's authoritative SC2 ResponseData.</summary>
+    public uint? QueenInjectAbilityId => ResolveUniquePrimaryAbilityId("Effect_InjectLarva");
+    /// <summary>Queen creep-tumor placement command, resolved only from the match's authoritative SC2 ResponseData.</summary>
+    public uint? QueenCreepTumorAbilityId => ResolveUniquePrimaryAbilityId("Build_CreepTumor_Queen");
     public uint? RallyWorkersAbilityId { get; }
     public uint? OrbitalUpgradeAbilityId { get; }
     public uint OrbitalUpgradeMineralCost { get; }

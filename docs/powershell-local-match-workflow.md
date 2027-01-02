@@ -190,51 +190,33 @@ git status --short
 
 If the runner failed or the match did not reach the intended observation period, keep the failure logs; they are still useful evidence. Do not fabricate missing captures or label an incomplete run as a completed match.
 
-## 5. Review, commit and sync the evidence
+## 5. Sync one selected match run
 
-Run this only after the match and after reviewing the files. It stages only the known match-evidence locations, not the whole repository:
+The normal evidence publisher reads runs from `%LOCALAPPDATA%\\SingularityBot\\Runs`. It does not stage the repository's whole diagnostics folder, and it does not push unrelated local source commits.
 
-```powershell
-$ErrorActionPreference = 'Stop'
-$branch = git branch --show-current
-if ($branch -ne 'development') { throw "Expected development, found '$branch'." }
-
-git status --short
-
-$evidencePaths = @()
-if (Test-Path '.\data\diagnostics') { $evidencePaths += '.\data\diagnostics' }
-if (Test-Path '.\extracted') { $evidencePaths += '.\extracted' }
-
-if ($evidencePaths.Count -eq 0) {
-    throw 'No evidence directories were found. Nothing was staged.'
-}
-
-git add -- $evidencePaths
-if ($LASTEXITCODE -ne 0) { throw 'Could not stage the evidence paths.' }
-
-Write-Host 'Staged evidence summary:'
-git diff --cached --stat
-Write-Host 'Staged paths:'
-git diff --cached --name-only
-
-# Inspect the staged patch and filenames before continuing.
-git diff --cached
-```
-
-Check the staged filenames and contents. Remove any unrelated or sensitive item from the index before committing (for example, `git restore --staged -- path\to\file`; this does not delete the working file). Then commit and push:
+Run from the SingularityBot checkout:
 
 ```powershell
-git commit -m "Capture local SC2 match diagnostics"
-if ($LASTEXITCODE -ne 0) { throw 'Commit failed; inspect the staged changes and Git output.' }
-
-git push origin development
-if ($LASTEXITCODE -ne 0) { throw 'Push failed; preserve the commit and inspect the remote state before retrying.' }
-
-git log -1 --format='Evidence commit: %H%nSubject: %s'
-git status --short
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\tools\\Sync-LocalMatchResults.ps1
 ```
 
-A successful push makes the evidence available for review from the exact commit on `development`. Send the commit SHA (the command prints it) in the conversation. Do not merge to `master`, publish packages, deploy, or delete branches as part of this workflow.
+The script lists available runs newest-first; press Enter to select the newest, or enter a run number. For unattended/newest-run sync:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\tools\\Sync-LocalMatchResults.ps1 -NonInteractive
+```
+
+To select a specific run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\tools\\Sync-LocalMatchResults.ps1 -RunId 'YOUR-RUN-ID' -NonInteractive
+```
+
+Evidence sync fetches the live `origin/development` head and creates an isolated evidence-only commit on top of it. Dirty or divergent local Git state does not block publication, and the script does not reset, clean, stage, commit, or push the local worktree. It publishes only the selected run folder under `data/diagnostics/launcher-runs/<run-id>`.
+
+The sync validates required launcher metadata and launch provenance, redacts known local filesystem roots from text evidence, copies supported diagnostic files, and enforces the 100 MB per-file limit. Review sensitive evidence before syncing; do not include credentials, tokens, or unrelated personal files. A successful run prints the evidence commit SHA. Send that SHA for analysis.
+
+Because the broad-spectrum updater deliberately cleans untracked files in checked-out `development` repositories, sync pending match evidence before running the updater if you have a run you want published. The source run under `%LOCALAPPDATA%` remains separate from the repository and is not removed by the updater.
 
 ## 6. What to send for analysis
 

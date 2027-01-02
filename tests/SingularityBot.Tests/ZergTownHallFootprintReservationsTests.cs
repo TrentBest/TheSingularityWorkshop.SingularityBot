@@ -1,0 +1,110 @@
+using SC2APIProtocol;
+using SingularityBot.Behavior;
+using SingularityBot.Observation;
+using SingularityBot.Spatial;
+using Xunit;
+
+namespace SingularityBot.Tests;
+
+public sealed class ZergTownHallFootprintReservationsTests
+{
+    [Fact]
+    public void CanPlaceOwnCreepTumor_BlocksObservedHatcheryFootprintUsingSc2Radii()
+    {
+        var authority = new ZergTownHallFootprintReservations();
+        var gameData = GameData();
+        authority.RefreshObservedTownHalls(Observation(
+            Unit(1, 86, "Hatchery", 20, 20)), gameData);
+        var tumor = new Sc2AbilityFacts(
+            254, "Build_CreepTumor_Queen", 0, "CreepTumor",
+            "Build Creep Tumor", 0, true, AbilityData.Types.Target.Point,
+            true, false, 0.5f, 0);
+
+        Assert.False(authority.CanPlaceOwnCreepTumor(
+            new MapPoint(22.9f, 20), tumor, out var blocked));
+        Assert.Equal("OwnTownHallFootprint", blocked);
+
+        Assert.True(authority.CanPlaceOwnCreepTumor(
+            new MapPoint(23.1f, 20), tumor, out var allowed));
+        Assert.Equal(string.Empty, allowed);
+        Assert.Contains(1ul, authority.ObservedTownHallTags);
+    }
+
+    [Fact]
+    public void CanPlaceOwnCreepTumor_BlocksPendingExpansionReservation()
+    {
+        var authority = new ZergTownHallFootprintReservations();
+        var hatchery = new Sc2AbilityFacts(
+            1152, "Build_Hatchery", 0, "BuildHatchery",
+            "Build Hatchery", 0, true, AbilityData.Types.Target.Point,
+            true, false, 2.5f, 0);
+        var tumor = new Sc2AbilityFacts(
+            254, "Build_CreepTumor_Queen", 0, "CreepTumor",
+            "Build Creep Tumor", 0, true, AbilityData.Types.Target.Point,
+            true, false, 0.5f, 0);
+
+        authority.SetPendingExpansion(new MapPoint(40, 40), hatchery);
+
+        Assert.False(authority.CanPlaceOwnCreepTumor(
+            new MapPoint(42.9f, 40), tumor, out var blocked));
+        Assert.Equal("OwnExpansionReservation", blocked);
+
+        authority.SetPendingExpansion(null, null);
+        Assert.True(authority.CanPlaceOwnCreepTumor(
+            new MapPoint(42.9f, 40), tumor, out _));
+    }
+
+    [Fact]
+    public void CanPlaceOwnCreepTumor_FailsClosedWhenObservedTownHallFootprintIsUnknown()
+    {
+        var authority = new ZergTownHallFootprintReservations();
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData
+        {
+            UnitId = 86,
+            Name = "Hatchery",
+            AbilityId = 1152,
+            Attributes = { SC2APIProtocol.Attribute.Structure }
+        });
+        var catalog = Sc2GameDataCatalog.Create(data);
+        authority.RefreshObservedTownHalls(
+            Observation(Unit(1, 86, "Hatchery", 20, 20)), catalog);
+        var tumor = new Sc2AbilityFacts(
+            254, "Build_CreepTumor_Queen", 0, "CreepTumor",
+            "Build Creep Tumor", 0, true, AbilityData.Types.Target.Point,
+            true, false, 0.5f, 0);
+
+        Assert.False(authority.CanPlaceOwnCreepTumor(
+            new MapPoint(80, 80), tumor, out var blocked));
+        Assert.Equal("OwnTownHallFootprintUnresolved", blocked);
+    }
+
+    private static Sc2GameDataCatalog GameData()
+    {
+        var data = new ResponseData();
+        data.Units.Add(new UnitTypeData
+        {
+            UnitId = 86,
+            Name = "Hatchery",
+            AbilityId = 1152,
+            Attributes = { SC2APIProtocol.Attribute.Structure }
+        });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 1152,
+            LinkName = "Build_Hatchery",
+            IsBuilding = true,
+            FootprintRadius = 2.5f
+        });
+        return Sc2GameDataCatalog.Create(data);
+    }
+
+    private static NormalizedObservation Observation(params UnitObservationFacts[] units) =>
+        new(100, 1, units, new HashSet<ulong>());
+
+    private static UnitObservationFacts Unit(
+        ulong tag, uint typeId, string kind, float x, float y) =>
+        new(tag, typeId, kind, 1, UnitAlliance.Self, UnitVisibility.Visible,
+            1500, 1500, 0, 0, 1, x, y, true,
+            false, false, false, false, false, 100);
+}

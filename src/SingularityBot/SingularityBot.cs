@@ -1263,7 +1263,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 var pendingExpansionSite = _zergHatcheryExpansion.ExpansionHatcheryTag is not null
                     ? null
                     : _zergHatcheryExpansion.ExpansionSite;
-                Sc2AbilityFacts reservationHatcheryBuildAbility = null;
+                Sc2AbilityFacts? reservationHatcheryBuildAbility = null;
                 var hasAuthoritativeHatcheryFootprint =
                     _gameData.TryGetUniqueUnit("Hatchery", out var reservationHatcheryFacts) &&
                     _gameData.TryGetAbility(reservationHatcheryFacts.AbilityId, out reservationHatcheryBuildAbility);

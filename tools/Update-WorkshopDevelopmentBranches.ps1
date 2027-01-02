@@ -168,11 +168,25 @@ foreach ($repo in $repositories) {
         }
         if ($local.Output -eq $remote.Output) {
             Write-Host '  RECONCILED: checked-out development now exactly matches origin/development; local edits removed.'
+            $alreadyCurrent++
         }
         else {
             Write-Host '  OVERWROTE: checked-out development now exactly matches origin/development; local commits and edits removed.'
+            $updated++
         }
-        $updated++
+
+        # Several Workshop repositories (notably CiAi) pin source dependencies
+        # as Git submodules. Fetching the parent development branch does not
+        # populate those directories. Initialize the exact recorded pins after
+        # the parent worktree is reconciled; never float submodules to a branch.
+        $submodules = Invoke-Git -Repo $repo -Arguments @('submodule', 'update', '--init', '--recursive')
+        if ($submodules.Code -ne 0) {
+            Write-Host "  ERROR: development is synchronized, but pinned submodule initialization failed: $($submodules.Output)"
+            $failed++
+        }
+        elseif (-not [string]::IsNullOrWhiteSpace($submodules.Output)) {
+            Write-Host '  INITIALIZED: pinned nested source submodules are present.'
+        }
     }
     else {
         # Do not disturb a checked-out branch such as master. Only move the

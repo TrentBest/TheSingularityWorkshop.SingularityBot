@@ -1384,14 +1384,16 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
             // never submits a second Inject while the prior Hatchery buff is pending.
             if (!_mimicWorkersOnly && _activeOpener.IsComplete && _zergQueenInject is not null)
             {
-                var queenInjectActions = _zergQueenInject.Advance(normalized);
+                // Bind callbacks to this match's controller instance as well as
+                // this submission identity. A delayed result from an ended match
+                // must never be delivered to a replacement controller.
+                var queenInjectController = _zergQueenInject;
+                var queenInjectActions = queenInjectController.Advance(normalized);
                 foreach (var injectAction in queenInjectActions)
                 {
-                    // Capture the submission identity now; a delayed result must
-                    // never resolve a later Inject after timeout/retry.
-                    var pendingInjectId = _zergQueenInject.PendingActionId;
+                    var pendingInjectId = queenInjectController.PendingActionId;
                     RegisterActionResultRoute(injectAction, result =>
-                        _zergQueenInject?.OnActionResult(result, normalized.GameLoop, pendingInjectId));
+                        queenInjectController.OnActionResult(result, normalized.GameLoop, pendingInjectId));
                 }
                 raceActions.AddRange(queenInjectActions);
             }

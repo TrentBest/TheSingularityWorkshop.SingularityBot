@@ -1248,11 +1248,23 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     .ToHashSet();
                 var expansionActions = _zergHatcheryExpansion.Advance(
                     normalized, SpatialMap, expansionExcludedDroneTags);
-                if (_zergHatcheryExpansion.HasReservedBuilder &&
-                    _zergHatcheryExpansion.BuilderTag is ulong selectedBuilderTag)
+                var selectedBuilderTag = _zergHatcheryExpansion.HasReservedBuilder
+                    ? _zergHatcheryExpansion.BuilderTag
+                    : null;
+                if (_zergExpansionReservedBuilderTag != 0 &&
+                    _zergExpansionReservedBuilderTag != selectedBuilderTag)
                 {
-                    _workerAssignments.Reserve(selectedBuilderTag);
-                    _zergExpansionReservedBuilderTag = selectedBuilderTag;
+                    if (_zergHatcheryExpansion.IsStarted ||
+                        _zergHatcheryExpansion.ExpansionHatcheryTag is not null)
+                        _workerAssignments.RetireReservation(_zergExpansionReservedBuilderTag);
+                    else
+                        _workerAssignments.Unreserve(_zergExpansionReservedBuilderTag);
+                    _zergExpansionReservedBuilderTag = 0;
+                }
+                if (selectedBuilderTag is ulong newlySelectedBuilderTag)
+                {
+                    _workerAssignments.Reserve(newlySelectedBuilderTag);
+                    _zergExpansionReservedBuilderTag = newlySelectedBuilderTag;
                 }
                 foreach (var expansionAction in expansionActions)
                 {

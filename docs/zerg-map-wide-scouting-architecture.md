@@ -1,4 +1,4 @@
-> **Implementation boundary (2026-12-28):** This document contains architectural direction and historical Queen/creep design notes. The Queen mode, Queen opener, Queen production profile, and Queen Inject/tumor controllers have been removed from the current executable runtime. The only selectable Zerg opener is the bounded `zerg.zergling.v1` first-pair slice. Do not interpret the Queen sections below as shipped or launchable behavior.
+> **Implementation boundary (2027-01-01):** This document contains architectural direction and historical Queen/creep design notes. The current executable Zerg path is the bounded `zerg.zergling.v1` first-pair opener plus the currently wired worker, extractor, expansion-scout, and Overlord creep-screen controllers. There is no live Queen Inject/tumor controller in the current source tree; historical Queen sections below are design notes, not shipped or launchable behavior. Do not infer tumor placement capability from the Overlord `GenerateCreep` screen.
 
 # Zerg map-wide scouting architecture
 
@@ -192,7 +192,21 @@ The arbitration order is conceptually:
 
 The exact ordering is owned by the shared job/commander policy, not duplicated inside the Overlord controller.
 
-## 6. Safe map coverage and opponent-side doctrine
+## 6. Creep-tumor placement must respect townhall footprints
+
+This is a hard placement invariant for any future Queen/tumor or other creep-tumor placement controller:
+
+- Never place an own creep tumor on, inside, or in the reserved footprint/clearance of an own planned or existing Hatchery, Lair, or Hive site. This includes expansion sites selected by the townhall planner before a structure is visible, not only completed bases.
+- Treat an own expansion reservation as authoritative until the expansion is cancelled, invalidated by fresh placement evidence, or completed. A creep controller must query the shared expansion/site reservation authority rather than maintain a competing list of candidate bases.
+- Enemy-side denial is an explicit exception only when the opponent race is confirmed as Zerg and the objective is to deny or delay that opponent's Hatchery/Lair/Hive expansion. In that case, a tumor may deliberately occupy a legal enemy expansion footprint or its critical approach/placement cells when SC2 placement rules permit it.
+- Do not apply the denial exception to an unknown opponent race, a non-Zerg opponent, or a speculative enemy site without sufficient map/expansion evidence.
+- A blocked tumor candidate must be rejected before command submission and recorded with a reason such as `OwnTownHallFootprint`, `OwnExpansionReservation`, or `EnemyZergExpansionDenial`. Never rely on SC2 rejecting a bad placement as the safety mechanism.
+
+The policy should be implemented as a shared, footprint-aware placement decision used by both expansion planning and tumor placement. Point-distance checks alone are insufficient: use authoritative building footprints/placement cells and retain the expansion planner's reservation while the Drone is travelling or the Hatchery build is pending.
+
+Current status: this is a design invariant, not a claim of implemented tumor behavior. The executable source currently has an Overlord `GenerateCreep` screen, but no Queen/tumor placement controller. Integration and tests must cover own existing townhalls, pending friendly expansion reservations, non-Zerg opponents, confirmed Zerg opponents, and cancellation/release of a reserved expansion site.
+
+## 7. Safe map coverage and opponent-side doctrine
 
 The goal is persistent map vision, not donating units to the opponent.
 

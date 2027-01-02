@@ -129,6 +129,48 @@ public sealed class ZergHatcheryExpansionControllerTests
     }
 
     [Fact]
+    public void Advance_WhenMoveResultNeverArrives_RetainsReservationThenRetriesAfterObservationTimeout()
+    {
+        var controller = CreateController();
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19),
+            Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Unit(7, "Drone", 12, 12, 40, 40));
+
+        Assert.Empty(controller.Advance(opening, Map()));
+        var query = Assert.IsType<RequestQuery>(controller.TakeQueryRequest());
+        var approved = new ResponseQuery();
+        approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
+        foreach (var _ in query.Placements.Skip(1))
+            approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
+        controller.OnQueryResult(approved);
+        Assert.Single(controller.Advance(opening, Map()));
+        controller.OnActionResult(null);
+
+        var timedOut = new NormalizedObservation(
+            324, 1, opening.Units, new HashSet<ulong>())
+        {
+            Minerals = 600,
+            Vespene = 0
+        };
+        Assert.Empty(controller.Advance(timedOut, Map()));
+        Assert.True(controller.HasReservedBuilder);
+        Assert.Equal(7ul, controller.BuilderTag!.Value);
+        Assert.Equal("ExpansionDroneMoveUnresolvedRetryDeferred", controller.State);
+
+        var retry = new NormalizedObservation(
+            356, 1, opening.Units, new HashSet<ulong>())
+        {
+            Minerals = 600,
+            Vespene = 0
+        };
+        Assert.Empty(controller.Advance(retry, Map()));
+        Assert.Equal("QueryingFirstExpansionPlacement", controller.State);
+        Assert.NotNull(controller.TakeQueryRequest());
+    }
+
+    [Fact]
     public void OnQueryResult_WhenPlacementSweepIsRejected_ReleasesBuilderAndDefersRetry()
     {
         var controller = CreateController();

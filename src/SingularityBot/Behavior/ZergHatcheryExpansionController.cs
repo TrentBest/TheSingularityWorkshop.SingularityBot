@@ -70,7 +70,8 @@ public sealed class ZergHatcheryExpansionController
 
     public IReadOnlyList<SC2APIProtocol.Action> Advance(
         NormalizedObservation observation,
-        SpatialMap spatialMap)
+        SpatialMap spatialMap,
+        IReadOnlySet<ulong>? excludedDroneTags = null)
     {
         ArgumentNullException.ThrowIfNull(observation);
         _lastObservedGameLoop = observation.GameLoop;
@@ -213,7 +214,8 @@ public sealed class ZergHatcheryExpansionController
             !unit.HasCargo &&
             (!unit.HasOrders || (unit.Orders.Count > 0 &&
                 unit.Orders.All(order => _interruptibleGatherAbilityIds.Contains(order.AbilityId)))) &&
-            !_reservedWorkerTags.Contains(unit.Tag)).ToArray();
+            !_reservedWorkerTags.Contains(unit.Tag) &&
+            !(excludedDroneTags?.Contains(unit.Tag) ?? false)).ToArray();
         if (eligibleDrones.Length == 0)
         {
             State = "WaitingForAvailableDrone";

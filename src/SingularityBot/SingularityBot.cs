@@ -1244,7 +1244,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
 
             // Refresh the shared own-townhall footprint authority from live,
             // visible SC2 units before any future Queen/tumor placement consumer.
-            _zergTownHallReservations?.RefreshObservedTownHalls(normalized, _gameData);
+            _zergTownHallReservations?.RefreshObservedTownHalls(normalized, _gameData, SpatialTerrain?.Placement);
 
             // Hatchery expansion is a separate, bounded construction lane. It
             // starts only after the first-pair opener has completed, and its
@@ -1269,7 +1269,8 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     _gameData.TryGetAbility(reservationHatcheryFacts.AbilityId, out reservationHatcheryBuildAbility);
                 _zergTownHallReservations?.SetPendingExpansion(
                     pendingExpansionSite,
-                    hasAuthoritativeHatcheryFootprint ? reservationHatcheryBuildAbility : null);
+                    hasAuthoritativeHatcheryFootprint ? reservationHatcheryBuildAbility : null,
+                    SpatialTerrain?.Placement);
                 if (_writeDiagnostics &&
                     !string.Equals(_lastZergExpansionState, _zergHatcheryExpansion.State, StringComparison.Ordinal))
                 {

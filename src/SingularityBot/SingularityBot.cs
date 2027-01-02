@@ -645,7 +645,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 : null;
         _zergExtractor = null;
         _zergHatcheryExpansion = null;
-        _zergQueenInject = null;
+        ResetQueenInjectController();
         var injectAbilityId = _gameData.QueenInjectAbilityId;
         var injectBuffId = _gameData.QueenInjectBuffId;
         if (_actualRace == Race.Zerg &&
@@ -3612,6 +3612,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         var details = $"exceptionType={exception.GetType().FullName};message={exception.Message}";
         _studioEvents.Publish("lifecycle", "match.host-failed", "error", _lastGameLoop, details);
         ResetProductionPlanSession();
+        ResetQueenInjectController();
         _unitObservationMemory.Dispose();
         if (!_writeDiagnostics)
             return;
@@ -3630,6 +3631,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     {
         _productionPlanSession?.Dispose();
         _productionPlanSession = null;
+    }
+
+    private void ResetQueenInjectController()
+    {
+        _zergQueenInject?.Dispose();
+        _zergQueenInject = null;
     }
 
     public void OnEnd(ResponseObservation observation, Result result)
@@ -3673,6 +3680,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 Sc2Diagnostics.OutputDirectory,
                 _passiveBaseline ? "passive-baseline" : "active-run");
         ResetProductionPlanSession();
+        ResetQueenInjectController();
         _unitObservationMemory.Dispose();
         _unitBehaviors.RemoveAll();
         _strategyEvidenceCollector.Reset();

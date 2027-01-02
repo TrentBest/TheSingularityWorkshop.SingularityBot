@@ -842,7 +842,11 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         // they return to fail-closed mode rather than entering the Terran legacy host.
         // The shared host path is currently executable only for the audited Terran module.
         // The existing FSM group loop remains the sole tick owner in either path.
-        var openerEnabled = _activeOpener is not null && !_activeOpener.IsComplete &&
+        // The opener owns construction/production only until its bounded target is reached.
+        // Keep the Zerg host lane alive afterward so the independently routed worker,
+        // extractor, scouting and creep controllers continue to reconcile observations.
+        // The opener itself remains complete and emits no further opening commands.
+        var openerEnabled = _activeOpener is not null &&
             string.Equals(_activeOpener.ModeId, _activeMode?.Id, StringComparison.Ordinal);
         if (!openerEnabled &&
             (_activeRaceModule is null ||

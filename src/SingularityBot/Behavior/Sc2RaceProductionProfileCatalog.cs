@@ -193,8 +193,13 @@ public sealed class Sc2RaceProductionProfileCatalog
         new Sc2RaceProductionProfile(
             "zerg.zergling.v1", Race.Zerg, "Zergling", "Larva",
             new[] { "SpawningPool" }, false,
-            "First Zerg production path; requires a completed Spawning Pool and an available Larva.")
+            "Zergling production requires a completed Spawning Pool and an available Larva.")
             { UnitsPerOrder = 2 },
+        new Sc2RaceProductionProfile(
+            "zerg.queen.v1", Race.Zerg, "Queen", "Hatchery",
+            new[] { "SpawningPool" }, false,
+            "Queen production requires a completed Spawning Pool and an idle Hatchery-family producer.")
+            { AdditionalProducerUnits = new[] { "Lair", "Hive" } },
         new Sc2RaceProductionProfile(
             "protoss.zealot.v1", Race.Protoss, "Zealot", "Gateway",
             new[] { "Pylon" }, true,

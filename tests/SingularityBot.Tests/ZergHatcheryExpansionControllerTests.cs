@@ -101,6 +101,34 @@ public sealed class ZergHatcheryExpansionControllerTests
 
 
     [Fact]
+    public void OnActionResult_WhenMoveResultIsMissing_KeepsBuilderReservedAndWaits()
+    {
+        var controller = CreateController();
+        var opening = Observation(
+            Unit(1, "Hatchery", 10, 10, 1500, 1500),
+            Mineral(100, 34, 19), Mineral(101, 35, 19),
+            Mineral(102, 36, 19), Mineral(103, 37, 19),
+            Unit(7, "Drone", 12, 12, 40, 40));
+
+        Assert.Empty(controller.Advance(opening, Map()));
+        var query = Assert.IsType<RequestQuery>(controller.TakeQueryRequest());
+        var approved = new ResponseQuery();
+        approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.Success });
+        foreach (var _ in query.Placements.Skip(1))
+            approved.Placements.Add(new ResponseQueryBuildingPlacement { Result = ActionResult.CantBuildLocationInvalid });
+        controller.OnQueryResult(approved);
+
+        Assert.Single(controller.Advance(opening, Map()));
+        controller.OnActionResult(null);
+
+        Assert.True(controller.HasReservedBuilder);
+        Assert.Equal(7ul, controller.BuilderTag!.Value);
+        Assert.Equal("ExpansionDroneMoveSubmitted", controller.State);
+        Assert.Empty(controller.Advance(opening, Map()));
+        Assert.Equal("PrepositioningExpansionDrone", controller.State);
+    }
+
+    [Fact]
     public void OnQueryResult_WhenPlacementSweepIsRejected_ReleasesBuilderAndDefersRetry()
     {
         var controller = CreateController();

@@ -39,6 +39,48 @@ public sealed class ZergQueenInjectControllerTests
     }
 
     [Fact]
+    public void RejectedInject_UsesShortRetryDelayAndDoesNotResubmitImmediately()
+    {
+        var controller = new ZergQueenInjectController(251, 5);
+        controller.Advance(Observation(Queen(10, 50), TownHall(20, "Hatchery")));
+        controller.OnActionResult(SC2APIProtocol.ActionResult.NotEnoughEnergy, 100);
+
+        Assert.False(controller.HasPendingAction);
+        Assert.Empty(controller.Advance(Observation(131, Queen(10, 50), TownHall(20, "Hatchery"))));
+        Assert.Single(controller.Advance(Observation(132, Queen(10, 50), TownHall(20, "Hatchery"))));
+    }
+
+    [Fact]
+    public void MissingActionResult_HoldsOneInjectUntilObservationTimeout()
+    {
+        var controller = new ZergQueenInjectController(251, 5);
+        Assert.Single(controller.Advance(Observation(100, Queen(10, 50), TownHall(20, "Hatchery"))));
+
+        Assert.Empty(controller.Advance(Observation(323, Queen(10, 50), TownHall(20, "Hatchery"))));
+        Assert.False(controller.HasPendingAction);
+        Assert.Equal("InjectResolutionTimedOut", controller.State);
+
+        Assert.Empty(controller.Advance(Observation(354, Queen(10, 50), TownHall(20, "Hatchery"))));
+        Assert.Single(controller.Advance(Observation(355, Queen(10, 50), TownHall(20, "Hatchery"))));
+    }
+
+    [Fact]
+    public void Advance_SerializesInjectsAcrossMultipleTownHalls()
+    {
+        var controller = new ZergQueenInjectController(251, 5);
+        var first = controller.Advance(Observation(
+            Queen(10, 75), TownHall(20, "Hatchery"), TownHall(30, "Lair")));
+
+        Assert.Single(first);
+        Assert.Equal((ulong)20, first[0].ActionRaw.UnitCommand.TargetUnitTag);
+
+        controller.OnActionResult(SC2APIProtocol.ActionResult.Success, 100);
+        Assert.Empty(controller.Advance(Observation(110,
+            Queen(10, 50), TownHall(20, "Hatchery"), TownHall(30, "Lair"))));
+        Assert.True(controller.HasPendingAction);
+    }
+
+    [Fact]
     public void Advance_DoesNotInjectTownHallAlreadyCarryingInjectBuff()
     {
         var controller = new ZergQueenInjectController(251, 5);

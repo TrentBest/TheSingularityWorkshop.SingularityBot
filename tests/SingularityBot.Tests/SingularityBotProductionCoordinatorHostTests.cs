@@ -1,3 +1,5 @@
+#nullable enable
+
 using SC2APIProtocol;
 using SingularityBot.Behavior;
 using Xunit;

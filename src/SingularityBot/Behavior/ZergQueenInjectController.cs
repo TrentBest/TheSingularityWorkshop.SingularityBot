@@ -136,7 +136,10 @@ public sealed class ZergQueenInjectController
 
     public void OnActionResult(ActionResult? result, uint gameLoop)
     {
-        if (_pendingQueenTag == 0 || !result.HasValue)
+        // Once SC2 has accepted this command, a contradictory duplicate result
+        // must not revoke the pending operation. The authoritative Hatchery buff
+        // (or the bounded observation timeout) resolves it.
+        if (_pendingQueenTag == 0 || !result.HasValue || _actionAccepted)
             return;
         if (result.Value == ActionResult.Success)
         {

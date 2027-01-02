@@ -125,8 +125,13 @@ public sealed class ZergTownHallFootprintReservations
 
     private static bool Overlaps(MapPoint center, float radius, Reservation reservation)
     {
-        var combinedRadius = radius + reservation.FootprintRadius;
-        return center.DistanceSquaredTo(reservation.Center) <= combinedRadius * combinedRadius;
+        // SC2's FootprintRadius is used as the authoritative half-extent for
+        // the axis-aligned structure footprint. Test rectangle overlap rather
+        // than center-distance; the square envelope is deliberately conservative
+        // at corners until a placement-cell mask is available.
+        var combinedHalfExtent = radius + reservation.FootprintRadius;
+        return MathF.Abs(center.X - reservation.Center.X) <= combinedHalfExtent &&
+            MathF.Abs(center.Y - reservation.Center.Y) <= combinedHalfExtent;
     }
 
     private static bool IsTownHall(string kind) =>

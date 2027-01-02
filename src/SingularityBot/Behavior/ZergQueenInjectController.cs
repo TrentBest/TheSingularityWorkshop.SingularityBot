@@ -146,7 +146,7 @@ public sealed class ZergQueenInjectController
         }
 
         ClearPending();
-        _retryAfterGameLoop = checked(gameLoop + ResolutionTimeoutGameLoops);
+        _retryAfterGameLoop = checked(gameLoop + RetryDelayGameLoops);
         State = "InjectRejected:" + result.Value;
     }
 

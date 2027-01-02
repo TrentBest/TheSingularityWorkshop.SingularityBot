@@ -116,7 +116,7 @@ foreach ($directory in Get-ChildItem -LiteralPath $SourceRoot -Directory -Force)
 $repositories = @($repositoryPaths | Sort-Object)
 foreach ($repo in $repositories) {
     $repoName = Split-Path -Leaf $repo
-    Write-Host ("[{0}]" -f $repoName)
+    Write-Host ("[{0}] {1}" -f $repoName, $repo)
 
     $top = Invoke-Git -Repo $repo -Arguments @('rev-parse', '--show-toplevel')
     if ($top.Code -ne 0) { Write-Host ("  SKIP: Git could not inspect this worktree (exit {0}): {1}" -f $top.Code, $top.Output); $skipped++; continue }
@@ -183,6 +183,9 @@ foreach ($repo in $repositories) {
         if ($clean.Code -ne 0) {
             $status = Invoke-Git -Repo $repo -Arguments @('status', '--short', '--untracked-files=all')
             Write-Host "  ERROR: development reset succeeded, but untracked cleanup remained blocked after 3 attempts: $($clean.Output)"
+            if ($clean.Output -match 'Permission denied|Access is denied|being used by another process') {
+                Write-Host '  ACTION: close Visual Studio (including background devenv/MSBuild processes), editors, test runners, and terminals using this repository; then rerun the updater. The tracked development files have already been reset to origin/development.'
+            }
             if (-not [string]::IsNullOrWhiteSpace($status.Output)) {
                 Write-Host "  REMAINING WORKTREE ITEMS:"
                 Write-Host $status.Output

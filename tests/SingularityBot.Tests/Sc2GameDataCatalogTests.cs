@@ -395,6 +395,58 @@ public sealed class Sc2GameDataCatalogTests
     }
 
     [Fact]
+    public void QueenAbilities_ExposeOnlyUniquePrimaryCommandsFromAuthoritativeGameData()
+    {
+        var data = new ResponseData();
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 251, LinkName = "SpawnLarva",
+            FriendlyName = "Effect InjectLarva", LinkIndex = 0,
+            Target = AbilityData.Types.Target.Unit
+        });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 252, LinkName = "SpawnLarva", LinkIndex = 1,
+            FriendlyName = "Effect InjectLarva"
+        });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 1694, LinkName = "QueenBuild",
+            FriendlyName = "Build CreepTumor Queen", LinkIndex = 0,
+            ButtonName = "CreepTumor", IsBuilding = true,
+            Target = AbilityData.Types.Target.Point
+        });
+        data.Abilities.Add(new AbilityData
+        {
+            AbilityId = 1695, LinkName = "QueenBuild",
+            FriendlyName = "Build CreepTumor Queen", LinkIndex = 1
+        });
+
+        var catalog = Sc2GameDataCatalog.Create(data);
+
+        Assert.Equal((uint)251, catalog.QueenInjectAbilityId);
+        Assert.Equal((uint)1694, catalog.QueenCreepTumorAbilityId);
+        Assert.Equal(AbilityData.Types.Target.Unit, catalog.AbilitiesById[251].Target);
+        Assert.True(catalog.AbilitiesById[1694].IsBuilding);
+        Assert.Equal(AbilityData.Types.Target.Point, catalog.AbilitiesById[1694].Target);
+    }
+
+    [Fact]
+    public void QueenAbilities_RemainUnavailableWhenPrimaryCommandIsAmbiguous()
+    {
+        var data = new ResponseData();
+        data.Abilities.Add(new AbilityData { AbilityId = 251, LinkName = "Effect_InjectLarva", LinkIndex = 0 });
+        data.Abilities.Add(new AbilityData { AbilityId = 253, LinkName = "Effect_InjectLarva", LinkIndex = 0 });
+        data.Abilities.Add(new AbilityData { AbilityId = 1694, LinkName = "Build_CreepTumor_Queen", LinkIndex = 0 });
+        data.Abilities.Add(new AbilityData { AbilityId = 1696, LinkName = "Build_CreepTumor_Queen", LinkIndex = 0 });
+
+        var catalog = Sc2GameDataCatalog.Create(data);
+
+        Assert.Null(catalog.QueenInjectAbilityId);
+        Assert.Null(catalog.QueenCreepTumorAbilityId);
+    }
+
+    [Fact]
     public void ResolveUniquePrimaryAbilityId_FailsClosedWhenPrimaryIsAmbiguous()
     {
         var data = new ResponseData();

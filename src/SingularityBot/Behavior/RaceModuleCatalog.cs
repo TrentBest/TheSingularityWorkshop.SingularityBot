@@ -86,8 +86,8 @@ public sealed class RaceModuleCatalog
             Race.Zerg,
             "sc2.race.zerg.experimental-opener.v1",
             RaceModuleExecutionMode.ExperimentalOpener,
-            new[] { "units.zergling", "production.zergling", "opening.zergling-pair" },
-            "Bounded Spawning Pool → first Zergling-pair opener only; sustainable economy, expansion, scouting, and follow-on composition remain pending. Queen progression is not registered.")
+            new[] { "units.zergling", "production.zergling", "opening.zergling-pair", "queen.inject" },
+            "Bounded Spawning Pool → first Zergling-pair opener only; sustainable economy, expansion, scouting, and follow-on composition remain pending. One buff-reconciled Queen Inject lane is now integrated after the opener; sustained Queen production, Inject distribution across the full base network, creep-tumor placement, and broader macro remain pending.")
         { IsRaceSelectionEligible = false }
     });
 }

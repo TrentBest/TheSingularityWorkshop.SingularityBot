@@ -98,6 +98,29 @@ Write-Host "Run log: $runLogPath"
 Write-Host 'Policy: origin/development only; master and NuGet remain untouched.'
 Write-Host ''
 
+# FSM_API is a required source dependency for FSM_Execution and SingularityBot.
+# Restore its canonical sibling checkout when absent so source-only project
+# references resolve after a disposable local folder has been deleted.
+$fsmApiCheckout = Join-Path $SourceRoot 'FSM_API'
+if (-not (Test-Path -LiteralPath $fsmApiCheckout)) {
+    Write-Host '[FSM_API] Missing required source checkout; cloning origin development.'
+    $cloneOutput = & git.exe clone --branch development --single-branch 'https://github.com/TrentBest/FSM_API.git' $fsmApiCheckout 2>&1
+    $cloneExit = $LASTEXITCODE
+    if ($cloneExit -ne 0) {
+        Write-Host ("  ERROR: could not restore FSM_API checkout: {0}" -f (($cloneOutput | Out-String).Trim()))
+        $failedRepositories.Add('FSM_API') | Out-Null
+        $failed++
+    }
+    else {
+        Write-Host '  RESTORED: FSM_API source checkout from origin/development.'
+    }
+}
+elseif (-not (Test-Path -LiteralPath (Join-Path $fsmApiCheckout '.git'))) {
+    Write-Host ("[FSM_API] ERROR: expected checkout path exists but is not a Git worktree: {0}" -f $fsmApiCheckout)
+    $failedRepositories.Add('FSM_API') | Out-Null
+    $failed++
+}
+
 $repositoryPaths = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
 foreach ($directory in Get-ChildItem -LiteralPath $SourceRoot -Directory -Force) {
     if (Test-Path -LiteralPath (Join-Path $directory.FullName '.git')) {

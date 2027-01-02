@@ -58,7 +58,10 @@ function Invoke-Git {
     $startInfo.FileName = $gitExecutable
     $allArguments = @('-C', $Repo) + @($Arguments)
     $startInfo.Arguments = (($allArguments | ForEach-Object { ConvertTo-NativeArgument -Value ([string]$_) }) -join ' ')
-    $startInfo.WorkingDirectory = $Repo
+    # Git receives the repository path through -C. Do not also set the
+    # process WorkingDirectory: stale/mounted worktree paths can make
+    # Process.Start throw Win32Exception (The directory name is invalid)
+    # before Git gets a chance to report a useful repository error.
     $startInfo.UseShellExecute = $false
     $startInfo.CreateNoWindow = $true
     $startInfo.RedirectStandardOutput = $true

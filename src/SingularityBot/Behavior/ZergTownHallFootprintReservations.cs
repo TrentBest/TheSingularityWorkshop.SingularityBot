@@ -4,8 +4,9 @@ using SingularityBot.Spatial;
 namespace SingularityBot.Behavior;
 
 /// <summary>
-/// Match-local authority for own Zerg townhall and planned expansion footprints.
-/// Footprint radii come only from SC2 AbilityData; missing evidence fails closed.
+/// Match-local authority for own Zerg townhall and planned expansion placement cells.
+/// Footprint radii come only from SC2 AbilityData and are rasterized against the
+/// captured SC2 placement grid. Missing evidence fails closed.
 /// </summary>
 public sealed class ZergTownHallFootprintReservations
 {
@@ -22,7 +23,8 @@ public sealed class ZergTownHallFootprintReservations
 
     public void RefreshObservedTownHalls(
         NormalizedObservation observation,
-        Sc2GameDataCatalog gameData)
+        Sc2GameDataCatalog gameData,
+        SpatialGridSnapshot placementGrid)
     {
         ArgumentNullException.ThrowIfNull(observation);
         ArgumentNullException.ThrowIfNull(gameData);
@@ -33,17 +35,18 @@ public sealed class ZergTownHallFootprintReservations
             unit.Alliance == UnitAlliance.Self && unit.IsLiveVisible && unit.HasPosition &&
             !observation.DeadUnitTags.Contains(unit.Tag) && IsTownHall(unit.UnitKind)))
         {
-            if (!gameData.UnitsById.TryGetValue(unit.UnitTypeId, out var unitFacts) ||
+            if (placementGrid is null ||
+                !gameData.UnitsById.TryGetValue(unit.UnitTypeId, out var unitFacts) ||
                 !gameData.TryGetAbility(unitFacts.AbilityId, out var buildAbility) ||
-                !float.IsFinite(buildAbility.FootprintRadius) || buildAbility.FootprintRadius <= 0)
+                !placementGrid.TryGetFootprintCellIndices(
+                    new MapPoint(unit.PositionX, unit.PositionY),
+                    buildAbility.FootprintRadius, out var footprintCells))
             {
                 _hasUnresolvedOwnTownHall = true;
                 continue;
             }
 
-            _observedTownHalls[unit.Tag] = new Reservation(
-                new MapPoint(unit.PositionX, unit.PositionY),
-                buildAbility.FootprintRadius);
+            _observedTownHalls[unit.Tag] = new Reservation(footprintCells);
         }
     }
 
@@ -51,7 +54,10 @@ public sealed class ZergTownHallFootprintReservations
     /// Reserves the exact SC2-approved expansion center while it is planned or
     /// under construction. Pass null only after the plan is cancelled or observed.
     /// </summary>
-    public void SetPendingExpansion(MapPoint? approvedCenter, Sc2AbilityFacts? hatcheryBuildAbility)
+    public void SetPendingExpansion(
+        MapPoint? approvedCenter,
+        Sc2AbilityFacts? hatcheryBuildAbility,
+        SpatialGridSnapshot placementGrid)
     {
         if (approvedCenter is null)
         {
@@ -60,9 +66,10 @@ public sealed class ZergTownHallFootprintReservations
             return;
         }
 
-        if (hatcheryBuildAbility is null ||
-            !float.IsFinite(hatcheryBuildAbility.FootprintRadius) ||
-            hatcheryBuildAbility.FootprintRadius <= 0)
+        if (hatcheryBuildAbility is null || placementGrid is null ||
+            !placementGrid.TryGetFootprintCellIndices(
+                approvedCenter.Value, hatcheryBuildAbility.FootprintRadius,
+                out var footprintCells))
         {
             _pendingExpansion = null;
             _hasUnresolvedPendingExpansion = true;
@@ -70,22 +77,28 @@ public sealed class ZergTownHallFootprintReservations
         }
 
         _hasUnresolvedPendingExpansion = false;
-        _pendingExpansion = new Reservation(
-            approvedCenter.Value, hatcheryBuildAbility.FootprintRadius);
+        _pendingExpansion = new Reservation(footprintCells);
     }
 
     /// <summary>
-    /// Checks conservative footprint overlap using SC2-reported placement radii.
-    /// This is a geometric reservation guard; SC2 placement query remains final authority.
+    /// Rejects tumor candidates whose rasterized SC2 footprint cells intersect
+    /// an observed townhall or a still-pending own expansion reservation.
+    /// SC2 placement queries remain the final legality check.
     /// </summary>
     public bool CanPlaceOwnCreepTumor(
         MapPoint proposedCenter,
         Sc2AbilityFacts tumorBuildAbility,
+        SpatialGridSnapshot placementGrid,
         out string blockReason)
     {
         ArgumentNullException.ThrowIfNull(tumorBuildAbility);
-        if (!float.IsFinite(tumorBuildAbility.FootprintRadius) ||
-            tumorBuildAbility.FootprintRadius <= 0)
+        if (placementGrid is null)
+        {
+            blockReason = "PlacementGridUnavailable";
+            return false;
+        }
+        if (!placementGrid.TryGetFootprintCellIndices(
+            proposedCenter, tumorBuildAbility.FootprintRadius, out var tumorCells))
         {
             blockReason = "TumorFootprintUnknown";
             return false;
@@ -102,18 +115,16 @@ public sealed class ZergTownHallFootprintReservations
             return false;
         }
 
-        var tumorRadius = tumorBuildAbility.FootprintRadius;
         foreach (var reservation in _observedTownHalls.Values)
         {
-            if (Overlaps(proposedCenter, tumorRadius, reservation))
+            if (reservation.Overlaps(tumorCells))
             {
                 blockReason = "OwnTownHallFootprint";
                 return false;
             }
         }
 
-        if (_pendingExpansion is Reservation expansion &&
-            Overlaps(proposedCenter, tumorRadius, expansion))
+        if (_pendingExpansion is not null && _pendingExpansion.Overlaps(tumorCells))
         {
             blockReason = "OwnExpansionReservation";
             return false;
@@ -123,21 +134,15 @@ public sealed class ZergTownHallFootprintReservations
         return true;
     }
 
-    private static bool Overlaps(MapPoint center, float radius, Reservation reservation)
-    {
-        // SC2's FootprintRadius is used as the authoritative half-extent for
-        // the axis-aligned structure footprint. Test rectangle overlap rather
-        // than center-distance; the square envelope is deliberately conservative
-        // at corners until a placement-cell mask is available.
-        var combinedHalfExtent = radius + reservation.FootprintRadius;
-        return MathF.Abs(center.X - reservation.Center.X) <= combinedHalfExtent &&
-            MathF.Abs(center.Y - reservation.Center.Y) <= combinedHalfExtent;
-    }
-
     private static bool IsTownHall(string kind) =>
         kind.Equals("Hatchery", StringComparison.OrdinalIgnoreCase) ||
         kind.Equals("Lair", StringComparison.OrdinalIgnoreCase) ||
         kind.Equals("Hive", StringComparison.OrdinalIgnoreCase);
 
-    private sealed record Reservation(MapPoint Center, float FootprintRadius);
+    private sealed class Reservation
+    {
+        private readonly HashSet<int> _cells;
+        public Reservation(IEnumerable<int> cells) => _cells = cells.ToHashSet();
+        public bool Overlaps(IEnumerable<int> otherCells) => _cells.Overlaps(otherCells);
+    }
 }

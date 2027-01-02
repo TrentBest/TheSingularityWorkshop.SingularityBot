@@ -21,6 +21,8 @@ public sealed class ZergQueenInjectController
     private uint _submittedGameLoop;
     private uint _retryAfterGameLoop;
     private bool _actionAccepted;
+    private ulong _nextActionId;
+    private ulong _pendingActionId;
 
     public ZergQueenInjectController(uint injectAbilityId, uint injectBuffId)
     {
@@ -33,6 +35,8 @@ public sealed class ZergQueenInjectController
     }
 
     public bool HasPendingAction => _pendingQueenTag != 0;
+    /// <summary>Correlation identity for the currently pending Inject submission.</summary>
+    public ulong? PendingActionId => _pendingActionId == 0 ? null : _pendingActionId;
     public ulong? PendingQueenTag => _pendingQueenTag == 0 ? null : _pendingQueenTag;
     public ulong? PendingHatcheryTag => _pendingHatcheryTag == 0 ? null : _pendingHatcheryTag;
     public string State { get; private set; } = "WaitingForQueenAndHatchery";
@@ -107,6 +111,7 @@ public sealed class ZergQueenInjectController
 
             _pendingQueenTag = queen.Tag;
             _pendingHatcheryTag = hatchery.Tag;
+            _pendingActionId = checked(++_nextActionId);
             _submittedGameLoop = observation.GameLoop;
             _actionAccepted = false;
             State = "InjectSubmitted";
@@ -134,12 +139,20 @@ public sealed class ZergQueenInjectController
         return Array.Empty<SC2APIProtocol.Action>();
     }
 
-    public void OnActionResult(ActionResult? result, uint gameLoop)
+    public void OnActionResult(ActionResult? result, uint gameLoop) =>
+        OnActionResult(result, gameLoop, PendingActionId);
+
+    /// <summary>
+    /// Resolves only the submission whose identity was captured when its action
+    /// result route was registered. A late result cannot mutate a newer Inject.
+    /// </summary>
+    public void OnActionResult(ActionResult? result, uint gameLoop, ulong? actionId)
     {
         // Once SC2 has accepted this command, a contradictory duplicate result
         // must not revoke the pending operation. The authoritative Hatchery buff
         // (or the bounded observation timeout) resolves it.
-        if (_pendingQueenTag == 0 || !result.HasValue || _actionAccepted)
+        if (_pendingQueenTag == 0 || !result.HasValue || !actionId.HasValue ||
+            actionId.Value != _pendingActionId || _actionAccepted)
             return;
         if (result.Value == ActionResult.Success)
         {
@@ -157,6 +170,7 @@ public sealed class ZergQueenInjectController
     {
         _pendingQueenTag = 0;
         _pendingHatcheryTag = 0;
+        _pendingActionId = 0;
         _submittedGameLoop = 0;
         _actionAccepted = false;
     }

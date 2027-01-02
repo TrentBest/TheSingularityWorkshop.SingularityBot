@@ -136,6 +136,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private ZergExpansionScoutController _zergExpansionScout;
     private ZergOverlordCreepScreenController _zergOverlordCreepScreen;
     private ZergExtractorController _zergExtractor;
+    private ZergHatcheryExpansionController _zergHatcheryExpansion;
+    private bool _zergExpansionQueryInFlight;
+    private ulong _zergExpansionReservedBuilderTag;
     private ulong _zergExtractorReservedBuilderTag;
     private readonly WorkerScoutCoordinator _workerScoutCoordinator = new();
     private readonly Sc2WorkerProgressWatchdog _workerProgressWatchdog = new();
@@ -636,6 +639,9 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     _gameData.MoveAbilityId.Value, _gameData.GenerateCreepAbilityId.Value)
                 : null;
         _zergExtractor = null;
+        _zergHatcheryExpansion = null;
+        _zergExpansionQueryInFlight = false;
+        _zergExpansionReservedBuilderTag = 0;
         _zergExtractorReservedBuilderTag = 0;
         if (_actualRace == Race.Zerg &&
             _gameData.TryGetUniqueUnit("Drone", out var extractorDroneFacts) &&
@@ -656,6 +662,27 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         else if (_actualRace == Race.Zerg)
         {
             Console.WriteLine("[ZergExtractor] FAIL-CLOSED: authoritative Drone, Extractor, or Extractor build ability data is unavailable.");
+        }
+        if (_actualRace == Race.Zerg &&
+            _gameData.MoveAbilityId is > 0 &&
+            _gameData.TryGetUniqueUnit("Drone", out var expansionDroneFacts) &&
+            _gameData.TryGetUniqueUnit("Hatchery", out var expansionHatcheryFacts) &&
+            _gameData.TryGetAbility(expansionHatcheryFacts.AbilityId, out var expansionBuildAbility) &&
+            expansionBuildAbility.IsBuilding)
+        {
+            var expansionInterruptibleGatherAbilityIds = _gameData.FindAbilities("Harvest_Gather")
+                .Concat(_gameData.FindAbilities("Harvest_Return"))
+                .Where(ability => ability.LinkIndex == 0)
+                .Select(ability => ability.AbilityId)
+                .Where(abilityId => abilityId > 0)
+                .ToHashSet();
+            _zergHatcheryExpansion = new ZergHatcheryExpansionController(
+                expansionDroneFacts, expansionHatcheryFacts, expansionBuildAbility,
+                _gameData.MoveAbilityId.Value, expansionInterruptibleGatherAbilityIds);
+        }
+        else if (_actualRace == Race.Zerg)
+        {
+            Console.WriteLine("[ZergExpansion] FAIL-CLOSED: authoritative Drone, Hatchery, build ability, or Move ability data is unavailable.");
         }
         if (_compositionGoal is not null)
         {
@@ -1206,6 +1233,73 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                     });
             }
             raceActions.AddRange(zergCreepScreenActions);
+
+            // Hatchery expansion is a separate, bounded construction lane. It
+            // starts only after the first-pair opener has completed, and its
+            // placement response has an explicit owner so it cannot be consumed
+            // as an opener or worker-pathing result.
+            if (!_mimicWorkersOnly && _activeOpener.IsComplete &&
+                _zergHatcheryExpansion is not null && SpatialMap is not null)
+            {
+                var expansionActions = _zergHatcheryExpansion.Advance(normalized, SpatialMap);
+                foreach (var expansionAction in expansionActions)
+                {
+                    var builderTag = _zergHatcheryExpansion.BuilderTag;
+                    if (builderTag is not ulong reservedBuilderTag)
+                        continue;
+
+                    _workerAssignments.Reserve(reservedBuilderTag);
+                    _zergExpansionReservedBuilderTag = reservedBuilderTag;
+                    RegisterActionResultRoute(
+                        expansionAction,
+                        result =>
+                        {
+                            var expansionResponse = new ResponseAction();
+                            if (result.HasValue)
+                                expansionResponse.Result.Add(result.Value);
+                            _zergHatcheryExpansion?.OnActionResult(
+                                result.HasValue ? expansionResponse : null);
+                            if (!result.HasValue || result.Value != ActionResult.Success)
+                            {
+                                _workerAssignments.Unreserve(reservedBuilderTag);
+                                if (_zergExpansionReservedBuilderTag == reservedBuilderTag)
+                                    _zergExpansionReservedBuilderTag = 0;
+                            }
+                        });
+                }
+                raceActions.AddRange(expansionActions);
+
+                if (_zergHatcheryExpansion.HasPlacementQueryRequest)
+                {
+                    var expansionQuery = _zergHatcheryExpansion.TakeQueryRequest();
+                    if (expansionQuery is not null)
+                    {
+                        if (UseHostQueryTransport)
+                        {
+                            // TakeQueryRequest() on the host boundary will own
+                            // dispatch and set the response route below.
+                            _zergExpansionQueryInFlight = false;
+                        }
+                        else
+                        {
+                            var expansionResponse = Sc2QueryFallback.Resolve(
+                                expansionQuery, _gameData, SpatialTerrain, normalized);
+                            _zergHatcheryExpansion.OnQueryResult(expansionResponse);
+                        }
+                    }
+                }
+
+                if (_zergExpansionReservedBuilderTag != 0 &&
+                    (!_zergHatcheryExpansion.HasReservedBuilder ||
+                     _zergHatcheryExpansion.ExpansionHatcheryTag is not null))
+                {
+                    if (_zergHatcheryExpansion.ExpansionHatcheryTag is not null)
+                        _workerAssignments.RetireReservation(_zergExpansionReservedBuilderTag);
+                    else
+                        _workerAssignments.Unreserve(_zergExpansionReservedBuilderTag);
+                    _zergExpansionReservedBuilderTag = 0;
+                }
+            }
 
             // The opener branch returns before the shared scheduler below. Its FSM
             // still belongs to ProductionProcessingGroup, so advance that group
@@ -2867,6 +2961,12 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     {
         if (_activeOpener is not null && !_activeOpener.IsComplete)
             return _activeOpener.TakeQueryRequest();
+        if (_zergHatcheryExpansion?.HasPlacementQueryRequest == true)
+        {
+            var expansionQuery = _zergHatcheryExpansion.TakeQueryRequest();
+            _zergExpansionQueryInFlight = expansionQuery is not null;
+            return expansionQuery;
+        }
         var query = _pendingQuery;
         _pendingQuery = null;
         return query;
@@ -2883,6 +2983,18 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                         ? "response=null"
                         : $"placements={response.Placements.Count};results={string.Join("|", response.Placements.Select(item => item.Result))}");
             _activeOpener.OnQueryResult(response);
+            return;
+        }
+        if (_zergExpansionQueryInFlight)
+        {
+            _zergExpansionQueryInFlight = false;
+            if (_writeDiagnostics)
+                _binaryTrace.RecordDecision(
+                    _lastGameLoop, "ZergExpansionPlacementQueryResult",
+                    response is null
+                        ? "response=null"
+                        : $"placements={response.Placements.Count};results={string.Join("|", response.Placements.Select(item => item.Result))}");
+            _zergHatcheryExpansion?.OnQueryResult(response);
             return;
         }
         var validPathingDistances = response?.Pathing

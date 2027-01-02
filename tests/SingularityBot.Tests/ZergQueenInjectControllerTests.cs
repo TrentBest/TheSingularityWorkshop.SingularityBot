@@ -171,6 +171,22 @@ public sealed class ZergQueenInjectControllerTests
         Assert.Equal("WaitingForQueenEnergyOrAvailability", controller.State);
     }
 
+    [Fact]
+    public void Dispose_PreventsFurtherCommandsAndIgnoresLateActionResults()
+    {
+        var controller = new ZergQueenInjectController(251, 5);
+        Assert.Single(controller.Advance(Observation(Queen(10, 50), TownHall(20, "Hatchery"))));
+        var actionId = controller.PendingActionId;
+
+        controller.Dispose();
+        controller.OnActionResult(SC2APIProtocol.ActionResult.Success, 101, actionId);
+
+        Assert.Empty(controller.Advance(Observation(102, Queen(10, 50), TownHall(20, "Hatchery"))));
+        Assert.False(controller.HasPendingAction);
+        Assert.Equal("Disposed", controller.State);
+        controller.Dispose(); // teardown is deliberately idempotent
+    }
+
     private static NormalizedObservation Observation(
         params UnitObservationFacts[] units) => Observation(0, units);
 

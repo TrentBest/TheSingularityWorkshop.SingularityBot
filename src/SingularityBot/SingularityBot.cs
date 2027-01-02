@@ -646,15 +646,16 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
         _zergExtractor = null;
         _zergHatcheryExpansion = null;
         _zergQueenInject = null;
+        var injectAbilityId = _gameData.QueenInjectAbilityId;
+        var injectBuffId = _gameData.QueenInjectBuffId;
         if (_actualRace == Race.Zerg &&
             _gameData.TryGetUniqueUnit("Queen", out _) &&
-            _gameData.QueenInjectAbilityId is > 0 injectAbilityId &&
-            _gameData.QueenInjectBuffId is > 0 injectBuffId &&
-            _gameData.AbilitiesById.TryGetValue(injectAbilityId, out var injectFacts) &&
+            injectAbilityId is > 0 && injectBuffId is > 0 &&
+            _gameData.AbilitiesById.TryGetValue(injectAbilityId.Value, out var injectFacts) &&
             injectFacts.Target == AbilityData.Types.Target.Unit)
         {
             _zergQueenInject = new ZergQueenInjectController(
-                injectAbilityId, injectBuffId);
+                injectAbilityId.Value, injectBuffId.Value);
             Console.WriteLine("[ZergQueenInject] Enabled: authoritative Inject command and timer buff resolved.");
         }
         else if (_actualRace == Race.Zerg)

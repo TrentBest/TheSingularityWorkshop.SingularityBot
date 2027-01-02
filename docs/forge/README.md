@@ -11,10 +11,10 @@ When GitHub Pages is published, open the `/forge/` route from the documentation 
 From the SingularityBot checkout, with the Workshop repositories checked out as siblings under the same `Source` directory, run:
 
 ```powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-ForgeAnyApp.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-ForgeAnyApp.ps1
 ```
 
-The launcher builds and publishes the existing AnyApp WPF host from local Workshop development sources, starts it with AnyApp's checked-in Forge Experience manifest, and opens this browser workbench. It accepts `-AnyAppRoot`, `-WorkshopSourceRoot`, `-PublishDirectory`, and `-ForgeUrl` overrides; use `-SkipBrowser` to launch only the native host.
+The launcher supports Windows PowerShell 5.1 and PowerShell 7. It builds and publishes the existing AnyApp WPF host from local Workshop development sources, starts it with AnyApp's checked-in Forge Experience manifest, and opens this browser workbench. It accepts `-AnyAppRoot`, `-WorkshopSourceRoot`, `-PublishDirectory`, and `-ForgeUrl` overrides; use `-SkipBrowser` to launch only the native host.
 
 This is the first usable desktop handoff, not a claim that the browser editor has already been reimplemented as native WPF controls. The AnyApp window currently composes its Forge MicroBundle landing surface; the full BotDefinition editor remains the browser workbench opened alongside it. The Pages workflow deploys this editor when qualifying changes reach `development`; the launcher checks the published URL and warns rather than claiming a deployment succeeded. It does not publish NuGet packages, change branches, or alter `master`.
 

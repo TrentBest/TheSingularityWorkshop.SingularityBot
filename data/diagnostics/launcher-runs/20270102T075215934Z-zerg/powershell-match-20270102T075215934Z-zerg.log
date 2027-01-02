@@ -1,0 +1,1056 @@
+[Diagnostics] Session log: <LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg\singularitybot-session-20270102T075441526Z.log
+[Diagnostics] Structured capture directory: <LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg
+[LaunchDiagnostics] Loaded bot assembly: <LOCAL_PATH>\src\SingularityBot.LocalHost\bin\Release\net10.0\SingularityBot.dll
+[LaunchDiagnostics] Assembly version: 1.0.0.0
+[LaunchDiagnostics] Received arguments: --race=Zerg | --mode=zerg.zergling.v1 | --diagnostics-dir=<LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg
+[LaunchDiagnostics] Parsed race=Zerg; selected mode=zerg.zergling.v1.
+[BotStrategy] Using compiled 'singularitybot.zerg.zergling-opening' (SingularityBot - Zergling Opening), race=Zerg, mode=zerg.zergling.v1.
+[MatchConfiguration] Requested race=Zerg.
+[SC2 Window] StarCraft II brought to the foreground (startup).
+[SC2 Window] StarCraft II brought to the foreground (match ready).
+[Diagnostics] Complete OnStart protocol snapshot: <LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg\on-start-20270102T075500418Z.json.
+[Diagnostics] Terrain calibration capture: <LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg\terrain-calibration-20270102T075500436Z.json and <LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg\terrain-calibration-20270102T075500436Z.csv (168x200 raw samples).
+[Diagnostics] Capture directory: <LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg (override with SINGULARITYBOT_DIAGNOSTICS_DIR).
+[Diagnostics] Binary event timeline: <LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg\sc2-events-20270102T075500508Z.bin
+[RaceComposition] Player 1: requested=Zerg, actual=Zerg.
+[RaceComposition] Selected sc2.race.zerg.experimental-opener.v1; mode=ExperimentalOpener; capabilities=units.zergling,production.zergling,opening.zergling-pair,queen.inject. Bounded Spawning Pool  first Zergling-pair opener only; sustainable economy, expansion, scouting, and follow-on composition remain pending. One buff-reconciled Queen Inject lane is now integrated after the opener; sustained Queen production, Inject distribution across the full base network, creep-tumor placement, and broader macro remain pending.
+[BotMode] Selected Zergling Mode (zerg.zergling.v1); primary=Zergling; executable=True. Experimental bounded opener: produces the first Zergling pair; sustainable economy and follow-on composition are pending.
+[ZergQueenInject] Enabled: authoritative Inject command and timer buff resolved.
+[RaceProduction] Resolved mode=zerg.zergling.v1; target=Zergling ability=1343 mineral=25 gas=0 food=0.5; producer=Larva; prerequisites=SpawningPool; poweredProducerRequired=False. First Zerg production path; requires a completed Spawning Pool and an available Larva.
+[Opening] Initialized opener=zerg.zergling.v1; state=NeedPlacement.
+[Spatial] Terrain layers: pathing=True, placement=True, height=True.
+[Spatial] Pathing topology: 1 connected walkable regions.
+[Spatial] Traversable height transitions (adjacent pathable cells, delta >= 2): 1868.
+[Spatial] Height step 191->207 at (23.5,151.0); delta=16.
+[Spatial] Height step 191->207 at (24.0,150.5); delta=16.
+[Spatial] Height step 191->207 at (24.5,150.0); delta=16.
+[Spatial] Height step 191->207 at (25.0,149.5); delta=16.
+[Spatial] Height step 191->207 at (25.5,149.0); delta=16.
+[Spatial] Height step 191->207 at (26.0,148.5); delta=16.
+[Spatial] Height step 223->207 at (31.5,36.0); delta=16.
+[Spatial] Height step 207->223 at (32.0,36.5); delta=16.
+[Spatial] Acolyte LE: bounds=(16,8)-(152,176), center=(84.0,92.0), sectors=9.
+[Spatial] Friendly start=(29.5,21.5); enemy start=unresolved (1 candidate(s)); SC2 start candidates=1.
+[Runtime] SC2 game data: units=1070, buffs=185, smart=1, spray=3684, generate-creep=1692, rally-workers=unavailable, train-SCV=524 (minerals=50, supply=1), move=16, build-Depot=319 (minerals=100), build-Barracks=321 (minerals=150), train-Marine=560 (minerals=50, supply=1).
+[ZergOpening] Pool placement preference: mineral-line geyser 4299423745; preferred edge site=(23.9,23.9).
+[ZergScoutJobs] Overlord 4350017537 reserved OpeningTransit job 'opening-transit:overlord-1' (priority=150, opened=0) at (84.0,92.0).
+[FSM] ENTER fsm=SingularityBot.OpeningRallyRestoration id=1 state=AwaitingDispatch context=OpeningRallyRestoration.
+[FSM] ENTER fsm=SingularityBot.SecondBarracksConstruction id=3 state=SelectingBuilder context=SecondBarracksConstruction.
+[FSM] ENTER fsm=SingularityBot.ExpansionCommandCenter id=4 state=SelectingBuilder context=ExpansionCommandCenter.
+[FSM] ENTER fsm=SingularityBot.OpeningSprayControlProof id=5 state=NotStarted context=OpeningSprayControlProof.
+[FSM] ENTER fsm=SingularityBot.ZerglingOpening id=6 state=NeedPlacement context=ZerglingOpening.
+[ZergOpening] SC2 approved Spawning Pool placement (25.6,25.4).
+[ZergScoutJobs] Move accepted for job 'opening-transit:overlord-1' by scout 4350017537; waiting for observed travel/arrival.
+[FSM] ENTER fsm=SingularityBot.ZerglingOpening id=6 state=PlacementReady context=ZerglingOpening.
+[ZergOpening] Submitting Spawning Pool with Drone 4348182529 at (25.6,25.4).
+[ZergOpening] Spawning Pool build accepted; waiting for authoritative structure observation.
+[FSM] ENTER fsm=SingularityBot.ZerglingOpening id=6 state=BuildSubmitted context=ZerglingOpening.
+[FSM] ENTER fsm=SingularityBot.ZerglingOpening id=6 state=AwaitingPool context=ZerglingOpening.
+[ZergOpening] Completed Spawning Pool observed; enabling Larva production.
+[ZergOpening] SC2 confirmed construction Drone 4348182529 consumed.
+[ZergOpening] Submitting one replacement Drone order from Larva 4346085377.
+[FSM] ENTER fsm=SingularityBot.ZerglingOpening id=6 state=Producing context=ZerglingOpening.
+[ZergOpening] Replacement Drone order accepted; waiting for its Egg observation.
+[ZergOpening] Replacement Drone Egg observed; replacement accounted exactly once.
+[ZergOpening] Submitting one Larva order from producer 4346347521; expected output=2.
+[ZergOpening] Target reached: completed=0, inProgress=2.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[FSM] ENTER fsm=SingularityBot.ZerglingOpening id=6 state=Complete context=ZerglingOpening.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:47:50' (priority=110, opened=653) at (47.0,50.0).
+[ZergScoutJobs] Move accepted for job 'expansion:47:50' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergScoutJobs] Scout 4350017537 reached 'sector:1:1'; job retained as completed evidence.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Overlord 4350017537 reserved SectorSweep job 'sector:1:0' (priority=100, opened=5) at (84.0,36.0).
+[ZergScoutJobs] Move accepted for job 'sector:1:0' by scout 4350017537; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Scout 4350017537 reached 'sector:1:0'; job retained as completed evidence.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Overlord 4350017537 reserved SectorSweep job 'sector:2:0' (priority=100, opened=6) at (129.3,36.0).
+[ZergScoutJobs] Move accepted for job 'sector:2:0' by scout 4350017537; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Scout 4350017537 reached 'sector:2:0'; job retained as completed evidence.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Overlord 4350017537 reserved SectorSweep job 'sector:0:1' (priority=100, opened=7) at (38.7,92.0).
+[ZergScoutJobs] Move accepted for job 'sector:0:1' by scout 4350017537; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:91:51' (priority=110, opened=5389) at (91.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:91:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:45:51' (priority=110, opened=845) at (45.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:45:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved SectorSweep job 'sector:0:0' (priority=100, opened=4) at (38.7,36.0).
+[ZergScoutJobs] Move accepted for job 'sector:0:0' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergExpansion] Waiting for a visible, friendly-side mineral-line cluster before querying Hatchery placement.
+[ZergScoutJobs] Scout 4346085378 reached 'natural-search:0'; job retained as completed evidence.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Scout 4350017537 reached 'sector:0:1'; job retained as completed evidence.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Overlord 4350017537 reserved NaturalSearch job 'natural-search:1' (priority=90, opened=1) at (45.8,42.7).
+[ZergScoutJobs] Move accepted for job 'natural-search:1' by scout 4350017537; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4356046849 reserved ObservedExpansion job 'expansion:46:51' (priority=110, opened=1069) at (46.0,51.0).
+[ZergScoutJobs] Move accepted for job 'expansion:46:51' by scout 4356046849; waiting for observed travel/arrival.
+[ZergScoutJobs] Zergling 4346085378 reserved ObservedExpansion job 'expansion:90:53' (priority=110, opened=5997) at (90.0,53.0).
+[ZergScoutJobs] Move accepted for job 'expansion:90:53' by scout 4346085378; waiting for observed travel/arrival.
+[SC2Protocol] Terminal response before OnFrame; status=Ended; gameLoop=8045; playerId=1; result=Defeat; playerResults=[1:Defeat,2:Victory].
+[Diagnostics] SC2 run: start minerals=unknown, time to 300 minerals=not reached, samples=0, trace=<LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg\active-run-20270102T075545952Z.csv, worker-frame-rows=0, worker-trace=<LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg\active-run-workers-20270102T075545952Z.csv, resource-frame-rows=0, resource-trace=<LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg\active-run-resources-20270102T075545952Z.csv.
+[Diagnostics] Binary event timeline saved: <LOCAL_PATH>\SingularityBot\Runs\20270102T075215934Z-zerg\sc2-events-20270102T075500508Z.bin (65500 records).

@@ -131,7 +131,7 @@ foreach ($repo in $repositories) {
         }
         else {
             Write-Host "  SKIP: fetch failed: $($fetch.Output)"
-            $failedRepositories.Add($repoName) | Out-Null; $failed++
+            $failedRepositories.Add($repoName) | Out-Null; $failedRepositories.Add($repoName) | Out-Null; $failed++
         }
         continue
     }
@@ -145,14 +145,14 @@ foreach ($repo in $repositories) {
     if ($local.Code -ne 0) {
         $create = Invoke-Git -Repo $repo -Arguments @('branch', 'development', 'origin/development')
         if ($create.Code -eq 0) { Write-Host '  CREATED local development tracking branch (without checkout).'; $updated++ }
-        else { Write-Host "  ERROR: could not create local development: $($create.Output)"; $failed++ }
+        else { Write-Host "  ERROR: could not create local development: $($create.Output)"; $failedRepositories.Add($repoName) | Out-Null; $failed++ }
         continue
     }
 
     $current = Invoke-Git -Repo $repo -Arguments @('branch', '--show-current')
     if ($current.Code -ne 0) {
         Write-Host "  ERROR: could not determine checked-out branch: $($current.Output)"
-        $failed++
+        $failedRepositories.Add($repoName) | Out-Null; $failed++
         continue
     }
 
@@ -164,7 +164,7 @@ foreach ($repo in $repositories) {
         $reset = Invoke-Git -Repo $repo -Arguments @('reset', '--hard', 'origin/development')
         if ($reset.Code -ne 0) {
             Write-Host "  ERROR: could not reset development to origin: $($reset.Output)"
-            $failed++
+            $failedRepositories.Add($repoName) | Out-Null; $failed++
             continue
         }
         # OneDrive, antivirus scanners, and build processes can briefly hold
@@ -187,7 +187,7 @@ foreach ($repo in $repositories) {
                 Write-Host "  REMAINING WORKTREE ITEMS:"
                 Write-Host $status.Output
             }
-            $failed++
+            $failedRepositories.Add($repoName) | Out-Null; $failed++
             continue
         }
         if ($local.Output -eq $remote.Output) {
@@ -206,7 +206,7 @@ foreach ($repo in $repositories) {
         $submodules = Invoke-Git -Repo $repo -Arguments @('submodule', 'update', '--init', '--recursive')
         if ($submodules.Code -ne 0) {
             Write-Host "  ERROR: development is synchronized, but pinned submodule initialization failed: $($submodules.Output)"
-            $failed++
+            $failedRepositories.Add($repoName) | Out-Null; $failed++
         }
         elseif (-not [string]::IsNullOrWhiteSpace($submodules.Output)) {
             Write-Host '  INITIALIZED: pinned nested source submodules are present.'
@@ -222,7 +222,7 @@ foreach ($repo in $repositories) {
         }
         else {
             Write-Host "  ERROR: could not update local development ref: $($ref.Output)"
-            $failed++
+            $failedRepositories.Add($repoName) | Out-Null; $failed++
         }
     }
 }

@@ -132,6 +132,8 @@ public sealed class Sc2GameDataCatalog
     public uint? QueenInjectAbilityId => ResolveUniquePrimaryAbilityId("Effect_InjectLarva");
     /// <summary>Queen creep-tumor placement command, resolved only from the match's authoritative SC2 ResponseData.</summary>
     public uint? QueenCreepTumorAbilityId => ResolveUniquePrimaryAbilityId("Build_CreepTumor_Queen");
+    /// <summary>Queen Inject timer buff, resolved by unique authoritative buff name.</summary>
+    public uint? QueenInjectBuffId => ResolveUniqueBuffId("QueenSpawnLarvaTimer");
     public uint? RallyWorkersAbilityId { get; }
     public uint? OrbitalUpgradeAbilityId { get; }
     public uint OrbitalUpgradeMineralCost { get; }
@@ -153,6 +155,23 @@ public sealed class Sc2GameDataCatalog
     /// FriendlyName carries the semantic command name (for example SpawnLarva
     /// / Effect InjectLarva).
     /// </summary>
+    public uint? ResolveUniqueBuffId(params string[] names)
+    {
+        foreach (var name in names)
+        {
+            var normalized = NormalizeAbilityName(name);
+            var candidates = BuffNames
+                .Where(pair => NormalizeAbilityName(pair.Value) == normalized)
+                .Select(pair => pair.Key)
+                .Distinct()
+                .ToArray();
+            if (candidates.Length == 0)
+                continue;
+            return candidates.Length == 1 ? candidates[0] : null;
+        }
+        return null;
+    }
+
     public uint? ResolveUniquePrimaryAbilityId(params string[] names)
     {
         foreach (var name in names)

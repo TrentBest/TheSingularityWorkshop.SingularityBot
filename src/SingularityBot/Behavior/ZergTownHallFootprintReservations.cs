@@ -12,6 +12,7 @@ public sealed class ZergTownHallFootprintReservations
     private readonly Dictionary<ulong, Reservation> _observedTownHalls = new();
     private Reservation? _pendingExpansion;
     private bool _hasUnresolvedOwnTownHall;
+    private bool _hasUnresolvedPendingExpansion;
 
     public bool HasAuthoritativeObservedFootprints =>
         !_hasUnresolvedOwnTownHall && _observedTownHalls.Count > 0;
@@ -55,6 +56,7 @@ public sealed class ZergTownHallFootprintReservations
         if (approvedCenter is null)
         {
             _pendingExpansion = null;
+            _hasUnresolvedPendingExpansion = false;
             return;
         }
 
@@ -63,10 +65,11 @@ public sealed class ZergTownHallFootprintReservations
             hatcheryBuildAbility.FootprintRadius <= 0)
         {
             _pendingExpansion = null;
-            _hasUnresolvedOwnTownHall = true;
+            _hasUnresolvedPendingExpansion = true;
             return;
         }
 
+        _hasUnresolvedPendingExpansion = false;
         _pendingExpansion = new Reservation(
             approvedCenter.Value, hatcheryBuildAbility.FootprintRadius);
     }
@@ -88,7 +91,7 @@ public sealed class ZergTownHallFootprintReservations
             return false;
         }
 
-        if (_hasUnresolvedOwnTownHall)
+        if (_hasUnresolvedOwnTownHall || _hasUnresolvedPendingExpansion)
         {
             blockReason = "OwnTownHallFootprintUnresolved";
             return false;

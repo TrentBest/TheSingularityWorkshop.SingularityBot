@@ -34,7 +34,7 @@ $alreadyCurrent = 0
 $skipped = 0
 $failed = 0
 $failedRepositories = New-Object 'System.Collections.Generic.List[string]'
-$runLogRoot = Join-Path $env:LOCALAPPDATA 'Workshop\UpdateLogs'
+$runLogRoot = Join-Path $env:LOCALAPPDATA 'Workshop\\UpdateLogs'
 New-Item -ItemType Directory -Force -Path $runLogRoot | Out-Null
 $runLogPath = Join-Path $runLogRoot ('development-sync-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '.log')
 try { Start-Transcript -Path $runLogPath -Force | Out-Null } catch { Write-Warning ('Could not start transcript: ' + $_.Exception.Message) }
@@ -42,7 +42,7 @@ try { Start-Transcript -Path $runLogPath -Force | Out-Null } catch { Write-Warni
 function ConvertTo-NativeArgument {
     param([Parameter(Mandatory = $true)][string]$Value)
     # Windows command-line quoting compatible with Windows PowerShell 5.1.
-    $escaped = $Value -replace '(\\*)"', '$1$1\"'
+    $escaped = $Value -replace '(\\*)"', '$1$1\\"'
     $escaped = $escaped -replace '(\\+)$', '$1$1'
     return '"' + $escaped + '"'
 }
@@ -51,8 +51,8 @@ function Invoke-Git {
     param([string]$Repo, [string[]]$Arguments)
 
     # Process APIs keep native stderr out of PowerShell's error stream. Git's
-    # expected "no such remote branch" response is therefore a normal report,
-    # not a wall of NativeCommandError records.
+    # expected progress and diagnostic output is captured as text; only the
+    # process exit code determines success or failure.
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $gitExecutable = (Get-Command git.exe -ErrorAction Stop).Source
     $startInfo.FileName = $gitExecutable
@@ -60,8 +60,7 @@ function Invoke-Git {
     $startInfo.Arguments = (($allArguments | ForEach-Object { ConvertTo-NativeArgument -Value ([string]$_) }) -join ' ')
     # Git receives the repository path through -C. Do not also set the
     # process WorkingDirectory: stale/mounted worktree paths can make
-    # Process.Start throw Win32Exception (The directory name is invalid)
-    # before Git gets a chance to report a useful repository error.
+    # Process.Start throw Win32Exception before Git can report a useful error.
     $startInfo.UseShellExecute = $false
     $startInfo.CreateNoWindow = $true
     $startInfo.RedirectStandardOutput = $true
@@ -117,15 +116,19 @@ foreach ($dependency in $requiredSourceRepositories) {
 
     if (-not (Test-Path -LiteralPath $checkout)) {
         Write-Host ("[{0}] Missing required source checkout; cloning origin/development." -f $dependency.Name)
-        $cloneOutput = & git.exe clone --branch development --single-branch $dependency.Url $checkout 2>&1
-        $cloneExit = $LASTEXITCODE
-        if ($cloneExit -ne 0) {
-            Write-Host ("  ERROR: clone failed: {0}" -f (($cloneOutput | Out-String).Trim()))
+        # Do not invoke git.exe through PowerShell's native-command pipeline:
+        # Windows PowerShell can promote Git's normal stderr progress line
+        # ("Cloning into ...") to NativeCommandError when ErrorActionPreference
+        # is Stop. Invoke-Git captures both streams and trusts the exit code.
+        $clone = Invoke-Git -Repo $SourceRoot -Arguments @('clone', '--branch', 'development', '--single-branch', $dependency.Url, $checkout)
+        if ($clone.Code -ne 0) {
+            Write-Host ("  ERROR: clone failed (exit {0}): {1}" -f $clone.Code, $clone.Output)
             $failedRepositories.Add($dependency.Name) | Out-Null
             $failed++
             continue
         }
         Write-Host ("  RESTORED: {0} from origin/development." -f $dependency.Name)
+        if (-not [string]::IsNullOrWhiteSpace($clone.Output)) { Write-Host $clone.Output }
     }
     elseif (-not (Test-Path -LiteralPath (Join-Path $checkout '.git'))) {
         Write-Host ("[{0}] ERROR: expected checkout path exists but is not a Git worktree: {1}" -f $dependency.Name, $checkout)
@@ -134,6 +137,12 @@ foreach ($dependency in $requiredSourceRepositories) {
         continue
     }
 
+    if (-not (Test-Path -LiteralPath (Join-Path $checkout '.git'))) {
+        Write-Host ("[{0}] ERROR: clone completed but checkout is not a Git worktree: {1}" -f $dependency.Name, $checkout)
+        $failedRepositories.Add($dependency.Name) | Out-Null
+        $failed++
+        continue
+    }
     if (-not (Test-Path -LiteralPath $projectFile)) {
         Write-Host ("[{0}] ERROR: checkout exists but required project file is missing: {1}" -f $dependency.Name, $projectFile)
         $failedRepositories.Add($dependency.Name) | Out-Null

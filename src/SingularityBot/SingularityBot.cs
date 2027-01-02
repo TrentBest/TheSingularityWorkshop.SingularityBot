@@ -137,6 +137,7 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
     private ZergOverlordCreepScreenController _zergOverlordCreepScreen;
     private ZergExtractorController _zergExtractor;
     private ZergHatcheryExpansionController _zergHatcheryExpansion;
+    private ZergQueenInjectController? _zergQueenInject;
     private bool _zergExpansionQueryInFlight;
     private ulong _zergExpansionReservedBuilderTag;
     private string _lastZergExpansionState;
@@ -644,6 +645,22 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                 : null;
         _zergExtractor = null;
         _zergHatcheryExpansion = null;
+        _zergQueenInject = null;
+        if (_actualRace == Race.Zerg &&
+            _gameData.TryGetUniqueUnit("Queen", out _) &&
+            _gameData.QueenInjectAbilityId is > 0 injectAbilityId &&
+            _gameData.QueenInjectBuffId is > 0 injectBuffId &&
+            _gameData.AbilitiesById.TryGetValue(injectAbilityId, out var injectFacts) &&
+            injectFacts.Target == AbilityData.Types.Target.Unit)
+        {
+            _zergQueenInject = new ZergQueenInjectController(
+                injectAbilityId, injectBuffId);
+            Console.WriteLine("[ZergQueenInject] Enabled: authoritative Inject command and timer buff resolved.");
+        }
+        else if (_actualRace == Race.Zerg)
+        {
+            Console.WriteLine("[ZergQueenInject] FAIL-CLOSED: Queen unit, unique Inject ability, target metadata, or Inject buff is unavailable.");
+        }
         _zergTownHallReservations = _actualRace == Race.Zerg
             ? new ZergTownHallFootprintReservations()
             : null;
@@ -1359,6 +1376,20 @@ public sealed class SingularityBot : SC2API_CSharp.Bot, SC2API_CSharp.IActionRes
                         _workerAssignments.Unreserve(_zergExpansionReservedBuilderTag);
                     _zergExpansionReservedBuilderTag = 0;
                 }
+            }
+
+            // Queen Inject is an independent, buff-reconciled action lane.
+            // It remains inactive until the bounded opening has completed and
+            // never submits a second Inject while the prior Hatchery buff is pending.
+            if (!_mimicWorkersOnly && _activeOpener.IsComplete && _zergQueenInject is not null)
+            {
+                var queenInjectActions = _zergQueenInject.Advance(normalized);
+                foreach (var injectAction in queenInjectActions)
+                {
+                    RegisterActionResultRoute(injectAction, result =>
+                        _zergQueenInject?.OnActionResult(result, normalized.GameLoop));
+                }
+                raceActions.AddRange(queenInjectActions);
             }
 
             // The opener branch returns before the shared scheduler below. Its FSM
